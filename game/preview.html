@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>좌표 검수</title>
+<body style="margin:0;background:#222"><canvas id="c" width="1344" height="756" style="max-width:100%"></canvas>
+<script src="layout.js"></script><script>
+const c=document.getElementById('c').getContext('2d'),im=new Image();
+im.onload=()=>{c.drawImage(im,0,0,LAYOUT.W,LAYOUT.H);
+ const P=LAYOUT.PATH;c.strokeStyle='rgba(80,160,255,.7)';c.lineWidth=P.width;c.lineJoin='round';c.beginPath();
+ P.points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();
+ c.fillStyle='#fff';c.font='20px sans-serif';
+ LAYOUT.cells.forEach(k=>{c.fillStyle='rgba(255,230,120,.55)';c.beginPath();c.ellipse(k.x,k.y,48,24,0,0,7);c.fill();c.fillStyle='#000';c.fillText(k.id,k.x-6,k.y+6)});};
+im.src=LAYOUT.ASSET_DIR+'inn-interior.png';
+</script>

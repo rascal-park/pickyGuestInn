@@ -1,0 +1,7 @@
+# Browser profiles used for PDF rendering (cookies, login data, history, crash dumps).
+output/.pdf-profile/
+output/.pdf-render/
+output/.*/
+*.dmp
+.env
+.env.*
