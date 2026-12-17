@@ -5,3 +5,5 @@ output/.*/
 *.dmp
 .env
 .env.*
+
+.DS_Store
