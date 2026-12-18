@@ -10,6 +10,7 @@ struct RunScreen: View {
     @State private var gift: Guest?
     @State private var shownRelic: Relic?
     @Environment(\.scenePhase) private var appPhase
+    @AppStorage("inn.coach.run") private var coached = false
 
     private enum Modal: Equatable { case draft, morning, ending }
 
@@ -30,6 +31,11 @@ struct RunScreen: View {
                     .accessibilityLabel("여관 앞 전투 화면")
                 hud
                     .padding(6)
+                if showCoach {
+                    Color.black.opacity(0.45).ignoresSafeArea()
+                    coach
+                        .transition(.scale(scale: 0.94).combined(with: .opacity))
+                }
                 if let modal {
                     Color.black.opacity(0.62).ignoresSafeArea()
                     modalView(modal, area: proxy.size)
@@ -42,11 +48,42 @@ struct RunScreen: View {
                 }
             }
             .animation(.easeOut(duration: 0.22), value: modal)
+            .animation(.easeOut(duration: 0.22), value: showCoach)
             .animation(.spring(response: 0.35, dampingFraction: 0.75), value: gift)
         }
         .background(innNight.ignoresSafeArea())
         .onChange(of: appPhase) { phase in
             if phase != .active, inn.run.phase == .night, !inn.battlePaused { inn.togglePause() }
+        }
+    }
+
+    // MARK: - First run guide
+
+    private var showCoach: Bool {
+        !coached && modal == nil && gift == nil && inn.run.phase == .day && inn.run.night == 1 && !inn.run.guests.isEmpty
+    }
+
+    private var coach: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("여관 주인의 밤").inkText(18, bold: true)
+            coachLine("1", "밤마다 숲에서 몬스터 무리가 몰려와요. 손님들이 여관 앞에 줄을 서서 저절로 싸워요.")
+            coachLine("2", "주인이 할 일은 줄 세우기예요. 오른쪽 맨 앞 손님이 먼저 맞아요. 튼튼한 손님은 앞에, 멀리 쏘는 손님은 뒤에. 손님을 끌어서 바꿔요.")
+            coachLine("3", "싸우는 동안 위험하면 수프로 회복하고, 무리 사이 숨 고르기 때 줄을 다시 바꿀 수 있어요.")
+            coachLine("4", "소원을 이룬 손님은 아침에 배웅해요. 선물(유물)을 남기고 방명록에 한마디를 써요. 세 밤을 지키면 여정 완료!")
+            Button("알겠어요") { coached = true }
+                .buttonStyle(WoodButtonStyle())
+                .frame(width: 150)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("run.coach.ok")
+        }
+        .frame(width: 470)
+        .paper(padding: 16)
+    }
+
+    private func coachLine(_ number: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(number).inkText(13, bold: true, color: innRedInk).frame(width: 14)
+            Text(text).inkText(12).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -196,6 +233,11 @@ struct RunScreen: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(Color.black.opacity(0.4))
+        } else if run.phase == .night && run.night == 1 && !inn.live.between {
+            Text("손님들은 저절로 싸워요 · 위험하면 수프!").nightText(12)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.black.opacity(0.4))
         } else if run.phase == .night && inn.live.between {
             Text("숨 고르기 · 조금 회복했어요. 끌어서 줄을 바꿀 수 있어요").nightText(12)
                 .padding(.horizontal, 10)
@@ -288,15 +330,21 @@ struct RunScreen: View {
 
     private func draftModal(area: CGSize) -> some View {
         let run = inn.run
-        let width = max(150, min(200, (area.width - 120) / 3))
+        let count = CGFloat(max(3, run.offer.count))
+        let width = max(132, min(200, (area.width - 60 - 14 * count) / count))
         let height = max(220, min(268, area.height - 130))
         return centered(area) {
             VStack(spacing: 12) {
                 VStack(spacing: 3) {
-                    Text("\(run.night)째 날 · 손님이 찾아왔어요").nightText(18, bold: true)
-                    Text("한 명을 맞이해 함께 밤을 지켜요").nightText(12)
+                    if run.choosingParty {
+                        Text("여정을 함께할 손님 · \(RunState.startingPicks - run.startPicksLeft + 1)/\(RunState.startingPicks)").nightText(18, bold: true)
+                        Text("두 명을 골라 첫 파티를 꾸려요. 공격하는 손님이 한 명은 있어야 해요").nightText(12)
+                    } else {
+                        Text("\(run.night)째 날 · 손님이 찾아왔어요").nightText(18, bold: true)
+                        Text("한 명을 맞이해 함께 밤을 지켜요").nightText(12)
+                    }
                 }
-                if !run.hasRoom {
+                if !run.hasRoom && !run.choosingParty {
                     HStack(spacing: 8) {
                         Text("방이 꽉 찼어요 (\(run.guests.count)/\(run.rooms))").nightText(12, bold: true)
                         if run.rooms < RunState.maxRooms { openRoomButton }
@@ -304,7 +352,7 @@ struct RunScreen: View {
                 }
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(Array(run.offer.enumerated()), id: \.element) { index, guest in
-                        offerCard(guest, width: width, height: height, tilt: [-1.2, 0.8, -0.4][index % 3])
+                        offerCard(guest, width: width, height: height, tilt: [-1.2, 0.8, -0.4, 1.0][index % 4])
                     }
                 }
                 if run.canSkipOffer {
@@ -318,7 +366,10 @@ struct RunScreen: View {
 
     private func offerCard(_ guest: Guest, width: CGFloat, height: CGFloat, tilt: Double) -> some View {
         let spec = guest.spec
-        let open = inn.run.hasRoom
+        let run = inn.run
+        let open = run.canWelcome(guest)
+        let fighter = spec.ability.attacks
+        let reason = !run.hasRoom ? "방이 없어요" : run.choosingParty ? "공격수가 필요해요" : "맞이할 수 없어요"
         return VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .bottom, spacing: 0) {
                 GuestPhoto(guest: guest, width: width * 0.46, height: height * 0.30, tilt: -1)
@@ -327,7 +378,10 @@ struct RunScreen: View {
             }
             .padding(.top, 6)
             Text(guest.name).inkText(14, bold: true)
-            Text(guest.role + " · 체력 \(spec.hp)").inkText(10, color: innInk.opacity(0.7))
+            HStack(spacing: 4) {
+                Text(guest.role + " · 체력 \(spec.hp)").inkText(10, color: innInk.opacity(0.7))
+                if fighter { Text("공격").inkText(9, bold: true, color: innRedInk).padding(.horizontal, 3).overlay(Rectangle().strokeBorder(innRedInk.opacity(0.7), lineWidth: 1)) }
+            }
             Text(guest.detail).inkText(10).lineLimit(3).minimumScaleFactor(0.8)
             Text("소원 · " + spec.wish.text).inkText(10, bold: true).lineLimit(2).minimumScaleFactor(0.8)
             if !spec.disturbedBy.isEmpty {
@@ -341,13 +395,14 @@ struct RunScreen: View {
                 Text("선물 · " + spec.relic.name).inkText(10, bold: true).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
-            Button(open ? "맞이하기" : "방이 없어요") { inn.welcome(guest) }
+            Button(open ? "맞이하기" : reason) { inn.welcome(guest) }
                 .buttonStyle(WoodButtonStyle())
                 .disabled(!open)
                 .accessibilityIdentifier("run.offer." + guest.rawValue)
         }
         .frame(width: width, height: height, alignment: .topLeading)
         .paper(padding: 9)
+        .opacity(open ? 1 : 0.7)
         .rotationEffect(.degrees(tilt))
     }
 

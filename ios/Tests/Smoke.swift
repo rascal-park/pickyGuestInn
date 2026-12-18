@@ -89,7 +89,7 @@ enum Smoke {
 
         // A run: same seed, same schedule; win night one, see off the dragon, get its relic and a draft.
         precondition(RunState(seed: 7).schedule == RunState(seed: 7).schedule)
-        var run = RunState(seed: 7)
+        var run = RunState(seed: 7, party: RunState.startingGuests)
         precondition(run.canBegin && run.guests == [.giant, .dragon] && run.rooms == 3)
         run.move(.dragon, by: -1)
         precondition(run.guests == [.dragon, .giant])
@@ -114,7 +114,7 @@ enum Smoke {
         // Counter guarantee: a moth night always offers the guide when there is no light.
         var checked = 0
         for seed in UInt64(1)...60 {
-            var trial = RunState(seed: seed)
+            var trial = RunState(seed: seed, party: RunState.startingGuests)
             guard trial.schedule[1].joined().contains(.moth) else { continue }
             var b = trial.battle()!
             trial.beginNight()
@@ -125,6 +125,24 @@ enum Smoke {
             checked += 1
         }
         precondition(checked > 0)
+
+        // A fresh run starts by picking two of four cards, and the party always gets an attacker.
+        for seed in UInt64(1)...40 {
+            var fresh = RunState(seed: seed)
+            precondition(fresh.choosingParty && fresh.guests.isEmpty && fresh.offer.count == RunState.startingCards)
+            precondition(fresh.offer.filter { $0.spec.ability.attacks }.count >= 2 && !fresh.canBegin && !fresh.canSkipOffer)
+            let calm = fresh.offer.filter { !$0.spec.ability.attacks }
+            let first = calm.first ?? fresh.offer[0]
+            fresh.welcome(first)
+            precondition(fresh.guests == [first] && fresh.offer.count == RunState.startingCards - 1)
+            if !first.spec.ability.attacks, let other = calm.dropFirst().first {
+                precondition(!fresh.canWelcome(other))
+            }
+            let second = fresh.offer.first { fresh.canWelcome($0) }!
+            fresh.welcome(second)
+            precondition(!fresh.choosingParty && fresh.offer.isEmpty && fresh.canBegin && fresh.guests.count == 2)
+            precondition(fresh.guests.contains { $0.spec.ability.attacks })
+        }
         print("Run rules passed: party battle, wave breaks, picky neighbours, moth light, soup, new guests, farewell relic, draft, rooms, guide guarantee.")
     }
 

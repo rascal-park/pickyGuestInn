@@ -746,7 +746,10 @@ struct RunState {
 
     static let nights = 3
     static let baseHealth = 5
+    /// The fixed party used by tests and practice; a real run picks its first guests from cards.
     static let startingGuests: [Guest] = [.giant, .dragon]
+    static let startingPicks = 2
+    static let startingCards = 4
     static let startingRooms = 3
     static let maxRooms = 5
     static let skipSilver = 2
@@ -757,7 +760,9 @@ struct RunState {
     private(set) var night = 1
     private(set) var phase = Phase.day
     /// The party line, front first.
-    private(set) var guests: [Guest] = RunState.startingGuests
+    private(set) var guests: [Guest] = []
+    /// First guests still to choose before the first night.
+    private(set) var startPicksLeft = 0
     private(set) var rooms = RunState.startingRooms
     private(set) var relics: [Relic] = []
     private(set) var departed: [Guest] = []
@@ -770,10 +775,26 @@ struct RunState {
     private var roomsBought = 0
     private var random: RunRandom
 
-    init(seed: UInt64) {
+    /// With a party the run starts with it; without one the player picks the first guests from cards.
+    init(seed: UInt64, party: [Guest]? = nil) {
         self.seed = seed
         random = RunRandom(seed: seed)
         schedule = makeSchedule()
+        if let party {
+            guests = party
+        } else {
+            startPicksLeft = Self.startingPicks
+            offer = makeStartingOffer()
+        }
+    }
+
+    var choosingParty: Bool { startPicksLeft > 0 }
+
+    /// While choosing the first party, the last pick must bring an attacker if there is none yet.
+    func canWelcome(_ guest: Guest) -> Bool {
+        guard phase == .day, offer.contains(guest), hasRoom else { return false }
+        guard startPicksLeft == 1 else { return true }
+        return guest.spec.ability.attacks || guests.contains(where: { $0.spec.ability.attacks })
     }
 
     var maxHealth: Int { Self.baseHealth + (relics.contains(.pouch) ? 1 : 0) }
@@ -785,7 +806,7 @@ struct RunState {
     var canBegin: Bool { phase == .day && offer.isEmpty && !guests.isEmpty && guests.count <= rooms }
     var farewells: [Guest] { guests.filter { wishesMet.contains($0) } }
     /// Passing on the draft is only allowed while someone is left to defend the inn.
-    var canSkipOffer: Bool { phase == .day && !offer.isEmpty && !guests.isEmpty }
+    var canSkipOffer: Bool { phase == .day && !offer.isEmpty && !guests.isEmpty && !choosingParty }
 
     // MARK: Day
 
@@ -811,9 +832,14 @@ struct RunState {
     }
 
     mutating func welcome(_ guest: Guest) {
-        guard phase == .day, offer.contains(guest), hasRoom else { return }
+        guard canWelcome(guest) else { return }
         guests.append(guest)
-        offer = []
+        if startPicksLeft > 0 {
+            startPicksLeft -= 1
+            offer = startPicksLeft > 0 ? offer.filter { $0 != guest } : []
+        } else {
+            offer = []
+        }
     }
 
     mutating func skipOffer() {
@@ -922,6 +948,13 @@ struct RunState {
             [[.slime, .slime, a], [.slime, a, a], [.slime, .slime, a, a]],
             [[.slime, a, b], [.slime, a, a, b, b], [.slime, .slime, a, a, b, b]]
         ]
+    }
+
+    /// Four cards for the first party, at least two of them attackers so a fighting party is always possible.
+    private mutating func makeStartingOffer() -> [Guest] {
+        let fighters = random.shuffled(Guest.allCases.filter { $0.spec.ability.attacks })
+        let rest = random.shuffled(Guest.allCases.filter { !fighters.prefix(2).contains($0) })
+        return random.shuffled(Array(fighters.prefix(2)) + Array(rest.prefix(Self.startingCards - 2)))
     }
 
     private mutating func makeOffer() -> [Guest] {

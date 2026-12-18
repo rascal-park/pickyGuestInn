@@ -48,6 +48,15 @@ final class RunScene: SKScene, ObservableObject {
     private var freeze = 0.0
     private var lastKills = 0
     private var lastPartyHP = 0
+    /// Effects already answered with sparks and sound.
+    private var seenEffects = Set<Int>()
+    /// Guests whose skill name already floated up this wave.
+    private var calledOut = Set<Guest>()
+    /// The night is over and the closing moment is playing; the fight no longer steps.
+    private var finishing = false
+    /// Banners and flashes that sit above the yard and do not zoom with it.
+    private let finaleLayer = SKNode()
+    private var lastFall: CGPoint?
 
     init(seed: UInt64 = UInt64.random(in: 1...UInt64.max)) {
         run = RunState(seed: seed)
@@ -66,8 +75,11 @@ final class RunScene: SKScene, ObservableObject {
         ghosts.zPosition = 4
         pieces.zPosition = 5
         overlay.zPosition = 20
+        finaleLayer.zPosition = 30
         addChild(world)
+        addChild(finaleLayer)
         [stage, ghosts, pieces, overlay].forEach(world.addChild)
+        InnSound.music(.day)
         repaint()
     }
 
@@ -88,6 +100,7 @@ final class RunScene: SKScene, ObservableObject {
         live = Live()
         foeSpots = [:]
         ghosts.removeAllChildren()
+        resetFinale()
         repaint()
     }
 
@@ -135,11 +148,13 @@ final class RunScene: SKScene, ObservableObject {
 
     func openRoom() {
         run.openRoom()
+        InnSound.play("coin")
         repaint()
     }
 
     func welcome(_ guest: Guest) {
         run.welcome(guest)
+        InnSound.play("welcome")
         InnRecord.meet(guest)
         selected = nil
         repaint()
@@ -163,9 +178,15 @@ final class RunScene: SKScene, ObservableObject {
         lastTime = nil
         accumulator = 0
         foeSpots = [:]
+        seenEffects = []
+        calledOut = []
         ghosts.removeAllChildren()
+        resetFinale()
         publish(next)
         repaint()
+        banner("\(run.night)째 밤 · 무리 1/\(next.waves.count)", size: 30)
+        InnSound.play("wave_start")
+        InnSound.music(.night)
     }
 
     func continueWave() {
@@ -174,8 +195,11 @@ final class RunScene: SKScene, ObservableObject {
         battle = game
         selected = nil
         lastTime = nil
+        calledOut = []
         publish(game)
         repaint()
+        banner("무리 \(game.wave + 1)/\(game.waves.count)", size: 30)
+        InnSound.play("wave_start")
     }
 
     func serveSoup() {
@@ -195,11 +219,13 @@ final class RunScene: SKScene, ObservableObject {
     func farewell(_ guest: Guest) {
         run.farewell(guest)
         InnRecord.farewell(guest)
+        InnSound.play("farewell")
         repaint()
     }
 
     func nextDay() {
         run.nextDay()
+        InnSound.music(.day)
         selected = nil
         repaint()
     }
@@ -276,7 +302,7 @@ final class RunScene: SKScene, ObservableObject {
     }
 
     override func update(_ currentTime: TimeInterval) {
-        guard run.phase == .night, !battlePaused, var game = battle, game.state == .fighting else {
+        guard run.phase == .night, !battlePaused, !finishing, var game = battle, game.state == .fighting else {
             lastTime = nil
             return
         }
@@ -303,17 +329,18 @@ final class RunScene: SKScene, ObservableObject {
         }
         lastKills = game.kills
         lastPartyHP = partyHP
+        react(to: game)
         switch game.state {
         case .won, .lost:
+            battle = game
             paint(game) // lets the last monster fall
-            battle = nil
-            run.finish(game)
-            selected = nil
-            repaint()
+            startFinale(game)
         case .between:
             battle = game
             accumulator = 0
             repaint()
+            banner("무리를 물리쳤어요", size: 28)
+            InnSound.play("wave_clear")
         case .fighting:
             battle = game
             paint(game)
@@ -468,6 +495,10 @@ final class RunScene: SKScene, ObservableObject {
                 node.anchorPoint = CGPoint(x: cel.anchor / cel.size.width, y: 0)
                 node.position = position
                 if lifted { node.setScale(1.08) }
+                if game?.effects.contains(where: { $0.kind == .bite && $0.guest == guest && $0.remaining > 0.56 }) == true {
+                    node.color = .white
+                    node.colorBlendFactor = 0.75
+                }
                 if !alive {
                     node.alpha = 0.35
                     node.zRotation = .pi / 2
@@ -583,6 +614,9 @@ final class RunScene: SKScene, ObservableObject {
         node.anchorPoint = CGPoint(x: first.anchor / first.size.width, y: 0)
         node.position = CGPoint(x: point.x, y: Self.ground)
         ghosts.addChild(node)
+        lastFall = CGPoint(x: point.x, y: Self.ground + 50)
+        sparks(at: CGPoint(x: point.x, y: Self.ground + 30), color: UIColor(white: 0.92, alpha: 1), count: 10, reach: 70, size: 7)
+        InnSound.play("poof")
         node.run(.sequence([
             .animate(with: textures.map(\.texture), timePerFrame: 0.2, resize: false, restore: false),
             .wait(forDuration: 0.3),
@@ -646,8 +680,13 @@ final class RunScene: SKScene, ObservableObject {
                     let start = CGPoint(x: partyX(from) + 20, y: Self.ground + 50)
                     let end = CGPoint(x: x, y: Self.ground + 30)
                     let t = CGFloat(age / 0.35)
-                    path.move(to: start)
-                    path.addLine(to: CGPoint(x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t))
+                    let tail = max(0, t - 0.3)
+                    func along(_ u: CGFloat) -> CGPoint {
+                        let lift = effect.kind == .bolt ? sin(u * .pi) * 40 : 0
+                        return CGPoint(x: start.x + (end.x - start.x) * u, y: start.y + (end.y - start.y) * u + lift)
+                    }
+                    path.move(to: along(tail))
+                    path.addLine(to: along(t))
                     let streak = SKShapeNode(path: path)
                     streak.strokeColor = (effect.kind == .hex ? UIColor.systemPurple : UIColor.systemYellow).withAlphaComponent(0.8)
                     streak.lineWidth = 3
@@ -666,6 +705,198 @@ final class RunScene: SKScene, ObservableObject {
                 text.alpha = fade
                 overlay.addChild(text)
             }
+        }
+    }
+}
+
+// MARK: - Hit feedback and the closing moment
+
+extension RunScene {
+    /// Answers every new effect once: sparks where it lands, the guest's skill name, and its sound.
+    fileprivate func react(to game: PartyBattle) {
+        for effect in game.effects where !seenEffects.contains(effect.id) {
+            burst(effect, in: game)
+            InnSound.effect(effect, foe: effect.foe.flatMap { foeSpots[$0]?.kind })
+            if let guest = effect.guest, effect.kind != .bite, !calledOut.contains(guest),
+               let index = game.lineup.firstIndex(of: guest) {
+                calledOut.insert(guest)
+                callout(guest.skillName, at: CGPoint(x: partyX(index), y: Self.ground + CGFloat(guest.logicalHeight) * 2 + 44))
+            }
+        }
+        seenEffects = Set(game.effects.map(\.id))
+    }
+
+    private func burst(_ effect: PartyBattle.Effect, in game: PartyBattle) {
+        let icy = UIColor(red: 0.70, green: 0.92, blue: 1.0, alpha: 1)
+        switch effect.kind {
+        case .slash, .fire, .bolt, .hex, .shove, .frost:
+            guard let id = effect.foe, let spot = foeSpots[id], spot.point.y > -999 else { return }
+            let point = CGPoint(x: spot.point.x, y: Self.ground + 50)
+            var chilly = effect.kind == .frost
+            if let ability = effect.guest?.spec.ability, case .strike = ability { chilly = true }
+            switch effect.kind {
+            case .slash:
+                slashArc(at: point, color: chilly ? icy : .white, heavy: chilly)
+                sparks(at: point, color: chilly ? icy : UIColor(red: 1, green: 0.95, blue: 0.75, alpha: 1), count: chilly ? 10 : 7, reach: chilly ? 60 : 45, size: 6)
+            case .fire:
+                sparks(at: point, color: UIColor(red: 1, green: 0.62, blue: 0.2, alpha: 1), count: 9, reach: 50, size: 6)
+                sparks(at: point, color: UIColor(red: 1, green: 0.9, blue: 0.4, alpha: 1), count: 4, reach: 30, size: 5)
+            case .bolt:
+                sparks(at: point, color: UIColor(red: 1, green: 0.88, blue: 0.5, alpha: 1), count: 5, reach: 35, size: 5)
+            case .hex:
+                sparks(at: point, color: UIColor(red: 0.78, green: 0.5, blue: 1, alpha: 1), count: 7, reach: 40, size: 5, rise: true)
+            case .shove:
+                slashArc(at: point, color: UIColor(red: 0.55, green: 0.8, blue: 1, alpha: 1), heavy: true)
+                sparks(at: point, color: UIColor(red: 0.6, green: 0.85, blue: 1, alpha: 1), count: 10, reach: 55, size: 6)
+            default:
+                sparks(at: point, color: icy, count: 8, reach: 45, size: 5, rise: true)
+            }
+        case .bite:
+            guard let guest = effect.guest, let index = game.lineup.firstIndex(of: guest) else { return }
+            sparks(at: CGPoint(x: partyX(index) + 14, y: Self.ground + 60), color: UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1),
+                   count: 6, reach: 40, size: 6)
+        case .heal, .soup:
+            guard let guest = effect.guest, let index = game.lineup.firstIndex(of: guest) else { return }
+            sparks(at: CGPoint(x: partyX(index), y: Self.ground + 40), color: UIColor(red: 0.55, green: 1, blue: 0.55, alpha: 1),
+                   count: 7, reach: 30, size: 6, rise: true)
+        }
+    }
+
+    /// Square pixel bits flying out from a point (they live on after the per-frame redraw).
+    fileprivate func sparks(at point: CGPoint, color: UIColor, count: Int, reach: CGFloat, size: CGFloat, rise: Bool = false) {
+        let core = SKSpriteNode(color: .white, size: CGSize(width: size * 3, height: size * 3))
+        core.position = point
+        core.zRotation = .pi / 4
+        ghosts.addChild(core)
+        core.run(.sequence([.group([.scale(to: 0.2, duration: 0.12), .fadeOut(withDuration: 0.12)]), .removeFromParent()]))
+        for i in 0..<count {
+            let bit = SKSpriteNode(color: color, size: CGSize(width: size, height: size))
+            bit.position = point
+            ghosts.addChild(bit)
+            let angle = rise ? CGFloat.random(in: 0.3...(.pi - 0.3)) : CGFloat(i) / CGFloat(count) * 2 * .pi + CGFloat.random(in: -0.3...0.3)
+            let distance = reach * CGFloat.random(in: 0.55...1)
+            let time = Double.random(in: 0.22...0.36)
+            let move = SKAction.moveBy(x: cos(angle) * distance, y: sin(angle) * distance + (rise ? 20 : -6), duration: time)
+            move.timingMode = .easeOut
+            bit.run(.sequence([.group([move, .sequence([.wait(forDuration: time * 0.5), .fadeOut(withDuration: time * 0.5)])]),
+                               .removeFromParent()]))
+        }
+    }
+
+    private func slashArc(at point: CGPoint, color: UIColor, heavy: Bool) {
+        let path = CGMutablePath()
+        path.addArc(center: .zero, radius: heavy ? 46 : 36, startAngle: .pi * 0.75, endAngle: -.pi * 0.2, clockwise: true)
+        let arc = SKShapeNode(path: path)
+        arc.strokeColor = color
+        arc.lineWidth = heavy ? 9 : 6
+        arc.lineCap = .square
+        arc.position = point
+        arc.zRotation = CGFloat.random(in: -0.4...0.4)
+        ghosts.addChild(arc)
+        arc.run(.sequence([.group([.scale(to: 1.25, duration: 0.16), .fadeOut(withDuration: 0.16)]), .removeFromParent()]))
+    }
+
+    private func callout(_ text: String, at point: CGPoint) {
+        let node = label(text, at: point, size: 15, color: UIColor(red: 1, green: 0.9, blue: 0.6, alpha: 1))
+        node.setScale(0.6)
+        ghosts.addChild(node)
+        node.run(.sequence([
+            .scale(to: 1.05, duration: 0.1),
+            .scale(to: 1, duration: 0.06),
+            .group([.moveBy(x: 0, y: 18, duration: 0.9), .sequence([.wait(forDuration: 0.6), .fadeOut(withDuration: 0.3)])]),
+            .removeFromParent()
+        ]))
+    }
+
+    /// A big word in the middle of the yard that pops in and fades.
+    fileprivate func banner(_ text: String, size fontSize: CGFloat, color: UIColor = UIColor(red: 1, green: 0.93, blue: 0.72, alpha: 1),
+                            hold: Double = 0.8) {
+        let node = label(text, at: CGPoint(x: size.width / 2, y: size.height * 0.64), size: fontSize, color: color)
+        node.setScale(0.3)
+        finaleLayer.addChild(node)
+        node.run(.sequence([
+            .scale(to: 1.15, duration: 0.12),
+            .scale(to: 1, duration: 0.08),
+            .wait(forDuration: hold),
+            .group([.fadeOut(withDuration: 0.3), .moveBy(x: 0, y: 14, duration: 0.3)]),
+            .removeFromParent()
+        ]))
+    }
+
+    /// The last monster falls in slow motion with the yard leaning in; then the morning comes.
+    fileprivate func startFinale(_ game: PartyBattle) {
+        finishing = true
+        let won = game.state == .won
+        world.removeAction(forKey: "shake")
+        world.position = .zero
+        let veil = SKSpriteNode(color: won ? .white : .black, size: size)
+        veil.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        finaleLayer.addChild(veil)
+        if won {
+            ghosts.speed = 0.35
+            let focus = lastFall ?? CGPoint(x: Self.foeFront, y: Self.ground + 50)
+            let zoom: CGFloat = 1.18
+            let lean = SKAction.group([
+                .scale(to: zoom, duration: 0.3),
+                .move(to: CGPoint(x: focus.x * (1 - zoom), y: focus.y * (1 - zoom)), duration: 0.3)
+            ])
+            lean.timingMode = .easeOut
+            world.run(lean, withKey: "finale")
+            veil.alpha = 0.75
+            veil.run(.fadeOut(withDuration: 0.4))
+            let last = run.night >= RunState.nights
+            banner(last ? "여정을 지켜냈어요!" : "밤을 지켜냈어요!", size: 40, hold: 1.3)
+            InnSound.play("victory")
+        } else {
+            veil.alpha = 0
+            veil.run(.fadeAlpha(to: 0.45, duration: 0.6))
+            banner("등불이 흔들려요…", size: 34, color: UIColor(red: 1, green: 0.6, blue: 0.55, alpha: 1), hold: 1.0)
+            InnSound.play("defeat")
+        }
+        finaleLayer.run(.sequence([.wait(forDuration: won ? 2.1 : 1.7), .run { [weak self] in self?.endFinale(game) }]), withKey: "finale")
+    }
+
+    private func endFinale(_ game: PartyBattle) {
+        resetFinale()
+        battle = nil
+        run.finish(game)
+        selected = nil
+        repaint()
+        InnSound.music(.day)
+    }
+
+    fileprivate func resetFinale() {
+        finishing = false
+        ghosts.speed = 1
+        world.removeAllActions()
+        world.setScale(1)
+        world.position = .zero
+        finaleLayer.removeAllActions()
+        finaleLayer.removeAllChildren()
+        lastFall = nil
+    }
+}
+
+extension Guest {
+    /// The skill name that floats up the first time a guest acts in a wave.
+    var skillName: String {
+        switch self {
+        case .giant: return "서리 강타"
+        case .dragon: return "불꽃 숨결"
+        case .hunt: return "조준 사격"
+        case .guide: return "등불"
+        case .bard: return "빠른 박자"
+        case .rabbit: return "약초 처방"
+        case .swordsman: return "받아치기"
+        case .witch: return "저주 안개"
+        case .tailor: return "맞춤 옷"
+        case .ferryman: return "물살 밀치기"
+        case .courier: return "속달 투척"
+        case .potter: return "흙 갑옷"
+        case .librarian: return "옛 지식"
+        case .bathkeeper: return "온천수"
+        case .cook: return "따뜻한 수프"
+        case .clockmaker: return "시간 멈춤"
         }
     }
 }

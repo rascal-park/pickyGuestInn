@@ -22,6 +22,8 @@ struct InnRoot: View {
     @State private var page = Page.title
     @State private var tutorial = false
     @AppStorage("inn.reduceMotion") private var reduceMotion = false
+    @AppStorage(InnSound.musicKey) private var musicOn = true
+    @AppStorage(InnSound.effectsKey) private var effectsOn = true
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     var body: some View {
@@ -38,6 +40,11 @@ struct InnRoot: View {
             }
         }
         .statusBarHidden()
+        .onAppear { InnSound.music(.title) }
+        .onChange(of: page) { next in
+            if next != .run { InnSound.music(.title) }
+        }
+        .onChange(of: musicOn) { _ in InnSound.refreshMusic() }
     }
 
     private var title: some View {
@@ -79,6 +86,10 @@ struct InnRoot: View {
             Text("설정").nightText(20, bold: true)
             Toggle(isOn: $reduceMotion) { Text("화면 움직임 줄이기").nightText(14) }
                 .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
+            Toggle(isOn: $musicOn) { Text("배경 음악").nightText(14) }
+                .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
+            Toggle(isOn: $effectsOn) { Text("효과음").nightText(14) }
+                .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
             Text("연습").nightText(14, bold: true).padding(.top, 6)
             HStack(spacing: 8) {
                 Button("첫날 밤 연습") { tutorial = true; page = .night }
@@ -103,9 +114,19 @@ private struct TitleYard: View {
     private static let lights: [(x: Double, y: Double, r: Double)] = [
         (519, 161, 46), (424, 172, 16), (569, 174, 20), (502, 101, 15), (421, 120, 11), (589, 120, 11), (489, 190, 18)
     ]
-    private static let guests: [(guest: Guest, x: Double, y: Double)] = [
-        (.giant, 372, 266), (.hunt, 432, 262), (.dragon, 548, 252), (.rabbit, 610, 262)
+    /// Where guests stand in the yard, filled in this order; drawn back to front.
+    private static let spots: [(x: Double, y: Double)] = [
+        (372, 266), (432, 262), (548, 252), (610, 262), (470, 286), (400, 292), (528, 290), (640, 284)
     ]
+    /// Guests seen off most recently come back to rest in the yard; until there are four, old friends fill in.
+    private static var guests: [(guest: Guest, x: Double, y: Double)] {
+        var cast = Array(InnRecord.recentFarewells.prefix(spots.count))
+        for friend in [Guest.giant, .hunt, .dragon, .rabbit] where cast.count < 4 && !cast.contains(friend) {
+            cast.append(friend)
+        }
+        return zip(cast, spots).map { (guest: $0, x: $1.x, y: $1.y) }.sorted { $0.y < $1.y }
+    }
+    let cast = TitleYard.guests
 
     var body: some View {
         GeometryReader { proxy in
@@ -130,7 +151,7 @@ private struct TitleYard: View {
                             context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
                                          with: .radialGradient(glow, center: center, startRadius: 0, endRadius: radius))
                         }
-                        for (i, stay) in Self.guests.enumerated() {
+                        for (i, stay) in cast.enumerated() {
                             guard let cel = InnArt.cel(stay.guest, 0) else { continue }
                             let bob: CGFloat = Int(time / 0.7 + Double(i) * 0.35) % 2 == 0 ? 0 : 1
                             let feet = spot(stay.x, stay.y)

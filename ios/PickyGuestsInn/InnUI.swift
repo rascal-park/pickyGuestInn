@@ -271,24 +271,37 @@ enum InnRecord {
     private static let metKey = "inn.record.met"
     private static let farewellKey = "inn.record.farewell"
     private static let seenKey = "inn.record.seen"
+    /// Test bed: every guest and monster shows as found, and every guest as seen off. Set to false before release.
+    static let revealAll = true
 
     static var met: Set<Guest> {
-        Set(RunState.startingGuests).union((store.stringArray(forKey: metKey) ?? []).compactMap(Guest.init(rawValue:)))
+        if revealAll { return Set(Guest.allCases) }
+        Set((store.stringArray(forKey: metKey) ?? []).compactMap(Guest.init(rawValue:)))
     }
 
     static var farewelled: Set<Guest> {
+        if revealAll { return Set(Guest.allCases) }
         Set((store.stringArray(forKey: farewellKey) ?? []).compactMap(Guest.init(rawValue:)))
     }
 
     static var seen: Set<EnemyKind> {
+        if revealAll { return Set(EnemyKind.allCases) }
         Set((store.stringArray(forKey: seenKey) ?? []).compactMap(EnemyKind.init(rawValue:)))
+    }
+
+    /// Guests seen off, the most recent first.
+    static var recentFarewells: [Guest] {
+        if revealAll { return Guest.allCases }
+        return (store.stringArray(forKey: farewellKey) ?? []).compactMap(Guest.init(rawValue:)).reversed()
     }
 
     static func meet(_ guest: Guest) { add(guest.rawValue, to: metKey) }
 
     static func farewell(_ guest: Guest) {
         add(guest.rawValue, to: metKey)
-        add(guest.rawValue, to: farewellKey)
+        var list = (store.stringArray(forKey: farewellKey) ?? []).filter { $0 != guest.rawValue }
+        list.append(guest.rawValue)
+        store.set(list, forKey: farewellKey)
     }
 
     static func see(_ kinds: [EnemyKind]) {
