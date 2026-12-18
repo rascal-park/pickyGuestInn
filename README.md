@@ -1,4 +1,4 @@
-# Picky Guests Inn (까다로운 손님의 여관)
+# Inn the Night (인 더 나이트)
 
 판타지 여관 경영 + 로그라이크 디펜스 게임 기획과 2D 아트 작업물입니다.
 
@@ -6,7 +6,7 @@
 
 [SwiftUI·SpriteKit Xcode 프로젝트](ios/PickyGuestsInn.xcodeproj) · [iPhone 실행과 TestFlight 안내](docs/IOS_TESTFLIGHT.md)
 
-타이틀의 **여정 시작**으로 세 밤짜리 로그라이트 여정을 플레이합니다. 왼쪽에 손님 파티가 줄을 서고 오른쪽에서 몬스터 무리가 몰려오는 자동 전투입니다(여관 앞마당 배경, 손님 16명). 낮에는 줄 순서와 손님 맞이, 아침에는 소원을 이룬 손님을 배웅해 유물을 얻습니다. [파티 전투](docs/PARTY_BATTLE_V1.md) · [여정 구조](docs/ROGUELITE_RUN_V1.md) · [아트 요청서](docs/ASSET_REQUEST_BATTLE_V1.md). 첫날 밤 연습(이전 디펜스 방식), 도감, 등불 조합 연습도 앱 안에 남아 있습니다.
+타이틀의 **여정 시작**으로 세 밤짜리 로그라이트 여정을 플레이합니다. 왼쪽에 손님 파티가 줄을 서고 오른쪽에서 몬스터 무리가 몰려오는 자동 전투입니다(여관 앞마당 배경, 손님 16명). 낮에는 손님을 끌어 줄 순서를 정하고 손님을 맞이하며, 아침에는 소원을 이룬 손님을 배웅해 유물을 얻습니다. 화면 구성은 [도트 UI](docs/UI_PIXEL_V1.md)에 있습니다. **방명록**에는 만난 손님과 배웅한 손님의 한마디가, **관찰 일지**에는 마주친 몬스터가 기록됩니다. [파티 전투](docs/PARTY_BATTLE_V1.md) · [여정 구조](docs/ROGUELITE_RUN_V1.md) · [아트 요청서](docs/ASSET_REQUEST_BATTLE_V1.md). 첫날 밤 연습(이전 디펜스 방식)과 등불 조합 연습은 설정 화면에 남아 있습니다.
 
 ## 첫날 밤 플레이
 
@@ -21,6 +21,7 @@
 - `assets/production/guests/` 기존 및 신규 손님의 현재 도트와 도감 초상
 - `assets/production/battle/` 파티 전투 배경, 몬스터 프레임, UI, 효과와 유물
 - `assets/production/environment/` 타이틀, 실내 배경과 가구
+- `assets/production/native/` 앱에 들어가는 작은 도트 원본(타이틀 배경, 로고, 장부, UI 조각, 아이콘). `tools/art/make_native.ps1`로 다시 만듭니다
 - `assets/concepts/`, `assets/raw/` 현재 기획·화풍 문서 또는 개발 화면에서 참조하는 콘셉트와 원본. [아트 인계](docs/PARTY_BATTLE_ART_HANDOFF.md)
 - `game/` 좌표 검수와 아트 검수용 프로토타입 페이지
 - `output/` 발표 자료 PDF

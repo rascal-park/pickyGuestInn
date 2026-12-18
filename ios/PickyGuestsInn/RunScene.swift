@@ -29,6 +29,7 @@ final class RunScene: SKScene, ObservableObject {
     static let foeFront: CGFloat = 790
     static let foeGap: CGFloat = 112
 
+    private let world = SKNode()
     private let stage = SKNode()
     private let ghosts = SKNode()
     private let pieces = SKNode()
@@ -41,12 +42,18 @@ final class RunScene: SKScene, ObservableObject {
     private var hasYard = false
     /// Last drawn spot of every monster this night, so hits on a monster that just fell still show.
     private var foeSpots: [Int: (kind: EnemyKind, point: CGPoint)] = [:]
+    /// A guest being dragged along the line: where the finger is and whether it has moved yet.
+    private var drag: (guest: Guest, x: CGFloat, start: CGPoint, moved: Bool)?
+    /// Hit stop after a kill, in seconds.
+    private var freeze = 0.0
+    private var lastKills = 0
+    private var lastPartyHP = 0
 
     init(seed: UInt64 = UInt64.random(in: 1...UInt64.max)) {
         run = RunState(seed: seed)
         super.init(size: CGSize(width: InnBoard.width, height: InnBoard.height))
-        scaleMode = .aspectFit
-        backgroundColor = .white
+        scaleMode = .aspectFill
+        backgroundColor = UIColor(red: 0.06, green: 0.06, blue: 0.13, alpha: 1)
     }
 
     @available(*, unavailable)
@@ -59,7 +66,8 @@ final class RunScene: SKScene, ObservableObject {
         ghosts.zPosition = 4
         pieces.zPosition = 5
         overlay.zPosition = 20
-        [stage, ghosts, pieces, overlay].forEach(addChild)
+        addChild(world)
+        [stage, ghosts, pieces, overlay].forEach(world.addChild)
         repaint()
     }
 
@@ -83,15 +91,21 @@ final class RunScene: SKScene, ObservableObject {
         repaint()
     }
 
-    func select(_ guest: Guest) {
-        guard canArrange, lineup.contains(guest) else { return }
-        if let current = selected, current != guest {
-            swap(current, guest)
-            selected = nil
-        } else {
-            selected = selected == guest ? nil : guest
-        }
+    /// Shows or hides the guest's card.
+    func select(_ guest: Guest?) {
+        selected = guest == nil || selected == guest ? nil : guest
         repaint()
+    }
+
+    /// Moves a guest to a place in the line (0 is the front).
+    func place(_ guest: Guest, at target: Int) {
+        guard canArrange, var index = lineup.firstIndex(of: guest) else { return }
+        let goal = max(0, min(lineup.count - 1, target))
+        while index != goal {
+            let step = goal > index ? 1 : -1
+            move(guest, by: step)
+            index += step
+        }
     }
 
     func move(_ guest: Guest, by offset: Int) {
@@ -126,6 +140,7 @@ final class RunScene: SKScene, ObservableObject {
 
     func welcome(_ guest: Guest) {
         run.welcome(guest)
+        InnRecord.meet(guest)
         selected = nil
         repaint()
     }
@@ -137,7 +152,11 @@ final class RunScene: SKScene, ObservableObject {
 
     func beginNight() {
         guard let next = run.battle() else { return }
+        InnRecord.see(run.tonight.flatMap { $0 })
         run.beginNight()
+        lastKills = 0
+        lastPartyHP = next.members.values.reduce(0) { $0 + $1.hp }
+        freeze = 0
         battle = next
         selected = nil
         battlePaused = false
@@ -175,6 +194,7 @@ final class RunScene: SKScene, ObservableObject {
 
     func farewell(_ guest: Guest) {
         run.farewell(guest)
+        InnRecord.farewell(guest)
         repaint()
     }
 
@@ -194,12 +214,65 @@ final class RunScene: SKScene, ObservableObject {
     // MARK: - Input and loop
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard canArrange, let touch = touches.first else { return }
+        guard let touch = touches.first else { return }
         let p = touch.location(in: self)
         let order = lineup
         guard let index = order.indices.min(by: { abs(partyX($0) - p.x) < abs(partyX($1) - p.x) }),
-              abs(partyX(index) - p.x) < Self.partyGap / 2, p.y > Self.ground - 30, p.y < Self.ground + 170 else { return }
-        select(order[index])
+              abs(partyX(index) - p.x) < Self.partyGap / 2, p.y > Self.ground - 40, p.y < Self.ground + 180 else {
+            if selected != nil { select(nil) }
+            return
+        }
+        drag = (order[index], p.x, p, false)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = touches.first, var current = drag, canArrange else { return }
+        let p = touch.location(in: self)
+        if !current.moved && hypot(p.x - current.start.x, p.y - current.start.y) < 14 { return }
+        current.moved = true
+        current.x = p.x
+        drag = current
+        repaint()
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let current = drag else { return }
+        drag = nil
+        if current.moved {
+            place(current.guest, at: slot(for: current.x))
+            repaint()
+        } else {
+            select(current.guest)
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        drag = nil
+        repaint()
+    }
+
+    /// The place in the line nearest to a point on the ground.
+    private func slot(for x: CGFloat) -> Int {
+        let index = Int(((Self.partyFront - x) / Self.partyGap).rounded())
+        return max(0, min(lineup.count - 1, index))
+    }
+
+    /// The line as drawn: while dragging, the dragged guest already sits where it would land.
+    private var shownLine: [Guest] {
+        var order = lineup
+        guard let current = drag, current.moved, let from = order.firstIndex(of: current.guest) else { return order }
+        order.remove(at: from)
+        order.insert(current.guest, at: min(order.count, slot(for: current.x)))
+        return order
+    }
+
+    private func shake(_ strength: CGFloat) {
+        guard world.action(forKey: "shake") == nil else { return }
+        let moves = (0..<4).map { i -> SKAction in
+            let side: CGFloat = i % 2 == 0 ? 1 : -1
+            return SKAction.moveTo(x: side * strength * CGFloat(4 - i) / 4, duration: 0.035)
+        }
+        world.run(SKAction.sequence(moves + [SKAction.moveTo(x: 0, duration: 0.035)]), withKey: "shake")
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -209,13 +282,27 @@ final class RunScene: SKScene, ObservableObject {
         }
         defer { lastTime = currentTime }
         guard let lastTime else { return }
-        accumulator += min(0.10, currentTime - lastTime)
+        let delta = min(0.10, currentTime - lastTime)
+        if freeze > 0 {
+            freeze -= delta
+            return
+        }
+        accumulator += delta
         let step = 1.0 / 60
         while accumulator >= step && game.state == .fighting {
             game.step(step)
             accumulator -= step
         }
         publish(game)
+        let partyHP = game.members.values.reduce(0) { $0 + $1.hp }
+        if game.kills > lastKills {
+            freeze = 0.06
+            shake(3)
+        } else if partyHP < lastPartyHP {
+            shake(2)
+        }
+        lastKills = game.kills
+        lastPartyHP = partyHP
         switch game.state {
         case .won, .lost:
             paint(game) // lets the last monster fall
@@ -251,15 +338,15 @@ final class RunScene: SKScene, ObservableObject {
         let node = SKNode()
         node.position = point
         if hasYard {
-            let shadow = SKLabelNode(fontNamed: bold ? "AvenirNext-DemiBold" : "AvenirNext-Regular")
+            let shadow = SKLabelNode(fontNamed: InnFont.spriteName(bold: bold))
             shadow.text = text
             shadow.fontSize = size
             shadow.fontColor = UIColor(white: 0, alpha: 0.65)
             shadow.verticalAlignmentMode = .center
-            shadow.position = CGPoint(x: 1, y: -1.5)
+            shadow.position = CGPoint(x: 1.5, y: -2)
             node.addChild(shadow)
         }
-        let face = SKLabelNode(fontNamed: bold ? "AvenirNext-DemiBold" : "AvenirNext-Regular")
+        let face = SKLabelNode(fontNamed: InnFont.spriteName(bold: bold))
         face.text = text
         face.fontSize = size
         face.fontColor = color
@@ -335,7 +422,7 @@ final class RunScene: SKScene, ObservableObject {
     }
 
     private func paintParty(_ game: PartyBattle?) {
-        let order = lineup
+        let order = shownLine
         let disturbedSet = game?.disturbed ?? PartyBattle.disturbedGuests(in: order)
         let slots = run.phase == .night ? order.count : max(run.rooms, order.count)
         for index in 0..<RunState.maxRooms {
@@ -347,9 +434,8 @@ final class RunScene: SKScene, ObservableObject {
                 pad.strokeColor = UIColor(white: hasYard ? 1 : 0.8, alpha: open ? 0.45 : 0.15)
                 pad.position = CGPoint(x: x, y: Self.ground)
                 pieces.addChild(pad)
-                if run.phase == .day {
-                    pieces.addChild(label(open ? "빈 방" : "잠김", at: CGPoint(x: x, y: Self.ground - 22), size: 13,
-                                          color: faint, bold: false))
+                if run.phase == .day && open {
+                    pieces.addChild(label("빈 방", at: CGPoint(x: x, y: Self.ground - 22), size: 13, color: faint, bold: false))
                 }
                 continue
             }
@@ -359,6 +445,10 @@ final class RunScene: SKScene, ObservableObject {
             let disturbed = disturbedSet.contains(guest)
             var position = CGPoint(x: x, y: Self.ground)
             if let member, member.lunge > 0, guest.spec.ability.attacks { position.x += CGFloat(min(member.lunge, 0.35) * 40) }
+            let lifted = drag?.moved == true && drag?.guest == guest
+            if lifted, let current = drag {
+                position = CGPoint(x: current.x, y: Self.ground + 14)
+            }
 
             let shade = SKShapeNode(ellipseOf: CGSize(width: 70, height: 14))
             shade.fillColor = UIColor(white: 0, alpha: 0.3)
@@ -377,6 +467,7 @@ final class RunScene: SKScene, ObservableObject {
                 let node = SKSpriteNode(texture: cel.texture, size: cel.size)
                 node.anchorPoint = CGPoint(x: cel.anchor / cel.size.width, y: 0)
                 node.position = position
+                if lifted { node.setScale(1.08) }
                 if !alive {
                     node.alpha = 0.35
                     node.zRotation = .pi / 2
@@ -390,8 +481,9 @@ final class RunScene: SKScene, ObservableObject {
             if let member {
                 pieces.addChild(label("\(member.hp)", at: CGPoint(x: x + 48, y: top), size: 12, color: ink))
             }
-            pieces.addChild(label(index == 0 ? "앞줄" : "\(index + 1)번째", at: CGPoint(x: x, y: Self.ground - 22),
-                                  size: 13, color: index == 0 ? ink : faint, bold: index == 0))
+            if index == 0 && run.phase == .day {
+                pieces.addChild(label("앞줄", at: CGPoint(x: x, y: Self.ground - 22), size: 13, color: ink))
+            }
             if disturbed && alive {
                 pieces.addChild(label("방해", at: CGPoint(x: x, y: top + 20), size: 14, color: .systemOrange))
             } else if run.wishesMet.contains(guest) && run.phase != .night {
@@ -450,8 +542,8 @@ final class RunScene: SKScene, ObservableObject {
                 let node = SKSpriteNode(texture: cel.texture, size: cel.size)
                 node.anchorPoint = CGPoint(x: cel.anchor / cel.size.width, y: 0)
                 node.position = position
-                node.color = .red
-                node.colorBlendFactor = foe.hurt > 0 ? 0.45 : 0
+                node.color = .white
+                node.colorBlendFactor = foe.hurt > 0 ? 0.7 : 0
                 node.alpha = preview ? 0.4 : (foe.visible ? 1 : 0.15)
                 pieces.addChild(node)
             } else {
@@ -538,8 +630,9 @@ final class RunScene: SKScene, ObservableObject {
                     case .hex: color = .systemPurple
                     default: color = .systemTeal
                     }
-                    let text = label("-\(effect.amount)", at: CGPoint(x: x, y: Self.ground + 90 + rise), size: 20, color: color)
+                    let text = label("-\(effect.amount)", at: CGPoint(x: x, y: Self.ground + 90 + rise), size: 22, color: color)
                     text.alpha = fade
+                    text.setScale(1 + CGFloat(max(0, 0.15 - seconds)) * 4)
                     overlay.addChild(text)
                 }
                 if effect.kind == .shove && age < 0.4 {

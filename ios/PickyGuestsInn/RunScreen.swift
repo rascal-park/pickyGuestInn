@@ -1,16 +1,14 @@
 import SpriteKit
 import SwiftUI
 
-private let gold = Color(red: 0.95, green: 0.80, blue: 0.60)
-private let plum = Color(red: 0.10, green: 0.08, blue: 0.15)
-private let card = Color(red: 0.17, green: 0.13, blue: 0.21)
-
-/// The roguelite run: battle board and side panel for the line and the fight; card modals for the
-/// moments that matter (a guest arrives, the morning report, a farewell gift, the end of a run).
+/// The roguelite run. The yard fills the screen; a small HUD sits in the corners (status and the
+/// chosen guest top left, tonight's monsters top right, actions bottom right). Paper cards come up
+/// for the moments that matter: a guest arrives, the morning, a farewell gift, the end of a run.
 struct RunScreen: View {
     let back: () -> Void
     @StateObject private var inn = RunScene()
     @State private var gift: Guest?
+    @State private var shownRelic: Relic?
     @Environment(\.scenePhase) private var appPhase
 
     private enum Modal: Equatable { case draft, morning, ending }
@@ -25,42 +23,20 @@ struct RunScreen: View {
     }
 
     var body: some View {
-        GeometryReader { size in
+        GeometryReader { proxy in
             ZStack {
-                HStack(alignment: .center, spacing: 10) {
-                    SpriteView(scene: inn)
-                        .clipShape(RoundedRectangle(cornerRadius: 9))
-                        .aspectRatio(16.0 / 9.0, contentMode: .fit)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .accessibilityLabel("여관 앞 전투 화면")
-                    VStack(spacing: 0) {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 7) {
-                                Button("타이틀로", action: back).buttonStyle(InnButtonStyle())
-                                header
-                                switch inn.run.phase {
-                                case .day: day
-                                case .night: night
-                                default: EmptyView()
-                                }
-                            }
-                            .padding(10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        footer
-                    }
-                    .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
-                    .frame(width: min(225, size.size.width * 0.33))
-                }
-                .padding(9)
-
+                SpriteView(scene: inn)
+                    .ignoresSafeArea()
+                    .accessibilityLabel("여관 앞 전투 화면")
+                hud
+                    .padding(6)
                 if let modal {
-                    Color.black.opacity(0.6).ignoresSafeArea()
-                    modalView(modal, area: size.size)
+                    Color.black.opacity(0.62).ignoresSafeArea()
+                    modalView(modal, area: proxy.size)
                         .transition(.scale(scale: 0.94).combined(with: .opacity))
                 }
                 if let gift {
-                    Color.black.opacity(0.45).ignoresSafeArea()
+                    Color.black.opacity(0.5).ignoresSafeArea()
                     giftView(gift)
                         .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
@@ -68,50 +44,29 @@ struct RunScreen: View {
             .animation(.easeOut(duration: 0.22), value: modal)
             .animation(.spring(response: 0.35, dampingFraction: 0.75), value: gift)
         }
+        .background(innNight.ignoresSafeArea())
         .onChange(of: appPhase) { phase in
             if phase != .active, inn.run.phase == .night, !inn.battlePaused { inn.togglePause() }
         }
     }
 
-    // MARK: - Side panel
+    // MARK: - HUD
 
-    @ViewBuilder private var footer: some View {
-        if inn.run.phase == .day && inn.run.offer.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                if inn.run.guests.isEmpty {
-                    Text("머무는 손님이 없어요.").font(.caption2).foregroundStyle(.orange)
+    private var hud: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 6) {
+                    status
+                    if let guest = inn.selected { guestInfo(guest) }
                 }
-                Button("밤 시작") { inn.beginNight() }
-                    .disabled(!inn.run.canBegin)
-                    .opacity(inn.run.canBegin ? 1 : 0.46)
-                    .buttonStyle(InnButtonStyle(prominent: true))
-                    .accessibilityIdentifier("run.begin")
+                Spacer(minLength: 0)
+                if !inn.run.tonight.isEmpty && (inn.run.phase == .day || inn.run.phase == .night) { wavePanel }
             }
-            .padding(10)
-        } else if inn.run.phase == .night && inn.live.between {
-            Button("다음 무리 맞서기") { inn.continueWave() }
-                .buttonStyle(InnButtonStyle(prominent: true))
-                .padding(10)
-                .accessibilityIdentifier("run.nextWave")
-        }
-    }
-
-    private var header: some View {
-        let run = inn.run
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.headline).foregroundStyle(gold)
-            Text("등불 \(run.health)/\(run.maxHealth) · 은화 \(run.silver)")
-                .font(.caption.monospacedDigit())
-                .accessibilityIdentifier("run.status")
-            ForEach(run.relics) { relic in
-                HStack(spacing: 4) {
-                    relicIcon(relic, size: 18)
-                    Text(relic.name)
-                        .font(.caption2)
-                        .foregroundStyle(gold.opacity(0.85))
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(relic.name + ", " + relic.detail)
+            Spacer(minLength: 0)
+            HStack(alignment: .bottom, spacing: 10) {
+                hint
+                Spacer(minLength: 0)
+                actions
             }
         }
     }
@@ -120,126 +75,195 @@ struct RunScreen: View {
         let run = inn.run
         switch run.phase {
         case .day: return "\(run.night)째 날 · 해 질 무렵"
-        case .night: return "\(run.night)째 밤 · 무리 \(min(inn.live.wave + 1, max(inn.live.waves, 1)))/\(inn.live.waves)"
+        case .night: return "\(run.night)째 밤"
         case .morning: return "\(run.night)째 아침"
         case .cleared: return "여정 완료"
         case .failed: return "등불이 꺼졌어요"
         }
     }
 
-    private var day: some View {
+    private var status: some View {
         let run = inn.run
-        return VStack(alignment: .leading, spacing: 7) {
-            threat
-            Text("줄 순서 (앞줄부터) · \(run.guests.count)/\(run.rooms)명")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(gold)
-            lineEditor(run.guests)
-            if run.rooms < RunState.maxRooms {
-                Button("방 열기 · \(run.roomCost)은화 (파티 +1)") { inn.openRoom() }
-                    .buttonStyle(InnButtonStyle())
-                    .disabled(!run.canOpenRoom)
-                    .opacity(run.canOpenRoom ? 1 : 0.46)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 8) {
+                Button("타이틀", action: back)
+                    .buttonStyle(WoodButtonStyle())
+                    .frame(width: 72)
+                Text(title).nightText(15, bold: true)
             }
-            Text("손님을 차례로 두 번 누르면 자리를 바꿔요. 앞줄은 맞고, 뒷줄은 사거리가 닿아야 공격해요.")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private func lineEditor(_ order: [Guest]) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            ForEach(Array(order.enumerated()), id: \.element) { index, guest in
+            HStack(spacing: 3) {
+                ForEach(0..<run.maxHealth, id: \.self) { index in
+                    PixelImage(name: index < run.health ? "icon_lantern" : "icon_lantern_off", unit: 2)
+                }
+                PixelImage(name: "icon_silver", unit: 2).padding(.leading, 8)
+                Text("\(run.silver)").nightText(14, bold: true)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("등불 \(run.health)/\(run.maxHealth), 은화 \(run.silver)")
+            .accessibilityIdentifier("run.status")
+            if !run.relics.isEmpty {
                 HStack(spacing: 4) {
-                    Button {
-                        inn.select(guest)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("\(index + 1). " + guest.name)
-                            Text(status(of: guest))
-                                .font(.caption2)
-                                .opacity(0.75)
+                    ForEach(run.relics) { relic in
+                        Button {
+                            shownRelic = shownRelic == relic ? nil : relic
+                        } label: {
+                            relicIcon(relic, size: 22)
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(relic.name + ", " + relic.detail)
                     }
-                    .buttonStyle(InnButtonStyle(prominent: inn.selected == guest))
-                    VStack(spacing: 2) {
-                        Button("▲") { inn.move(guest, by: -1) }
-                            .disabled(index == 0)
-                        Button("▼") { inn.move(guest, by: 1) }
-                            .disabled(index == order.count - 1)
+                }
+                if let relic = shownRelic, run.relics.contains(relic) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(relic.name).inkText(12, bold: true)
+                        Text(relic.detail).inkText(11).fixedSize(horizontal: false, vertical: true)
                     }
-                    .font(.caption2)
-                    .foregroundStyle(gold)
-                    .frame(width: 22)
+                    .frame(width: 210, alignment: .leading)
+                    .paper(padding: 8)
+                    .onTapGesture { shownRelic = nil }
                 }
             }
-            if let guest = inn.selected {
-                Text(guest.detail).font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+
+    private func guestInfo(_ guest: Guest) -> some View {
+        let spec = guest.spec
+        let member = inn.member(guest)
+        let maxHP = member?.maxHP ?? spec.hp
+        let hp = member?.hp ?? maxHP
+        let wished = inn.run.wishesMet.contains(guest)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(guest.name).inkText(14, bold: true)
+                Text(guest.role).inkText(10, color: innInk.opacity(0.65))
+            }
+            HStack(spacing: 6) {
+                PixelImage(name: "icon_heart", unit: 2)
+                PixelBar(fraction: Double(hp) / Double(max(1, maxHP)), width: 80, height: 7)
+                Text("\(hp)/\(maxHP)").inkText(11, bold: true)
+            }
+            Text(guest.detail).inkText(10.5).fixedSize(horizontal: false, vertical: true)
+            Text((wished ? "✓ 소원 · " : "소원 · ") + spec.wish.text)
+                .inkText(10.5, bold: wished, color: wished ? innRedInk : innInk)
+                .fixedSize(horizontal: false, vertical: true)
+            if !spec.disturbedBy.isEmpty {
+                Text("싫어하는 이웃 · " + spec.disturbedBy.map(\.name).joined(separator: ", "))
+                    .inkText(10.5, color: innRedInk)
             }
         }
+        .frame(width: 240, alignment: .leading)
+        .paper(padding: 9)
+        .onTapGesture { inn.select(nil) }
     }
 
-    private func status(of guest: Guest) -> String {
-        if let member = inn.member(guest) {
-            return member.alive ? "체력 \(member.hp)/\(member.maxHP)" : "쓰러짐"
-        }
-        return "소원: " + guest.spec.wish.text + (inn.run.wishesMet.contains(guest) ? " ✓" : "")
-    }
-
-    private var threat: some View {
+    private var wavePanel: some View {
         let waves = inn.run.tonight
-        return VStack(alignment: .leading, spacing: 2) {
-            Text("오늘 밤 몰려올 무리").font(.caption.weight(.semibold)).foregroundStyle(gold)
-            ForEach(Array(waves.enumerated()), id: \.offset) { index, wave in
-                Text("\(index + 1). " + summary(wave)).font(.caption2)
-            }
-            ForEach(EnemyKind.allCases.filter { kind in waves.contains { $0.contains(kind) } && kind != .slime },
-                    id: \.self) { kind in
-                Text("· \(kind.name): \(kind.hint)").font(.caption2).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func summary(_ wave: [EnemyKind]) -> String {
-        EnemyKind.allCases.compactMap { kind -> String? in
-            let count = wave.filter { $0 == kind }.count
-            return count > 0 ? "\(kind.name) \(count)" : nil
-        }.joined(separator: ", ")
-    }
-
-    private var night: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("처치 \(inn.live.kills) · 쓰러진 손님 \(inn.live.fallen)")
-                .font(.caption.monospacedDigit())
+        let night = inn.run.phase == .night
+        let current = night ? inn.live.wave : -1
+        return VStack(alignment: .trailing, spacing: 2) {
+            Text(night ? "무리 \(min(inn.live.wave + 1, max(waves.count, 1)))/\(waves.count) · 처치 \(inn.live.kills)" : "오늘 밤 무리")
+                .nightText(12, bold: true)
                 .accessibilityIdentifier("run.live")
-            if inn.live.between {
-                Text("숨 고르기: 살아 있는 손님이 조금 회복했어요. 손님을 차례로 두 번 누르면 자리를 바꿔요.")
-                    .font(.caption2)
-                    .foregroundStyle(gold)
-                if inn.live.wave < inn.run.tonight.count {
-                    Text("다음 무리: " + summary(inn.run.tonight[inn.live.wave])).font(.caption2)
-                }
-            }
-            lineEditor(inn.lineup)
-            Button {
-                inn.serveSoup()
-            } label: {
-                HStack(spacing: 6) {
-                    if let bowl = InnArt.image("ui_soup") {
-                        Image(uiImage: bowl).resizable().interpolation(.none).frame(width: 22, height: 22)
+            ForEach(Array(waves.enumerated()), id: \.offset) { index, wave in
+                HStack(spacing: 2) {
+                    ForEach(EnemyKind.allCases.filter { kind in wave.contains(kind) }, id: \.self) { kind in
+                        FoeSprite(kind: kind, height: 32)
+                            .frame(width: 26, height: 22, alignment: .bottom)
+                            .clipped()
+                        Text("×\(wave.filter { item in item == kind }.count)").nightText(11, bold: true)
                     }
-                    Text(inn.live.soupUsed ? "수프를 다 먹었어요" : "따뜻한 수프 · 모두 +\(inn.live.soupAmount) (\(inn.live.soupLeft)그릇)")
                 }
-            }
-            .buttonStyle(InnButtonStyle())
-            .disabled(inn.live.soupUsed)
-            .opacity(inn.live.soupUsed ? 0.46 : 1)
-            .accessibilityIdentifier("run.soup")
-            if !inn.live.between {
-                Button(inn.battlePaused ? "계속하기" : "일시정지") { inn.togglePause() }
-                    .buttonStyle(InnButtonStyle())
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                .background(index == current ? Color.white.opacity(0.16) : Color.clear)
+                .opacity(index < current ? 0.35 : 1)
             }
         }
+        .padding(7)
+        .background(Color.black.opacity(0.38))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var hint: some View {
+        let run = inn.run
+        if inn.selected == nil && run.phase == .day && run.offer.isEmpty && run.guests.count > 1 {
+            Text("손님을 끌어 줄 순서를 바꿔요 · 오른쪽이 앞줄").nightText(12)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.black.opacity(0.4))
+        } else if run.phase == .day && run.offer.isEmpty && run.guests.isEmpty {
+            Text("머무는 손님이 없어요").nightText(12, bold: true)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.black.opacity(0.4))
+        } else if run.phase == .night && inn.live.between {
+            Text("숨 고르기 · 조금 회복했어요. 끌어서 줄을 바꿀 수 있어요").nightText(12)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.black.opacity(0.4))
+        }
+    }
+
+    @ViewBuilder private var actions: some View {
+        let run = inn.run
+        if run.phase == .day && run.offer.isEmpty {
+            HStack(alignment: .bottom, spacing: 8) {
+                if run.rooms < RunState.maxRooms { openRoomButton }
+                Button("밤 시작") { inn.beginNight() }
+                    .buttonStyle(WoodButtonStyle(large: true))
+                    .frame(width: 168)
+                    .disabled(!run.canBegin)
+                    .accessibilityIdentifier("run.begin")
+            }
+        } else if run.phase == .night {
+            HStack(alignment: .bottom, spacing: 8) {
+                soupButton
+                if inn.live.between {
+                    Button("다음 무리") { inn.continueWave() }
+                        .buttonStyle(WoodButtonStyle(large: true))
+                        .frame(width: 168)
+                        .accessibilityIdentifier("run.nextWave")
+                } else {
+                    Button(inn.battlePaused ? "계속" : "멈춤") { inn.togglePause() }
+                        .buttonStyle(WoodButtonStyle())
+                        .frame(width: 84)
+                        .accessibilityIdentifier("run.pause")
+                }
+            }
+        }
+    }
+
+    private var openRoomButton: some View {
+        Button {
+            inn.openRoom()
+        } label: {
+            HStack(spacing: 4) {
+                Text("방 열기")
+                PixelImage(name: "icon_silver", unit: 1.5)
+                Text("\(inn.run.roomCost)")
+            }
+        }
+        .buttonStyle(WoodButtonStyle())
+        .frame(width: 128)
+        .disabled(!inn.run.canOpenRoom)
+        .accessibilityIdentifier("run.openRoom")
+    }
+
+    private var soupButton: some View {
+        Button {
+            inn.serveSoup()
+        } label: {
+            HStack(spacing: 4) {
+                if let bowl = PixelArt.cgImage("ui_soup") {
+                    Image(decorative: bowl, scale: 1).interpolation(.none).resizable().frame(width: 22, height: 22)
+                }
+                Text(inn.live.soupUsed ? "수프 없음" : "수프 +\(inn.live.soupAmount) ×\(inn.live.soupLeft)")
+            }
+        }
+        .buttonStyle(WoodButtonStyle())
+        .frame(width: 150)
+        .disabled(inn.live.soupUsed)
+        .accessibilityIdentifier("run.soup")
     }
 
     // MARK: - Modals
@@ -252,271 +276,248 @@ struct RunScreen: View {
         }
     }
 
-    private func sheet<Content: View>(area: CGSize, @ViewBuilder content: () -> Content) -> some View {
-        content()
-            .padding(16)
-            .frame(maxWidth: min(area.width - 40, 760))
-            .background(plum.opacity(0.97), in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(gold.opacity(0.35), lineWidth: 1))
-            .shadow(color: .black.opacity(0.5), radius: 18)
-            .frame(maxHeight: area.height - 24)
-    }
-
-    /// Card height that keeps three cards and the buttons on a landscape phone.
-    private func cardHeight(_ area: CGSize, reserved: CGFloat) -> CGFloat {
-        max(170, min(300, area.height - reserved))
+    /// Scrolls only when the content is taller than the screen; otherwise it sits in the middle.
+    private func centered<Content: View>(_ area: CGSize, @ViewBuilder content: () -> Content) -> some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            content()
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: area.height)
+        }
     }
 
     private func draftModal(area: CGSize) -> some View {
         let run = inn.run
-        let height = cardHeight(area, reserved: 170)
-        return sheet(area: area) {
-            VStack(spacing: 10) {
-                VStack(spacing: 2) {
-                    Text("\(run.night)째 날 · 손님이 찾아왔어요").font(.headline).foregroundStyle(gold)
-                    Text("한 명을 맞이해 파티에 넣으세요. " + threatLine)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+        let width = max(150, min(200, (area.width - 120) / 3))
+        let height = max(220, min(268, area.height - 130))
+        return centered(area) {
+            VStack(spacing: 12) {
+                VStack(spacing: 3) {
+                    Text("\(run.night)째 날 · 손님이 찾아왔어요").nightText(18, bold: true)
+                    Text("한 명을 맞이해 함께 밤을 지켜요").nightText(12)
                 }
                 if !run.hasRoom {
                     HStack(spacing: 8) {
-                        Text("방이 꽉 찼어요 (\(run.guests.count)/\(run.rooms)).")
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                        if run.rooms < RunState.maxRooms {
-                            Button("방 열기 · \(run.roomCost)은화") { inn.openRoom() }
-                                .buttonStyle(InnButtonStyle(prominent: run.canOpenRoom))
-                                .disabled(!run.canOpenRoom)
-                                .frame(maxWidth: 160)
-                        }
+                        Text("방이 꽉 찼어요 (\(run.guests.count)/\(run.rooms))").nightText(12, bold: true)
+                        if run.rooms < RunState.maxRooms { openRoomButton }
                     }
                 }
-                HStack(alignment: .top, spacing: 10) {
-                    ForEach(run.offer) { guest in
-                        guestCard(guest, height: height, action: run.hasRoom ? "맞이하기" : "방이 없어요") {
-                            inn.welcome(guest)
-                        }
-                        .disabled(!run.hasRoom)
-                        .opacity(run.hasRoom ? 1 : 0.55)
-                        .accessibilityIdentifier("run.offer." + guest.rawValue)
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(Array(run.offer.enumerated()), id: \.element) { index, guest in
+                        offerCard(guest, width: width, height: height, tilt: [-1.2, 0.8, -0.4][index % 3])
                     }
                 }
                 if run.canSkipOffer {
                     Button("이번엔 보내기 · 은화 +\(RunState.skipSilver)") { inn.skipOffer() }
-                        .buttonStyle(InnButtonStyle())
-                        .frame(maxWidth: 220)
+                        .buttonStyle(WoodButtonStyle())
+                        .frame(width: 230)
                 }
             }
         }
     }
 
-    private var threatLine: String {
-        let kinds = EnemyKind.allCases.filter { kind in kind != .slime && inn.run.tonight.contains { $0.contains(kind) } }
-        guard !kinds.isEmpty else { return "" }
-        return "오늘 밤: " + kinds.map { "\($0.name)(\($0.hint))" }.joined(separator: ", ")
+    private func offerCard(_ guest: Guest, width: CGFloat, height: CGFloat, tilt: Double) -> some View {
+        let spec = guest.spec
+        let open = inn.run.hasRoom
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .bottom, spacing: 0) {
+                GuestPhoto(guest: guest, width: width * 0.46, height: height * 0.30, tilt: -1)
+                Spacer(minLength: 0)
+                GuestSprite(guest: guest, height: height * 0.22)
+            }
+            .padding(.top, 6)
+            Text(guest.name).inkText(14, bold: true)
+            Text(guest.role + " · 체력 \(spec.hp)").inkText(10, color: innInk.opacity(0.7))
+            Text(guest.detail).inkText(10).lineLimit(3).minimumScaleFactor(0.8)
+            Text("소원 · " + spec.wish.text).inkText(10, bold: true).lineLimit(2).minimumScaleFactor(0.8)
+            if !spec.disturbedBy.isEmpty {
+                Text("싫어함 · " + spec.disturbedBy.map(\.name).joined(separator: ", "))
+                    .inkText(10, color: innRedInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            HStack(spacing: 4) {
+                relicIcon(spec.relic, size: 16)
+                Text("선물 · " + spec.relic.name).inkText(10, bold: true).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+            Button(open ? "맞이하기" : "방이 없어요") { inn.welcome(guest) }
+                .buttonStyle(WoodButtonStyle())
+                .disabled(!open)
+                .accessibilityIdentifier("run.offer." + guest.rawValue)
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
+        .paper(padding: 9)
+        .rotationEffect(.degrees(tilt))
     }
 
     private func morningModal(area: CGSize) -> some View {
         let run = inn.run
-        let height = cardHeight(area, reserved: 170)
-        return sheet(area: area) {
-            VStack(spacing: 10) {
-                Text("\(run.night)째 아침").font(.headline).foregroundStyle(gold)
-                if let report = run.report { reportLine(report) }
-                if run.farewells.isEmpty {
-                    Text("아직 소원을 이룬 손님이 없어요. 소원을 이루면 배웅하고 선물을 받을 수 있어요.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        let width = max(150, min(190, (area.width - 120) / 3))
+        let height = max(200, min(236, area.height - 170))
+        return centered(area) {
+            VStack(spacing: 12) {
+                VStack(spacing: 6) {
+                    Text("\(run.night)째 아침").inkText(18, bold: true)
+                    if let report = run.report { reportLine(report) }
+                    Text(run.farewells.isEmpty ? "아직 소원을 이룬 손님이 없어요." :
+                                                 "소원을 이룬 손님을 배웅하면 선물을 남기고 방이 비어요. 더 머물게 해도 돼요.")
+                        .inkText(11, color: innInk.opacity(0.75))
                         .multilineTextAlignment(.center)
-                } else {
-                    Text("소원을 이룬 손님을 배웅하면 선물(유물)을 남기고 자리가 비어요. 계속 머물게 해도 돼요.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: 480)
+                .paper()
+                if !run.farewells.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 10) {
+                        HStack(alignment: .top, spacing: 14) {
                             ForEach(run.farewells) { guest in
-                                guestCard(guest, height: height, action: "배웅하기", farewell: true) {
-                                    inn.farewell(guest)
-                                    gift = guest
-                                }
-                                .accessibilityIdentifier("run.farewell." + guest.rawValue)
+                                farewellCard(guest, width: width, height: height)
                             }
                         }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
                     }
+                    .frame(maxWidth: CGFloat(run.farewells.count) * (width + 32) + 32)
                 }
                 Button(run.farewells.isEmpty ? "다음 날로" : "모두 머물게 하고 다음 날로") { inn.nextDay() }
-                    .buttonStyle(InnButtonStyle(prominent: true))
-                    .frame(maxWidth: 260)
+                    .buttonStyle(WoodButtonStyle(large: true))
+                    .frame(width: 290)
                     .accessibilityIdentifier("run.next")
             }
         }
     }
 
+    private func farewellCard(_ guest: Guest, width: CGFloat, height: CGFloat) -> some View {
+        let spec = guest.spec
+        return VStack(alignment: .leading, spacing: 4) {
+            ZStack(alignment: .bottomTrailing) {
+                GuestPhoto(guest: guest, width: width * 0.62, height: height * 0.40, tilt: -1.5)
+                InkStamp(text: "소원 성취", unit: 1.0)
+                    .offset(x: 12, y: 10)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 6)
+            Text(guest.name).inkText(14, bold: true)
+            Text("✓ " + spec.wish.text).inkText(10, color: innRedInk).lineLimit(2).minimumScaleFactor(0.8)
+            HStack(spacing: 4) {
+                relicIcon(spec.relic, size: 16)
+                Text("선물 · " + spec.relic.name).inkText(10, bold: true).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+            Button("배웅하기") {
+                inn.farewell(guest)
+                gift = guest
+            }
+            .buttonStyle(WoodButtonStyle())
+            .accessibilityIdentifier("run.farewell." + guest.rawValue)
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
+        .paper(padding: 9)
+    }
+
     private func reportLine(_ report: NightReport) -> some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
             if !report.won {
-                Text("파티가 모두 쓰러졌어요. 등불 −\(report.lanternLost)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange)
+                Text("파티가 모두 쓰러졌어요 · 등불 −\(report.lanternLost)").inkText(12, bold: true, color: innRedInk)
             }
             HStack(spacing: 14) {
                 Text("처치 \(report.killed)")
-                Text("쓰러진 손님 \(report.fallen)")
+                Text("쓰러짐 \(report.fallen)")
                 if report.repaired > 0 { Text("약초 수리 +\(report.repaired)") }
-                Text("은화 +\(report.silver)")
+                HStack(spacing: 3) {
+                    PixelImage(name: "icon_silver", unit: 1.5)
+                    Text("+\(report.silver)")
+                }
             }
-            .font(.caption.monospacedDigit())
+            .inkText(12, bold: true)
             if !report.wishes.isEmpty {
-                Text("✓ 소원 달성: " + report.wishes.map(\.name).joined(separator: ", "))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(gold)
+                Text("✓ 소원 성취 · " + report.wishes.map(\.name).joined(separator: ", "))
+                    .inkText(12, bold: true, color: innRedInk)
             }
         }
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("run.report")
     }
 
     private func endingModal(area: CGSize) -> some View {
         let run = inn.run
         let cleared = run.phase == .cleared
-        return sheet(area: area) {
+        let everyone = run.departed + run.guests
+        return centered(area) {
             VStack(spacing: 10) {
-                Text(cleared ? "여정 완료" : "등불이 꺼졌어요")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(gold)
-                Text(cleared ? "세 밤을 모두 지켰어요. 길이 밝아졌습니다." :
-                               "\(run.night)째 밤에 여정이 끝났어요. 다른 손님과 줄 순서로 다시 도전해요.")
-                    .font(.caption)
+                Text(cleared ? "여정 완료" : "등불이 꺼졌어요").inkText(20, bold: true)
+                Text(cleared ? "세 밤을 모두 지켰어요. 숲길이 다시 밝아졌어요." :
+                               "\(run.night)째 밤에 여정이 끝났어요. 다른 손님, 다른 줄로 다시 도전해요.")
+                    .inkText(12)
                     .multilineTextAlignment(.center)
                 if let report = run.report { reportLine(report) }
-                if !run.guests.isEmpty || !run.departed.isEmpty {
-                    HStack(spacing: 8) {
-                        ForEach(run.departed + run.guests) { guest in
+                if !everyone.isEmpty {
+                    HStack(spacing: 10) {
+                        ForEach(everyone) { guest in
+                            let left = run.departed.contains(guest)
                             VStack(spacing: 3) {
-                                portrait(guest)
-                                    .frame(width: 58, height: 76)
-                                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                                    .opacity(run.departed.contains(guest) ? 1 : 0.7)
-                                Text(run.departed.contains(guest) ? "배웅" : "머묾")
-                                    .font(.caption2)
-                                    .foregroundStyle(run.departed.contains(guest) ? gold : .secondary)
+                                GuestPhoto(guest: guest, width: 46, height: 60, tilt: left ? -2 : 1)
+                                    .opacity(left ? 1 : 0.75)
+                                Text(left ? "배웅" : "머묾").inkText(10, bold: left, color: left ? innRedInk : innInk.opacity(0.6))
                             }
                         }
                     }
+                    .padding(.top, 4)
                 }
                 if !run.relics.isEmpty {
-                    Text("모은 유물: " + run.relics.map(\.name).joined(separator: ", "))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 4) {
+                        ForEach(run.relics) { relic in relicIcon(relic, size: 20) }
+                    }
                 }
-                HStack(spacing: 8) {
-                    Button("타이틀로", action: back).buttonStyle(InnButtonStyle())
+                HStack(spacing: 10) {
+                    Button("타이틀로", action: back).buttonStyle(WoodButtonStyle())
                     Button("새 여정") { inn.newRun() }
-                        .buttonStyle(InnButtonStyle(prominent: true))
+                        .buttonStyle(WoodButtonStyle())
                         .accessibilityIdentifier("run.restart")
                 }
-                .frame(maxWidth: 320)
+                .frame(width: 300)
             }
+            .frame(maxWidth: 520)
+            .paper(padding: 16)
         }
     }
 
     private func giftView(_ guest: Guest) -> some View {
         let relic = guest.spec.relic
-        return VStack(spacing: 10) {
-            Text(guest.name + "이(가) 떠나며 선물을 남겼어요")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [gold.opacity(0.55), .clear], center: .center,
-                                         startRadius: 4, endRadius: 70))
-                    .frame(width: 140, height: 140)
-                portrait(guest)
-                    .frame(width: 74, height: 96)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(gold, lineWidth: 1.5))
+        return VStack(spacing: 8) {
+            Text(guest.name + "이(가) 방명록에 한마디를 남겼어요").inkText(11, color: innInk.opacity(0.7))
+            HStack(alignment: .center, spacing: 14) {
+                GuestPhoto(guest: guest, width: 70, height: 92, tilt: -2)
+                Text("“" + guest.guestbookLine + "”")
+                    .inkText(12)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 170, alignment: .leading)
             }
+            PixelImage(name: "ui_rule", unit: 1.2)
             HStack(spacing: 8) {
-                relicIcon(relic, size: 36)
-                Text(relic.name).font(.title3.weight(.semibold)).foregroundStyle(gold)
+                relicIcon(relic, size: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(relic.name).inkText(15, bold: true)
+                    Text(relic.detail).inkText(11).fixedSize(horizontal: false, vertical: true)
+                }
             }
-            Text(relic.detail).font(.footnote)
-            Text("이번 여정 동안 계속 적용돼요.").font(.caption2).foregroundStyle(.secondary)
+            Text("이번 여정 동안 계속 적용돼요.").inkText(10, color: innInk.opacity(0.6))
             Button("받기") { gift = nil }
-                .buttonStyle(InnButtonStyle(prominent: true))
-                .frame(maxWidth: 180)
+                .buttonStyle(WoodButtonStyle())
+                .frame(width: 140)
                 .accessibilityIdentifier("run.gift.ok")
         }
-        .padding(20)
-        .frame(maxWidth: 320)
-        .background(plum, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(gold.opacity(0.6), lineWidth: 1))
-        .shadow(color: gold.opacity(0.25), radius: 24)
+        .frame(width: 300)
+        .paper(padding: 16)
     }
 
-    // MARK: - Cards
+    // MARK: - Pieces
 
     @ViewBuilder private func relicIcon(_ relic: Relic, size: CGFloat) -> some View {
-        if let icon = InnArt.image("relic_" + relic.rawValue) {
-            Image(uiImage: icon).resizable().interpolation(.none).frame(width: size, height: size)
+        if let icon = PixelArt.cgImage("relic_" + relic.rawValue) {
+            Image(decorative: icon, scale: 1).interpolation(.none).resizable().frame(width: size, height: size)
         } else {
-            Text("◆").font(.system(size: size * 0.6)).foregroundStyle(gold).frame(width: size, height: size)
+            Text("◆").inkText(size * 0.6, color: innRedInk).frame(width: size, height: size)
         }
-    }
-
-    @ViewBuilder private func portrait(_ guest: Guest) -> some View {
-        if let picture = InnArt.portrait(guest) {
-            Image(uiImage: picture)
-                .resizable()
-                .interpolation(.high)
-                .scaledToFill()
-        } else {
-            ZStack {
-                card
-                Text(String(guest.name.prefix(1))).font(.largeTitle).foregroundStyle(gold)
-            }
-        }
-    }
-
-    private func guestCard(_ guest: Guest, height: CGFloat, action: String, farewell: Bool = false,
-                           perform: @escaping () -> Void) -> some View {
-        let spec = guest.spec
-        let pictureHeight = height * 0.45
-        return Button(action: perform) {
-            VStack(alignment: .leading, spacing: 4) {
-                portrait(guest)
-                    .frame(width: 170, height: pictureHeight, alignment: .top)
-                    .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                Text(guest.name).font(.subheadline.weight(.semibold)).foregroundStyle(gold)
-                Text(guest.role + " · 체력 \(spec.hp)").font(.caption2).foregroundStyle(.secondary)
-                if farewell {
-                    Text("◆ " + spec.relic.name).font(.caption.weight(.semibold)).foregroundStyle(gold)
-                    Text(spec.relic.detail).font(.caption2)
-                } else {
-                    Text("소원 · " + spec.wish.text).font(.caption2)
-                    if !spec.disturbedBy.isEmpty {
-                        Text("싫어하는 이웃 · " + spec.disturbedBy.map(\.name).joined(separator: ", "))
-                            .font(.caption2)
-                            .foregroundStyle(.orange)
-                    }
-                    Text("배웅 선물 · " + spec.relic.name).font(.caption2).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Text(action)
-                    .font(.footnote.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 30)
-                    .foregroundStyle(plum)
-                    .background(gold, in: RoundedRectangle(cornerRadius: 6))
-            }
-            .padding(8)
-            .frame(width: 186, height: height, alignment: .topLeading)
-            .background(card, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(gold.opacity(0.3), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .multilineTextAlignment(.leading)
     }
 }
