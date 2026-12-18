@@ -276,17 +276,17 @@ enum InnRecord {
 
     static var met: Set<Guest> {
         if revealAll { return Set(Guest.allCases) }
-        Set((store.stringArray(forKey: metKey) ?? []).compactMap(Guest.init(rawValue:)))
+        return Set((store.stringArray(forKey: metKey) ?? []).compactMap(Guest.init(rawValue:)))
     }
 
     static var farewelled: Set<Guest> {
         if revealAll { return Set(Guest.allCases) }
-        Set((store.stringArray(forKey: farewellKey) ?? []).compactMap(Guest.init(rawValue:)))
+        return Set((store.stringArray(forKey: farewellKey) ?? []).compactMap(Guest.init(rawValue:)))
     }
 
     static var seen: Set<EnemyKind> {
         if revealAll { return Set(EnemyKind.allCases) }
-        Set((store.stringArray(forKey: seenKey) ?? []).compactMap(EnemyKind.init(rawValue:)))
+        return Set((store.stringArray(forKey: seenKey) ?? []).compactMap(EnemyKind.init(rawValue:)))
     }
 
     /// Guests seen off, the most recent first.
