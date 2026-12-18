@@ -10,7 +10,7 @@
 | 1 | 타이틀 배경 | `assets/production/title/title_bg_night_02.png` | 완료 |
 | 2 | 로고 간판 | `assets/production/title/logo_sign_02.png` | 완료 |
 | 3 | 도감 장부 판 | `assets/production/codex/codex_book_01.png` | 완료 |
-| 4 | UI 조각 시트 | `assets/production/ui/ui_sheet_01.png` | 대기 |
+| 4 | UI 조각 시트 | `assets/production/ui/ui_sheet_01.png` | 완료 |
 | 5 | 앱 아이콘 | `assets/production/icon/app_icon_pixel_01.png` | 대기 |
 
 작업을 마치면 상태를 "확인 대기"로 바꾼다. "완료"는 사장이 확인한 뒤 바꾼다.
