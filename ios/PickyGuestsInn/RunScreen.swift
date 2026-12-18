@@ -17,19 +17,22 @@ struct RunScreen: View {
                     .aspectRatio(16.0 / 9.0, contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityLabel("여관의 손님 배치판")
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Button("타이틀로", action: back).buttonStyle(InnButtonStyle())
-                        header
-                        switch inn.run.phase {
-                        case .day: day
-                        case .night: night
-                        case .morning: morning
-                        case .cleared, .failed: ending
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Button("타이틀로", action: back).buttonStyle(InnButtonStyle())
+                            header
+                            switch inn.run.phase {
+                            case .day: day
+                            case .night: night
+                            case .morning: morning
+                            case .cleared, .failed: ending
+                            }
                         }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    footer
                 }
                 .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
                 .frame(width: min(225, size.size.width * 0.33))
@@ -39,6 +42,45 @@ struct RunScreen: View {
         .onChange(of: appPhase) { phase in
             if phase != .active, inn.run.phase == .night, !inn.battlePaused { inn.togglePause() }
         }
+    }
+
+    // MARK: Footer (always visible)
+
+    @ViewBuilder private var footer: some View {
+        let run = inn.run
+        switch run.phase {
+        case .day:
+            VStack(alignment: .leading, spacing: 4) {
+                if let reason = blockReason {
+                    Text(reason)
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("run.blocked")
+                }
+                Button("밤 시작") { inn.beginNight() }
+                    .disabled(!run.canBegin)
+                    .opacity(run.canBegin ? 1 : 0.46)
+                    .buttonStyle(InnButtonStyle(prominent: true))
+                    .accessibilityIdentifier("run.begin")
+            }
+            .padding(10)
+        case .morning:
+            Button("다음 날로") { inn.nextDay() }
+                .buttonStyle(InnButtonStyle(prominent: true))
+                .accessibilityIdentifier("run.next")
+                .padding(10)
+        default:
+            EmptyView()
+        }
+    }
+
+    private var blockReason: String? {
+        let run = inn.run
+        if !run.offer.isEmpty { return "먼저 손님을 맞이하거나 보내세요." }
+        if run.guests.isEmpty { return "머무는 손님이 없어요." }
+        let waiting = run.unplaced.map(\.name)
+        if !waiting.isEmpty { return "자리 필요: " + waiting.joined(separator: ", ") }
+        return nil
     }
 
     // MARK: Header
@@ -83,8 +125,10 @@ struct RunScreen: View {
                         .buttonStyle(InnButtonStyle())
                         .accessibilityIdentifier("run.offer." + guest.rawValue)
                 }
-                Button("이번엔 보내기 (+\(RunState.skipSilver)은화)") { inn.skipOffer() }
-                    .buttonStyle(InnButtonStyle())
+                if run.canSkipOffer {
+                    Button("이번엔 보내기 (+\(RunState.skipSilver)은화)") { inn.skipOffer() }
+                        .buttonStyle(InnButtonStyle())
+                }
             } else {
                 if let slot = inn.pendingRoom {
                     let cost = run.roomCost
@@ -114,14 +158,9 @@ struct RunScreen: View {
                     }
                 }
                 Text(run.unplaced.isEmpty ? "잠긴 방을 누르면 은화로 열 수 있어요." :
-                                            "손님을 고르고 빈 러그를 누르세요.")
+                                            "손님을 고르고 빈 러그를 누르세요. 다른 손님 자리에 놓으면 그 손님은 자리에서 나와요.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                Button("밤 시작") { inn.beginNight() }
-                    .disabled(!run.canBegin)
-                    .opacity(run.canBegin ? 1 : 0.46)
-                    .buttonStyle(InnButtonStyle(prominent: true))
-                    .accessibilityIdentifier("run.begin")
             }
         }
     }
@@ -180,9 +219,6 @@ struct RunScreen: View {
                     .accessibilityIdentifier("run.farewell." + guest.rawValue)
                 }
             }
-            Button("다음 날로") { inn.nextDay() }
-                .buttonStyle(InnButtonStyle(prominent: true))
-                .accessibilityIdentifier("run.next")
         }
     }
 

@@ -531,6 +531,8 @@ struct RunState {
     var unplaced: [Guest] { guests.filter { placement[$0] == nil } }
     var canBegin: Bool { phase == .day && offer.isEmpty && !guests.isEmpty && unplaced.isEmpty }
     var farewells: [Guest] { guests.filter { wishesMet.contains($0) } }
+    /// Passing on the draft is only allowed while someone is left to defend the inn.
+    var canSkipOffer: Bool { phase == .day && !offer.isEmpty && !guests.isEmpty }
 
     // MARK: Day
 
@@ -563,7 +565,7 @@ struct RunState {
     }
 
     mutating func skipOffer() {
-        guard phase == .day, !offer.isEmpty else { return }
+        guard canSkipOffer else { return }
         offer = []
         silver += Self.skipSilver
     }
