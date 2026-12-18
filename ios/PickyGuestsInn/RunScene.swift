@@ -270,6 +270,17 @@ final class RunScene: SKScene, ObservableObject {
                 }
             }
         }
+        // A guest still needs a room: make the empty open rooms glow.
+        if day, run.offer.isEmpty, let guest = selected, run.placement[guest] == nil {
+            let taken = Set(run.placement.values)
+            for slot in InnBoard.slots where run.rooms.contains(slot) && !taken.contains(slot) {
+                let glow = circle(27, at: slot.point, fill: UIColor.systemYellow.withAlphaComponent(0.12),
+                                  stroke: UIColor.systemYellow.withAlphaComponent(0.85))
+                glow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.6),
+                                                   .fadeAlpha(to: 1, duration: 0.6)])))
+                guides.addChild(glow)
+            }
+        }
         guard day, let guest = selected, let slot = run.placement[guest],
               let range = NightBattle.range(of: guest, relics: run.relicSet) else { return }
         let color = rangeColor(guest)
