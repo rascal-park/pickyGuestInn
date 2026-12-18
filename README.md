@@ -6,7 +6,7 @@
 
 [SwiftUI·SpriteKit Xcode 프로젝트](ios/PickyGuestsInn.xcodeproj) · [iPhone 실행과 TestFlight 안내](docs/IOS_TESTFLIGHT.md)
 
-가로형 iPhone 앱에서 용과 거인을 배치하고 첫날 밤을 방어할 수 있습니다. 도감과 등불 조합 연습도 앱 안에서 실행됩니다.
+타이틀의 **여정 시작**으로 세 밤짜리 로그라이트 여정(M1)을 플레이합니다. 아침마다 손님을 맞이하고, 소원을 이룬 손님을 배웅해 유물을 얻고, 은화로 방을 엽니다. [여정 구조](docs/ROGUELITE_RUN_V1.md) · 첫날 밤 연습, 도감, 등불 조합 연습도 앱 안에서 실행됩니다.
 
 ## 첫날 밤 플레이
 

@@ -2,6 +2,8 @@ title.png assets/concepts/guest-roster-v5/title-art.png
 floor.png assets/production/inn-floor-clean-v1.png
 rug.png assets/production/rug-v1.png
 slime.png assets/concepts/prototype-v1/slime.png
+imp.png assets/concepts/prototype-v1/imp.png
+moth.png assets/concepts/prototype-v1/moth.png
 table.png assets/concepts/prototype-v1/inn-table.png
 luggage.png assets/concepts/prototype-v1/inn-luggage.png
 lantern.png assets/raw/furniture-lantern.png

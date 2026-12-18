@@ -17,7 +17,7 @@ private let plum = Color(red: 0.10, green: 0.08, blue: 0.15)
 private let gold = Color(red: 0.95, green: 0.80, blue: 0.60)
 
 struct InnRoot: View {
-    private enum Page { case title, night, codex, practice, settings }
+    private enum Page { case title, run, night, codex, practice, settings }
 
     @State private var page = Page.title
     @State private var tutorial = false
@@ -29,6 +29,7 @@ struct InnRoot: View {
             plum.ignoresSafeArea()
             switch page {
             case .title: title
+            case .run: RunScreen(back: { page = .title })
             case .night: NightScreen(tutorial: tutorial, back: { page = .title })
             case .codex: CodexScreen(back: { page = .title })
             case .practice: PracticeScreen(back: { page = .title })
@@ -65,7 +66,7 @@ struct InnRoot: View {
                     Text("까다로운\n손님들의 여관")
                         .font(.system(size: min(44, max(29, proxy.size.height * 0.105)), weight: .semibold, design: .serif))
                         .accessibilityAddTraits(.isHeader)
-                    Button("게임 시작") { tutorial = false; page = .night }
+                    Button("여정 시작") { page = .run }
                         .buttonStyle(InnButtonStyle(prominent: true))
                         .accessibilityIdentifier("title.start")
                     HStack(spacing: 6) {
@@ -74,7 +75,7 @@ struct InnRoot: View {
                     }
                     .buttonStyle(InnButtonStyle())
                     HStack(spacing: 6) {
-                        Button("튜토리얼") { tutorial = true; page = .night }
+                        Button("첫날 밤 연습") { tutorial = true; page = .night }
                         Button("설정") { page = .settings }
                     }
                     .buttonStyle(InnButtonStyle())
