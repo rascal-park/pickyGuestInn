@@ -7,7 +7,7 @@
 
 | 순서 | 작업 | 저장 경로 | 상태 |
 |---|---|---|---|
-| 1 | 타이틀 배경 | `assets/production/title/title_bg_night_02.png` | 대기 |
+| 1 | 타이틀 배경 | `assets/production/title/title_bg_night_02.png` | 완료 |
 | 2 | 로고 간판 | `assets/production/title/logo_sign_02.png` | 대기 |
 | 3 | 도감 장부 판 | `assets/production/codex/codex_book_01.png` | 대기 |
 | 4 | UI 조각 시트 | `assets/production/ui/ui_sheet_01.png` | 대기 |
