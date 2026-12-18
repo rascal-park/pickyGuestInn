@@ -50,21 +50,21 @@
     return image;
   }
 
-  const background = loadImage('../assets/production/inn-floor-clean-v1.png');
+  const background = loadImage('../assets/production/environment/inn-floor-clean-v1.png');
   const frames = Object.fromEntries(['rabbit','giant','dragon'].map(type => [type, {
     image: loadImage(GUEST_ROSTER.sheetPath(type)), poses: GUEST_FRAMES[type]
   }]));
   const sprites = {
     dragon: { color: '#ffbc74', width: 94 },
     giant: { color: '#abd9e6', width: 65 },
-    slime: { image: loadImage('../assets/concepts/prototype-v1/slime.png'),
-      crop: [397,131,936,657], width: 48, height: 34, color: '#a3c36b' },
-    rug: { image: loadImage('../assets/production/rug-v1.png'), crop: [206,170,1109,665] },
-    lantern: { image: loadImage('../assets/raw/furniture-lantern.png'),
+    slime: { image: loadImage('../assets/production/battle/monsters/slime/slime_idle_01.png'),
+      crop: [141,194,232,272], width: 44, height: 48, color: '#a3c36b' },
+    rug: { image: loadImage('../assets/production/environment/rug-v1.png'), crop: [206,170,1109,665] },
+    lantern: { image: loadImage('../assets/production/environment/furniture-lantern.png'),
       crop: [372,244,280,572], width: 41, height: 84, color: '#f0b969' },
-    table: { image: loadImage('../assets/concepts/prototype-v1/inn-table.png'),
+    table: { image: loadImage('../assets/production/environment/inn-table.png'),
       crop: [445, 241, 628, 548], width: 122, height: 101, color: '#876042' },
-    luggage: { image: loadImage('../assets/concepts/prototype-v1/inn-luggage.png'),
+    luggage: { image: loadImage('../assets/production/environment/inn-luggage.png'),
       crop: [377, 197, 761, 666], width: 92, height: 78, color: '#876042' },
     rabbit: { color:'#dfd49e', width: 69 }
   };

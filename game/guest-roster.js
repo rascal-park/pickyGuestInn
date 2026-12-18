@@ -1,9 +1,6 @@
 /* Guest data shared by the illustrated codex and the playable practice room. */
 const GUEST_ROSTER = (() => {
-  const art = '../assets/concepts/guest-roster-v3/';
-  const previous = '../assets/concepts/guest-roster-v2/';
-  const paired = '../assets/concepts/guest-roster-v4/';
-  const folder = { hunt:previous, guide:paired, giant:art, bard:art, dragon:paired, rabbit:paired };
+  const art = '../assets/production/guests/';
   const guests = {
     hunt: { name:'길숲 사냥꾼', role:'원거리 방어', color:'#a8ddb9',
       copy:'숲길에서 돌아온 사냥꾼. 구조 신호로 밝혀진 표적도 놓치지 않는다.',
@@ -49,8 +46,7 @@ const GUEST_ROSTER = (() => {
   }
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const near=(a,b)=>Math.abs(a.col-b.col)+Math.abs(a.row-b.row)===1;
-  const sheetPath=key=>folder[key]+'sprites/'+key+'.png';
-  const illustrated='../assets/concepts/guest-roster-v6/';
-  const portraitPath=key=>(key==='guide'?'../assets/concepts/guest-roster-v5/':(key==='dragon'||key==='rabbit')?illustrated:folder[key])+'portraits/'+key+'.png';
+  const sheetPath=key=>`${art}${key}/${key}_sheet.png`;
+  const portraitPath=key=>`${art}${key}/${key}_portrait_01.png`;
   return { guests, cells, distance, near, sheetPath, portraitPath };
 })();

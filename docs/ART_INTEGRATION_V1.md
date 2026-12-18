@@ -4,9 +4,9 @@
 
 | 용도 | 상대 경로 | 원본 크기 | 상태 |
 |---|---|---|---|
-| 러그 없는 여관 | ../assets/production/inn-floor-clean-v1.png | 1672×941 | 배경 후보, 구도 재검수 필요 |
-| 독립 러그 | ../assets/production/rug-v1.png | 1536×1024 | 알파 포함, 작은 표시 크기 검수 필요 |
-| 이끼 슬라임 대기 | ../assets/production/monster-moss-slime-idle-v1.png | 1536×1024 | 알파 포함, 단일 자세, 애니메이션 없음 |
+| 러그 없는 여관 | ../assets/production/environment/inn-floor-clean-v1.png | 1672×941 | 배경 후보, 구도 재검수 필요 |
+| 독립 러그 | ../assets/production/environment/rug-v1.png | 1536×1024 | 알파 포함, 작은 표시 크기 검수 필요 |
+| 이끼 슬라임 대기 | ../assets/production/battle/monsters/slime/slime_idle_01.png | 512×512 | 알파 포함, [파티 전투 프레임](PARTY_BATTLE_ART_HANDOFF.md)의 첫 장 |
 
 ## 배경 연결
 

@@ -2,9 +2,9 @@
 
 ## 아트
 
-- [약초사 걷기](../assets/concepts/prototype-v1/rabbit-walk-frames.png)는 내장 이미지 생성 도구로 만든 투명 2×2 시트다. 기존 약초사를 기준으로 오른발 내딛기, 발이 교차하는 자세, 반대발 내딛기, 두 번째 교차 자세를 요청했다. 두 발의 접지선과 16비트풍 픽셀 덩어리를 유지하며 왼쪽 위부터 행 순서로 재생한다.
-- [용 불숨결](../assets/concepts/prototype-v1/dragon-breath-frames.png)은 기존 꿀빛 용을 기준으로 대기, 가슴을 부풀리고 날개를 든 들숨, 입을 벌린 발사, 회복 자세를 요청해 만든 시트다. 용의 입이 열리는 시점에 게임에서 불꽃이 생기고, 불씨가 적에게 닿을 때 실제 피해와 명중 이펙트를 함께 처리한다. 시트 안에는 불꽃을 넣지 않았다.
-- 타이틀은 [오리지널 키아트](../assets/concepts/prototype-v1/cover.png)를 고정하고 어두운 막의 투명도만 천천히 바꾼다. [달빛 여관 배경](../assets/concepts/prototype-v1/moonlit-inn-plate.png)은 움직이는 타이틀의 작업 시안이다. 약초사의 걷기와 용의 불숨결 프레임은 첫날 밤의 준비와 방어에서 볼 수 있다.
+- [약초사 걷기](../assets/production/guests/rabbit/rabbit_sheet.png)는 투명 2×2 시트다. 내딛기, 발이 교차하는 자세, 반대발 내딛기, 두 번째 교차 자세를 왼쪽 위부터 행 순서로 재생한다.
+- [용 불숨결](../assets/production/guests/dragon/dragon_sheet.png)은 대기, 들숨, 발사, 회복 자세의 시트다. 용의 입이 열리는 시점에 게임에서 불꽃이 생긴다.
+- [현재 타이틀](../assets/production/environment/title-art.png)은 [오리지널 키아트](../assets/concepts/cover.png)의 여관 구도와 조명을 이어받는다. 약초사의 걷기와 용의 불숨결 프레임은 첫날 밤의 준비와 방어에서 볼 수 있다.
 
 ## 전투 방향 변경
 

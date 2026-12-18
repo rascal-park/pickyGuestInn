@@ -2,7 +2,7 @@
 
 GPT(아트) 전달용. 기준 화풍: [CHARACTER_STYLE_SPEC_V2.md](CHARACTER_STYLE_SPEC_V2.md), [CHARACTER_ART_DIRECTION_V1.md](CHARACTER_ART_DIRECTION_V1.md). 공통: PNG, 투명 배경, 지정 캔버스 그대로(리사이즈 금지), 같은 동작의 프레임은 같은 캔버스·같은 발 기준점, 2×2 시트는 왼쪽 위부터 행 순서. 납품 메모에 프레임 순서, 권장 재생 속도, 팔레트를 적는다.
 
-현재 앱은 버섯 도깨비와 달빛 나방을 정지 시안(`assets/concepts/prototype-v1/imp.png`, `moth.png`) 한 장으로 움직인다. 아래가 들어오면 교체한다.
+이 요청서의 몬스터 시트는 [파티 전투 v1 요청서](ASSET_REQUEST_BATTLE_V1.md)로 대체됐다. 유물 아이콘 기준은 유지한다.
 
 | 우선순위 | 대상 | 용도 | 규격 | 동작 | 파일명 |
 |---|---|---|---|---|---|

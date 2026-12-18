@@ -1,0 +1,663 @@
+{
+  "origin": "top-left",
+  "existingGuests": [
+    {
+      "id": "hunt",
+      "name": "길숲 사냥꾼",
+      "portrait": {
+        "path": "assets/production/guests/hunt/hunt_portrait_01.png",
+        "iosResource": "hunt-portrait.png"
+      },
+      "sheet": {
+        "path": "assets/production/guests/hunt/hunt_sheet.png",
+        "iosResource": "hunt.png"
+      },
+      "frameTable": "ios/PickyGuestsInn/Frames.json"
+    },
+    {
+      "id": "guide",
+      "name": "해골 안내원",
+      "portrait": {
+        "path": "assets/production/guests/guide/guide_portrait_01.png",
+        "iosResource": "guide-portrait.png"
+      },
+      "sheet": {
+        "path": "assets/production/guests/guide/guide_sheet.png",
+        "iosResource": "guide.png"
+      },
+      "frameTable": "ios/PickyGuestsInn/Frames.json"
+    },
+    {
+      "id": "giant",
+      "name": "서리 거인",
+      "portrait": {
+        "path": "assets/production/guests/giant/giant_portrait_01.png",
+        "iosResource": "giant-portrait.png"
+      },
+      "sheet": {
+        "path": "assets/production/guests/giant/giant_sheet.png",
+        "iosResource": "giant.png"
+      },
+      "frameTable": "ios/PickyGuestsInn/Frames.json"
+    },
+    {
+      "id": "bard",
+      "name": "유령 악사",
+      "portrait": {
+        "path": "assets/production/guests/bard/bard_portrait_01.png",
+        "iosResource": "bard-portrait.png"
+      },
+      "sheet": {
+        "path": "assets/production/guests/bard/bard_sheet.png",
+        "iosResource": "bard.png"
+      },
+      "frameTable": "ios/PickyGuestsInn/Frames.json"
+    },
+    {
+      "id": "dragon",
+      "name": "잠꾸러기 아기용",
+      "portrait": {
+        "path": "assets/production/guests/dragon/dragon_portrait_01.png",
+        "iosResource": "dragon-portrait.png"
+      },
+      "sheet": {
+        "path": "assets/production/guests/dragon/dragon_sheet.png",
+        "iosResource": "dragon.png"
+      },
+      "frameTable": "ios/PickyGuestsInn/Frames.json"
+    },
+    {
+      "id": "rabbit",
+      "name": "토끼 약초사",
+      "portrait": {
+        "path": "assets/production/guests/rabbit/rabbit_portrait_01.png",
+        "iosResource": "rabbit-portrait.png"
+      },
+      "sheet": {
+        "path": "assets/production/guests/rabbit/rabbit_sheet.png",
+        "iosResource": "rabbit.png"
+      },
+      "frameTable": "ios/PickyGuestsInn/Frames.json"
+    }
+  ],
+  "newGuests": [
+    {
+      "id": "witch",
+      "name": "마녀",
+      "identity": "은발과 접힌 모자, 황동 모서리 주문서",
+      "palette": [
+        "자두색",
+        "은회색",
+        "황동색",
+        "연자주색"
+      ],
+      "action": "cast",
+      "portrait": {
+        "path": "assets/production/guests/witch/witch_portrait_01.png",
+        "iosResource": "witch_portrait_01.png",
+        "size": [
+          1024,
+          1536
+        ],
+        "background": true
+      },
+      "facing": "right",
+      "frameSize": [
+        627,
+        627
+      ],
+      "foot": [
+        313,
+        616
+      ],
+      "idleVisibleHeight": 586,
+      "frames": [
+        {
+          "path": "assets/production/guests/witch/witch_cast_01.png",
+          "iosResource": "witch_cast_01.png",
+          "label": "대기",
+          "durationMs": 600
+        },
+        {
+          "path": "assets/production/guests/witch/witch_cast_02.png",
+          "iosResource": "witch_cast_02.png",
+          "label": "책 펼치기",
+          "durationMs": 180
+        },
+        {
+          "path": "assets/production/guests/witch/witch_cast_03.png",
+          "iosResource": "witch_cast_03.png",
+          "label": "주문 발동",
+          "durationMs": 130
+        },
+        {
+          "path": "assets/production/guests/witch/witch_cast_04.png",
+          "iosResource": "witch_cast_04.png",
+          "label": "회복",
+          "durationMs": 220
+        }
+      ]
+    },
+    {
+      "id": "swordsman",
+      "name": "검사",
+      "identity": "적갈색 단발과 비대칭 망토, 한손검",
+      "palette": [
+        "먹청색",
+        "적갈색",
+        "크림색",
+        "강철색"
+      ],
+      "action": "thrust",
+      "portrait": {
+        "path": "assets/production/guests/swordsman/swordsman_portrait_01.png",
+        "iosResource": "swordsman_portrait_01.png",
+        "size": [
+          832,
+          1248
+        ],
+        "background": true
+      },
+      "facing": "right",
+      "frameSize": [
+        720,
+        600
+      ],
+      "foot": [
+        360,
+        589
+      ],
+      "idleVisibleHeight": 519,
+      "frames": [
+        {
+          "path": "assets/production/guests/swordsman/swordsman_thrust_01.png",
+          "iosResource": "swordsman_thrust_01.png",
+          "label": "대기",
+          "durationMs": 600
+        },
+        {
+          "path": "assets/production/guests/swordsman/swordsman_thrust_02.png",
+          "iosResource": "swordsman_thrust_02.png",
+          "label": "검 세우기",
+          "durationMs": 160
+        },
+        {
+          "path": "assets/production/guests/swordsman/swordsman_thrust_03.png",
+          "iosResource": "swordsman_thrust_03.png",
+          "label": "찌르기",
+          "durationMs": 110
+        },
+        {
+          "path": "assets/production/guests/swordsman/swordsman_thrust_04.png",
+          "iosResource": "swordsman_thrust_04.png",
+          "label": "회수",
+          "durationMs": 240
+        }
+      ]
+    },
+    {
+      "id": "tailor",
+      "name": "재단사",
+      "identity": "검은 옆 땋은 머리와 흰 꽃, 산호색 천",
+      "palette": [
+        "먹청색",
+        "산호색",
+        "크림색",
+        "황동색"
+      ],
+      "action": "measure",
+      "portrait": {
+        "path": "assets/production/guests/tailor/tailor_portrait_01.png",
+        "iosResource": "tailor_portrait_01.png",
+        "size": [
+          832,
+          1248
+        ],
+        "background": true
+      },
+      "facing": "right",
+      "frameSize": [
+        631,
+        624
+      ],
+      "foot": [
+        315,
+        612
+      ],
+      "idleVisibleHeight": 560,
+      "frames": [
+        {
+          "path": "assets/production/guests/tailor/tailor_measure_01.png",
+          "iosResource": "tailor_measure_01.png",
+          "label": "대기",
+          "durationMs": 600
+        },
+        {
+          "path": "assets/production/guests/tailor/tailor_measure_02.png",
+          "iosResource": "tailor_measure_02.png",
+          "label": "줄자 잡기",
+          "durationMs": 200
+        },
+        {
+          "path": "assets/production/guests/tailor/tailor_measure_03.png",
+          "iosResource": "tailor_measure_03.png",
+          "label": "천 치수 재기",
+          "durationMs": 130
+        },
+        {
+          "path": "assets/production/guests/tailor/tailor_measure_04.png",
+          "iosResource": "tailor_measure_04.png",
+          "label": "회복",
+          "durationMs": 240
+        }
+      ]
+    },
+    {
+      "id": "ferryman",
+      "name": "뱃사공",
+      "identity": "밀짚 삿갓과 파란 조끼, 넓적한 노",
+      "palette": [
+        "강물색",
+        "짚색",
+        "나무색",
+        "크림색"
+      ],
+      "action": "row",
+      "portrait": {
+        "path": "assets/production/guests/ferryman/ferryman_portrait_01.png",
+        "iosResource": "ferryman_portrait_01.png",
+        "size": [
+          1024,
+          1536
+        ],
+        "background": true
+      },
+      "portraitCutout": {
+        "path": "assets/production/guests/ferryman/ferryman_portrait_cutout_01.png",
+        "iosResource": "ferryman_portrait_cutout_01.png",
+        "size": [
+          1024,
+          1536
+        ],
+        "background": false
+      },
+      "facing": "right",
+      "frameSize": [
+        706,
+        600
+      ],
+      "foot": [
+        353,
+        589
+      ],
+      "idleVisibleHeight": 521,
+      "frames": [
+        {
+          "path": "assets/production/guests/ferryman/ferryman_row_01.png",
+          "iosResource": "ferryman_row_01.png",
+          "label": "대기",
+          "durationMs": 600
+        },
+        {
+          "path": "assets/production/guests/ferryman/ferryman_row_02.png",
+          "iosResource": "ferryman_row_02.png",
+          "label": "노 내리기",
+          "durationMs": 190
+        },
+        {
+          "path": "assets/production/guests/ferryman/ferryman_row_03.png",
+          "iosResource": "ferryman_row_03.png",
+          "label": "노 젓기",
+          "durationMs": 160
+        },
+        {
+          "path": "assets/production/guests/ferryman/ferryman_row_04.png",
+          "iosResource": "ferryman_row_04.png",
+          "label": "회수",
+          "durationMs": 240
+        }
+      ]
+    },
+    {
+      "id": "courier",
+      "name": "집배원",
+      "identity": "엘프 귀와 긴 포니테일, 편지 가방",
+      "palette": [
+        "청회색",
+        "밤색",
+        "크림색",
+        "밀랍 적색"
+      ],
+      "action": "deliver",
+      "portrait": {
+        "path": "assets/production/guests/courier/courier_portrait_01.png",
+        "iosResource": "courier_portrait_01.png",
+        "size": [
+          832,
+          1248
+        ],
+        "background": true
+      },
+      "facing": "right",
+      "frameSize": [
+        656,
+        600
+      ],
+      "foot": [
+        328,
+        588
+      ],
+      "idleVisibleHeight": 553,
+      "frames": [
+        {
+          "path": "assets/production/guests/courier/courier_deliver_01.png",
+          "iosResource": "courier_deliver_01.png",
+          "label": "대기",
+          "durationMs": 600
+        },
+        {
+          "path": "assets/production/guests/courier/courier_deliver_02.png",
+          "iosResource": "courier_deliver_02.png",
+          "label": "가방 열기",
+          "durationMs": 200
+        },
+        {
+          "path": "assets/production/guests/courier/courier_deliver_03.png",
+          "iosResource": "courier_deliver_03.png",
+          "label": "편지 내밀기",
+          "durationMs": 260
+        },
+        {
+          "path": "assets/production/guests/courier/courier_deliver_04.png",
+          "iosResource": "courier_deliver_04.png",
+          "label": "회수",
+          "durationMs": 210
+        }
+      ]
+    },
+    {
+      "id": "potter",
+      "name": "도공",
+      "identity": "크림색 두건과 손잡이 큰 흙 물병",
+      "palette": [
+        "테라코타",
+        "크림색",
+        "황갈색"
+      ],
+      "action": "inspect",
+      "portrait": {
+        "path": "assets/production/guests/potter/potter_portrait_01.png",
+        "iosResource": "potter_portrait_01.png",
+        "size": [
+          832,
+          1248
+        ],
+        "background": true
+      },
+      "facing": "right",
+      "frameSize": [
+        631,
+        624
+      ],
+      "foot": [
+        315,
+        613
+      ],
+      "idleVisibleHeight": 563,
+      "frames": [
+        {
+          "path": "assets/production/guests/potter/potter_inspect_01.png",
+          "iosResource": "potter_inspect_01.png",
+          "label": "대기",
+          "durationMs": 600
+        },
+        {
+          "path": "assets/production/guests/potter/potter_inspect_02.png",
+          "iosResource": "potter_inspect_02.png",
+          "label": "물병 들어 올리기",
+          "durationMs": 220
+        },
+        {
+          "path": "assets/production/guests/potter/potter_inspect_03.png",
+          "iosResource": "potter_inspect_03.png",
+          "label": "물병 기울이기",
+          "durationMs": 230
+        },
+        {
+          "path": "assets/production/guests/potter/potter_inspect_04.png",
+          "iosResource": "potter_inspect_04.png",
+          "label": "내리기",
+          "durationMs": 230
+        }
+      ]
+    },
+    {
+      "id": "librarian",
+      "name": "사서",
+      "identity": "은회색 묶음 머리와 둥근 안경, 고서",
+      "palette": [
+        "은회색",
+        "올리브색",
+        "밤색",
+        "크림색"
+      ],
+      "action": "read",
+      "portrait": {
+        "path": "assets/production/guests/librarian/librarian_portrait_01.png",
+        "iosResource": "librarian_portrait_01.png",
+        "size": [
+          832,
+          1248
+        ],
+        "background": true
+      },
+      "facing": "right",
+      "frameSize": [
+        656,
+        600
+      ],
+      "foot": [
+        328,
+        589
+      ],
+      "idleVisibleHeight": 546,
+      "frames": [
+        {
+          "path": "assets/production/guests/librarian/librarian_read_01.png",
+          "iosResource": "librarian_read_01.png",
+          "label": "대기",
+          "durationMs": 600
+        },
+        {
+          "path": "assets/production/guests/librarian/librarian_read_02.png",
+          "iosResource": "librarian_read_02.png",
+          "label": "책 펼치기",
+          "durationMs": 230
+        },
+        {
+          "path": "assets/production/guests/librarian/librarian_read_03.png",
+          "iosResource": "librarian_read_03.png",
+          "label": "책장 넘기기",
+          "durationMs": 260
+        },
+        {
+          "path": "assets/production/guests/librarian/librarian_read_04.png",
+          "iosResource": "librarian_read_04.png",
+          "label": "덮기",
+          "durationMs": 230
+        }
+      ]
+    },
+    {
+      "id": "bathkeeper",
+      "name": "온천지기",
+      "identity": "곱슬 머리와 어깨 수건, 목제 물통",
+      "palette": [
+        "청록색",
+        "크림색",
+        "청색",
+        "목재색"
+      ],
+      "action": "pour",
+      "portrait": {
+        "path": "assets/production/guests/bathkeeper/bathkeeper_portrait_01.png",
+        "iosResource": "bathkeeper_portrait_01.png",
+        "size": [
+          832,
+          1248
+        ],
+        "background": true
+      },
+      "facing": "right",
+      "frameSize": [
+        656,
+        600
+      ],
+      "foot": [
+        328,
+        589
+      ],
+      "idleVisibleHeight": 543,
+      "frames": [
+        {
+          "path": "assets/production/guests/bathkeeper/bathkeeper_pour_01.png",
+          "iosResource": "bathkeeper_pour_01.png",
+          "label": "대기",
+          "durationMs": 600
+        },
+        {
+          "path": "assets/production/guests/bathkeeper/bathkeeper_pour_02.png",
+          "iosResource": "bathkeeper_pour_02.png",
+          "label": "물통 들기",
+          "durationMs": 180
+        },
+        {
+          "path": "assets/production/guests/bathkeeper/bathkeeper_pour_03.png",
+          "iosResource": "bathkeeper_pour_03.png",
+          "label": "붓기",
+          "durationMs": 200
+        },
+        {
+          "path": "assets/production/guests/bathkeeper/bathkeeper_pour_04.png",
+          "iosResource": "bathkeeper_pour_04.png",
+          "label": "내리기",
+          "durationMs": 240
+        }
+      ]
+    },
+    {
+      "id": "cook",
+      "name": "요리사",
+      "identity": "크림색 두건과 구리 주전자, 둥근 주걱",
+      "palette": [
+        "크림색",
+        "황갈색",
+        "구릿빛",
+        "목재색"
+      ],
+      "action": "stir",
+      "portrait": {
+        "path": "assets/production/guests/cook/cook_portrait_01.png",
+        "iosResource": "cook_portrait_01.png",
+        "size": [
+          832,
+          1248
+        ],
+        "background": true
+      },
+      "facing": "right",
+      "frameSize": [
+        656,
+        600
+      ],
+      "foot": [
+        328,
+        589
+      ],
+      "idleVisibleHeight": 531,
+      "frames": [
+        {
+          "path": "assets/production/guests/cook/cook_stir_01.png",
+          "iosResource": "cook_stir_01.png",
+          "label": "대기",
+          "durationMs": 600
+        },
+        {
+          "path": "assets/production/guests/cook/cook_stir_02.png",
+          "iosResource": "cook_stir_02.png",
+          "label": "주걱 들기",
+          "durationMs": 180
+        },
+        {
+          "path": "assets/production/guests/cook/cook_stir_03.png",
+          "iosResource": "cook_stir_03.png",
+          "label": "젓기",
+          "durationMs": 220
+        },
+        {
+          "path": "assets/production/guests/cook/cook_stir_04.png",
+          "iosResource": "cook_stir_04.png",
+          "label": "회수",
+          "durationMs": 220
+        }
+      ]
+    },
+    {
+      "id": "clockmaker",
+      "name": "시계공",
+      "identity": "백발과 루페, 톱니 가장자리 회중시계",
+      "palette": [
+        "황동색",
+        "은회색",
+        "밤색",
+        "크림색"
+      ],
+      "action": "wind",
+      "portrait": {
+        "path": "assets/production/guests/clockmaker/clockmaker_portrait_01.png",
+        "iosResource": "clockmaker_portrait_01.png",
+        "size": [
+          832,
+          1248
+        ],
+        "background": true
+      },
+      "facing": "right",
+      "frameSize": [
+        656,
+        600
+      ],
+      "foot": [
+        328,
+        589
+      ],
+      "idleVisibleHeight": 539,
+      "frames": [
+        {
+          "path": "assets/production/guests/clockmaker/clockmaker_wind_01.png",
+          "iosResource": "clockmaker_wind_01.png",
+          "label": "대기",
+          "durationMs": 600
+        },
+        {
+          "path": "assets/production/guests/clockmaker/clockmaker_wind_02.png",
+          "iosResource": "clockmaker_wind_02.png",
+          "label": "시계 들기",
+          "durationMs": 200
+        },
+        {
+          "path": "assets/production/guests/clockmaker/clockmaker_wind_03.png",
+          "iosResource": "clockmaker_wind_03.png",
+          "label": "태엽 감기",
+          "durationMs": 210
+        },
+        {
+          "path": "assets/production/guests/clockmaker/clockmaker_wind_04.png",
+          "iosResource": "clockmaker_wind_04.png",
+          "label": "내리기",
+          "durationMs": 230
+        }
+      ]
+    }
+  ]
+}

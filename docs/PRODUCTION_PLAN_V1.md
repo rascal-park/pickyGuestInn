@@ -17,7 +17,7 @@
 ## 첫 구현에 들어갈 파일과 자료
 
 - [좌표와 예상 배치](../game/inn-board-v1.js), [배치 검수 화면](../game/inn-board-review.html)
-- [손님 아트 검수 화면](../game/guest-concept-review.html), [콘셉트 아트](../assets/concepts/prototype-v1/)
+- [손님 아트 검수 화면](../game/guest-concept-review.html), [콘셉트 아트](../assets/concepts/)
 - [첫 조합표와 세 밤의 설계](GAME_DESIGN_V1.md#첫-세-밤)
 
 ## 첫 역할별 검토에서 정할 것

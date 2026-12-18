@@ -10,7 +10,12 @@ from reportlab.pdfbase.ttfonts import TTFont
 
 root=Path(__file__).resolve().parents[2]
 here=root
-art=here/'assets/concepts/prototype-v1'
+art=here/'assets/concepts'
+guest_art=json.loads((here/'assets/production/guest-art.json').read_text(encoding='utf-8'))
+guest_sheets={guest['id']: here/guest['sheet']['path'] for guest in guest_art['existingGuests']}
+guest_frames=json.loads((here/'ios/PickyGuestsInn/Frames.json').read_text(encoding='utf-8'))
+battle_art=json.loads((here/'assets/production/battle/battle-art.json').read_text(encoding='utf-8'))
+monster_stills={monster['id']: here/monster['frames'][0]['path'] for monster in battle_art['monsters']}
 board=json.loads((here/'game/inn-board-v1.js').read_text().split(' = ',1)[1].strip().rstrip(';'))
 pdfmetrics.registerFont(TTFont('K','/System/Library/Fonts/Supplemental/AppleGothic.ttf'))
 output = root / 'output' / 'pdf' / 'picky-guests-inn-showcase-v1.pdf'
@@ -20,7 +25,7 @@ c.setTitle('까다로운 손님들의 여관 | Showcase')
 c.setAuthor('Picky Guests Inn')
 W,H=960,540
 bg='#161827'; panel='#222737'; cream='#fff0d6'; gold='#f7bf75'; mint='#a6e1c9'; gray='#c4c6d5'; plum='#d7bbe9'; ink='#141923'
-floor=root/'assets/production/inn-floor-clean-v1.png'
+floor=root/'assets/production/environment/inn-floor-clean-v1.png'
 palette={'dragon':gold,'herbalist':mint,'bard':plum,'crossbow':'#f7ddae','frost':'#99daf4','giant':'#d0dbed','hearth':'#ffa277'}
 names={'dragon':'용','herbalist':'약초사','bard':'악사','crossbow':'쇠뇌','frost':'서리','giant':'거인','hearth':'화로'}
 
@@ -42,8 +47,11 @@ def rect(x,y,w,h,fill,stroke=None,r=0):
     c.roundRect(x,H-y-h,w,h,r,fill=bool(fill),stroke=bool(stroke))
 def rule(x,y,x2,y2,color=gold,width=1):
     c.setStrokeColor(col(color)); c.setLineWidth(width); c.line(x,H-y,x2,H-y2)
-def photo(path,x,y,w,h,mode='fit',trim=False):
+def photo(path,x,y,w,h,mode='fit',trim=False,crop=None):
     im=Image.open(path).convert('RGBA')
+    if crop:
+        left,top,width,height=crop
+        im=im.crop((left,top,left+width,top+height))
     if trim:
         b=im.getchannel('A').point(lambda a:255 if a>=128 else 0).getbbox()
         if b: im=im.crop(b)
@@ -98,7 +106,11 @@ def mapview(x,y,w,kind=None,detail=False):
         rect(a-24,b+13,50,20,ink,r=5); text(a+1,b+27,'입구',11,mint,True,True)
         rect(z-27,q-34,58,20,ink,r=5); text(z+2,q-20,'방어선',11,mint,True,True)
 
-def sprite(name,x,y,w,h): photo(art/(name+'.png'),x,y,w,h,trim=True)
+def sprite(name,x,y,w,h):
+    if name in guest_sheets:
+        photo(guest_sheets[name],x,y,w,h,trim=True,crop=guest_frames[name][0]['crop'])
+    else:
+        photo(monster_stills.get(name,art/(name+'.png')),x,y,w,h,trim=True)
 
 # 1
 photo(art/'cover.png',0,0,W,H,'cover')

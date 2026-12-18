@@ -1,14 +1,13 @@
 (() => {
   const { guests,sheetPath,portraitPath }=GUEST_ROSTER;
   const get=id=>document.getElementById(id);
-  const art='../assets/concepts/prototype-v1/';
   const canvases={ codex:get('codex-sprite').getContext('2d'), arena:get('arena').getContext('2d') };
   const sheets={};
   let current='hunt', view='', playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, codexTime=0;
   let mode='bright', battle=GUEST_PRACTICE.create(mode), running=false, previous=null, accumulator=0, snapshot='';
   const load=path=>{const image=new Image();image.src=path;return image;};
-  const floor=load('../assets/production/inn-floor-clean-v1.png');
-  const slime=load(art+'slime.png');
+  const floor=load('../assets/production/environment/inn-floor-clean-v1.png');
+  const slime=load('../assets/production/battle/monsters/slime/slime_idle_01.png');
   const buttons={};
   const guestIds=Object.keys(guests);
   for(const [id,guest] of Object.entries(guests)){
@@ -112,7 +111,7 @@
       const {id,x,y}=actor;
       if(!id){
         ctx.save();ctx.globalAlpha=actor.visible?1:.30;
-        if(slime.naturalWidth)ctx.drawImage(slime,397,131,936,657,x-24,y-35,49,34);
+        if(slime.naturalWidth)ctx.drawImage(slime,141,194,232,272,x-22,y-48,44,48);
         if(actor.mist){ctx.fillStyle=actor.visible?'#ffeeaf':'#bdd7eb';ctx.fillRect(x-12,y-47,24,5);}
         ctx.restore();continue;
       }
