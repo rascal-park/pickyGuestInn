@@ -257,16 +257,19 @@ private struct CodexScreen: View {
                 Button("타이틀로", action: back).buttonStyle(InnButtonStyle()).frame(width: 91)
                 Text("손님 도감").font(.headline).foregroundStyle(gold)
             }
-            HStack(spacing: 8) {
-                ForEach(Guest.allCases) { guest in
-                    Button(guest.name) { selected = guest }
-                        .buttonStyle(InnButtonStyle(prominent: selected == guest))
-                        .accessibilityIdentifier("codex." + guest.rawValue)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Guest.allCases) { guest in
+                        Button(guest.name) { selected = guest }
+                            .buttonStyle(InnButtonStyle(prominent: selected == guest))
+                            .fixedSize()
+                            .accessibilityIdentifier("codex." + guest.rawValue)
+                    }
                 }
             }
             GeometryReader { area in
                 HStack(alignment: .center, spacing: 20) {
-                    if let illustration = InnArt.image(selected.rawValue + "-portrait") {
+                    if let illustration = InnArt.portrait(selected) {
                         Image(uiImage: illustration)
                             .resizable()
                             .scaledToFit()
@@ -277,6 +280,13 @@ private struct CodexScreen: View {
                         Text(selected.name).font(.title2.weight(.semibold))
                         Text(selected.role).font(.subheadline).foregroundStyle(gold)
                         Text(selected.detail).font(.footnote).foregroundStyle(.secondary)
+                        Text("체력 \(selected.spec.hp) · 소원: " + selected.spec.wish.text).font(.caption)
+                        Text("배웅 선물: \(selected.spec.relic.name) (\(selected.spec.relic.detail))").font(.caption)
+                        if !selected.spec.disturbedBy.isEmpty {
+                            Text("싫어하는 이웃: " + selected.spec.disturbedBy.map(\.name).joined(separator: ", "))
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
                         TimelineView(.periodic(from: .now, by: 0.22)) { clock in
                             let pose = Int(clock.date.timeIntervalSinceReferenceDate / 0.22) % 4
                             if let cel = InnArt.cel(selected, pose) {
@@ -394,8 +404,8 @@ private struct PracticeBoard: View {
                 if let run {
                     for enemy in run.enemies {
                         let p = position(enemy.point)
-                        let body = CGRect(x: p.x - 18 * scale, y: p.y - 26 * scale, width: 36 * scale, height: 24 * scale)
-                        if enemy.visible, let slime = InnArt.texture("slime", crop: CGRect(x: 397, y: 131, width: 936, height: 657)) {
+                        let body = CGRect(x: p.x - 13 * scale, y: p.y - 30 * scale, width: 26 * scale, height: 30 * scale)
+                        if enemy.visible, let slime = InnArt.texture("slime_idle_01", crop: CGRect(x: 141, y: 194, width: 232, height: 272)) {
                             context.draw(Image(decorative: slime.cgImage(), scale: 1).interpolation(.none), in: body)
                         } else {
                             context.fill(Path(ellipseIn: body), with: .color(.purple.opacity(0.40)))

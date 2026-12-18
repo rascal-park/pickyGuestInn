@@ -85,6 +85,8 @@ enum Smoke {
         soup.serveSoup()
         precondition(soup.soupUsed && soup.members[.giant]!.hp == min(70, before + PartyBattle.soupHeal))
 
+        checkNewGuests()
+
         // A run: same seed, same schedule; win night one, see off the dragon, get its relic and a draft.
         precondition(RunState(seed: 7).schedule == RunState(seed: 7).schedule)
         var run = RunState(seed: 7)
@@ -123,6 +125,82 @@ enum Smoke {
             checked += 1
         }
         precondition(checked > 0)
-        print("Run rules passed: party battle, wave breaks, picky neighbours, moth light, soup, farewell relic, draft, rooms, guide guarantee.")
+        print("Run rules passed: party battle, wave breaks, picky neighbours, moth light, soup, new guests, farewell relic, draft, rooms, guide guarantee.")
+    }
+
+    /// Steps until `done` holds or ten seconds pass.
+    static func advance(_ battle: inout PartyBattle, until done: (PartyBattle) -> Bool) {
+        for _ in 0..<(60 * 10) where battle.state == .fighting && !done(battle) { battle.step(1.0 / 60) }
+    }
+
+    static func checkNewGuests() {
+        precondition(Guest.allCases.count == 16)
+        for guest in Guest.allCases { precondition(guest.spec.hp > 0 && !guest.name.isEmpty) }
+
+        // Swordsman in front halves a slime hit (4 -> 2).
+        var parry = PartyBattle(lineup: [.swordsman], waves: [[.slime]], relics: [])
+        advance(&parry) { $0.members[.swordsman]!.hp < 44 }
+        precondition(parry.members[.swordsman]!.hp == 42)
+
+        // Potter beside: the front guest takes one less per hit (4 -> 3).
+        var clay = PartyBattle(lineup: [.giant, .potter], waves: [[.slime]], relics: [])
+        advance(&clay) { $0.members[.giant]!.hp < 70 }
+        precondition(clay.members[.giant]!.hp == 67)
+
+        // Tailor: both neighbours start with +12 max HP.
+        let fitted = PartyBattle(lineup: [.giant, .tailor, .dragon], waves: [[.slime]], relics: [])
+        precondition(fitted.members[.giant]!.maxHP == 82 && fitted.members[.dragon]!.maxHP == 46)
+        precondition(fitted.members[.tailor]!.maxHP == 24)
+
+        // Witch hits every visible monster at once.
+        var hex = PartyBattle(lineup: [.giant, .witch], waves: [[.slime, .slime, .slime]], relics: [])
+        advance(&hex) { battle in battle.effects.contains { $0.kind == .hex } }
+        precondition(hex.foes.filter { $0.hp < EnemyKind.slime.hp }.count >= 3)
+
+        // Ferryman pushes the front monster to the back of the line.
+        var shove = PartyBattle(lineup: [.ferryman, .hunt], waves: [[.slime, .slime, .slime]], relics: [])
+        advance(&shove) { $0.tally[.ferryman]!.shoves > 0 }
+        precondition(shove.tally[.ferryman]!.shoves == 1)
+
+        // Librarian adds reach: the giant third in line only strikes with the librarian beside it.
+        var far = PartyBattle(lineup: [.potter, .rabbit, .giant], waves: [[.slime]], relics: [])
+        advance(&far) { $0.elapsed > 4 }
+        precondition(far.tally[.giant]!.chills == 0)
+        var near = PartyBattle(lineup: [.potter, .librarian, .giant], waves: [[.slime]], relics: [])
+        advance(&near) { $0.elapsed > 4 }
+        precondition(near.tally[.giant]!.chills > 0)
+
+        // Bathkeeper heals everyone who is hurt.
+        var spring = PartyBattle(lineup: [.giant, .bathkeeper], waves: [[.slime, .slime]], relics: [])
+        advance(&spring) { $0.tally[.bathkeeper]!.healed > 0 }
+        precondition(spring.tally[.bathkeeper]!.healed > 0)
+
+        // Cook: two soups that heal 22; ladle adds a third; jug adds 8.
+        let kitchen = PartyBattle(lineup: [.giant, .cook], waves: [[.slime]], relics: [])
+        precondition(kitchen.soupLeft == 2 && kitchen.soupAmount == 22)
+        let stocked = PartyBattle(lineup: [.giant, .cook], waves: [[.slime]], relics: [.ladle, .jug])
+        precondition(stocked.soupLeft == 3 && stocked.soupAmount == 30)
+
+        // Clockmaker slows every visible monster.
+        var clock = PartyBattle(lineup: [.potter, .clockmaker], waves: [[.slime, .slime, .slime]], relics: [])
+        advance(&clock) { $0.tally[.clockmaker]!.chills > 0 }
+        precondition(clock.tally[.clockmaker]!.chills == 3)
+
+        // New picky neighbours.
+        precondition(PartyBattle.disturbedGuests(in: [.witch, .clockmaker]) == [.witch])
+        precondition(PartyBattle.disturbedGuests(in: [.clockmaker, .bard]) == [.clockmaker])
+        precondition(PartyBattle.disturbedGuests(in: [.librarian, .dragon]) == [.librarian])
+
+        // Relics: ink weakens arrivals, cloth adds HP.
+        let inked = PartyBattle(lineup: [.giant], waves: [[.slime]], relics: [.ink, .cloth])
+        precondition(inked.foes[0].hp == 26 && inked.members[.giant]!.maxHP == 76)
+
+        // Every new guest can hold the first night with the giant in front.
+        for guest in [Guest.swordsman, .witch, .ferryman, .courier] {
+            var night = PartyBattle(lineup: [.giant, guest],
+                                    waves: [[.slime, .slime], [.slime, .slime], [.slime, .slime, .slime]], relics: [])
+            play(&night)
+            precondition(night.state == .won)
+        }
     }
 }

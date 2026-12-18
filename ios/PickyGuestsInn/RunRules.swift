@@ -6,7 +6,7 @@ import Foundation
 // MARK: - Guest catalog
 
 enum GuestTag: String {
-    case fire, frost, light, sound, nature, hunt
+    case fire, frost, light, sound, nature, hunt, blade, magic, craft, water, kitchen, time
 }
 
 enum GuestAbility: Equatable {
@@ -22,11 +22,37 @@ enum GuestAbility: Equatable {
     case tempo(factor: Double)
     /// Heals the most hurt guest; repairs the lantern after a won night.
     case herbs(heal: Int, cooldown: Double, repair: Int)
+    /// Hits the front enemy; while standing in front, takes `block` times damage.
+    case parry(damage: Int, cooldown: Double, reach: Int, block: Double)
+    /// Hits every visible enemy.
+    case hex(damage: Int, cooldown: Double, reach: Int)
+    /// At night start, both neighbours gain `bonus` max HP.
+    case fitting(bonus: Int)
+    /// Hits the front enemy and pushes it to the back of the enemy line.
+    case shove(damage: Int, cooldown: Double, reach: Int)
+    /// While standing, the front guest takes `armor` less damage per hit.
+    case clay(armor: Int)
+    /// Neighbours reach `reach` positions further.
+    case lore(reach: Int)
+    /// Heals every hurt guest.
+    case spring(heal: Int, cooldown: Double)
+    /// In the party: soup heals `soup` more, one more soup, bigger wave-break meal.
+    case kitchen(soup: Int)
+    /// Chills every visible enemy for `freeze` seconds.
+    case stopwatch(cooldown: Double, freeze: Double)
 
     var attacks: Bool {
         switch self {
-        case .strike, .breath, .bolt: return true
+        case .strike, .breath, .bolt, .parry, .hex, .shove: return true
         default: return false
+        }
+    }
+
+    /// Acts on a timer (shows a ready pose before acting).
+    var timed: Bool {
+        switch self {
+        case .herbs, .spring, .stopwatch: return true
+        default: return attacks
         }
     }
 
@@ -43,6 +69,11 @@ enum Wish: Equatable {
     case reveal(Int)
     case beside(Guest)
     case repair
+    case front
+    case unhurt
+    case shoves(Int)
+    case healed(Int)
+    case soup
 
     var text: String {
         switch self {
@@ -52,12 +83,18 @@ enum Wish: Equatable {
         case .reveal(let n): return "숨은 적 \(n)마리 드러내기"
         case .beside(let guest): return "\(guest.name) 옆에서 밤 보내기"
         case .repair: return "아침에 등불 고치기"
+        case .front: return "앞줄에서 밤 끝까지 버티기"
+        case .unhurt: return "아무도 쓰러지지 않은 밤"
+        case .shoves(let n): return "한 밤에 \(n)번 밀어내기"
+        case .healed(let n): return "한 밤에 체력 \(n) 회복시키기"
+        case .soup: return "밤에 수프 대접하기"
         }
     }
 }
 
 enum Relic: String, CaseIterable, Identifiable {
     case scale, ice, fletching, wick, score, pouch
+    case sheath, ink, cloth, rope, letter, jug, bookmark, towel, ladle, key
     var id: Self { self }
 
     var name: String {
@@ -68,6 +105,16 @@ enum Relic: String, CaseIterable, Identifiable {
         case .wick: return "등불 심지"
         case .score: return "낡은 악보"
         case .pouch: return "약초 주머니"
+        case .sheath: return "닳은 칼집"
+        case .ink: return "자두빛 잉크"
+        case .cloth: return "산호색 천"
+        case .rope: return "젖은 노끈"
+        case .letter: return "봉인 편지"
+        case .jug: return "흙 물병"
+        case .bookmark: return "낡은 책갈피"
+        case .towel: return "따뜻한 수건"
+        case .ladle: return "구리 국자"
+        case .key: return "태엽 열쇠"
         }
     }
 
@@ -79,6 +126,16 @@ enum Relic: String, CaseIterable, Identifiable {
         case .wick: return "앞 두 자리에 온 숨은 적이 드러나요"
         case .score: return "모든 공격·회복 재사용 15% 단축"
         case .pouch: return "등불 최대 내구도 +1"
+        case .sheath: return "앞줄 손님이 받는 피해 −1"
+        case .ink: return "적이 체력 15% 줄어든 채로 나타나요"
+        case .cloth: return "모든 손님 최대 체력 +6"
+        case .rope: return "숨 고르기 회복 25% → 40%"
+        case .letter: return "이긴 밤마다 은화 +3"
+        case .jug: return "수프 회복 +8"
+        case .bookmark: return "방 열기 비용 −2"
+        case .towel: return "숨 고르기 때 쓰러진 손님이 체력 30%로 일어나요"
+        case .ladle: return "밤마다 수프 한 그릇 더"
+        case .key: return "모든 적의 공격 간격 +10%"
         }
     }
 }
@@ -119,6 +176,36 @@ enum GuestCatalog {
         case .rabbit:
             return GuestSpec(hp: 26, tags: [.nature], ability: .herbs(heal: 7, cooldown: 3.2, repair: 1),
                              disturbedBy: [], wish: .repair, relic: .pouch)
+        case .swordsman:
+            return GuestSpec(hp: 44, tags: [.blade], ability: .parry(damage: 8, cooldown: 1.1, reach: 1, block: 0.5),
+                             disturbedBy: [], wish: .front, relic: .sheath)
+        case .witch:
+            return GuestSpec(hp: 26, tags: [.magic], ability: .hex(damage: 4, cooldown: 2.4, reach: 4),
+                             disturbedBy: [.clockmaker], wish: .kills(4), relic: .ink)
+        case .tailor:
+            return GuestSpec(hp: 24, tags: [.craft], ability: .fitting(bonus: 12),
+                             disturbedBy: [], wish: .unhurt, relic: .cloth)
+        case .ferryman:
+            return GuestSpec(hp: 48, tags: [.water], ability: .shove(damage: 7, cooldown: 2.6, reach: 2),
+                             disturbedBy: [], wish: .shoves(4), relic: .rope)
+        case .courier:
+            return GuestSpec(hp: 26, tags: [.hunt], ability: .bolt(damage: 6, cooldown: 0.85, reach: 4),
+                             disturbedBy: [], wish: .kills(3), relic: .letter)
+        case .potter:
+            return GuestSpec(hp: 40, tags: [.craft], ability: .clay(armor: 1),
+                             disturbedBy: [], wish: .beside(.bathkeeper), relic: .jug)
+        case .librarian:
+            return GuestSpec(hp: 24, tags: [.magic], ability: .lore(reach: 1),
+                             disturbedBy: [.dragon], wish: .beside(.guide), relic: .bookmark)
+        case .bathkeeper:
+            return GuestSpec(hp: 34, tags: [.water], ability: .spring(heal: 5, cooldown: 5.0),
+                             disturbedBy: [], wish: .healed(40), relic: .towel)
+        case .cook:
+            return GuestSpec(hp: 32, tags: [.kitchen], ability: .kitchen(soup: 10),
+                             disturbedBy: [], wish: .soup, relic: .ladle)
+        case .clockmaker:
+            return GuestSpec(hp: 26, tags: [.time], ability: .stopwatch(cooldown: 6.0, freeze: 1.5),
+                             disturbedBy: [.bard], wish: .chill(8), relic: .key)
         }
     }
 }
@@ -238,7 +325,7 @@ struct PartyBattle {
     }
 
     struct Effect: Identifiable {
-        enum Kind { case slash, fire, bolt, heal, bite, soup }
+        enum Kind { case slash, fire, bolt, heal, bite, soup, hex, shove, frost }
         let id: Int
         let kind: Kind
         let guest: Guest?
@@ -251,10 +338,13 @@ struct PartyBattle {
         var kills = 0
         var chills = 0
         var revealed = 0
+        var shoves = 0
+        var healed = 0
     }
 
     static let breather = 0.25
     static let soupHeal = 12
+    static let kitchenBreather = 0.15
     static let iceBoost = 1.6
     static let wickReach = 2
 
@@ -269,7 +359,11 @@ struct PartyBattle {
     private(set) var everDisturbed: Set<Guest> = []
     private(set) var tally: [Guest: Tally] = [:]
     private(set) var kills = 0
-    private(set) var soupUsed = false
+    /// Soups left tonight.
+    private(set) var soupLeft = 1
+    private(set) var soupServed = 0
+    /// How much one soup heals tonight.
+    let soupAmount: Int
     private(set) var effects: [Effect] = []
     private(set) var elapsed = 0.0
     private var nextID = 0
@@ -278,13 +372,26 @@ struct PartyBattle {
         self.lineup = lineup
         self.waves = waves
         self.relics = relics
+        var kitchen = 0
         for guest in lineup {
-            let hp = guest.spec.hp
+            if case let .kitchen(extra) = guest.spec.ability { kitchen = max(kitchen, extra) }
+        }
+        soupAmount = Self.soupHeal + kitchen + (relics.contains(.jug) ? 8 : 0)
+        soupLeft = 1 + (kitchen > 0 ? 1 : 0) + (relics.contains(.ladle) ? 1 : 0)
+        for guest in lineup {
+            let hp = guest.spec.hp + (relics.contains(.cloth) ? 6 : 0)
             members[guest] = Member(guest: guest, maxHP: hp, hp: hp)
             tally[guest] = Tally()
         }
         disturbed = PartyBattle.disturbedGuests(in: lineup)
         everDisturbed = disturbed
+        for (i, guest) in lineup.enumerated() {
+            guard case let .fitting(bonus) = guest.spec.ability, !disturbed.contains(guest) else { continue }
+            for j in [i - 1, i + 1] where lineup.indices.contains(j) {
+                guard let member = members[lineup[j]] else { continue }
+                members[lineup[j]] = Member(guest: member.guest, maxHP: member.maxHP + bonus, hp: member.hp + bonus)
+            }
+        }
         if lineup.isEmpty {
             state = .lost
         } else if waves.isEmpty {
@@ -305,6 +412,8 @@ struct PartyBattle {
     }
 
     var living: [Guest] { lineup.filter { members[$0]?.alive == true } }
+    var soupUsed: Bool { soupLeft == 0 }
+    private var hasKitchen: Bool { lineup.contains { if case .kitchen = $0.spec.ability { return true } else { return false } } }
     var fallen: Int { lineup.count - living.count }
 
     var lit: Bool {
@@ -331,13 +440,14 @@ struct PartyBattle {
     }
 
     mutating func serveSoup() {
-        guard !soupUsed, state == .fighting || state == .between else { return }
-        soupUsed = true
+        guard soupLeft > 0, state == .fighting || state == .between else { return }
+        soupLeft -= 1
+        soupServed += 1
         for guest in living {
             guard var member = members[guest] else { continue }
-            member.hp = min(member.maxHP, member.hp + Self.soupHeal)
+            member.hp = min(member.maxHP, member.hp + soupAmount)
             members[guest] = member
-            addEffect(.soup, guest: guest, foe: nil, amount: Self.soupHeal)
+            addEffect(.soup, guest: guest, foe: nil, amount: soupAmount)
         }
     }
 
@@ -354,7 +464,8 @@ struct PartyBattle {
         var made: [Foe] = []
         for (i, kind) in waves[wave].enumerated() {
             nextID += 1
-            made.append(Foe(id: nextID, kind: kind, hp: kind.hp, cooldown: 0.6 + Double(i) * 0.25))
+            let hp = relics.contains(.ink) ? Int((Double(kind.hp) * 0.85).rounded()) : kind.hp
+            made.append(Foe(id: nextID, kind: kind, hp: hp, cooldown: 0.6 + Double(i) * 0.25))
         }
         foes = made
     }
@@ -366,6 +477,18 @@ struct PartyBattle {
             let other = lineup[j]
             guard members[other]?.alive == true, !disturbed.contains(other) else { continue }
             if case let .tempo(factor) = other.spec.ability { value *= factor }
+        }
+        return value
+    }
+
+    /// Extra reach from a librarian standing next to this guest.
+    private func lore(_ guest: Guest) -> Int {
+        var value = 0
+        guard let index = lineup.firstIndex(of: guest) else { return value }
+        for j in [index - 1, index + 1] where lineup.indices.contains(j) {
+            let other = lineup[j]
+            guard members[other]?.alive == true, !disturbed.contains(other) else { continue }
+            if case let .lore(extra) = other.spec.ability { value += extra }
         }
         return value
     }
@@ -416,39 +539,62 @@ struct PartyBattle {
             guard var member = members[guest], member.alive, !disturbed.contains(guest) else { continue }
             let position = living.firstIndex(of: guest) ?? 0
             switch guest.spec.ability {
-            case let .herbs(heal, cooldown, _):
+            case let .herbs(heal, cooldown, _), let .spring(heal, cooldown):
                 member.cooldown -= dt
                 if member.cooldown <= 0 {
-                    var target: Guest?
+                    var targets: [Guest] = []
                     var lowest = 2.0
                     for other in living {
                         guard let m = members[other], m.hp < m.maxHP else { continue }
+                        if case .spring = guest.spec.ability {
+                            targets.append(other)
+                            continue
+                        }
                         let ratio = Double(m.hp) / Double(m.maxHP)
                         if ratio < lowest {
                             lowest = ratio
-                            target = other
+                            targets = [other]
                         }
                     }
-                    if let target {
-                        if target == guest {
-                            member.hp = min(member.maxHP, member.hp + heal)
-                        } else if var other = members[target] {
+                    if targets.isEmpty {
+                        member.cooldown = 0.3
+                    } else {
+                        for target in targets {
+                            // The healer's own copy is written back below, so heal it there.
+                            let current: Member? = target == guest ? member : members[target]
+                            guard var other = current else { continue }
+                            let before = other.hp
                             other.hp = min(other.maxHP, other.hp + heal)
-                            members[target] = other
+                            if target == guest { member = other } else { members[target] = other }
+                            tally[guest]?.healed += other.hp - before
+                            addEffect(.heal, guest: target, foe: nil, amount: other.hp - before)
                         }
                         member.cooldown = cooldown * (relics.contains(.score) ? 0.85 : 1)
                         member.lunge = 0.3
-                        addEffect(.heal, guest: target, foe: nil, amount: heal)
-                    } else {
-                        member.cooldown = 0.3
                     }
                 }
-            case .strike, .breath, .bolt:
+            case let .stopwatch(cooldown, freeze):
+                member.cooldown -= dt
+                if member.cooldown <= 0 {
+                    let targets = foes.indices.filter { foes[$0].hp > 0 && foes[$0].visible }
+                    if targets.isEmpty {
+                        member.cooldown = 0.2
+                    } else {
+                        for index in targets {
+                            if foes[index].chill == 0 { tally[guest]?.chills += 1 }
+                            foes[index].chill = freeze * (relics.contains(.ice) ? Self.iceBoost : 1)
+                            addEffect(.frost, guest: guest, foe: foes[index].id, amount: 0)
+                        }
+                        member.cooldown = cooldown * tempo(guest)
+                        member.lunge = 0.35
+                    }
+                }
+            case .strike, .breath, .bolt, .parry, .hex, .shove:
                 member.cooldown -= dt
                 if member.cooldown <= 0 {
                     attack(with: guest, member: &member, position: position, lightOn: lightOn)
                 }
-            case .lantern, .tempo:
+            case .lantern, .tempo, .fitting, .clay, .lore, .kitchen:
                 break
             }
             members[guest] = member
@@ -467,12 +613,13 @@ struct PartyBattle {
             }
             let line = living
             guard let target = kind.targetsBack ? line.last : line.first, var member = members[target] else { continue }
-            member.hp = max(0, member.hp - kind.damage)
+            let hit = incoming(kind.damage, to: target, front: target == line.first)
+            member.hp = max(0, member.hp - hit)
             members[target] = member
-            foes[i].cooldown = kind.cooldown
+            foes[i].cooldown = kind.cooldown * (relics.contains(.key) ? 1.1 : 1)
             foes[i].lunge = 0.35
             if kind.hidden { foes[i].flash = 0.8 }
-            addEffect(.bite, guest: target, foe: foes[i].id, amount: kind.damage)
+            addEffect(.bite, guest: target, foe: foes[i].id, amount: hit)
         }
 
         if living.isEmpty {
@@ -482,9 +629,14 @@ struct PartyBattle {
             if wave >= waves.count {
                 state = .won
             } else {
-                for guest in living {
+                let rest = (relics.contains(.rope) ? 0.4 : Self.breather) + (hasKitchen ? Self.kitchenBreather : 0)
+                for guest in lineup {
                     guard var member = members[guest] else { continue }
-                    member.hp = min(member.maxHP, member.hp + Int((Double(member.maxHP) * Self.breather).rounded()))
+                    if member.alive {
+                        member.hp = min(member.maxHP, member.hp + Int((Double(member.maxHP) * rest).rounded()))
+                    } else if relics.contains(.towel) {
+                        member.hp = Int((Double(member.maxHP) * 0.3).rounded())
+                    }
                     members[guest] = member
                 }
                 state = .between
@@ -498,9 +650,12 @@ struct PartyBattle {
         case let .strike(d, cd, r, _): profile = (r, d, cd)
         case let .breath(d, cd, r, _): profile = (r, d, cd)
         case let .bolt(d, cd, r): profile = (r, d, cd)
+        case let .parry(d, cd, r, _): profile = (r, d, cd)
+        case let .hex(d, cd, r): profile = (r, d, cd)
+        case let .shove(d, cd, r): profile = (r, d, cd)
         default: return
         }
-        let reach = profile.reach + (relics.contains(.fletching) ? 1 : 0)
+        let reach = profile.reach + (relics.contains(.fletching) ? 1 : 0) + lore(guest)
         guard position < reach else {
             member.cooldown = 0.2
             return
@@ -523,6 +678,12 @@ struct PartyBattle {
             for index in pool where foes[index].hp < foes[weakest].hp { weakest = index }
             hits = [weakest]
             kind = .bolt
+        case .hex:
+            hits = targets
+            kind = .hex
+        case .shove:
+            hits = [front]
+            kind = .shove
         default:
             hits = [front]
             kind = .slash
@@ -541,8 +702,29 @@ struct PartyBattle {
                 tally[guest]?.kills += 1
             }
         }
+        if case .shove = guest.spec.ability, foes[front].hp > 0, foes.filter({ $0.hp > 0 }).count > 1 {
+            let pushed = foes.remove(at: front)
+            foes.append(pushed)
+            tally[guest]?.shoves += 1
+        }
         member.cooldown = profile.cooldown * tempo(guest)
         member.lunge = 0.35
+    }
+
+    /// Damage a guest takes from one monster hit after guards and armour.
+    private func incoming(_ base: Int, to guest: Guest, front: Bool) -> Int {
+        var value = base
+        guard front else { return value }
+        if case let .parry(_, _, _, block) = guest.spec.ability, !disturbed.contains(guest) {
+            value = Int((Double(value) * block).rounded())
+        }
+        if relics.contains(.sheath) { value -= 1 }
+        let clay = living.contains { other in
+            if case .clay = other.spec.ability { return !disturbed.contains(other) }
+            return false
+        }
+        if clay { value -= 1 }
+        return max(1, value)
     }
 }
 
@@ -596,7 +778,7 @@ struct RunState {
 
     var maxHealth: Int { Self.baseHealth + (relics.contains(.pouch) ? 1 : 0) }
     var tonight: [[EnemyKind]] { schedule.indices.contains(night - 1) ? schedule[night - 1] : [] }
-    var roomCost: Int { 3 + roomsBought * 2 }
+    var roomCost: Int { max(1, 3 + roomsBought * 2 - (relics.contains(.bookmark) ? 2 : 0)) }
     var relicSet: Set<Relic> { Set(relics) }
     var hasRoom: Bool { guests.count < rooms }
     var canOpenRoom: Bool { phase == .day && rooms < Self.maxRooms && silver >= roomCost }
@@ -669,6 +851,10 @@ struct RunState {
             silver += Self.cleanNightSilver
             result.silver += Self.cleanNightSilver
         }
+        if relics.contains(.letter) {
+            silver += 3
+            result.silver += 3
+        }
         for guest in guests {
             if case let .herbs(_, _, amount) = guest.spec.ability {
                 let repaired = min(amount, maxHealth - health)
@@ -699,6 +885,11 @@ struct RunState {
             guard let i = battle.lineup.firstIndex(of: guest), let j = battle.lineup.firstIndex(of: other) else { return false }
             return abs(i - j) == 1
         case .repair: return false // granted when the repair happens
+        case .front: return battle.living.first == guest
+        case .unhurt: return battle.fallen == 0
+        case .shoves(let n): return tally.shoves >= n
+        case .healed(let n): return tally.healed >= n
+        case .soup: return battle.soupServed > 0
         }
     }
 

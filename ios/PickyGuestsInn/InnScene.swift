@@ -229,8 +229,8 @@ final class InnScene: SKScene, ObservableObject {
             let hop = slime.warning == nil ? max(0, sin(game.elapsed * 11 + Double(slime.id))) * 10 : 0
             var position = slime.point
             position.y -= hop
-            if let skin = InnArt.texture("slime", crop: CGRect(x: 397, y: 131, width: 936, height: 657)) {
-                let node = SKSpriteNode(texture: skin, size: CGSize(width: 48, height: 34))
+            if let skin = InnArt.texture("slime_idle_01", crop: CGRect(x: 141, y: 194, width: 232, height: 272)) {
+                let node = SKSpriteNode(texture: skin, size: CGSize(width: 34, height: 40))
                 node.anchorPoint = CGPoint(x: 0.5, y: 0)
                 node.position = screen(position)
                 node.color = .white

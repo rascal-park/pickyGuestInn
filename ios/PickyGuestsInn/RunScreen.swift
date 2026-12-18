@@ -104,10 +104,14 @@ struct RunScreen: View {
                 .font(.caption.monospacedDigit())
                 .accessibilityIdentifier("run.status")
             ForEach(run.relics) { relic in
-                Text("◆ " + relic.name)
-                    .font(.caption2)
-                    .foregroundStyle(gold.opacity(0.85))
-                    .accessibilityLabel(relic.name + ", " + relic.detail)
+                HStack(spacing: 4) {
+                    relicIcon(relic, size: 18)
+                    Text(relic.name)
+                        .font(.caption2)
+                        .foregroundStyle(gold.opacity(0.85))
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(relic.name + ", " + relic.detail)
             }
         }
     }
@@ -217,8 +221,15 @@ struct RunScreen: View {
                 }
             }
             lineEditor(inn.lineup)
-            Button(inn.live.soupUsed ? "따뜻한 수프 (사용함)" : "따뜻한 수프 · 모두 +\(PartyBattle.soupHeal)") {
+            Button {
                 inn.serveSoup()
+            } label: {
+                HStack(spacing: 6) {
+                    if let bowl = InnArt.image("ui_soup") {
+                        Image(uiImage: bowl).resizable().interpolation(.none).frame(width: 22, height: 22)
+                    }
+                    Text(inn.live.soupUsed ? "수프를 다 먹었어요" : "따뜻한 수프 · 모두 +\(inn.live.soupAmount) (\(inn.live.soupLeft)그릇)")
+                }
             }
             .buttonStyle(InnButtonStyle())
             .disabled(inn.live.soupUsed)
@@ -427,7 +438,10 @@ struct RunScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(gold, lineWidth: 1.5))
             }
-            Text("◆ " + relic.name).font(.title3.weight(.semibold)).foregroundStyle(gold)
+            HStack(spacing: 8) {
+                relicIcon(relic, size: 36)
+                Text(relic.name).font(.title3.weight(.semibold)).foregroundStyle(gold)
+            }
             Text(relic.detail).font(.footnote)
             Text("이번 여정 동안 계속 적용돼요.").font(.caption2).foregroundStyle(.secondary)
             Button("받기") { gift = nil }
@@ -444,8 +458,16 @@ struct RunScreen: View {
 
     // MARK: - Cards
 
+    @ViewBuilder private func relicIcon(_ relic: Relic, size: CGFloat) -> some View {
+        if let icon = InnArt.image("relic_" + relic.rawValue) {
+            Image(uiImage: icon).resizable().interpolation(.none).frame(width: size, height: size)
+        } else {
+            Text("◆").font(.system(size: size * 0.6)).foregroundStyle(gold).frame(width: size, height: size)
+        }
+    }
+
     @ViewBuilder private func portrait(_ guest: Guest) -> some View {
-        if let picture = InnArt.image(guest.rawValue + "-portrait") {
+        if let picture = InnArt.portrait(guest) {
             Image(uiImage: picture)
                 .resizable()
                 .interpolation(.high)

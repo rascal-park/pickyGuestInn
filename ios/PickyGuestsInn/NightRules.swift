@@ -2,6 +2,7 @@ import Foundation
 
 enum Guest: String, CaseIterable, Identifiable {
     case hunt, guide, giant, bard, dragon, rabbit
+    case swordsman, witch, tailor, ferryman, courier, potter, librarian, bathkeeper, cook, clockmaker
     var id: Self { self }
 
     var name: String {
@@ -12,6 +13,16 @@ enum Guest: String, CaseIterable, Identifiable {
         case .bard: return "유령 악사"
         case .dragon: return "잠꾸러기 아기용"
         case .rabbit: return "토끼 약초사"
+        case .swordsman: return "잿빛 검사"
+        case .witch: return "자두빛 마녀"
+        case .tailor: return "여행 재단사"
+        case .ferryman: return "나루 뱃사공"
+        case .courier: return "바람길 집배원"
+        case .potter: return "가마골 도공"
+        case .librarian: return "은테 사서"
+        case .bathkeeper: return "온천지기"
+        case .cook: return "순례길 요리사"
+        case .clockmaker: return "황동 시계공"
         }
     }
 
@@ -23,6 +34,16 @@ enum Guest: String, CaseIterable, Identifiable {
         case .bard: return "연주 · 이웃 지원"
         case .dragon: return "불숨결 · 범위 공격"
         case .rabbit: return "약초 · 여관 수리"
+        case .swordsman: return "검 · 앞줄 막기"
+        case .witch: return "주문 · 전체 공격"
+        case .tailor: return "맞춤 옷 · 이웃 체력"
+        case .ferryman: return "노 · 밀어내기"
+        case .courier: return "편지 · 빠른 원거리"
+        case .potter: return "흙 갑옷 · 앞줄 보호"
+        case .librarian: return "고서 · 이웃 사거리"
+        case .bathkeeper: return "온천물 · 전체 회복"
+        case .cook: return "요리 · 수프 강화"
+        case .clockmaker: return "태엽 · 전체 감속"
         }
     }
 
@@ -34,6 +55,16 @@ enum Guest: String, CaseIterable, Identifiable {
         case .bard: return "사냥꾼의 장전을 돕는 손님입니다. 용은 바로 옆의 연주를 달가워하지 않아요."
         case .dragon: return "사거리 안의 슬라임에게 불숨결을 뿜습니다. 편하게 쉬려면 고요한 자리가 필요해요."
         case .rabbit: return "아침에 약초 가방을 챙겨 여관을 돌봅니다."
+        case .swordsman: return "앞줄에 서면 적의 공격을 칼로 받아 피해를 절반으로 줄여요."
+        case .witch: return "보이는 모든 적에게 약한 주문을 걸어요. 시계 소리가 나면 주문이 흐트러져요."
+        case .tailor: return "밤이 시작될 때 양옆 손님에게 맞춤 옷을 입혀 최대 체력을 늘려요."
+        case .ferryman: return "앞의 적을 노로 쳐서 적 줄 맨 뒤로 밀어내요."
+        case .courier: return "가볍고 빠른 편지 화살로 약한 적부터 맞혀요."
+        case .potter: return "곁에 있으면 앞줄 손님이 받는 피해가 줄어요."
+        case .librarian: return "책으로 거리를 재서 양옆 손님의 사거리를 늘려요. 책 옆의 불은 질색이에요."
+        case .bathkeeper: return "온천물을 부어 다친 손님 모두를 조금씩 회복해요."
+        case .cook: return "파티에 있으면 수프가 더 진하고 한 그릇 더 나와요. 숨 고르기 때도 든든히 먹여요."
+        case .clockmaker: return "태엽을 감아 보이는 적 모두를 잠깐 느리게 해요. 악사의 연주는 시계를 망쳐요."
         }
     }
 
@@ -45,6 +76,16 @@ enum Guest: String, CaseIterable, Identifiable {
         case .bard: return 41
         case .dragon: return 30
         case .rabbit: return 39
+        case .swordsman: return 42
+        case .witch: return 43
+        case .tailor: return 37
+        case .ferryman: return 43
+        case .courier: return 45
+        case .potter: return 42
+        case .librarian: return 41
+        case .bathkeeper: return 42
+        case .cook: return 43
+        case .clockmaker: return 41
         }
     }
 }
