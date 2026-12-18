@@ -2,25 +2,34 @@ import Combine
 import SpriteKit
 import UIKit
 
-/// Board for the roguelite run: day placement, night battle, morning results.
+/// Party battle board: guests line up on the left (front on the right), monsters on the right.
+/// Prototype stage: plain white yard and placeholder monster art until the yard background arrives.
 final class RunScene: SKScene, ObservableObject {
     struct Live: Equatable {
-        var killed = 0
-        var leaked = 0
-        var total = 0
-        var health = 0
+        var wave = 0
+        var waves = 0
+        var kills = 0
+        var fallen = 0
+        var between = false
+        var soupUsed = false
+        var partyHP = 0
     }
 
     @Published private(set) var run: RunState
     @Published private(set) var selected: Guest?
-    @Published private(set) var pendingRoom: InnSlot?
     @Published private(set) var battlePaused = false
     @Published private(set) var live = Live()
 
-    private let guides = SKNode()
+    static let ground: CGFloat = 250
+    static let partyFront: CGFloat = 600
+    static let partyGap: CGFloat = 118
+    static let foeFront: CGFloat = 790
+    static let foeGap: CGFloat = 112
+
+    private let stage = SKNode()
     private let pieces = SKNode()
-    private let motion = SKNode()
-    private var battle: NightBattle?
+    private let overlay = SKNode()
+    private var battle: PartyBattle?
     private var lastTime: TimeInterval?
     private var accumulator = 0.0
     private var built = false
@@ -29,8 +38,7 @@ final class RunScene: SKScene, ObservableObject {
         run = RunState(seed: seed)
         super.init(size: CGSize(width: InnBoard.width, height: InnBoard.height))
         scaleMode = .aspectFit
-        backgroundColor = UIColor(red: 0.11, green: 0.09, blue: 0.15, alpha: 1)
-        selected = run.unplaced.first
+        backgroundColor = .white
     }
 
     @available(*, unavailable)
@@ -39,67 +47,76 @@ final class RunScene: SKScene, ObservableObject {
     override func didMove(to view: SKView) {
         guard !built else { return }
         built = true
-        if let floor = InnArt.texture("floor") {
-            let node = SKSpriteNode(texture: floor, size: size)
-            node.position = CGPoint(x: size.width / 2, y: size.height / 2)
-            node.zPosition = -20
-            addChild(node)
-        }
-        addDecor("table", at: .init(x: 313, y: 480), size: CGSize(width: 122, height: 101),
-                 crop: CGRect(x: 445, y: 241, width: 628, height: 548))
-        addDecor("luggage", at: .init(x: 579, y: 341), size: CGSize(width: 92, height: 78),
-                 crop: CGRect(x: 377, y: 197, width: 761, height: 666))
-        addDecor("lantern", at: InnBoard.destination, size: CGSize(width: 41, height: 84),
-                 crop: CGRect(x: 372, y: 244, width: 280, height: 572))
-        guides.zPosition = -9
+        stage.zPosition = -10
         pieces.zPosition = 5
-        motion.zPosition = 20
-        [guides, pieces, motion].forEach(addChild)
+        overlay.zPosition = 20
+        [stage, pieces, overlay].forEach(addChild)
+        paintStage()
         repaint()
     }
+
+    var inBattle: Bool { run.phase == .night && battle != nil }
+    var canArrange: Bool { run.phase == .day || battle?.state == .between }
+    /// The line as it stands now (the battle's line at night).
+    var lineup: [Guest] { battle?.lineup ?? run.guests }
+
+    func member(_ guest: Guest) -> PartyBattle.Member? { battle?.members[guest] }
 
     // MARK: - Commands from the panel
 
     func newRun() {
         battle = nil
         run = RunState(seed: UInt64.random(in: 1...UInt64.max))
-        selected = run.unplaced.first
-        pendingRoom = nil
+        selected = nil
         battlePaused = false
         live = Live()
-        motion.removeAllChildren()
         repaint()
     }
 
     func select(_ guest: Guest) {
-        guard run.phase == .day, run.guests.contains(guest) else { return }
-        selected = guest
-        pendingRoom = nil
+        guard canArrange, lineup.contains(guest) else { return }
+        if let current = selected, current != guest {
+            swap(current, guest)
+            selected = nil
+        } else {
+            selected = selected == guest ? nil : guest
+        }
         repaint()
     }
 
-    func unplaceSelected() {
-        guard let guest = selected else { return }
-        run.unplace(guest)
+    func move(_ guest: Guest, by offset: Int) {
+        guard canArrange else { return }
+        if run.phase == .day {
+            run.move(guest, by: offset)
+        } else if var game = battle, let i = game.lineup.firstIndex(of: guest), game.lineup.indices.contains(i + offset) {
+            var order = game.lineup
+            order.swapAt(i, i + offset)
+            game.reorder(order)
+            battle = game
+            objectWillChange.send()
+        }
         repaint()
     }
 
-    func openPendingRoom() {
-        guard let slot = pendingRoom, run.openRoom(slot) else { return }
-        pendingRoom = nil
-        if let guest = selected, run.placement[guest] == nil { run.place(guest, in: slot) }
-        selected = run.unplaced.first ?? selected
-        repaint()
+    private func swap(_ a: Guest, _ b: Guest) {
+        if run.phase == .day {
+            run.swap(a, b)
+        } else if var game = battle, let i = game.lineup.firstIndex(of: a), let j = game.lineup.firstIndex(of: b) {
+            var order = game.lineup
+            order.swapAt(i, j)
+            game.reorder(order)
+            battle = game
+        }
     }
 
-    func cancelRoom() {
-        pendingRoom = nil
+    func openRoom() {
+        run.openRoom()
         repaint()
     }
 
     func welcome(_ guest: Guest) {
         run.welcome(guest)
-        selected = guest
+        selected = nil
         repaint()
     }
 
@@ -113,16 +130,33 @@ final class RunScene: SKScene, ObservableObject {
         run.beginNight()
         battle = next
         selected = nil
-        pendingRoom = nil
         battlePaused = false
         lastTime = nil
         accumulator = 0
-        live = Live(killed: 0, leaked: 0, total: next.wave.count, health: next.health)
+        publish(next)
+        repaint()
+    }
+
+    func continueWave() {
+        guard var game = battle else { return }
+        game.continueWave()
+        battle = game
+        selected = nil
+        lastTime = nil
+        publish(game)
+        repaint()
+    }
+
+    func serveSoup() {
+        guard var game = battle else { return }
+        game.serveSoup()
+        battle = game
+        publish(game)
         repaint()
     }
 
     func togglePause() {
-        guard battle != nil else { return }
+        guard battle?.state == .fighting else { return }
         battlePaused.toggle()
         lastTime = nil
     }
@@ -134,42 +168,33 @@ final class RunScene: SKScene, ObservableObject {
 
     func nextDay() {
         run.nextDay()
-        selected = run.unplaced.first
-        motion.removeAllChildren()
+        selected = nil
         repaint()
+    }
+
+    private func publish(_ game: PartyBattle) {
+        let next = Live(wave: game.wave, waves: game.waves.count, kills: game.kills, fallen: game.fallen,
+                        between: game.state == .between, soupUsed: game.soupUsed,
+                        partyHP: game.members.values.reduce(0) { $0 + $1.hp })
+        if next != live { live = next }
     }
 
     // MARK: - Input and loop
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard run.phase == .day, let touch = touches.first else { return }
+        guard canArrange, let touch = touches.first else { return }
         let p = touch.location(in: self)
-        let point = InnPoint(x: p.x, y: InnBoard.height - p.y)
-        guard let slot = InnBoard.slots.min(by: { $0.point.distance(to: point) < $1.point.distance(to: point) }),
-              slot.point.distance(to: point) <= 43 else { return }
-        tap(slot)
-    }
-
-    func tap(_ slot: InnSlot) {
-        guard run.phase == .day else { return }
-        guard run.rooms.contains(slot) else {
-            pendingRoom = slot
-            repaint()
-            return
-        }
-        pendingRoom = nil
-        let occupant = run.placement.first(where: { $0.value == slot })?.key
-        if let occupant, occupant != selected, selected == nil || run.placement[selected!] != nil {
-            selected = occupant
-        } else if let guest = selected {
-            run.place(guest, in: slot)
-            selected = run.unplaced.first ?? guest
-        }
-        repaint()
+        let order = lineup
+        guard let index = order.indices.min(by: { abs(partyX($0) - p.x) < abs(partyX($1) - p.x) }),
+              abs(partyX(index) - p.x) < Self.partyGap / 2, p.y > Self.ground - 30, p.y < Self.ground + 170 else { return }
+        select(order[index])
     }
 
     override func update(_ currentTime: TimeInterval) {
-        guard run.phase == .night, !battlePaused, var game = battle else { return }
+        guard run.phase == .night, !battlePaused, var game = battle, game.state == .fighting else {
+            lastTime = nil
+            return
+        }
         defer { lastTime = currentTime }
         guard let lastTime else { return }
         accumulator += min(0.10, currentTime - lastTime)
@@ -178,241 +203,244 @@ final class RunScene: SKScene, ObservableObject {
             game.step(step)
             accumulator -= step
         }
-        let next = Live(killed: game.killed, leaked: game.leaked, total: game.wave.count, health: max(0, game.health))
-        if next != live { live = next }
-        if game.state == .fighting {
-            battle = game
-            paintGuests(game)
-            paintMotion(game)
-        } else {
+        publish(game)
+        switch game.state {
+        case .won, .lost:
             battle = nil
             run.finish(game)
             selected = nil
-            motion.removeAllChildren()
             repaint()
+        case .between:
+            battle = game
+            accumulator = 0
+            repaint()
+        case .fighting:
+            battle = game
+            paint(game)
         }
     }
+
+    // MARK: - Layout
+
+    private func partyX(_ index: Int) -> CGFloat { Self.partyFront - CGFloat(index) * Self.partyGap }
+    private func foeX(_ index: Int) -> CGFloat { Self.foeFront + CGFloat(index) * Self.foeGap }
 
     // MARK: - Drawing
 
     private func repaint() {
-        paintGuides()
-        paintGuests(battle)
+        paint(battle)
     }
 
-    private func screen(_ point: InnPoint) -> CGPoint {
-        CGPoint(x: point.x, y: InnBoard.height - point.y)
-    }
-
-    private func addDecor(_ name: String, at point: InnPoint, size: CGSize, crop: CGRect) {
-        guard let tex = InnArt.texture(name, crop: crop) else { return }
-        let node = SKSpriteNode(texture: tex, size: size)
-        node.anchorPoint = CGPoint(x: 0.5, y: 0)
-        node.position = screen(point)
-        node.zPosition = -4
-        addChild(node)
-    }
-
-    private func circle(_ radius: CGFloat, at point: InnPoint, fill: UIColor, stroke: UIColor) -> SKShapeNode {
-        let node = SKShapeNode(circleOfRadius: radius)
-        node.fillColor = fill
-        node.strokeColor = stroke
-        node.lineWidth = 2
-        node.position = screen(point)
-        return node
-    }
-
-    private func label(_ text: String, at point: InnPoint, size: CGFloat, color: UIColor) -> SKLabelNode {
-        let node = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
+    private func label(_ text: String, at point: CGPoint, size: CGFloat, color: UIColor, bold: Bool = true) -> SKLabelNode {
+        let node = SKLabelNode(fontNamed: bold ? "AvenirNext-DemiBold" : "AvenirNext-Regular")
         node.text = text
         node.fontSize = size
         node.fontColor = color
         node.verticalAlignmentMode = .center
-        node.position = screen(point)
+        node.position = point
         return node
     }
 
-    private func rangeColor(_ guest: Guest) -> UIColor {
-        switch guest.spec.ability {
-        case .frost: return .systemTeal
-        case .lantern: return .systemYellow
-        case .bolt: return .systemGreen
-        default: return .systemOrange
-        }
+    private func bar(_ fraction: Double, at point: CGPoint, width: CGFloat, color: UIColor) -> SKNode {
+        let node = SKNode()
+        node.position = point
+        let back = SKSpriteNode(color: UIColor(white: 0.85, alpha: 1), size: CGSize(width: width, height: 7))
+        node.addChild(back)
+        let fill = SKSpriteNode(color: color, size: CGSize(width: width * CGFloat(max(0, min(1, fraction))), height: 7))
+        fill.anchorPoint = CGPoint(x: 0, y: 0.5)
+        fill.position = CGPoint(x: -width / 2, y: 0)
+        node.addChild(fill)
+        return node
     }
 
-    private func paintGuides() {
-        guides.removeAllChildren()
-        let day = run.phase == .day
-        let road = CGMutablePath()
-        road.addLines(between: InnBoard.path.map(screen))
-        let trail = SKShapeNode(path: road)
-        trail.strokeColor = UIColor(red: 0.92, green: 0.82, blue: 0.63, alpha: day ? 0.32 : 0.13)
-        trail.lineWidth = 3
-        guides.addChild(trail)
-
-        let rug = InnArt.texture("rug", crop: CGRect(x: 206, y: 170, width: 1109, height: 665))
-        for slot in InnBoard.slots {
-            let open = run.rooms.contains(slot)
-            if let rug {
-                let node = SKSpriteNode(texture: rug, size: CGSize(width: 75, height: 40))
-                node.position = screen(slot.point)
-                node.alpha = open ? 0.8 : 0.16
-                guides.addChild(node)
-            }
-            if !open && day {
-                let picked = pendingRoom == slot
-                guides.addChild(label(picked ? "\(run.roomCost)은화" : "잠김", at: slot.point,
-                                      size: picked ? 15 : 12,
-                                      color: picked ? .systemYellow : UIColor.white.withAlphaComponent(0.4)))
-                if picked {
-                    guides.addChild(circle(30, at: slot.point, fill: .clear, stroke: .systemYellow))
-                }
-            }
-        }
-        // A guest still needs a room: make the empty open rooms glow.
-        if day, run.offer.isEmpty, let guest = selected, run.placement[guest] == nil {
-            let taken = Set(run.placement.values)
-            for slot in InnBoard.slots where run.rooms.contains(slot) && !taken.contains(slot) {
-                let glow = circle(27, at: slot.point, fill: UIColor.systemYellow.withAlphaComponent(0.12),
-                                  stroke: UIColor.systemYellow.withAlphaComponent(0.85))
-                glow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.6),
-                                                   .fadeAlpha(to: 1, duration: 0.6)])))
-                guides.addChild(glow)
-            }
-        }
-        guard day, let guest = selected, let slot = run.placement[guest],
-              let range = NightBattle.range(of: guest, relics: run.relicSet) else { return }
-        let color = rangeColor(guest)
-        guides.addChild(circle(range, at: slot.point, fill: color.withAlphaComponent(0.10),
-                               stroke: color.withAlphaComponent(0.55)))
+    private func paintStage() {
+        stage.removeAllChildren()
+        let line = SKShapeNode(rectOf: CGSize(width: size.width - 80, height: 2))
+        line.fillColor = UIColor(white: 0.75, alpha: 1)
+        line.strokeColor = .clear
+        line.position = CGPoint(x: size.width / 2, y: Self.ground)
+        stage.addChild(line)
+        stage.addChild(label("여관", at: CGPoint(x: 70, y: Self.ground + 60), size: 20,
+                             color: UIColor(white: 0.55, alpha: 1)))
+        let lamp = SKShapeNode(circleOfRadius: 14)
+        lamp.fillColor = UIColor.systemOrange.withAlphaComponent(0.8)
+        lamp.strokeColor = .clear
+        lamp.position = CGPoint(x: 70, y: Self.ground + 110)
+        stage.addChild(lamp)
+        stage.addChild(label("숲길 →", at: CGPoint(x: size.width - 90, y: Self.ground + 60), size: 18,
+                             color: UIColor(white: 0.6, alpha: 1), bold: false))
     }
 
-    private func frame(for guest: Guest, in game: NightBattle?) -> (Int, Double) {
-        guard let game, !game.disturbed.contains(guest), let slot = game.placement[guest] else { return (0, 1) }
-        let beat = Int(game.elapsed * 5) % 4
-        switch guest.spec.ability {
-        case .breath:
-            guard let c = game.casters[guest] else { return (0, 1) }
-            return (c.cast > 0 ? 1 : c.recoil > 0.11 ? 2 : c.recoil > 0 ? 3 : 0, c.facing)
-        case .bolt:
-            guard let c = game.casters[guest] else { return (0, 1) }
-            return (c.cast > 0 ? 2 : c.recoil > 0.25 ? 3 : c.recoil > 0 ? 1 : 0, c.facing)
-        case let .frost(range, _):
-            let busy = game.foes.contains { $0.slowed && $0.point.distance(to: slot.point) <= range }
-            return (busy ? beat : 0, 1)
-        case let .lantern(range):
-            let busy = game.foes.contains { $0.kind.hidden && $0.point.distance(to: slot.point) <= range }
-            return (busy ? 2 : 0, 1)
-        case .tempo:
-            return (beat, 1)
-        case .herbs:
-            return (0, 1)
-        }
-    }
-
-    private func paintGuests(_ game: NightBattle? = nil) {
+    private func paint(_ game: PartyBattle?) {
         pieces.removeAllChildren()
-        let disturbed = game?.disturbed ?? NightBattle.disturbedGuests(in: run.placement)
-        for (guest, slot) in run.placement.sorted(by: { $0.value.point.y < $1.value.point.y }) {
-            let (index, facing) = frame(for: guest, in: game)
-            guard let image = InnArt.cel(guest, index) ?? InnArt.cel(guest, 0) else { continue }
-            let node = SKSpriteNode(texture: image.texture, size: image.size)
-            node.anchorPoint = CGPoint(x: image.anchor / image.size.width, y: 0)
-            node.position = screen(slot.point)
-            node.xScale = facing
-            if run.phase == .day, selected == guest {
-                node.color = .white
-                node.colorBlendFactor = 0.18
+        overlay.removeAllChildren()
+        paintParty(game)
+        paintFoes(game)
+        if let game { paintEffects(game) }
+    }
+
+    private func frame(for guest: Guest, member: PartyBattle.Member?, disturbed: Bool) -> Int {
+        guard let member, member.alive, !disturbed else { return 0 }
+        if member.lunge > 0.2 { return 2 }
+        if member.lunge > 0 { return 3 }
+        if guest.spec.ability.attacks && member.cooldown < 0.3 { return 1 }
+        return 0
+    }
+
+    private func paintParty(_ game: PartyBattle?) {
+        let order = lineup
+        let disturbedSet = game?.disturbed ?? PartyBattle.disturbedGuests(in: order)
+        let slots = run.phase == .night ? order.count : max(run.rooms, order.count)
+        for index in 0..<RunState.maxRooms {
+            let x = partyX(index)
+            if index >= slots || index >= order.count {
+                let open = index < slots
+                let pad = SKShapeNode(rectOf: CGSize(width: 86, height: 14), cornerRadius: 7)
+                pad.fillColor = open ? UIColor(white: 0.93, alpha: 1) : .clear
+                pad.strokeColor = UIColor(white: open ? 0.8 : 0.88, alpha: 1)
+                pad.position = CGPoint(x: x, y: Self.ground)
+                pieces.addChild(pad)
+                if run.phase == .day {
+                    pieces.addChild(label(open ? "빈 방" : "잠김", at: CGPoint(x: x, y: Self.ground - 22), size: 13,
+                                          color: UIColor(white: 0.6, alpha: 1), bold: false))
+                }
+                continue
             }
-            pieces.addChild(node)
-            let top = InnPoint(x: slot.point.x, y: slot.point.y - guest.logicalHeight * 2 - 12)
-            if disturbed.contains(guest) {
-                pieces.addChild(label("방해", at: top, size: 13, color: .systemOrange))
+            let guest = order[index]
+            let member = game?.members[guest]
+            let alive = member?.alive ?? true
+            let disturbed = disturbedSet.contains(guest)
+            var position = CGPoint(x: x, y: Self.ground)
+            if let member, member.lunge > 0 { position.x += CGFloat(min(member.lunge, 0.35) * 40) }
+
+            if selected == guest {
+                let ring = SKShapeNode(ellipseOf: CGSize(width: 96, height: 22))
+                ring.fillColor = UIColor.systemYellow.withAlphaComponent(0.25)
+                ring.strokeColor = .systemOrange
+                ring.lineWidth = 2
+                ring.position = CGPoint(x: x, y: Self.ground)
+                pieces.addChild(ring)
+            }
+            if let cel = InnArt.cel(guest, frame(for: guest, member: member, disturbed: disturbed)) ?? InnArt.cel(guest, 0) {
+                let node = SKSpriteNode(texture: cel.texture, size: cel.size)
+                node.anchorPoint = CGPoint(x: cel.anchor / cel.size.width, y: 0)
+                node.position = position
+                if !alive {
+                    node.alpha = 0.3
+                    node.zRotation = .pi / 2
+                }
+                pieces.addChild(node)
+            }
+            let top = Self.ground + CGFloat(guest.logicalHeight) * 2 + 14
+            let hp = member.map { Double($0.hp) / Double($0.maxHP) } ?? 1
+            pieces.addChild(bar(hp, at: CGPoint(x: x, y: top), width: 70,
+                                color: hp > 0.35 ? .systemGreen : .systemRed))
+            if let member {
+                pieces.addChild(label("\(member.hp)", at: CGPoint(x: x + 46, y: top), size: 12,
+                                      color: UIColor(white: 0.35, alpha: 1)))
+            }
+            pieces.addChild(label(index == 0 ? "앞줄" : "\(index + 1)번째", at: CGPoint(x: x, y: Self.ground - 22),
+                                  size: 13, color: UIColor(white: 0.45, alpha: 1), bold: index == 0))
+            if disturbed && alive {
+                pieces.addChild(label("방해", at: CGPoint(x: x, y: top + 20), size: 14, color: .systemOrange))
             } else if run.wishesMet.contains(guest) && run.phase != .night {
-                pieces.addChild(label("소원", at: top, size: 13, color: .systemYellow))
+                pieces.addChild(label("소원", at: CGPoint(x: x, y: top + 20), size: 14, color: .systemYellow))
             }
         }
     }
 
-    private func foeArt(_ kind: EnemyKind) -> (String, CGRect, CGSize) {
+    private func foeArt(_ kind: EnemyKind) -> (String, CGRect, CGSize, UIColor) {
         switch kind {
-        case .slime: return ("slime", CGRect(x: 397, y: 131, width: 936, height: 657), CGSize(width: 48, height: 34))
-        case .imp: return ("imp", CGRect(x: 250, y: 137, width: 770, height: 870), CGSize(width: 36, height: 41))
-        case .moth: return ("moth", CGRect(x: 203, y: 113, width: 1131, height: 699), CGSize(width: 50, height: 31))
+        case .slime: return ("slime", CGRect(x: 397, y: 131, width: 936, height: 657), CGSize(width: 62, height: 44), .systemGreen)
+        case .imp: return ("imp", CGRect(x: 250, y: 137, width: 770, height: 870), CGSize(width: 48, height: 54), .systemRed)
+        case .moth: return ("moth", CGRect(x: 203, y: 113, width: 1131, height: 699), CGSize(width: 66, height: 41), .systemPurple)
         }
     }
 
-    private func paintMotion(_ game: NightBattle) {
-        motion.removeAllChildren()
-        for foe in game.foes {
-            var position = foe.point
-            if foe.warning == nil {
-                switch foe.kind {
-                case .slime: position.y -= max(0, sin(game.elapsed * 11 + Double(foe.id))) * 10
-                case .imp: position.y -= max(0, sin(game.elapsed * 17 + Double(foe.id))) * 6
-                case .moth: position.y -= 22 + sin(game.elapsed * 6 + Double(foe.id)) * 5
-                }
-            }
-            let (name, crop, size) = foeArt(foe.kind)
-            if let skin = InnArt.texture(name, crop: crop) {
-                let node = SKSpriteNode(texture: skin, size: size)
-                node.anchorPoint = CGPoint(x: 0.5, y: 0)
-                node.position = screen(position)
-                node.color = .white
-                node.colorBlendFactor = foe.flash > 0 ? 0.45 : 0
-                node.alpha = foe.kind.hidden && !foe.revealed ? 0.2 : 1
-                motion.addChild(node)
-            }
-            if foe.slowed {
-                motion.addChild(circle(15, at: foe.point, fill: .clear, stroke: UIColor.systemTeal.withAlphaComponent(0.8)))
-            }
-            if foe.warning != nil {
-                motion.addChild(label("!", at: .init(x: foe.point.x, y: foe.point.y - 48), size: 24, color: .systemYellow))
-            }
+    private func paintFoes(_ game: PartyBattle?) {
+        let foes: [PartyBattle.Foe]
+        let preview: Bool
+        if let game {
+            foes = game.foes
+            preview = game.state == .between
+        } else if run.phase == .day, let first = run.tonight.first {
+            foes = first.enumerated().map { PartyBattle.Foe(id: -$0.offset - 1, kind: $0.element, hp: $0.element.hp, cooldown: 1) }
+            preview = true
+        } else {
+            return
         }
-        for shot in game.shots {
-            let tip = max(0, min(1, shot.progress))
-            if case .breath = shot.guest.spec.ability {
-                let facing = game.casters[shot.guest]?.facing ?? 1
-                let mouth = InnArt.cel(shot.guest, 2)?.effect ?? CGPoint(x: 54, y: 43)
-                let start = InnPoint(x: shot.origin.x + mouth.x * facing, y: shot.origin.y - mouth.y)
-                let end = InnPoint(x: shot.destination.x, y: shot.destination.y - 15)
-                for i in 0..<15 {
-                    var point = start.toward(end, max(0, tip - Double(i) / 30))
-                    point.y += sin(Double(i) * 2.5 + game.elapsed * 18) * (4 + Double(i % 4))
-                    let side = CGFloat(i < 5 ? 6 : 4)
-                    let ember = SKSpriteNode(color: i < 5 ? .systemYellow : .systemOrange, size: CGSize(width: side, height: side))
-                    ember.position = screen(point)
-                    ember.alpha = 0.9 - CGFloat(i) * 0.035
-                    motion.addChild(ember)
-                }
+        for (index, foe) in foes.enumerated() {
+            let (name, crop, art, tint) = foeArt(foe.kind)
+            var position = CGPoint(x: foeX(index), y: Self.ground + (foe.kind.flying ? 24 : 0))
+            if foe.lunge > 0 { position.x -= CGFloat(min(foe.lunge, 0.35) * 40) }
+            if let game, foe.kind.flying { position.y += CGFloat(sin(game.elapsed * 6 + Double(foe.id)) * 5) }
+            let node: SKSpriteNode
+            if let texture = InnArt.texture(name, crop: crop) {
+                node = SKSpriteNode(texture: texture, size: art)
             } else {
-                let start = InnPoint(x: shot.origin.x, y: shot.origin.y - 48)
-                let end = InnPoint(x: shot.destination.x, y: shot.destination.y - 15)
-                let bolt = SKSpriteNode(color: UIColor(red: 0.86, green: 0.74, blue: 0.52, alpha: 1),
-                                        size: CGSize(width: 16, height: 3))
-                bolt.position = screen(start.toward(end, tip))
-                bolt.zRotation = CGFloat(atan2(start.y - end.y, end.x - start.x))
-                motion.addChild(bolt)
+                node = SKSpriteNode(color: tint, size: art)
+            }
+            node.anchorPoint = CGPoint(x: 0.5, y: 0)
+            node.position = position
+            node.color = .red
+            node.colorBlendFactor = foe.hurt > 0 ? 0.5 : 0
+            node.alpha = preview ? 0.35 : (foe.visible ? 1 : 0.15)
+            pieces.addChild(node)
+            if preview { continue }
+            let top = position.y + art.height + 14
+            pieces.addChild(bar(Double(foe.hp) / Double(foe.kind.hp), at: CGPoint(x: position.x, y: top), width: 56,
+                                color: .systemRed))
+            pieces.addChild(label(foe.kind.targetsBack ? "뒤" : "앞", at: CGPoint(x: position.x + 38, y: top), size: 12,
+                                  color: foe.kind.targetsBack ? .systemPurple : UIColor(white: 0.4, alpha: 1)))
+            if foe.chill > 0 {
+                pieces.addChild(label("❄︎", at: CGPoint(x: position.x - 36, y: top), size: 14, color: .systemTeal))
+            }
+            if foe.kind.hidden && !foe.visible {
+                pieces.addChild(label("?", at: CGPoint(x: position.x, y: position.y + art.height / 2), size: 22,
+                                      color: .systemPurple))
             }
         }
-        for spark in game.sparks {
-            let age = 1 - spark.remaining / 0.34
-            let color: UIColor
-            switch spark.kind {
-            case .frost: color = .systemTeal
-            case .reveal: color = .systemYellow
-            case .hit, .lantern: color = .systemOrange
-            }
-            for i in 0..<8 {
-                let angle = Double(i) * .pi / 4
-                let p = InnPoint(x: spark.point.x + cos(angle) * age * 34,
-                                 y: spark.point.y - 15 + sin(angle) * age * 28)
-                let fragment = SKSpriteNode(color: color, size: CGSize(width: 4, height: 4))
-                fragment.position = screen(p)
-                fragment.alpha = spark.remaining / 0.34
-                motion.addChild(fragment)
+    }
+
+    private func paintEffects(_ game: PartyBattle) {
+        for effect in game.effects {
+            let age = 1 - effect.remaining / 0.7
+            let rise = CGFloat(age * 34)
+            let fade = CGFloat(effect.remaining / 0.7)
+            switch effect.kind {
+            case .slash, .fire, .bolt:
+                guard let foeID = effect.foe, let index = game.foes.firstIndex(where: { $0.id == foeID }) else {
+                    continue
+                }
+                let x = foeX(index)
+                let color: UIColor = effect.kind == .fire ? .systemOrange : effect.kind == .bolt ? .brown : .systemTeal
+                let text = label("-\(effect.amount)", at: CGPoint(x: x, y: Self.ground + 80 + rise), size: 20, color: color)
+                text.alpha = fade
+                overlay.addChild(text)
+                if age < 0.35, let guest = effect.guest, let from = game.lineup.firstIndex(of: guest) {
+                    let path = CGMutablePath()
+                    let start = CGPoint(x: partyX(from) + 20, y: Self.ground + 50)
+                    let end = CGPoint(x: x, y: Self.ground + 30)
+                    path.move(to: start)
+                    path.addLine(to: CGPoint(x: start.x + (end.x - start.x) * CGFloat(age / 0.35),
+                                             y: start.y + (end.y - start.y) * CGFloat(age / 0.35)))
+                    let streak = SKShapeNode(path: path)
+                    streak.strokeColor = color.withAlphaComponent(0.7)
+                    streak.lineWidth = effect.kind == .fire ? 8 : 3
+                    overlay.addChild(streak)
+                }
+            case .bite:
+                guard let guest = effect.guest, let index = game.lineup.firstIndex(of: guest) else { continue }
+                let text = label("-\(effect.amount)", at: CGPoint(x: partyX(index), y: Self.ground + 90 + rise),
+                                 size: 18, color: .systemRed)
+                text.alpha = fade
+                overlay.addChild(text)
+            case .heal, .soup:
+                guard let guest = effect.guest, let index = game.lineup.firstIndex(of: guest) else { continue }
+                let text = label("+\(effect.amount)", at: CGPoint(x: partyX(index), y: Self.ground + 100 + rise),
+                                 size: 18, color: .systemGreen)
+                text.alpha = fade
+                overlay.addChild(text)
             }
         }
     }

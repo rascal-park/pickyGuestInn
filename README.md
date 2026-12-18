@@ -6,7 +6,7 @@
 
 [SwiftUI·SpriteKit Xcode 프로젝트](ios/PickyGuestsInn.xcodeproj) · [iPhone 실행과 TestFlight 안내](docs/IOS_TESTFLIGHT.md)
 
-타이틀의 **여정 시작**으로 세 밤짜리 로그라이트 여정(M1)을 플레이합니다. 아침마다 손님을 맞이하고, 소원을 이룬 손님을 배웅해 유물을 얻고, 은화로 방을 엽니다. [여정 구조](docs/ROGUELITE_RUN_V1.md) · 첫날 밤 연습, 도감, 등불 조합 연습도 앱 안에서 실행됩니다.
+타이틀의 **여정 시작**으로 세 밤짜리 로그라이트 여정을 플레이합니다. 왼쪽에 손님 파티가 줄을 서고 오른쪽에서 몬스터 무리가 몰려오는 자동 전투입니다(현재 흰 배경 프로토타입). 낮에는 줄 순서와 손님 맞이, 아침에는 소원을 이룬 손님을 배웅해 유물을 얻습니다. [파티 전투](docs/PARTY_BATTLE_V1.md) · [여정 구조](docs/ROGUELITE_RUN_V1.md) · [아트 요청서](docs/ASSET_REQUEST_BATTLE_V1.md). 첫날 밤 연습(이전 디펜스 방식), 도감, 등불 조합 연습도 앱 안에 남아 있습니다.
 
 ## 첫날 밤 플레이
 
