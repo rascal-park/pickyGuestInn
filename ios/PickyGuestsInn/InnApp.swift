@@ -17,7 +17,7 @@ private let plum = Color(red: 0.10, green: 0.08, blue: 0.15)
 private let gold = Color(red: 0.95, green: 0.80, blue: 0.60)
 
 struct InnRoot: View {
-    private enum Page { case title, run, night, codex, practice, settings }
+    private enum Page { case title, run, night, guestbook, bestiary, practice, settings }
 
     @State private var page = Page.title
     @State private var tutorial = false
@@ -26,13 +26,14 @@ struct InnRoot: View {
 
     var body: some View {
         ZStack {
-            plum.ignoresSafeArea()
+            innNight.ignoresSafeArea()
             switch page {
             case .title: title
             case .run: RunScreen(back: { page = .title })
-            case .night: NightScreen(tutorial: tutorial, back: { page = .title })
-            case .codex: CodexScreen(back: { page = .title })
-            case .practice: PracticeScreen(back: { page = .title })
+            case .night: NightScreen(tutorial: tutorial, back: { page = .settings })
+            case .guestbook: GuestbookScreen(back: { page = .title })
+            case .bestiary: BestiaryScreen(back: { page = .title })
+            case .practice: PracticeScreen(back: { page = .settings })
             case .settings: settings
             }
         }
@@ -40,103 +41,120 @@ struct InnRoot: View {
     }
 
     private var title: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                if let picture = InnArt.image("title") {
-                    Image(uiImage: picture)
-                        .resizable()
-                        .interpolation(.high)
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                        .accessibilityHidden(true)
-                }
-                LanternAtmosphere(still: reduceMotion || systemReduceMotion)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                LinearGradient(stops: [.init(color: plum.opacity(0.9), location: 0),
-                                       .init(color: plum.opacity(0.63), location: 0.23),
-                                       .init(color: .clear, location: 0.64)],
-                               startPoint: .leading, endPoint: .trailing)
-                    .allowsHitTesting(false)
+        ZStack(alignment: .leading) {
+            TitleYard(still: reduceMotion || systemReduceMotion)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+            GeometryReader { proxy in
+                let logoHeight = min(proxy.size.height * 0.40, 150)
+                let width = logoHeight * 2
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("PICKY GUESTS INN")
-                        .font(.system(.caption2, design: .serif, weight: .semibold))
-                        .tracking(3)
-                        .foregroundStyle(gold)
-                    Text("까다로운\n손님들의 여관")
-                        .font(.system(size: min(44, max(29, proxy.size.height * 0.105)), weight: .semibold, design: .serif))
+                    PixelImage(name: "logo", unit: logoHeight / 120)
+                        .accessibilityLabel("Inn the Night")
                         .accessibilityAddTraits(.isHeader)
-                    Button("여정 시작") { page = .run }
-                        .buttonStyle(InnButtonStyle(prominent: true))
-                        .accessibilityIdentifier("title.start")
-                    HStack(spacing: 6) {
-                        Button("손님 도감") { page = .codex }.accessibilityIdentifier("title.codex")
-                        Button("조합 연습") { page = .practice }.accessibilityIdentifier("title.practice")
-                    }
-                    .buttonStyle(InnButtonStyle())
-                    HStack(spacing: 6) {
-                        Button("첫날 밤 연습") { tutorial = true; page = .night }
+                    VStack(spacing: 8) {
+                        Button("여정 시작") { page = .run }
+                            .buttonStyle(WoodButtonStyle(large: true))
+                            .accessibilityIdentifier("title.start")
+                        HStack(spacing: 8) {
+                            Button("방명록") { page = .guestbook }.accessibilityIdentifier("title.guestbook")
+                            Button("관찰 일지") { page = .bestiary }.accessibilityIdentifier("title.bestiary")
+                        }
+                        .buttonStyle(WoodButtonStyle())
                         Button("설정") { page = .settings }
+                            .buttonStyle(WoodButtonStyle())
+                            .frame(width: width * 0.5)
                     }
-                    .buttonStyle(InnButtonStyle())
+                    .padding(.horizontal, width * 0.06)
                 }
-                .frame(width: min(226, proxy.size.width * 0.39), alignment: .leading)
-                .padding(.leading, 16)
+                .frame(width: width, alignment: .leading)
+                .frame(maxHeight: .infinity)
+                .padding(.leading, 8)
             }
         }
     }
 
     private var settings: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Button("타이틀") { page = .title }.buttonStyle(InnButtonStyle())
-            Text("설정").font(.title2.bold())
-            Toggle("타이틀 움직임 줄이기", isOn: $reduceMotion).tint(gold)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("설정").nightText(20, bold: true)
+            Toggle(isOn: $reduceMotion) { Text("화면 움직임 줄이기").nightText(14) }
+                .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
+            Text("연습").nightText(14, bold: true).padding(.top, 6)
+            HStack(spacing: 8) {
+                Button("첫날 밤 연습") { tutorial = true; page = .night }
+                Button("조합 연습") { page = .practice }.accessibilityIdentifier("title.practice")
+            }
+            .buttonStyle(WoodButtonStyle())
+            Button("타이틀로") { page = .title }
+                .buttonStyle(WoodButtonStyle())
+                .frame(width: 150)
+                .padding(.top, 6)
         }
-        .frame(maxWidth: 360)
+        .frame(maxWidth: 380)
         .padding(24)
     }
 }
 
-private struct LanternAtmosphere: View {
+/// Title backdrop: the inn yard at night with four resting guests, a breathing lantern and fireflies.
+/// Everything is placed in the background art's pixels (672 x 378).
+private struct TitleYard: View {
     var still: Bool
 
+    private static let lights: [(x: Double, y: Double, r: Double)] = [
+        (519, 161, 46), (424, 172, 16), (569, 174, 20), (502, 101, 15), (421, 120, 11), (589, 120, 11), (489, 190, 18)
+    ]
+    private static let guests: [(guest: Guest, x: Double, y: Double)] = [
+        (.giant, 372, 266), (.hunt, 432, 262), (.dragon, 548, 252), (.rabbit, 610, 262)
+    ]
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.12, paused: still)) { clock in
-            Canvas { context, size in
-                let height = min(size.height, size.width / (1671.0 / 941.0))
-                let width = height * (1671.0 / 941.0)
-                let x0 = size.width - width, y0 = (size.height - height) / 2
-                let time = still ? 0 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 36)
-                let lamps: [(Double, Double)] = [(0.4813, 0.461), (0.7555, 0.590), (0.7416, 0.3765),
-                                                    (0.758, 0.377), (0.8275, 0.2665), (0.8707, 0.271)]
-                for (i, lamp) in lamps.enumerated() {
-                    let beat = sin(time * (1.5 + Double(i) * 0.14) + Double(i))
-                    let x = x0 + lamp.0 * width
-                    let y = y0 + lamp.1 * height
-                    let radius = (i == 0 ? 16.0 : 7.0) * width / 790
-                    let gradient = Gradient(colors: [.orange.opacity(0.25 + beat * 0.10), .clear])
-                    let box = CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
-                    context.fill(Path(ellipseIn: box), with: .radialGradient(gradient, center: CGPoint(x: x, y: y),
-                                                                            startRadius: 0, endRadius: radius))
-                    if !still {
-                        let size = width / 440
-                        let tip = CGRect(x: x + (beat > 0 ? size : 0), y: y - size * (i == 0 ? 4 : 2),
-                                         width: size, height: size * (beat > 0.28 ? 3 : 2))
-                        context.fill(Path(tip), with: .color(.yellow.opacity(0.53 + beat * 0.20)))
-                    }
+        GeometryReader { proxy in
+            let unit = max(proxy.size.width / 672, proxy.size.height / 378)
+            let x0 = (proxy.size.width - 672 * unit) / 2
+            let y0 = (proxy.size.height - 378 * unit) / 2
+            ZStack(alignment: .topLeading) {
+                if let yard = PixelArt.cgImage("title_bg") {
+                    Image(decorative: yard, scale: 1).interpolation(.none).resizable()
+                        .frame(width: 672 * unit, height: 378 * unit)
+                        .offset(x: x0, y: y0)
                 }
-                if !still {
-                    for i in 0..<6 {
-                        let phase = time * 0.8 + Double(i) * 1.37
-                        let glow = max(0, sin(phase)) * 0.68
-                        let p = CGRect(x: x0 + width * (0.29 + Double(i) * 0.024 + sin(phase * 0.61) * 0.008),
-                                       y: y0 + height * (0.86 + Double(i % 3) * 0.036 + cos(phase) * 0.009),
-                                       width: 2, height: 2)
-                        context.fill(Path(p), with: .color(gold.opacity(glow)))
+                TimelineView(.animation(minimumInterval: 1.0 / 12, paused: still)) { clock in
+                    let time = still ? 0 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 600)
+                    Canvas { context, _ in
+                        func spot(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x0 + CGFloat(x) * unit, y: y0 + CGFloat(y) * unit) }
+                        for (i, light) in Self.lights.enumerated() {
+                            let beat = sin(time * (1.7 + Double(i) * 0.21) + Double(i)) * 0.5 + 0.5
+                            let center = spot(light.x, light.y)
+                            let radius = CGFloat(light.r) * unit
+                            let glow = Gradient(colors: [Color.orange.opacity(0.16 + beat * 0.10), .clear])
+                            context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
+                                         with: .radialGradient(glow, center: center, startRadius: 0, endRadius: radius))
+                        }
+                        for (i, stay) in Self.guests.enumerated() {
+                            guard let cel = InnArt.cel(stay.guest, 0) else { continue }
+                            let bob: CGFloat = Int(time / 0.7 + Double(i) * 0.35) % 2 == 0 ? 0 : 1
+                            let feet = spot(stay.x, stay.y)
+                            let width = cel.size.width / 2 * unit, height = cel.size.height / 2 * unit
+                            let box = CGRect(x: feet.x - cel.anchor / 2 * unit, y: feet.y - height + bob * unit, width: width, height: height - bob * unit)
+                            context.fill(Path(ellipseIn: CGRect(x: feet.x - 14 * unit, y: feet.y - 3 * unit, width: 28 * unit, height: 5 * unit)),
+                                         with: .color(.black.opacity(0.35)))
+                            context.draw(Image(decorative: cel.texture.cgImage(), scale: 1).interpolation(.none), in: box)
+                        }
+                        for i in 0..<12 {
+                            let phase = time * 0.45 + Double(i) * 1.7
+                            let glow = max(0, sin(phase * 1.3)) * 0.9
+                            guard glow > 0.05 else { continue }
+                            let x = 140 + Double((i * 53) % 300) + sin(phase * 0.7) * 10
+                            let y = 210 + Double((i * 37) % 110) + cos(phase) * 6
+                            let p = spot(x.rounded(), y.rounded())
+                            context.fill(Path(CGRect(x: p.x, y: p.y, width: unit, height: unit)),
+                                         with: .color(Color(red: 1, green: 0.93, blue: 0.55).opacity(glow)))
+                        }
                     }
                 }
             }
         }
+        .background(innNight)
     }
 }
 
@@ -244,65 +262,6 @@ private struct NightScreen: View {
         }
         .font(.caption.monospacedDigit())
         .accessibilityIdentifier("battle.result")
-    }
-}
-
-private struct CodexScreen: View {
-    let back: () -> Void
-    @State private var selected = Guest.hunt
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 8) {
-                Button("타이틀로", action: back).buttonStyle(InnButtonStyle()).frame(width: 91)
-                Text("손님 도감").font(.headline).foregroundStyle(gold)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(Guest.allCases) { guest in
-                        Button(guest.name) { selected = guest }
-                            .buttonStyle(InnButtonStyle(prominent: selected == guest))
-                            .fixedSize()
-                            .accessibilityIdentifier("codex." + guest.rawValue)
-                    }
-                }
-            }
-            GeometryReader { area in
-                HStack(alignment: .center, spacing: 20) {
-                    if let illustration = InnArt.portrait(selected) {
-                        Image(uiImage: illustration)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: area.size.width * 0.52)
-                            .accessibilityLabel(selected.name + " 일러스트")
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(selected.name).font(.title2.weight(.semibold))
-                        Text(selected.role).font(.subheadline).foregroundStyle(gold)
-                        Text(selected.detail).font(.footnote).foregroundStyle(.secondary)
-                        Text("체력 \(selected.spec.hp) · 소원: " + selected.spec.wish.text).font(.caption)
-                        Text("배웅 선물: \(selected.spec.relic.name) (\(selected.spec.relic.detail))").font(.caption)
-                        if !selected.spec.disturbedBy.isEmpty {
-                            Text("싫어하는 이웃: " + selected.spec.disturbedBy.map(\.name).joined(separator: ", "))
-                                .font(.caption)
-                                .foregroundStyle(.orange)
-                        }
-                        TimelineView(.periodic(from: .now, by: 0.22)) { clock in
-                            let pose = Int(clock.date.timeIntervalSinceReferenceDate / 0.22) % 4
-                            if let cel = InnArt.cel(selected, pose) {
-                                Image(decorative: cel.texture.cgImage(), scale: 1)
-                                    .interpolation(.none)
-                                    .frame(width: 110, height: 115, alignment: .bottomLeading)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .padding(12)
     }
 }
 
