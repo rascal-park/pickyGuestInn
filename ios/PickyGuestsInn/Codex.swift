@@ -63,15 +63,23 @@ private struct Slot<Content: View>: View {
 struct GuestbookScreen: View {
     let back: () -> Void
     @State private var selected = Guest.giant
+    @State private var zoomed = false
     private let met = InnRecord.met
     private let farewelled = InnRecord.farewelled
 
     var body: some View {
-        BookSpread(back: back) { unit in
-            leftPage(unit)
-        } right: { unit in
-            rightPage(unit)
+        ZStack {
+            BookSpread(back: back) { unit in
+                leftPage(unit)
+            } right: { unit in
+                rightPage(unit)
+            }
+            if zoomed {
+                GuestViewer(guest: selected, farewelled: farewelled.contains(selected)) { zoomed = false }
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
         }
+        .animation(.easeOut(duration: 0.2), value: zoomed)
     }
 
     private func leftPage(_ unit: CGFloat) -> some View {
@@ -105,72 +113,202 @@ struct GuestbookScreen: View {
         }
     }
 
-    @ViewBuilder private func rightPage(_ unit: CGFloat) -> some View {
+    /// The photo is the prize: a big taped polaroid of the whole illustration, with a few notes beside it.
+    private func rightPage(_ unit: CGFloat) -> some View {
         let guest = selected
-        if met.contains(guest) {
-            let spec = guest.spec
-            VStack(alignment: .leading, spacing: 5 * unit) {
-                HStack(alignment: .firstTextBaseline, spacing: 6 * unit) {
-                    Text(guest.name).inkText(17 * unit, bold: true)
-                    Text(guest.role).inkText(8.5 * unit, color: innInk.opacity(0.65))
+        let known = met.contains(guest)
+        let spec = guest.spec
+        return VStack(alignment: .leading, spacing: 6 * unit) {
+            HStack(alignment: .top, spacing: 10 * unit) {
+                Button {
+                    if known { zoomed = true }
+                } label: {
+                    Polaroid(guest: guest, known: known, width: 118 * unit, unit: unit)
                 }
-                PixelImage(name: "ui_rule", unit: unit).padding(.bottom, 2 * unit)
-                HStack(alignment: .top, spacing: 10 * unit) {
-                    GuestPhoto(guest: guest, width: 78 * unit, height: 104 * unit)
-                        .padding(.top, 6 * unit)
-                    VStack(alignment: .leading, spacing: 5 * unit) {
-                        line("체력", "\(spec.hp)", unit)
-                        Text(guest.detail).inkText(8.5 * unit).fixedSize(horizontal: false, vertical: true)
-                        line("소원", spec.wish.text, unit)
+                .buttonStyle(.plain)
+                .disabled(!known)
+                .rotationEffect(.degrees(-1.5))
+                .padding(.top, 4 * unit)
+                .accessibilityLabel(known ? guest.name + " 사진 크게 보기" : "아직 만나지 못한 손님")
+                .accessibilityIdentifier("codex.photo")
+                VStack(alignment: .leading, spacing: 5 * unit) {
+                    if known {
+                        Text(guest.role).inkText(8.5 * unit, color: innInk.opacity(0.65))
+                        HStack(spacing: 3 * unit) {
+                            PixelImage(name: "icon_heart", unit: 1.4 * unit)
+                            Text("\(spec.hp)").inkText(10 * unit, bold: true)
+                        }
+                        note("소원", spec.wish.text, unit)
                         if !spec.disturbedBy.isEmpty {
-                            line("싫어함", spec.disturbedBy.map(\.name).joined(separator: ", "), unit, color: innRedInk)
+                            note("싫어함", spec.disturbedBy.map(\.name).joined(separator: ", "), unit, color: innRedInk)
                         }
-                        HStack(spacing: 4 * unit) {
-                            relicIcon(spec.relic, size: 14 * unit)
-                            Text("선물 · " + spec.relic.name).inkText(8.5 * unit, bold: true)
+                        VStack(alignment: .leading, spacing: 2 * unit) {
+                            Text("선물").inkText(7.5 * unit, bold: true, color: innInk.opacity(0.6))
+                            HStack(spacing: 3 * unit) {
+                                RelicMark(relic: spec.relic, size: 14 * unit)
+                                Text(spec.relic.name).inkText(8.5 * unit, bold: true)
+                            }
                         }
+                        Spacer(minLength: 0)
+                        Text("사진을 누르면\n크게 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45))
+                    } else {
+                        Text("???").inkText(15 * unit, bold: true)
+                        Text("여정에서 이 손님을 맞이하면 사진이 붙어요.")
+                            .inkText(8.5 * unit, color: innInk.opacity(0.7))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Spacer(minLength: 0)
-                farewellNote(guest, unit: unit)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-        } else {
-            VStack(spacing: 8 * unit) {
-                Text("???").inkText(17 * unit, bold: true)
-                GuestSprite(guest: guest, height: 110 * unit, silhouette: true)
-                Text("여정에서 이 손님을 맞이하면\n방명록에 기록돼요.")
-                    .inkText(9 * unit, color: innInk.opacity(0.7))
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(height: 208 * unit)
+            farewellNote(guest, known: known, unit: unit)
         }
     }
 
-    @ViewBuilder private func farewellNote(_ guest: Guest, unit: CGFloat) -> some View {
+    @ViewBuilder private func farewellNote(_ guest: Guest, known: Bool, unit: CGFloat) -> some View {
         if farewelled.contains(guest) {
             ZStack(alignment: .bottomTrailing) {
                 Text("“" + guest.guestbookLine + "”")
                     .inkText(9 * unit)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.trailing, 40 * unit)
-                    .padding(.vertical, 4 * unit)
+                    .padding(.trailing, 44 * unit)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                InkStamp(text: "다녀갑니다", unit: unit * 0.9)
-                    .offset(x: 4 * unit, y: 10 * unit)
+                InkStamp(text: "다녀갑니다", unit: unit * 0.85)
+                    .offset(x: 2 * unit, y: 6 * unit)
             }
-        } else {
-            Text("소원을 이루고 배웅하면 한마디를 남겨요.")
+        } else if known {
+            Text("소원을 이루고 배웅하면 이 자리에 한마디를 남겨요.")
                 .inkText(8.5 * unit, color: innInk.opacity(0.5))
         }
     }
 
-    private func line(_ head: String, _ body: String, _ unit: CGFloat, color: Color = innInk) -> some View {
-        (Text(head + "  ").font(InnFont.font(8.5 * unit, bold: true)) + Text(body).font(InnFont.font(8.5 * unit)))
-            .foregroundStyle(color)
-            .fixedSize(horizontal: false, vertical: true)
+    private func note(_ head: String, _ body: String, _ unit: CGFloat, color: Color = innInk) -> some View {
+        VStack(alignment: .leading, spacing: 1 * unit) {
+            Text(head).inkText(7.5 * unit, bold: true, color: innInk.opacity(0.6))
+            Text(body).inkText(8.5 * unit, color: color).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A taped instant photo of a guest's illustration, the name written under it.
+private struct Polaroid: View {
+    let guest: Guest
+    let known: Bool
+    /// Width of the picture itself; the picture is 2:3 like the art.
+    let width: CGFloat
+    let unit: CGFloat
+
+    private static let paper = Color(red: 0.99, green: 0.96, blue: 0.88)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                if known, let picture = InnArt.portrait(guest) {
+                    Image(uiImage: picture).resizable().interpolation(.high).scaledToFill()
+                } else {
+                    innNight
+                    GuestSprite(guest: guest, height: width * 0.9, silhouette: true)
+                }
+            }
+            .frame(width: width, height: width * 1.5)
+            .clipped()
+            .overlay(Rectangle().strokeBorder(Color.black.opacity(0.25), lineWidth: max(1, unit * 0.5)))
+            Text(known ? guest.name : "???")
+                .inkText(min(13 * unit, width * 0.12), bold: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(width: width, height: width * 0.16)
+        }
+        .padding(.horizontal, width * 0.045)
+        .padding(.top, width * 0.045)
+        .background(Self.paper)
+        .shadow(color: .black.opacity(0.35), radius: 0, x: 2 * unit, y: 3 * unit)
+        .overlay(alignment: .topLeading) {
+            PixelImage(name: "ui_tape", unit: width / 70).rotationEffect(.degrees(-35)).offset(x: -width * 0.1, y: -width * 0.02)
+        }
+        .overlay(alignment: .topTrailing) {
+            PixelImage(name: "ui_tape", unit: width / 70).rotationEffect(.degrees(35)).offset(x: width * 0.1, y: -width * 0.02)
+        }
+    }
+}
+
+/// The illustration as large as the screen allows, with the guest's whole record on a sheet beside it.
+private struct GuestViewer: View {
+    let guest: Guest
+    let farewelled: Bool
+    let close: () -> Void
+
+    var body: some View {
+        GeometryReader { proxy in
+            let pictureWidth = min((proxy.size.height - 70) / 1.66, proxy.size.width * 0.42)
+            let unit = pictureWidth / 118
+            ZStack {
+                Color.black.opacity(0.8).ignoresSafeArea()
+                    .onTapGesture(perform: close)
+                HStack(alignment: .center, spacing: 22) {
+                    Polaroid(guest: guest, known: true, width: pictureWidth, unit: unit)
+                        .rotationEffect(.degrees(-1.2))
+                    sheet
+                        .frame(width: min(300, proxy.size.width - pictureWidth - 90))
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                Button(action: close) { PixelImage(name: "ui_close", unit: 2.2) }
+                    .buttonStyle(.plain)
+                    .padding(14)
+                    .accessibilityLabel("닫기")
+                    .accessibilityIdentifier("codex.viewer.close")
+            }
+        }
     }
 
-    @ViewBuilder private func relicIcon(_ relic: Relic, size: CGFloat) -> some View {
+    private var sheet: some View {
+        let spec = guest.spec
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(guest.name).inkText(20, bold: true)
+                Text(guest.role).inkText(11, color: innInk.opacity(0.65))
+            }
+            PixelImage(name: "ui_rule", unit: 1.15)
+            HStack(spacing: 5) {
+                PixelImage(name: "icon_heart", unit: 2)
+                Text("체력 \(spec.hp)").inkText(12, bold: true)
+            }
+            Text(guest.detail).inkText(12).fixedSize(horizontal: false, vertical: true)
+            Text("소원 · " + spec.wish.text).inkText(12, bold: true).fixedSize(horizontal: false, vertical: true)
+            if !spec.disturbedBy.isEmpty {
+                Text("싫어하는 이웃 · " + spec.disturbedBy.map(\.name).joined(separator: ", "))
+                    .inkText(12, color: innRedInk)
+            }
+            HStack(alignment: .top, spacing: 6) {
+                RelicMark(relic: spec.relic, size: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("선물 · " + spec.relic.name).inkText(12, bold: true)
+                    Text(spec.relic.detail).inkText(10.5, color: innInk.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if farewelled {
+                ZStack(alignment: .bottomTrailing) {
+                    Text("“" + guest.guestbookLine + "”")
+                        .inkText(12)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.trailing, 50)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    InkStamp(text: "다녀갑니다", unit: 1.1).offset(x: 6, y: 10)
+                }
+                .padding(.top, 4)
+            }
+        }
+        .paper(padding: 14)
+    }
+}
+
+/// A relic's icon, or a red diamond until the icon art exists.
+struct RelicMark: View {
+    let relic: Relic
+    let size: CGFloat
+
+    var body: some View {
         if let icon = PixelArt.cgImage("relic_" + relic.rawValue) {
             Image(decorative: icon, scale: 1).interpolation(.none).resizable().frame(width: size, height: size)
         } else {
