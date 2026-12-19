@@ -1,4 +1,4 @@
-// usage: swiftc -O iconfix.swift -o /tmp/iconfix && /tmp/iconfix assets/production/icon3
+// usage: swiftc -O iconfix.swift -o /tmp/iconfix && /tmp/iconfix assets/icon
 // Fixes leftover brown iris pixels, rebuilds 1024 master (8x nearest, opaque RGB) and 60px check.
 import Foundation
 import CoreGraphics

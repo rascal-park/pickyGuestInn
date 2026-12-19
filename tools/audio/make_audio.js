@@ -1,12 +1,12 @@
 // Composes the game's chiptune music and sound effects and writes them as WAV files.
-// Usage: node tools/audio/make_audio.js   (writes assets/production/audio/*.wav)
+// Usage: node tools/audio/make_audio.js   (writes assets/audio/*.wav)
 // Everything is synthesized here, so there are no outside samples or licences.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
 const RATE = 22050;
-const OUT = path.join(__dirname, '..', '..', 'assets', 'production', 'audio');
+const OUT = path.join(__dirname, '..', '..', 'assets', 'audio');
 fs.mkdirSync(OUT, { recursive: true });
 
 // ---------- tiny synth ----------

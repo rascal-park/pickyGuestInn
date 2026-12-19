@@ -5,12 +5,13 @@
 | 문서 | 내용 | 누가 주로 보나 |
 |---|---|---|
 | [01_GAME_DESIGN.md](01_GAME_DESIGN.md) | 게임 소개, 핵심 재미, 여정 구조와 수치, 로드맵, 스토리, 과금, 테스트 질문, 결정 대기 목록 | 대표, 기획 |
-| [02_BATTLE_RULES.md](02_BATTLE_RULES.md) | 밤 전투 규칙, 손님 16명·몬스터 3종 수치, 밤 구성, 밸런스 | 기획, 개발 |
+| [02_BATTLE_RULES.md](02_BATTLE_RULES.md) | 현재 전투 규칙 초안(자동 전투, 시너지, 슬라임 4종) | 기획, 개발 |
 | [03_UI.md](03_UI.md) | 화면별 구성, 모달, 글꼴, 소리 | 기획, 개발, 아트 |
 | [04_ART_GUIDE.md](04_ART_GUIDE.md) | 아트 방향, 도트 파이프라인, 캐릭터 규격, 에셋 위치 | 아트(GPT), 개발 |
 | [05_IOS_BUILD.md](05_IOS_BUILD.md) | iPhone 실행, TestFlight, 빌드 확인 순서 | 개발 |
 | [06_PROTOTYPE_PLAN.md](06_PROTOTYPE_PLAN.md) | 프로토타입 범위, 순서, 원칙 | 개발 |
 | [07_GPT_REQUESTS.md](07_GPT_REQUESTS.md) | GPT 디자인 요청서(배경·이펙트·UI 규격, 수락 기준) | GPT, 대표 |
+| [08_ASSET_LAYOUT.md](08_ASSET_LAYOUT.md) | **폴더 구조와 Claude·GPT 공유 규칙** (덮어쓰기, 담당 구분) | 전원 |
 
 - 지난 기획·아트 기록은 git 이력에 있다.
 

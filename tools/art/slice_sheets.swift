@@ -6,20 +6,21 @@ import ImageIO
 import UniformTypeIdentifiers
 
 let root = FileManager.default.currentDirectoryPath
-let out = "\(root)/assets/production/sprites"
+let out = "\(root)/assets"
 let motions = ["idle","walk","attack","hit","down","win"]
 
 struct Char { let id: String; let dir: String; let prefix: String; let cellW: Int? }  // cellW nil = 시트 높이(정사각 칸)
 let chars: [Char] = [
-  Char(id:"innkeeper", dir:"assets/concepts/innkeeper-v4/motion", prefix:"", cellW:nil),
-  Char(id:"hunter",    dir:"assets/concepts/inn-party/hunt",   prefix:"", cellW:nil),
-  Char(id:"tailor",    dir:"assets/concepts/inn-party/tailor", prefix:"", cellW:nil),
-  Char(id:"witch",     dir:"assets/concepts/inn-party/witch",  prefix:"", cellW:nil),
-  Char(id:"slime",     dir:"assets/concepts/slime", prefix:"slime_",   cellW:512),
-  Char(id:"slime_warrior", dir:"assets/concepts/slime", prefix:"warrior_", cellW:512),
-  Char(id:"slime_mage",    dir:"assets/concepts/slime", prefix:"mage_",    cellW:512),
-  Char(id:"slime_king",    dir:"assets/concepts/slime", prefix:"king_",    cellW:512),
+  Char(id:"innkeeper",     dir:"assets/characters/innkeeper/sheets", prefix:"", cellW:nil),
+  Char(id:"hunter",        dir:"assets/characters/hunter/sheets",    prefix:"", cellW:nil),
+  Char(id:"tailor",        dir:"assets/characters/tailor/sheets",    prefix:"", cellW:nil),
+  Char(id:"witch",         dir:"assets/characters/witch/sheets",     prefix:"", cellW:nil),
+  Char(id:"slime",         dir:"assets/monsters/slime/sheets",         prefix:"", cellW:512),
+  Char(id:"slime_warrior", dir:"assets/monsters/slime_warrior/sheets", prefix:"", cellW:512),
+  Char(id:"slime_mage",    dir:"assets/monsters/slime_mage/sheets",    prefix:"", cellW:512),
+  Char(id:"slime_king",    dir:"assets/monsters/slime_king/sheets",    prefix:"", cellW:512),
 ]
+func unitDir(_ id: String) -> String { ["innkeeper","hunter","tailor","witch"].contains(id) ? "characters/\(id)" : "monsters/\(id)" }
 
 func load(_ p: String) -> CGImage? {
   guard let s = CGImageSourceCreateWithURL(URL(fileURLWithPath:p) as CFURL, nil) else { return nil }
@@ -79,7 +80,7 @@ for c in chars {
   let pad: CGFloat = 4
   let cx = max(0, u.minX-pad), cy = max(0, u.minY-pad)
   let cwid = min(CGFloat(frames[0].img.width)-cx, u.width+pad*2), chei = min(CGFloat(frames[0].img.height)-cy, u.height+pad*2)
-  let dir = "\(out)/\(c.id)"; try? FileManager.default.createDirectory(atPath:dir, withIntermediateDirectories:true)
+  let dir = "\(out)/\(unitDir(c.id))/cuts"; try? FileManager.default.createDirectory(atPath:dir, withIntermediateDirectories:true)
   // 바닥선 = idle 첫 컷 발끝
   let idleBottom = frames.first{ $0.motion=="idle" }.map{ $0.bb.maxY } ?? u.maxY
   var motionInfo: [String: Any] = [:]
@@ -103,7 +104,10 @@ for c in chars {
   report.append("✅ \(c.id): 컷 \(frames.count)개, 컷 크기 \(Int(cwid))x\(Int(chei))")
 }
 let data = try! JSONSerialization.data(withJSONObject: manifest, options:[.prettyPrinted,.sortedKeys])
-try! data.write(to: URL(fileURLWithPath:"\(out)/Frames.json"))
+for (id, v) in manifest {
+  let d = try! JSONSerialization.data(withJSONObject: v, options:[.prettyPrinted,.sortedKeys])
+  try! d.write(to: URL(fileURLWithPath:"\(out)/\(unitDir(id))/frames.json"))
+}
 let rep = report.joined(separator:"\n")
 try! rep.write(toFile:"\(out)/slice_report.txt", atomically:true, encoding:.utf8)
 print(rep)

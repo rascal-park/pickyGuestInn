@@ -120,7 +120,7 @@ enum InnArt {
 
 extension Guest {
     /// Newer guests ship one PNG per pose (idle, ready, action, recover) instead of a sheet.
-    /// Values from assets/production/guest-art.json (foot point and idle visible height in source pixels).
+    /// Values from assets/_archive/guests/guest-art.json (foot point and idle visible height in source pixels).
     var looseArt: (action: String, footX: Double, footY: Double, visible: Double)? {
         switch self {
         case .hunt, .guide, .giant, .bard, .dragon, .rabbit: return nil

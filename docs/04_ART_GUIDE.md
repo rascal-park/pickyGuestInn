@@ -6,7 +6,7 @@
 
 - **모든 화면을 게임 속 작은 2등신 도트 스타일로 통일한다** (대표 결정 2026-12-18). 타이틀, 메뉴, 도감, UI, 앱 아이콘 모두 해당한다.
 - 일러스트(도감 초상)는 방명록 상세와 손님 카드에만 쓴다. 16명 모두 있다.
-- **기준 그림**: `assets/production/battle/backgrounds/battle_yard_night_01.png`. 도트 크기, 색감, 여관 외관을 여기에 맞춘다.
+- **기준**: `assets/STYLE.md`(24색, 4등신)와 사냥꾼 도트. 모든 캐릭터는 이 기준선에 맞춘다.
 - **색**: 짙은 보랏빛 밤과 호박색 등불·실내의 대비. 금색 포인트 `#F2CC99`, 패널 바탕 `#1A1426`, 카드 바탕 `#2B2136`.
 - **조명**: 왼쪽 위의 따뜻한 빛, 반대편은 자주·청회색을 얕게. 외곽선은 짙은 갈색(`#584039` 계열), 검정 외곽은 쓰지 않는다.
 - **구성**: 색 수가 적고 덜어낸 화면. 한 화면에 주인공 하나, 빈 공간도 구성의 일부.
@@ -85,12 +85,14 @@
 
 | 무엇 | 어디 |
 |---|---|
-| 손님 도트·초상 16명 | `assets/production/guests/<id>/`, 목록 [guest-art.json](../assets/production/guest-art.json) |
-| 전투 배경·몬스터·이펙트·유물·전투 UI | `assets/production/battle/`, 목록 [battle-art.json](../assets/production/battle/battle-art.json) |
-| 타이틀·로고·장부·UI 시트·앱 아이콘 원본 | `assets/production/title/`, `codex/`, `ui/`, `icon/` |
-| 앱에 들어가는 작은 도트 | `assets/production/native/` |
+| 주인공·손님 3명(원화·모션 시트·컷) | `assets/characters/<id>/` |
+| 몬스터 슬라임 4종(시트·컷) | `assets/monsters/<id>/` |
+| 배경·이펙트·UI | `assets/backgrounds/`, `assets/fx/`, `assets/ui/` |
+| 타이틀·로고·열쇠구멍 | `assets/title/` |
+| 옛 손님 일러(삭제 금지) | `assets/_archive/guests/` |
 | 앱에 담을 파일 목록 | [ios/native-assets.txt](../ios/native-assets.txt) |
-| 오래된 콘셉트·Gemini 원본 샘플 | `assets/concepts/`, `assets/raw/` |
+
+전체 구조와 담당 규칙은 [08_ASSET_LAYOUT.md](08_ASSET_LAYOUT.md).
 
 ## 6. 출처와 권리
 

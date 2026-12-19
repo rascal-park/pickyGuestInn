@@ -12,21 +12,11 @@
 
 [프로토타입 열기](game/first-night.html). 타이틀에서 게임을 처음 시작하면 배치와 이웃 조합을 튜토리얼로 익힐 수 있습니다. 가로 화면에서 용과 서리 거인을 하나씩 놓고 **밤 시작**을 누르면 이끼 슬라임 7마리가 등장합니다. 배치할 때 카드로 선택한 유닛의 사거리가 여관 위에 표시됩니다. 결과에는 여관 내구도, 처치, 방어선 타격이 표시되고, **다시 배치**로 같은 웨이브를 비교할 수 있습니다.
 
-[손님 도감](game/guest-roster.html#codex)에서 일러스트와 도트 모션을, [조합 연습](game/guest-roster.html#practice)에서 안내원과 사냥꾼의 조합을 확인할 수 있습니다.
 
-[여섯 손님 비교](game/guest-lineup.html)에서 같은 배율과 바닥선의 도트 및 도감 초상을 확인합니다.
 
 ## 폴더
-- `docs/` 기획 문서. [문서 안내](docs/README.md)에서 시작합니다. 지난 문서는 `docs/archive/`, 투자자용 발표 자료는 `docs/presentation.html`
-- `assets/production/guests/` 기존 및 신규 손님의 현재 도트와 도감 초상
-- `assets/production/battle/` 파티 전투 배경, 몬스터 프레임, UI, 효과와 유물
-- `assets/production/environment/` 타이틀, 실내 배경과 가구
-- `assets/production/audio/` 음악과 효과음. `node tools/audio/make_audio.js`로 다시 만듭니다
-- `assets/fonts/galmuri/` 한글 도트 글꼴(SIL OFL)
-- `assets/production/native/` 앱에 들어가는 작은 도트 원본(타이틀 배경, 로고, 장부, UI 조각, 아이콘). `tools/art/make_native.ps1`로 다시 만듭니다
-- `assets/concepts/`, `assets/raw/` 현재 기획·화풍 문서 또는 개발 화면에서 참조하는 콘셉트와 원본.
-- `game/` 좌표 검수와 아트 검수용 프로토타입 페이지
-- `output/` 발표 자료 PDF
-
-## 보기
-별도 설치가 필요 없습니다. 브라우저로 `docs/presentation.html`, `game/preview.html`, `game/art-review.html`을 엽니다.
+- `docs/` 기획 문서. [문서 안내](docs/README.md)에서 시작합니다. 폴더·에셋 공유 규칙은 [08_ASSET_LAYOUT.md](docs/08_ASSET_LAYOUT.md)
+- `assets/characters/` 주인공·손님 3명 / `assets/monsters/` 슬라임 4종 / `assets/backgrounds`, `ui`, `fx`, `title`, `audio`, `fonts`, `icon`
+- `assets/_archive/guests/` 옛 손님 일러(삭제 금지)
+- `tools/` 시트 슬라이서(`tools/art/slice_sheets.swift`), 음악·효과음 생성기
+- `ios/` iOS 앱(SwiftUI + SpriteKit)
