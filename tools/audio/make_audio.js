@@ -274,23 +274,87 @@ function song({ bpm, beatsPerBar, chords, melody, lead, accomp, bass, drums, ech
 
 const parse = (text) => text.trim().split(/\s+/).map((item) => { const [n, b] = item.split(':'); return [n, Number(b)]; });
 
-// Title: a lullaby waltz by the inn's fire, music box over a soft pulse.
-writeWav('bgm_title', song({
-  bpm: 84, beatsPerBar: 3,
-  chords: ['F', 'Am', 'Bb', 'F', 'Dm', 'Gm', 'C', 'C', 'F', 'Am', 'Bb', 'Gm', 'F', 'C', 'F', 'F'],
-  melody: parse(`C5:2 A4:1  E5:2 C5:1  D5:1.5 C5:0.5 Bb4:1  A4:3
-    F5:2 D5:1  D5:1.5 Bb4:0.5 G4:1  E5:1 D5:1 C5:1  G4:2 R:1
-    C5:2 A4:1  E5:2 G5:1  F5:1.5 D5:0.5 Bb4:1  D5:2 Bb4:1
-    A4:1 C5:1 F5:1  E5:2 D5:1  F5:3  R:3`),
-  lead: { wave: 'triangle', vol: 0.32, attack: 0.004, decay: 0.5, sustain: 0.35, release: 0.3, vibrato: 0.006 },
-  accomp: (b, s, beat, c) => {
-    const [r, third, fifth] = c;
-    [at(r, 4), at(fifth, 4), at(third, 5), at(fifth, 4), at(r, 5), at(fifth, 4)].forEach((m, i) =>
-      tone(b, s + i * beat / 2, beat * 0.4, { wave: 'sine', freq: hz(m), vol: 0.09, decay: 0.25, sustain: 0.2, release: 0.2 }));
-  },
-  bass: (b, s, beat, c) => tone(b, s, beat * 2.6, { wave: 'triangle', freq: hz(at(c[0], 2)), vol: 0.3, decay: 0.8, sustain: 0.4, release: 0.2 }),
-  echoDelay: 0.357, echoFeedback: 0.35, echoWet: 0.3, cutoff: 5000,
-}));
+// Title: 72 BPM, 18 bars of 4/4 = 60 s loop. The inn by the fire (lute, flute, light drum),
+// and in bars 9-12 the keyhole: a slow pad and bells, as if a cold door opened for a moment.
+{
+  const bpm = 72, beat = 60 / bpm, bars = 18, length = bars * 4 * beat, tail = 4;
+  const buf = new Float32Array(Math.ceil((length + tail) * RATE));
+  const chords = ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'F', 'C', 'E', 'Am', 'F', 'C', 'G', 'F', 'E'];
+  // Notes above the root, so the chord stacks upward from `base`.
+  const stack = (name, base) => {
+    const out = [];
+    let m = midi(CHORDS[name][0] + base);
+    out.push(m);
+    for (const n of CHORDS[name].slice(1)) {
+      let k = midi(n + 0) % 12;
+      while (m % 12 !== k || m <= out[out.length - 1]) m++;
+      out.push(m);
+    }
+    return out;
+  };
+  const melody = {
+    1: 'A4:1 C5:1 E5:2', 2: 'F5:1.5 E5:0.5 C5:2', 3: 'G4:1 C5:1 E5:1 G5:1', 4: 'D5:2 B4:1 G4:1',
+    5: 'A4:1 C5:1 E5:1.5 D5:0.5', 6: 'C5:1 F5:1 A5:2', 7: 'G5:1.5 E5:0.5 G5:1 C6:1', 8: 'B5:2 A5:1 G5:1',
+    13: 'A4:1 C5:1 E5:2', 14: 'F5:1.5 E5:0.5 A5:2', 15: 'G5:1 E5:1 C5:1 E5:1', 16: 'D5:1 G5:1 B5:2',
+    17: 'A5:2 F5:1 C5:1', 18: 'B4:2 G#4:1 E4:1',
+  };
+  const bells = { 9: 'F5:1 A5:1 D6:2', 10: 'C6:1.5 A5:0.5 F5:2', 11: 'E5:1 G5:1 C6:2', 12: 'B5:1 G#5:1 E5:2' };
+  const place = (text, bar, fn) => {
+    let t = (bar - 1) * 4 * beat;
+    for (const [n, b] of parse(text)) { if (n !== 'R') fn(t, b * beat, hz(n)); t += b * beat; }
+  };
+  const flute = (t, d, f) => {
+    t += (rnd() - 0.5) * 0.012;
+    tone(buf, t, d * 0.95, { wave: 'sine', freq: f, vol: 0.2, attack: 0.07, decay: 0.2, sustain: 0.8, release: 0.18, vibrato: 0.007 });
+    tone(buf, t, d * 0.95, { wave: 'sine', freq: f * 2, vol: 0.05, attack: 0.09, decay: 0.2, sustain: 0.7, release: 0.15, vibrato: 0.007 });
+    tone(buf, t, d * 0.6, { wave: 'noise', freq: 9000, vol: 0.02, attack: 0.05, decay: 0.15, sustain: 0.1, release: 0.1, lowpass: 3500 });
+  };
+  const bell = (t, d, f) => {
+    tone(buf, t, 0.05, { wave: 'sine', freq: f, vol: 0.18, attack: 0.003, decay: 1.6, sustain: 0.03, release: 1.2 });
+    tone(buf, t, 0.05, { wave: 'sine', freq: f * 2.76, vol: 0.05, attack: 0.003, decay: 0.7, sustain: 0, release: 0.6 });
+    tone(buf, t, 0.05, { wave: 'sine', freq: f * 5.4, vol: 0.02, attack: 0.003, decay: 0.3, sustain: 0, release: 0.3 });
+  };
+  const pluck = (t, m, vol) => {
+    t += (rnd() - 0.5) * 0.008;
+    const f = hz(m);
+    tone(buf, t, 0.1, { wave: 'saw', freq: f, vol: vol * 0.55, attack: 0.002, decay: 0.45, sustain: 0.03, release: 0.25, lowpass: 2200 });
+    tone(buf, t, 0.1, { wave: 'triangle', freq: f * 2, vol: vol * 0.3, attack: 0.002, decay: 0.2, sustain: 0, release: 0.12 });
+  };
+  for (const [bar, text] of Object.entries(melody)) place(text, Number(bar), flute);
+  for (const [bar, text] of Object.entries(bells)) place(text, Number(bar), bell);
+  chords.forEach((name, i) => {
+    const s = i * 4 * beat, bar = i + 1, keyhole = bar >= 9 && bar <= 12;
+    const [r, th, fi] = stack(name, 3);
+    // Lute: eighth-note arpeggio in the inn, only two sparse plucks at the keyhole.
+    if (keyhole) {
+      pluck(s, r, 0.16); pluck(s + 2 * beat, fi, 0.12);
+    } else {
+      [r, fi, th + 12, fi, r + 12, fi, th + 12, fi].forEach((m, k) => pluck(s + k * beat / 2, m, k % 2 ? 0.1 : 0.15));
+    }
+    tone(buf, s, beat * 3.7, { wave: 'triangle', freq: hz(r - 12), vol: keyhole ? 0.2 : 0.26, attack: 0.03, decay: 1.2, sustain: 0.3, release: 0.4, lowpass: 600 });
+    // Pad: a faint warm bed under the inn, wide and slow at the keyhole.
+    const padVol = keyhole ? 0.1 : 0.035;
+    [r + 12, th + 12, fi + 12].forEach((m, k) => {
+      for (const detune of [-0.004, 0.004]) {
+        tone(buf, s, beat * 3.9, { wave: 'sine', freq: hz(m) * (1 + detune), vol: padVol, attack: 1.4, decay: 0.5, sustain: 0.8, release: 1.4 });
+      }
+    });
+    // Percussion: frame drum on 1 and 3, a faint shaker; the keyhole keeps only a slow heartbeat.
+    const drum = (t, v) => tone(buf, t, 0.12, { wave: 'sine', pitch: (x) => 95 * Math.pow(0.5, x / 0.1), vol: v, attack: 0.002, decay: 0.12, sustain: 0, release: 0.05 });
+    drum(s, keyhole ? 0.16 : 0.22);
+    if (!keyhole) {
+      drum(s + 2 * beat, 0.12);
+      for (let k = 0; k < 8; k++) tone(buf, s + k * beat / 2 + (k % 2 ? beat / 6 * 0 : 0), 0.02, { wave: 'noise', freq: 9000, vol: k % 2 ? 0.035 : 0.02, attack: 0.002, decay: 0.03, sustain: 0, release: 0.03, lowpass: 7500 });
+    }
+  });
+  let mixed = echo(buf, beat * 0.75, 0.45, 0.28);
+  mixed = echo(mixed, beat * 1.5, 0.35, 0.22);
+  mixed = lowpass(mixed, 7000);
+  const n = Math.floor(length * RATE);
+  const out = mixed.slice(0, n);
+  for (let i = n; i < mixed.length; i++) out[i - n] += mixed[i];
+  writeWav('bgm_title', out, 0.8);
+}
 
 // Day: a cozy tavern tune, plucked lute and a pulse flute.
 writeWav('bgm_day', song({

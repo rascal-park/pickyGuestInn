@@ -1,7 +1,7 @@
 import Foundation
 
 // Roguelite run rules. Pure Swift (Foundation only) so `ios/verify-rules.sh` can test it.
-// Design source of truth: docs/PARTY_BATTLE_V1.md (night battle) and docs/ROGUELITE_RUN_V1.md (run flow).
+// Design source of truth: docs/02_BATTLE_RULES.md (night battle) and docs/01_GAME_DESIGN.md (run flow).
 
 // MARK: - Guest catalog
 

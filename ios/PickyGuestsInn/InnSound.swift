@@ -99,6 +99,12 @@ enum InnSound {
         musicPlayer = player
     }
 
+    /// Call when the app becomes active again: a call or Siri can leave the player paused.
+    static func resumeMusic() {
+        guard musicOn, let track else { return }
+        if musicPlayer?.isPlaying != true { music(track) }
+    }
+
     /// Call after the music setting changes.
     static func refreshMusic() {
         if musicOn, let track {

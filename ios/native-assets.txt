@@ -171,3 +171,7 @@ sfx_wave_clear.wav assets/production/audio/sfx_wave_clear.wav
 sfx_wave_start.wav assets/production/audio/sfx_wave_start.wav
 sfx_welcome.wav assets/production/audio/sfx_welcome.wav
 sfx_witch.wav assets/production/audio/sfx_witch.wav
+title_scene.png assets/production/title3/scene_672x378.png
+title_door.png assets/production/title3/door_672x378.png
+title_keeper.png assets/production/title3/keeper_246x328.png
+title_logo.png assets/production/title3/wordmark_187.png

@@ -25,6 +25,7 @@ struct InnRoot: View {
     @AppStorage(InnSound.musicKey) private var musicOn = true
     @AppStorage(InnSound.effectsKey) private var effectsOn = true
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -45,39 +46,42 @@ struct InnRoot: View {
             if next != .run { InnSound.music(.title) }
         }
         .onChange(of: musicOn) { _ in InnSound.refreshMusic() }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { InnSound.resumeMusic() }
+        }
     }
 
     private var title: some View {
-        ZStack(alignment: .leading) {
-            TitleYard(still: reduceMotion || systemReduceMotion)
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
-            GeometryReader { proxy in
-                let logoHeight = min(proxy.size.height * 0.40, 150)
-                let width = logoHeight * 2
-                VStack(alignment: .leading, spacing: 8) {
-                    PixelImage(name: "logo", unit: logoHeight / 120)
-                        .accessibilityLabel("Inn the Night")
-                        .accessibilityAddTraits(.isHeader)
-                    VStack(spacing: 8) {
-                        Button("여정 시작") { page = .run }
-                            .buttonStyle(WoodButtonStyle(large: true))
-                            .accessibilityIdentifier("title.start")
-                        HStack(spacing: 8) {
-                            Button("방명록") { page = .guestbook }.accessibilityIdentifier("title.guestbook")
-                            Button("관찰 일지") { page = .bestiary }.accessibilityIdentifier("title.bestiary")
-                        }
-                        .buttonStyle(WoodButtonStyle())
-                        Button("설정") { page = .settings }
-                            .buttonStyle(WoodButtonStyle())
-                            .frame(width: width * 0.5)
+        GeometryReader { proxy in
+            let ins = proxy.safeAreaInsets
+            let fullW = proxy.size.width + ins.leading + ins.trailing
+            let fullH = proxy.size.height + ins.top + ins.bottom
+            let unit = max(fullW / 672, fullH / 378)
+            let x0 = (fullW - 672 * unit) / 2
+            let y0 = (fullH - 378 * unit) / 2
+            ZStack(alignment: .topLeading) {
+                TitleKeyhole(still: reduceMotion || systemReduceMotion, unit: unit, x0: x0, y0: y0)
+                    .accessibilityHidden(true)
+                VStack(spacing: 8) {
+                    Button("여정 시작") { page = .run }
+                        .buttonStyle(WoodButtonStyle(large: true))
+                        .accessibilityIdentifier("title.start")
+                    HStack(spacing: 8) {
+                        Button("방명록") { page = .guestbook }.accessibilityIdentifier("title.guestbook")
+                        Button("관찰 일지") { page = .bestiary }.accessibilityIdentifier("title.bestiary")
                     }
-                    .padding(.horizontal, width * 0.06)
+                    .buttonStyle(WoodButtonStyle())
+                    Button("설정") { page = .settings }
+                        .buttonStyle(WoodButtonStyle())
+                        .frame(width: 187 * unit * 0.5)
                 }
-                .frame(width: width, alignment: .leading)
-                .frame(maxHeight: .infinity)
-                .padding(.leading, 8)
+                .frame(width: 187 * unit)
+                .offset(x: max(x0 + 31 * unit, ins.leading + 16), y: max(y0 + 118 * unit, ins.top + 8))
+                Color.clear.accessibilityLabel("Inn the Night").accessibilityAddTraits(.isHeader).frame(width: 1, height: 1)
             }
+            .frame(width: fullW, height: fullH, alignment: .topLeading)
+            .background(innNight)
+            .ignoresSafeArea()
         }
     }
 
@@ -106,6 +110,69 @@ struct InnRoot: View {
     }
 }
 
+/// Keyhole title: scene (lantern breathes, fireflies on the path, stars twinkle) behind the door frame, keeper and logo.
+private struct TitleKeyhole: View {
+    var still: Bool
+    let unit: CGFloat, x0: CGFloat, y0: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            layer("title_scene")
+            TimelineView(.animation(minimumInterval: 1.0 / 12, paused: still)) { clock in
+                let time = still ? 0 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 600)
+                Canvas { context, _ in
+                    func spot(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x0 + CGFloat(x) * unit, y: y0 + CGFloat(y) * unit) }
+                    for (i, light) in [(340.0, 150.0, 40.0), (358.0, 168.0, 14.0)].enumerated() {
+                        let beat = sin(time * (1.5 + Double(i) * 0.4) + Double(i)) * 0.5 + 0.5
+                        let c = spot(light.0, light.1), r = CGFloat(light.2) * unit
+                        let glow = Gradient(colors: [Color.orange.opacity(0.10 + beat * 0.10), .clear])
+                        context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                                     with: .radialGradient(glow, center: c, startRadius: 0, endRadius: r))
+                    }
+                    for i in 0..<14 {
+                        let twinkle = max(0, sin(time * 1.1 + Double(i) * 2.3))
+                        guard twinkle > 0.6 else { continue }
+                        let p = spot(Double(250 + (i * 61) % 175), Double(8 + (i * 29) % 60))
+                        context.fill(Path(CGRect(x: p.x, y: p.y, width: unit, height: unit)), with: .color(Color(red: 1, green: 0.96, blue: 0.68).opacity(twinkle)))
+                    }
+                    for i in 0..<9 {
+                        let phase = time * 0.45 + Double(i) * 1.7
+                        let glow = max(0, sin(phase * 1.3)) * 0.9
+                        guard glow > 0.05 else { continue }
+                        let p = spot((250 + Double((i * 41) % 150) + sin(phase * 0.7) * 8).rounded(), (250 + Double((i * 23) % 70) + cos(phase) * 5).rounded())
+                        context.fill(Path(CGRect(x: p.x, y: p.y, width: unit, height: unit)), with: .color(Color(red: 1, green: 0.93, blue: 0.55).opacity(glow)))
+                    }
+                }
+            }
+            layer("title_door")
+            sprite("title_keeper", x: 416, y: 53, w: 246, h: 328)
+            // keeper's own lantern (474,227), drawn above the sprite so the glow is visible
+            TimelineView(.animation(minimumInterval: 1.0 / 12, paused: still)) { clock in
+                let time = still ? 0 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 600)
+                Canvas { context, _ in
+                    let beat = sin(time * 1.9 + 0.7) * 0.5 + 0.5
+                    let c = CGPoint(x: x0 + 474 * unit, y: y0 + 227 * unit), r = 30 * unit
+                    let glow = Gradient(colors: [Color(red: 1, green: 0.78, blue: 0.4).opacity(0.22 + beat * 0.16), .clear])
+                    context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                                 with: .radialGradient(glow, center: c, startRadius: 0, endRadius: r))
+                }
+            }
+            sprite("title_logo", x: 31, y: 43, w: 187, h: nil)
+        }
+    }
+
+    private func layer(_ name: String) -> some View { sprite(name, x: 0, y: 0, w: 672, h: 378) }
+
+    @ViewBuilder private func sprite(_ name: String, x: Double, y: Double, w: Double, h: Double?) -> some View {
+        if let img = PixelArt.cgImage(name) {
+            let height = h ?? w * Double(img.height) / Double(img.width)
+            Image(decorative: img, scale: 1).interpolation(.none).resizable()
+                .frame(width: w * unit, height: height * unit)
+                .offset(x: x0 + x * unit, y: y0 + y * unit)
+        }
+    }
+}
+
 /// Title backdrop: the inn yard at night with four resting guests, a breathing lantern and fireflies.
 /// Everything is placed in the background art's pixels (672 x 378).
 private struct TitleYard: View {
@@ -130,9 +197,12 @@ private struct TitleYard: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let unit = max(proxy.size.width / 672, proxy.size.height / 378)
-            let x0 = (proxy.size.width - 672 * unit) / 2
-            let y0 = (proxy.size.height - 378 * unit) / 2
+            let ins = proxy.safeAreaInsets
+            let fullW = proxy.size.width + ins.leading + ins.trailing
+            let fullH = proxy.size.height + ins.top + ins.bottom
+            let unit = max(fullW / 672, fullH / 378)
+            let x0 = (fullW - 672 * unit) / 2
+            let y0 = (fullH - 378 * unit) / 2
             ZStack(alignment: .topLeading) {
                 if let yard = PixelArt.cgImage("title_bg") {
                     Image(decorative: yard, scale: 1).interpolation(.none).resizable()

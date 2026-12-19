@@ -1,0 +1,17 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inn the Night · V5 메뉴 배치 검수</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#190f18;display:grid;place-items:center;height:100dvh}
+main{width:min(100vw,226dvh);height:min(100dvh,56.25vw);container-type:size;position:relative;background:url(../inn.png) 62% 50% /cover no-repeat;--start:clamp(150px,21cqw,210px);--book:max(calc(var(--left) + var(--start) + 8px),calc(62cqw - 63.25cqh - 55px));--left:max(4cqw,env(safe-area-inset-left) + 12px);--end:max(10px,env(safe-area-inset-bottom) + 2px)}
+h1,button{position:absolute;margin:0;padding:0;border:0;color:#ffedbb;text-shadow:0 2px #351322,0 0 5px #220b19;filter:drop-shadow(0 3px 3px #17081699)}
+h1{top:4cqh;left:var(--left);font:bold 10cqh/1 Georgia,serif;letter-spacing:-.05em;color:#ffda83}i{font-size:.54em}
+button{font:bold 16px 'Apple SD Gothic Neo',sans-serif;cursor:pointer;background:center/contain no-repeat;bottom:var(--end);height:44px}
+.start{left:var(--left);width:var(--start);height:max(44px,min(5.88cqw,60px));background-image:url(journey.svg);padding:0 0 4px 3.3cqw;font-size:clamp(17px,2.25cqw,21px)}
+.book{left:var(--book);width:110px;padding:8px 0 0 18px;background-size:90px 36px;background-position:50% 100%;font-size:15px;background-image:url(bookmark.svg)}
+.gear{left:calc(var(--book) + 118px);width:44px;background-image:url(settings.svg)}
+button:active{translate:0 2px;filter:brightness(.83)}button:focus-visible{outline:2px solid #fff}
+@container (aspect-ratio < 2/1) or (width < 720px){.start{bottom:calc(var(--end) + 52px)}.book{left:var(--left)}.gear{left:calc(var(--left) + 118px);top:auto;bottom:var(--end)}}
+@media (max-aspect-ratio: 2/1){main{background-position:72% 50%}}
+</style>
+<main><h1>Inn <i>the</i> Night</h1><button class="start">여정 시작</button><button class="book">방명록</button><button class="gear" aria-label="설정"></button></main>
+</html>
