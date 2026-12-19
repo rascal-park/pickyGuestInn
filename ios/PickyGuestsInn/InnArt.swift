@@ -141,7 +141,7 @@ extension Guest {
 enum FoeAction { case idle, attack, hit, down }
 
 extension EnemyKind {
-    /// From assets/production/battle/battle-art.json: logical height, idle visible height (px), hover (logical).
+    /// From 옛 M1 전투 값: logical height, idle visible height (px), hover (logical).
     var art: (height: Double, visible: Double, hover: Double) {
         switch self {
         case .slime: return (28, 272, 0)

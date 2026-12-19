@@ -14,8 +14,8 @@
 
 ## 2. 도트 파이프라인
 
-1. GPT가 큰 원본을 그려 `assets/production/` 아래에 저장한다.
-2. `tools/art/make_native.ps1`가 4×4 블록 평균으로 줄이고 색 수를 제한해 `assets/production/native/`에 저장한다. 타이틀 배경 64색, 장부 48색, UI 조각 24색.
+1. GPT가 큰 원본을 그려 `assets/` 아래 정해진 경로(08 문서)에 덮어쓴다.
+2. `tools/art/make_native.ps1`가 4×4 블록 평균으로 줄이고 색 수를 제한해 `assets/ui/native/`에 저장한다. 타이틀 배경 64색, 장부 48색, UI 조각 24색.
 3. 같은 스크립트가 UI 시트에서 조각 18개를 잘라 내고, 간판에 "Inn the Night" 도트 글자를 찍고, 체력·은화 아이콘을 픽셀 단위로 그린다.
 4. 앱은 작은 그림을 `interpolation(.none)`으로 키워 픽셀 경계를 살린다.
 
@@ -29,7 +29,7 @@
 | `ui_tape`, `ui_stamp`, `ui_leaf`, `ui_stump`, `ui_rule` | | 장부 소품 |
 | `icon_lantern(_off)`, `icon_silver`, `icon_heart` | 7~10 | 전투 HUD |
 
-앱 아이콘은 `assets/production/icon/app_icon_pixel_01.png`를 그대로 쓴다.
+앱 아이콘은 `assets/icon/icon_master_1024.png`를 그대로 쓴다.
 
 ## 3. 캐릭터 규격
 
