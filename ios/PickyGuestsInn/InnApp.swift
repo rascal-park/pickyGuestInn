@@ -17,9 +17,9 @@ private let plum = Color(red: 0.10, green: 0.08, blue: 0.15)
 private let gold = Color(red: 0.95, green: 0.80, blue: 0.60)
 
 struct InnRoot: View {
-    private enum Page { case title, run, night, guestbook, bestiary, practice, settings }
+    private enum Page { case title, run, battle, night, guestbook, bestiary, practice, settings }
 
-    @State private var page = Page.title
+    @State private var page = ProcessInfo.processInfo.arguments.contains("-battle") ? Page.battle : Page.title
     @State private var tutorial = false
     @AppStorage("inn.reduceMotion") private var reduceMotion = false
     @AppStorage(InnSound.musicKey) private var musicOn = true
@@ -33,6 +33,7 @@ struct InnRoot: View {
             switch page {
             case .title: title
             case .run: RunScreen(back: { page = .title })
+            case .battle: BattleScreen(back: { page = .title })
             case .night: NightScreen(tutorial: tutorial, back: { page = .settings })
             case .guestbook: GuestbookScreen(back: { page = .title })
             case .bestiary: BestiaryScreen(back: { page = .title })
@@ -43,7 +44,7 @@ struct InnRoot: View {
         .statusBarHidden()
         .onAppear { InnSound.music(.title) }
         .onChange(of: page) { next in
-            if next != .run { InnSound.music(.title) }
+            if next != .run && next != .battle { InnSound.music(.title) }
         }
         .onChange(of: musicOn) { _ in InnSound.refreshMusic() }
         .onChange(of: scenePhase) { phase in
@@ -63,7 +64,7 @@ struct InnRoot: View {
                 TitleKeyhole(still: reduceMotion || systemReduceMotion, unit: unit, x0: x0, y0: y0)
                     .accessibilityHidden(true)
                 VStack(spacing: 8) {
-                    Button("여정 시작") { page = .run }
+                    Button("여정 시작") { page = .battle }
                         .buttonStyle(WoodButtonStyle(large: true))
                         .accessibilityIdentifier("title.start")
                     HStack(spacing: 8) {
