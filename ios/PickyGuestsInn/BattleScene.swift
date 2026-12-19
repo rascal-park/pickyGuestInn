@@ -116,7 +116,7 @@ final class BattleScene: SKScene, ObservableObject {
         allies = []; foes = []; wave = 0; clock = 0; lastUpdate = 0; chainText = ""
         self.bonus = bonus
         let ids = ["tailor", "innkeeper", "hunter", "witch"]
-        let xs: [CGFloat] = [250, 190, 120, 70]
+        let xs: [CGFloat] = [340, 250, 160, 70]
         let ys: [CGFloat] = [groundY - 10, groundY, groundY + 8, groundY - 4]
         for (i, id) in ids.enumerated() {
             let u = Unit(Self.specs[id]!, .ally, x: xs[i], y: ys[i])
@@ -184,7 +184,7 @@ final class BattleScene: SKScene, ObservableObject {
             } else {
                 // allies hold near home but step up to chase; foes always advance
                 let dir: CGFloat = target.x > u.x ? 1 : -1
-                let leash: CGFloat = u.side == .ally ? 330 : 9999
+                let leash: CGFloat = u.side == .ally ? 400 : 9999
                 if u.side == .foe || u.x < leash || dir < 0 {
                     u.x += dir * u.spec.speed * CGFloat(dt)
                     setPose(u, "walk")
