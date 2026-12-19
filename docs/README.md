@@ -9,14 +9,13 @@
 | [03_UI.md](03_UI.md) | 화면별 구성, 모달, 글꼴, 소리 | 기획, 개발, 아트 |
 | [04_ART_GUIDE.md](04_ART_GUIDE.md) | 아트 방향, 도트 파이프라인, 캐릭터 규격, 에셋 위치 | 아트(GPT), 개발 |
 | [05_IOS_BUILD.md](05_IOS_BUILD.md) | iPhone 실행, TestFlight, 빌드 확인 순서 | 개발 |
-| [GPT_REQUEST.md](GPT_REQUEST.md) | GPT가 항상 지킬 아트 작업 기준 | GPT |
-| [GPT_TASK.md](GPT_TASK.md) | GPT의 이번 작업 목록 | GPT |
+| [06_PROTOTYPE_PLAN.md](06_PROTOTYPE_PLAN.md) | 프로토타입 범위, 순서, 원칙 | 개발 |
+| [07_GPT_REQUESTS.md](07_GPT_REQUESTS.md) | GPT 디자인 요청서(배경·이펙트·UI 규격, 수락 기준) | GPT, 대표 |
 
-- 지난 기획안과 아트 기록: [archive/](archive/README.md)
-- 투자자용 발표 자료: [presentation.html](presentation.html) (통로 디펜스 시절 내용이라 갱신 필요)
+- 지난 기획·아트 기록은 git 이력에 있다.
 
 ## 문서 규칙
 
 - 새 기획은 기존 번호 문서에 넣는다. 버전마다 새 파일을 만들지 않는다. 바뀐 이력은 git에 남는다.
-- 큰 방향 전환으로 문서를 통째로 갈아엎을 때만 옛 문서를 `archive/`로 옮긴다.
+- 큰 방향 전환으로 문서를 통째로 갈아엎을 때만 옛 문서는 삭제한다(git에 남는다).
 - 대표 승인이 필요한 항목은 01의 "결정 대기 목록"에 모은다.
