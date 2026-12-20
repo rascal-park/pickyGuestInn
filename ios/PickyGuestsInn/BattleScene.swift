@@ -68,6 +68,13 @@ final class BattleScene: SKScene, ObservableObject {
         // wolf den (not open yet): bigger and harder
         let ash = UIColor(red: 0.45, green: 0.5, blue: 0.65, alpha: 1)
         add(variant("wolf", "늑대", of: "slime_warrior", hp: 1.2, atk: 1.3, cd: 0.8, speed: 1.6, height: 1.05, tint: ash))
+        // plains / mountain (slime art, tinted)
+        let clay = UIColor(red: 0.55, green: 0.7, blue: 0.3, alpha: 1)
+        add(variant("orc", "오크", of: "slime_warrior", hp: 1.5, atk: 1.3, cd: 1.1, speed: 0.9, height: 1.1, tint: clay))
+        add(variant("orc_archer", "오크 궁수", of: "slime_mage", hp: 1.2, atk: 1.4, cd: 1.0, range: 1.25, tint: clay))
+        let ember = UIColor(red: 0.9, green: 0.45, blue: 0.25, alpha: 1)
+        add(variant("lizard", "도마뱀 병사", of: "slime_warrior", hp: 1.7, atk: 1.5, cd: 1.0, speed: 1.0, height: 1.1, tint: ember))
+        add(variant("wyvern", "와이번", of: "slime_mage", hp: 1.4, atk: 1.6, cd: 0.95, range: 1.3, tint: ember))
         // area monsters (slime art, tinted). Waves are in JourneyState.encounter.
         let moss = UIColor(red: 0.35, green: 0.75, blue: 0.4, alpha: 1)
         add(variant("mushroom", "버섯", of: "slime", hp: 1.2, atk: 0.9, cd: 1.1, height: 0.95, tint: moss))
@@ -208,16 +215,37 @@ final class BattleScene: SKScene, ObservableObject {
         drawGround()
     }
 
+    private var areaId = "first", bossNight = false
+
+    /// Battle background of the current area. Real art (`battle_<id>.png`, aspect-fill, bottom aligned) when it exists,
+    /// otherwise flat colours from AreaData. The floor band where the feet stand stays plain either way.
     private func drawGround() {
-        // battle floor band with a few depth lines; replaced by the real background art later
-        let floor = SKSpriteNode(color: UIColor(white: 0.07, alpha: 1), size: CGSize(width: size.width, height: 210))
-        floor.anchorPoint = .zero; floor.position = CGPoint(x: 0, y: 55); floor.zPosition = -11; world.addChild(floor)
-        for y: CGFloat in [55, 125, 195, 265] {
-            let line = SKSpriteNode(color: UIColor(white: y == 55 || y == 265 ? 0.28 : 0.13, alpha: 1), size: CGSize(width: size.width, height: 1))
-            line.anchorPoint = .zero; line.position = CGPoint(x: 0, y: y); line.zPosition = -10; world.addChild(line)
+        let info = AreaData.info(areaId)
+        let bg = SKNode(); bg.zPosition = -12; world.addChild(bg)
+        if let art = InnArt.texture(info.art) {
+            art.filteringMode = .nearest
+            let k = max(size.width / art.size().width, size.height / art.size().height)
+            let node = SKSpriteNode(texture: art, size: CGSize(width: art.size().width * k, height: art.size().height * k))
+            node.position = CGPoint(x: size.width / 2, y: node.size.height / 2 + min(0, size.height - node.size.height) / 2)
+            bg.addChild(node)
+        } else {
+            let sky = SKSpriteNode(color: info.sky, size: size)
+            sky.anchorPoint = .zero; bg.addChild(sky)
+            let floor = SKSpriteNode(color: info.ground, size: CGSize(width: size.width, height: 210))
+            floor.anchorPoint = .zero; floor.position = CGPoint(x: 0, y: 55); bg.addChild(floor)
+            let edge = SKSpriteNode(color: UIColor(white: 1, alpha: 0.18), size: CGSize(width: size.width, height: 1))
+            edge.anchorPoint = .zero; edge.position = CGPoint(x: 0, y: 265); bg.addChild(edge)
         }
-        let mid = SKSpriteNode(color: UIColor(white: 0.12, alpha: 1), size: CGSize(width: 1, height: 210))
-        mid.anchorPoint = .zero; mid.position = CGPoint(x: size.width / 2, y: 55); mid.zPosition = -10; world.addChild(mid)
+        if bossNight {                                    // boss fights reuse the same art, darkened (docs/11)
+            let dim = SKSpriteNode(color: UIColor(red: 0.05, green: 0, blue: 0.1, alpha: 1), size: size)
+            dim.alpha = 0.38; dim.anchorPoint = .zero; dim.zPosition = 1; bg.addChild(dim)
+        }
+    }
+
+    private func setArea(_ id: String, boss: Bool) {
+        areaId = id; bossNight = boss
+        world.children.filter { $0.zPosition < -5 }.forEach { $0.removeFromParent() }
+        drawGround()
     }
 
     // MARK: start
@@ -225,6 +253,7 @@ final class BattleScene: SKScene, ObservableObject {
         world.children.filter { $0.zPosition > -5 }.forEach { $0.removeFromParent() }
         allies = []; foes = []; wave = 0; waveGap = 0; clock = 0; lastUpdate = 0; chainText = ""
         self.encounter = encounter
+        setArea(encounter.area, boss: encounter.boss)
         damageBonus = buffs.attack; haste = buffs.haste
         song = []; songPeak = 0; clockTimer = 6; cookTimer = 12
         clockCasts = 0; meals = 0; healedTotal = 0; dodges = 0; burnKills = 0; markedKills = 0; fallen = 0; wishesMet = []

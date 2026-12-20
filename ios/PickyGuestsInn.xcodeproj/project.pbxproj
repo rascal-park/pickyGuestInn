@@ -18,6 +18,7 @@
 		A00000000000000000000030 /* InnUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000026 /* InnUI.swift */; };
 		A00000000000000000000031 /* Codex.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000027 /* Codex.swift */; };
 		A000000000000000000000B1 /* ShopData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000B0 /* ShopData.swift */; };
+		A000000000000000000000B3 /* AreaData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000B2 /* AreaData.swift */; };
 		A00000000000000000000033 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000000B /* Assets.xcassets */; };
 		A00000000000000000000035 /* Frames.json in Resources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000000D /* Frames.json */; };
 		A00000000000000000000036 /* InnSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000034 /* InnSound.swift */; };
@@ -43,6 +44,7 @@
 		A00000000000000000000026 /* InnUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnUI.swift; sourceTree = "<group>"; };
 		A00000000000000000000027 /* Codex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Codex.swift; sourceTree = "<group>"; };
 		A000000000000000000000B0 /* ShopData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopData.swift; sourceTree = "<group>"; };
+		A000000000000000000000B2 /* AreaData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreaData.swift; sourceTree = "<group>"; };
 		A00000000000000000000034 /* InnSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnSound.swift; sourceTree = "<group>"; };
 		A00000000000000000000060 /* BattleScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleScene.swift; sourceTree = "<group>"; };
 		A00000000000000000000061 /* BattleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleScreen.swift; sourceTree = "<group>"; };
@@ -91,6 +93,7 @@
 				A00000000000000000000026 /* InnUI.swift */,
 				A00000000000000000000027 /* Codex.swift */,
 				A000000000000000000000B0 /* ShopData.swift */,
+				A000000000000000000000B2 /* AreaData.swift */,
 				A00000000000000000000080 /* CodexData.swift */,
 				A00000000000000000000090 /* JourneyState.swift */,
 				A00000000000000000000034 /* InnSound.swift */,
@@ -198,6 +201,7 @@
 				A00000000000000000000030 /* InnUI.swift in Sources */,
 				A00000000000000000000031 /* Codex.swift in Sources */,
 				A000000000000000000000B1 /* ShopData.swift in Sources */,
+				A000000000000000000000B3 /* AreaData.swift in Sources */,
 				A00000000000000000000036 /* InnSound.swift in Sources */,
 				A00000000000000000000070 /* BattleScene.swift in Sources */,
 				A00000000000000000000071 /* BattleScreen.swift in Sources */,

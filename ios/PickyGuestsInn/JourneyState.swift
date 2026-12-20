@@ -17,10 +17,12 @@ struct Encounter {
     var foeHp: CGFloat = 1
     var foeAtk: CGFloat = 1
     var intro: String = "적이 몰려온다"
+    var area: String = "first"      // AreaData id: which battle background
+    var boss = false                // boss night: the scene darkens the background
 }
 
 enum DoorKind: String, CaseIterable, Codable {
-    case graveyard, antNest, wolfDen, mushroom, dock, clocktower, abyss, dawn, rest, guardian     // areas: the name hints at the monsters inside
+    case graveyard, antNest, wolfDen, mushroom, plains, mountain, dock, clocktower, abyss, dawn, rest, guardian     // areas: the name hints at the monsters inside
 }
 
 struct JourneyDoor: Identifiable, Codable {
@@ -194,7 +196,7 @@ final class JourneyState: ObservableObject {
                              waves: [["slime_warrior", "slime", "slime"],
                                      ["slime", "slime_mage", "slime_mage"],
                                      ["slime_king"]],
-                             foeHp: 1, foeAtk: 1, intro: "슬라임이 몰려온다")
+                             foeHp: 1, foeAtk: 1, intro: "슬라임이 몰려온다", area: "first")
         }
         let kind = door?.bossOf ?? door?.kind ?? .graveyard
         var waves: [[String]]
@@ -213,6 +215,12 @@ final class JourneyState: ObservableObject {
         case .mushroom:
             waves = [["mushroom", "mushroom", "mushroom_mage"], ["mushroom", "mushroom", "mushroom_mage", "mushroom_mage"]]
             intro = "포자가 눈처럼 내려앉는다"
+        case .plains:
+            waves = [["orc", "orc", "orc_archer"], ["orc", "orc", "orc_archer", "orc_archer"]]
+            intro = "노을 속에서 거친 발소리가 몰려온다"
+        case .mountain:
+            waves = [["lizard", "lizard", "wyvern"], ["lizard", "lizard", "wyvern", "wyvern"]]
+            intro = "붉은 암벽 위로 큰 그림자가 진다"
         case .dock:
             waves = [["drowned", "drowned", "drowned_archer"], ["drowned", "drowned", "drowned_archer", "drowned_archer"]]
             intro = "젖은 밧줄 끝에서 무언가 올라온다"
@@ -232,7 +240,8 @@ final class JourneyState: ObservableObject {
         hp *= sc.hp; atk *= sc.atk
         if isBossNight(night) { waves.append(["slime_king"]) }   // placeholder boss until zone bosses are drawn (docs/11)
         let title = night == totalNights ? "마지막 밤 · " + (door?.name ?? "") : (door?.name ?? "")
-        return Encounter(title: title, waves: waves, foeHp: hp, foeAtk: atk, intro: intro)
+        return Encounter(title: title, waves: waves, foeHp: hp, foeAtk: atk, intro: intro,
+                         area: AreaData.id(for: kind), boss: isBossNight(night) || night == totalNights)
     }
 
     // MARK: flow
@@ -363,6 +372,10 @@ final class JourneyState: ObservableObject {
                               reward: "소원 보상 3택1 + 회복 +10%", isFight: true, healBonus: 0.1, extraChoice: true, zones: 1...2),
         .mushroom: JourneyDoor(kind: .mushroom, name: "버섯 숲", hint: "달콤하고 눅눅한 냄새. 발밑에서 포자가 폴폴 피어오른다.",
                                reward: "소원 보상 3택1", isFight: true, healBonus: 0, extraChoice: true, zones: 1...1),
+        .plains: JourneyDoor(kind: .plains, name: "거친 평야", hint: "노을빛 흙먼지. 멀리서 북소리와 거친 발소리가 다가온다.",
+                             reward: "소원 보상 3택1", isFight: true, healBonus: 0, extraChoice: true, zones: 2...2),
+        .mountain: JourneyDoor(kind: .mountain, name: "거친 산", hint: "붉은 바위벽에서 열기가 오른다. 하늘에서 큰 날갯짓 소리가 난다.",
+                               reward: "소원 보상 3택1 + 회복 +10%", isFight: true, healBonus: 0.1, extraChoice: true, zones: 3...3),
         .dock: JourneyDoor(kind: .dock, name: "물 빠진 선착장", hint: "젖은 밧줄 소리. 말라붙은 바닥에 물 자국이 길게 이어진다.",
                            reward: "쉬는 시간 체력 회복 +25%", isFight: true, healBonus: 0.25, extraChoice: false, zones: 2...3),
         .clocktower: JourneyDoor(kind: .clocktower, name: "시계탑", hint: "멎은 초침 소리가 어딘가에서 한 번 울린다.",

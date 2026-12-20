@@ -241,3 +241,14 @@ p_innkeeper.png assets/characters/innkeeper/portrait.png
 p_hunter.png assets/characters/hunter/portrait.png
 p_tailor.png assets/characters/tailor/portrait.png
 p_witch.png assets/characters/witch/portrait.png
+battle_first.png assets/backgrounds/battle_first.png
+battle_graveyard.png assets/backgrounds/battle_graveyard.png
+battle_anthill.png assets/backgrounds/battle_anthill.png
+battle_wolf.png assets/backgrounds/battle_wolf.png
+battle_mushroom.png assets/backgrounds/battle_mushroom.png
+battle_plains.png assets/backgrounds/battle_plains.png
+battle_harbor.png assets/backgrounds/battle_harbor.png
+battle_clocktower.png assets/backgrounds/battle_clocktower.png
+battle_mountain.png assets/backgrounds/battle_mountain.png
+battle_abyss.png assets/backgrounds/battle_abyss.png
+battle_dawn.png assets/backgrounds/battle_dawn.png
