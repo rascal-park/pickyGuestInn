@@ -88,6 +88,10 @@ final class JourneyState: ObservableObject {
     @Published var joining: String?                // guest waiting for a free place (party is full): pick who leaves
     @Published var cleared = false
     @Published var log: [String] = []              // short story of the journey, shown at the end
+    @Published var gold = 0                        // docs/12: earned per night, spent in the shop
+    @Published var shopOpen = false                // this maintenance offers the shop instead of guests
+    @Published var lastGain = 0                    // gold earned by the night just won (reward screen)
+    private var noShopStreak = 0                   // maintenances in a row without a shop (2 in a row -> next is certain)
     @Published var newWishes: [String] = []        // guests whose wish came true tonight (shown on the reward screen)
     private(set) var fulfilled: Set<String> = []   // wishes already granted in this journey (each guest once)
 
@@ -96,6 +100,7 @@ final class JourneyState: ObservableObject {
     func reset() {
         step = .prepare; night = 1; buffs = Buffs(); door = nil; doors = []; rewards = []; visitors = []
         picking = nil; joining = nil; refused = []; cleared = false; log = []; visited = []; newWishes = []; fulfilled = []
+        gold = 0; shopOpen = false; lastGain = 0; noShopStreak = 0
         party = [PartyMember(id: "tailor", hpFrac: 1), PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "hunter", hpFrac: 1)]
     }
 
@@ -244,6 +249,8 @@ final class JourneyState: ObservableObject {
         }
         if !win { Self.clearSave(); step = .ended; cleared = false; log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
         log.append("\(night)번째 밤을 넘겼다")
+        lastGain = Self.goldGain(night: night, wishes: newWishes.count)
+        gold += lastGain
         if isLastNight {
             Self.clearSave(); step = .ended; cleared = true
             UserDefaults.standard.set(Self.clearCount + 1, forKey: Self.clearsKey)
@@ -253,6 +260,11 @@ final class JourneyState: ObservableObject {
         rewards = Array(RewardKind.allCases.shuffled().prefix(count))
         step = .reward
     }
+
+    /// docs/12: win 8 + night x 2, wish +10 each, zone boss +40 (night 12 ends the journey before this is shown).
+    static func goldGain(night: Int, wishes: Int) -> Int { 8 + night * 2 + wishes * 10 + (isBossNight(night) ? 40 : 0) }
+    /// docs/12: boss night -> certain, otherwise 30%, certain after 2 maintenances without a shop.
+    static func shopChance(afterNight n: Int, streak: Int) -> Double { isBossNight(n) || streak >= 2 ? 1 : 0.3 }
 
     func pick(_ reward: RewardKind) {
         switch reward {
@@ -272,6 +284,9 @@ final class JourneyState: ObservableObject {
         if night > 1 || !candidates.contains("witch") { candidates.shuffle() }   // night 1: the witch comes first
         visitors = Array(candidates.prefix(ids.contains("guide") ? 3 : 2))
         picking = nil; joining = nil
+        shopOpen = Double.random(in: 0..<1) < Self.shopChance(afterNight: night, streak: noShopStreak)
+        noShopStreak = shopOpen ? 0 : noShopStreak + 1
+        if shopOpen { visitors = [] }          // shop and guests are exclusive (docs/12)
         step = .maintenance
     }
     private var refused: Set<String> = []
@@ -379,6 +394,7 @@ final class JourneyState: ObservableObject {
     private struct Save: Codable {
         var step: Step, night: Int, party: [PartyMember], buffs: Buffs, door: JourneyDoor?, doors: [JourneyDoor], rewards: [RewardKind]
         var visitors: [String], refused: [String], visited: [DoorKind], fulfilled: [String], newWishes: [String], log: [String]
+        var gold: Int?, noShopStreak: Int?, shopOpen: Bool?   // optional: older saves still load
     }
     private static let saveKey = "journeySave.v1"
     static var hasSave: Bool { UserDefaults.standard.data(forKey: saveKey) != nil }
@@ -388,7 +404,8 @@ final class JourneyState: ObservableObject {
     private func autosave() {
         guard !restoring, step != .prepare, step != .ended else { return }
         let s = Save(step: step, night: night, party: party, buffs: buffs, door: door, doors: doors, rewards: rewards, visitors: visitors,
-                     refused: Array(refused), visited: visited, fulfilled: Array(fulfilled), newWishes: newWishes, log: log)
+                     refused: Array(refused), visited: visited, fulfilled: Array(fulfilled), newWishes: newWishes, log: log,
+                     gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen)
         if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: Self.saveKey) }
     }
 
@@ -400,6 +417,7 @@ final class JourneyState: ObservableObject {
         restoring = true
         night = s.night; party = s.party; buffs = s.buffs; door = s.door; doors = s.doors; rewards = s.rewards
         visitors = s.visitors; refused = Set(s.refused); visited = s.visited; fulfilled = Set(s.fulfilled); newWishes = s.newWishes; log = s.log
+        gold = s.gold ?? 0; noShopStreak = s.noShopStreak ?? 0; shopOpen = s.shopOpen ?? false
         picking = nil; joining = nil; cleared = false
         restoring = false
         step = s.step          // .fight restarts the night from its beginning (BattleScreen reacts to the change)
