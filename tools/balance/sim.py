@@ -7,6 +7,10 @@ Use it to compare number sets, then confirm by playing. Keep the tables below in
 """
 import math, random, sys
 
+import os
+BONDS = os.environ.get('BONDS', '1') == '1'   # docs/24 inn bonds (every 4th keeper attack)
+KEEPER_MODE = os.environ.get('KEEPER', 'front')   # front | back | off (compare keeper placements)
+KEEPER = {'off': {0: (1, 1), 1: (1, 1)}}.get(KEEPER_MODE, {0: (1.3, 0.7), 1: (0.8, 1.4)})   # (hp x, atk x) docs/23: back row atk 1.4
 W = 844.0  # scene width in points (landscape iPhone)
 ALLY_SLOTS = [(238, 175), (218, 100), (135, 205), (118, 128)]
 
@@ -112,7 +116,9 @@ def fight(party, buffs, foe_hp, foe_atk, waves, syn_attack=1.0, dt=0.05, limit=2
     """party: list of dict(id, frac, grown). Returns (won, {id: frac}, kills). Mirrors BattleScene.step."""
     A = []
     for i, m in enumerate(party):
-        A.append(mk(m["id"], "ally", ALLIES, buffs["hp"], 1.0, ALLY_SLOTS[i % 4], 0 if i < 2 else 1, grown=m["grown"], hpfrac=m["frac"], ehaste=buffs["haste"]))
+        row = 0 if i < 2 else 1
+        kh, ka = (KEEPER[row] if m["id"] == "innkeeper" else (1.0, 1.0))   # docs/23: front = key tank, back = lantern dealer
+        A.append(mk(m["id"], "ally", ALLIES, buffs["hp"] * kh, ka, ALLY_SLOTS[i % 4], row, grown=m["grown"], hpfrac=m["frac"], ehaste=buffs["haste"]))
     ids = {a.id for a in A}
     F = []; wave = 0; gap = 0.0; clock = 0.0; song = []; kills_total = 0
     clockT, cookT, fallen = 6.0, 12.0, 0
@@ -161,6 +167,31 @@ def fight(party, buffs, foe_hp, foe_atk, waves, syn_attack=1.0, dt=0.05, limit=2
                 nonlocal fallen
                 fallen += 1
 
+    def bonds(k):
+        team = alive(A)
+        def wall(a, p): a.shield += a.maxhp * p
+        def heal(a, p): a.hp = min(a.maxhp, a.hp + a.maxhp * p)
+        for g in [x for x in team if x.id != "innkeeper"]:
+            i = g.id.replace("_b", "")
+            if i in ("tailor", "giant", "potter", "swordsman", "bathkeeper"):
+                wall(g, 0.08); wall(k, 0.08)
+                if i == "giant":
+                    for f in alive(F)[:1]: f.busy = max(f.busy, 0.5)
+                if i == "potter" and g.shield > 0: wall(g, 0.04)
+                if i == "swordsman": g.nb *= 1.2
+                if i == "bathkeeper": heal(min(team, key=lambda x: x.hp / x.maxhp), 0.03)
+            elif i in ("hunter", "witch", "librarian", "dragon", "ferryman"):
+                if i != "librarian": g.nb *= 1.5     # hunter/librarian burn-only bonus ignored (sim has little burn)
+                if i == "hunter": g.nb = g.nb / 1.5 * 1.2   # hunter: 1.5 only vs burn; approx 1.2 avg
+            elif i in ("cook", "bard", "clockmaker", "guide"):
+                for a in team: heal(a, 0.03)
+                if i == "cook": g.cd = max(0, g.cd - 0.3)
+                if i == "bard": song.append(clock + 8); del song[:-5]
+                if i == "clockmaker":
+                    for f in alive(F): f.busy = max(f.busy, 0.3)
+            elif i == "courier": g.hasteu = clock + 4; k.cd = max(0, k.cd - 0.2)
+            elif i == "rabbit": heal(g, 0.03)
+
     def songbonus():
         return 1 + 0.04 * len([s for s in song if s > clock])
 
@@ -193,6 +224,7 @@ def fight(party, buffs, foe_hp, foe_atk, waves, syn_attack=1.0, dt=0.05, limit=2
         hurt(t, dmg, u)
         if b == "innkeeper" and u.side == "ally" and u.att % 5 == 0:
             for a in alive(A): a.hp = min(a.maxhp, a.hp + 5)
+        if b == "innkeeper" and u.side == "ally" and BONDS and u.att % 4 == 0: bonds(u)
         if b == "tailor" and u.side == "ally" and u.att % 3 == 0:
             L = alive(A)
             if L: min(L, key=lambda x: x.hp / x.maxhp).shield += 18
@@ -244,6 +276,7 @@ def fight(party, buffs, foe_hp, foe_atk, waves, syn_attack=1.0, dt=0.05, limit=2
     return won, out, fallen
 
 # ---- the run
+SEEN = {}   # guest id -> [(night, won)] per fight (per process)
 def price(base, z, ledger): return round(base * (1 + 0.1 * (z - 1)) * (0.9 if ledger else 1))
 
 CARDS = [  # id, rare, base, attack, hp, haste, heal, cursed  (mirrors ShopData.swift)
@@ -293,7 +326,8 @@ def gain(o, party, buffs, relics):
             if t in ("hp", "both"): buffs["hp"] += v
 
 def play(policy="smart", syn=1.06, trace=None):
-    party = [dict(id="tailor", frac=1.0, grown=False), dict(id="innkeeper", frac=1.0, grown=False), dict(id="hunter", frac=1.0, grown=False)]
+    party = [dict(id="innkeeper", frac=1.0, grown=False), dict(id="tailor", frac=1.0, grown=False), dict(id="hunter", frac=1.0, grown=False)]
+    if KEEPER_MODE == "back": party = [party[1], party[2], party[0]]
     buffs = dict(atk=1.0, hp=1.0, haste=1.0)
     relics = []; gold = 0; streak = 0; visited = []; refused = set()
     night = 1; door = None
@@ -306,7 +340,9 @@ def play(policy="smart", syn=1.06, trace=None):
         waves, hm, am = encounter(night, area)
         s = syn if len(party) >= 3 else 1.0
         won, left, fallen = fight(party, buffs, hm, am, waves, syn_attack=s, night=night)
-        if trace is not None: trace.append((night, won, sum(left.values()) / len(left), fallen, dict(buffs)))
+        if trace is not None:
+            trace.append((night, won, sum(left.values()) / len(left), fallen, dict(buffs)))
+            for m in party: SEEN.setdefault(m["id"], []).append((night, won))
         for m in party: m["frac"] = left.get(m["id"], 0.0)
         if not won: return night - 1, False, trace
         if night == 12: return 12, True, trace
@@ -408,12 +444,12 @@ def play(policy="smart", syn=1.06, trace=None):
 def _chunk(args):
     seed, n, policy = args
     random.seed(seed)
-    out = []
+    out = []; SEEN.clear()
     for _ in range(n):
         tr = []
         _, cleared, _ = play(policy, trace=tr)
         out.append((cleared, tr))
-    return out
+    return out, {k: list(v) for k, v in SEEN.items()}
 
 def main():
     """usage: sim.py [runs=400] [--policy casual] [--jobs N]. Runs are split across CPU cores (fixed seeds -> reproducible for a given jobs count)."""
@@ -428,7 +464,11 @@ def main():
     else:
         with mp.Pool(jobs) as p: results = p.map(_chunk, tasks)
     reach = [0] * 13; clears = 0; hpavg = [[] for _ in range(13)]; bfs = [[] for _ in range(13)]; wins = [0] * 13; tries = [0] * 13
-    for chunk in results:
+    gw = {}
+    for chunk, seen in results:
+        for k, v in seen.items():
+            for night, won in v:
+                if night >= 2: gw.setdefault(k, []).append(won)
         for cleared, tr in chunk:
             clears += cleared
             for night, won, avg, fallen, bf in tr:
@@ -439,6 +479,13 @@ def main():
         if tries[n]:
             B = bfs[n]; m = lambda k: sum(b[k] for b in B) / len(B)
             print(f"{n:>5} {tries[n] / runs:>7.0%} {wins[n] / tries[n]:>5.0%}  {sum(hpavg[n]) / len(hpavg[n]):.2f}   atk x{m('atk'):.2f} hp x{m('hp'):.2f} haste x{m('haste'):.2f}{'  BOSS' if boss_night(n) else ''}")
+    report_guests(gw)
+
+def report_guests(gw):
+    print("guest win% per fight (night>=2, while in party):")
+    rows = sorted((sum(v) / len(v), k, len(v)) for k, v in gw.items() if k != "innkeeper" and len(v) >= 20)
+    for r, k, n in rows: print(f"  {k:<11} {r:.0%}  (n={n})")
+    if rows: print(f"  spread {(rows[-1][0] - rows[0][0]) * 100:.1f}%p")
 
 if __name__ == "__main__":
     main()

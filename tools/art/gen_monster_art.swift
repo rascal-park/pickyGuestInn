@@ -38,11 +38,14 @@ for id in ids.keys.sorted() {
     var counts: [String: Int] = [:]
     for (m, v) in motions {
         let n = v["count"] as! Int; counts[m] = n
-        for i in 0..<n { lines.append("b_\(id)_\(m)_\(i).png assets/monsters/\(folder)/cuts/\(m)_\(i).png") }
+        // 3x 기기 기준 화면 크기(frame pt × 3)를 넘지 않게 앱용 복사본 크기를 정한다(512 상한, 원본은 그대로).
+        for i in 0..<n { lines.append("b_\(id)_\(m)_\(i).png assets/monsters/\(folder)/cuts/\(m)_\(i).png ##SIZE##") }
     }
     let h = Double(visibleHeight("assets/monsters/\(folder)/cuts/idle_0.png"))
     let k = bosses.contains(id) ? min(170, max(110, h * 0.4)) / h : min(100, max(60, h * 0.24)) / h
     let body = (h * k * 10).rounded() / 10, frame = (512 * k * 10).rounded() / 10
+    let px = min(512, Int((frame * 3 / 32).rounded(.up)) * 32)
+    for j in lines.indices where lines[j].hasSuffix("##SIZE##") { lines[j] = lines[j].replacingOccurrences(of: "##SIZE##", with: "\(px)") }
     let cs = counts.keys.sorted().map { "\"\($0)\": \(counts[$0]!)" }.joined(separator: ", ")
     swift += "        \"\(id)\": Entry(feet: \(feet), frame: \(frame), body: \(body), counts: [\(cs)]),\n"
 }

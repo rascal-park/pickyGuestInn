@@ -16,7 +16,19 @@ struct CodexEntry: Identifiable {
     var spec: BattleScene.Spec? { BattleScene.specs[id] }
 }
 
+/// One page of the observation diary: a room, its three ordinary monsters and its boss.
+struct CodexRoom: Identifiable {
+    let id: String
+    let name: String
+    let intro: String
+    let foes: [CodexEntry]
+}
+
 enum CodexBook {
+    /// Every monster in room order (rooms are in `CodexRooms.swift`, generated from docs/11).
+    static var foes: [CodexEntry] { rooms.flatMap(\.foes) }
+    static func legacyFoe(_ id: String) -> CodexEntry { legacyFoes.first { $0.id == id }! }
+
     static let guests: [CodexEntry] = [
         CodexEntry(id: "innkeeper", name: "여관주인", role: "열쇠를 쥔 여관의 주인",
                    note: "밤이 끝나지 않는 여관을 지키는 사람. 열쇠 하나로 객실 문 너머의 세계를 연다.",
@@ -74,7 +86,7 @@ enum CodexBook {
                    wish: "작아진 불꽃을 다시 키우는 것", farewell: "", tip: "", partner: "마녀 · 용의 숨결"),
     ]
 
-    static let foes: [CodexEntry] = [
+    static let legacyFoes: [CodexEntry] = [
         CodexEntry(id: "slime", name: "슬라임", role: "",
                    note: "등의 새싹이 통통 튈 때마다 흔들린다. 겁이 많아 보이지만 떼로 덮친다.",
                    wish: "", farewell: "", tip: "앞열에 튼튼한 동료를 세운다.", partner: ""),

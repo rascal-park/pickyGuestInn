@@ -15,6 +15,9 @@ struct BattleScreen: View {
     @AppStorage(InnHaptic.key) private var hapticOn = true
     @AppStorage(InnSound.sfxVolumeKey) private var sfxVol = 0.55
     @State private var openSynergy: String?
+    @State private var pickedReward: String?
+    private enum Hub { case home, shop, recruit, lineup }
+    @State private var hub: Hub = .home
 
     private let paper = Color(red: 0.95, green: 0.8, blue: 0.6)
 
@@ -32,6 +35,14 @@ struct BattleScreen: View {
             case .fight: EmptyView()
             }
             if showPause { pauseMenu }
+            #if DEBUG
+            if !journey.statDelta.isEmpty && journey.step != .fight {
+                VStack { Spacer()
+                    Text(journey.statDelta).font(.system(size: 13, weight: .bold)).foregroundColor(.white)
+                        .padding(.horizontal, 12).padding(.vertical, 6).background(Color.black.opacity(0.75)).cornerRadius(8).padding(.bottom, 12)
+                }.allowsHitTesting(false)
+            }
+            #endif
         }
         .background(Color.black)
         .onAppear {
@@ -45,7 +56,7 @@ struct BattleScreen: View {
         .onChange(of: journey.step) { step in
             if step == .fight {
                 battle.start(party: journey.party, buffs: journey.effectiveBuffs,
-                             encounter: JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level), rules: Set(journey.ruleCards))
+                             encounter: JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level), rules: Set(journey.ruleCards + journey.relics))
                 InnSound.music(.battle)
             } else {
                 InnSound.music(.camp)
@@ -137,20 +148,25 @@ struct BattleScreen: View {
             HStack(spacing: 6) {
                 ForEach(journey.rewardOptions, id: \.self) { id in
                     let info = JourneyState.rewardInfo(id)
-                    Button { journey.pickReward(id) } label: {
+                    Button { pickedReward = id } label: {
                         VStack(spacing: 3) {
-                            Text(info.tag).font(.system(size: 10, weight: .bold)).foregroundColor(info.tag == "저주" ? .red : (info.tag == "희귀" ? .yellow : paper))
+                            Text((pickedReward == id ? "✓ " : "") + info.tag).font(.system(size: 10, weight: .bold)).foregroundColor(info.tag == "저주" ? .red : (info.tag == "희귀" ? .yellow : paper))
                             Text(info.name).font(.system(size: 12, weight: .bold))
                             Text(info.text).font(.system(size: 10)).foregroundColor(paper)
                         }.frame(width: 104, height: 84)
                     }
+                    .tint(pickedReward == id ? Color(red: 0.75, green: 0.5, blue: 0.2) : .brown)
                 }
             }
-            .buttonStyle(.borderedProminent).tint(.brown).multilineTextAlignment(.center)
+            .buttonStyle(.borderedProminent).multilineTextAlignment(.center)
+            Button(pickedReward == nil ? "카드를 먼저 고르세요" : "이걸로 받기") {
+                if let id = pickedReward { pickedReward = nil; journey.pickReward(id) }
+            }
+            .buttonStyle(.borderedProminent).tint(.brown).disabled(pickedReward == nil)
             HStack(spacing: 12) {
-                Button("다시 뽑기 (\(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G"))") { journey.rerollReward() }
+                Button("다시 뽑기 (\(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G"))") { pickedReward = nil; journey.rerollReward() }
                     .disabled(!journey.canReroll)
-                Button("넘기기 (+\(journey.skipGold)G)") { journey.skipReward() }
+                Button("넘기기 (+\(journey.skipGold)G)") { pickedReward = nil; journey.skipReward() }
                 Text("보유 \(journey.gold)G").font(.system(size: 11)).foregroundColor(.gray)
             }
             .buttonStyle(.bordered).font(.system(size: 12))
@@ -161,25 +177,44 @@ struct BattleScreen: View {
     }
 
     // MARK: maintenance
-    private var maintenance: some View {
-        card {
-            Text("여관 정비").font(.system(size: 22, weight: .heavy))
-            Text("다음 문을 열기 전에 파티를 정리합니다. 전투 중에는 바꿀 수 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
-            lineupPicker
-            synergyList
-            if journey.shopOpen { shopPanel }
-            if journey.visitors.isEmpty && !journey.shopOpen {
-                Text("오늘 밤 찾아온 손님은 더 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
+    @ViewBuilder private var maintenance: some View {
+        switch hub {
+        case .recruit: InnRecruitScreen(journey: journey) { hub = .home }
+        case .lineup: InnLineupScreen(journey: journey) { hub = .home }
+        case .shop: InnShopScreen(journey: journey) { hub = .home }
+        default:
+            InnHubScreen(journey: journey, openShop: { hub = .shop }, openRecruit: { hub = .recruit }, openLineup: { hub = .lineup })
+                .onChange(of: journey.step) { _ in hub = .home }
+        }
+    }
+
+    private var hubHome: some View {
+        VStack(spacing: 8) {
+            Text("여관").font(.system(size: 22, weight: .heavy))
+            Text("다음 문을 열기 전에 정리합니다. 전투 중에는 바꿀 수 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
+            HStack(spacing: 8) {
+                Button(journey.shopOpen ? "상점" : "상점 (닫힘)") { hub = .shop }.disabled(!journey.shopOpen)
+                Button(journey.visitors.isEmpty ? "손님 영입 (없음)" : "손님 영입 (\(journey.visitors.count))") { hub = .recruit }.disabled(journey.visitors.isEmpty)
+                Button("배치") { hub = .lineup }
             }
+            .buttonStyle(.borderedProminent).tint(Color(red: 0.45, green: 0.3, blue: 0.2))
+            Button("다음 밤") { journey.openDoors() }.buttonStyle(.borderedProminent).tint(.brown)
+        }
+    }
+
+    /// Recruit screen. Full party is allowed: pick who leaves (innkeeper excluded) after seeing the bond change.
+    private var recruitPanel: some View {
+        VStack(spacing: 8) {
+            Text("손님 영입").font(.system(size: 20, weight: .heavy))
             if let joining = journey.joining {
                 replacePanel(joining)
             } else {
-                if journey.party.count >= JourneyState.maxParty && !journey.visitors.isEmpty {
-                    Text("여관이 가득 찼습니다. 손님을 받으려면 동료 한 명이 떠나야 합니다.").font(.system(size: 11)).foregroundColor(.gray)
+                if journey.party.count >= JourneyState.maxParty {
+                    Text("여관이 가득 찼습니다. 받으면 손님 한 명이 떠납니다.").font(.system(size: 11)).foregroundColor(.gray)
                 }
                 ForEach(journey.visitors, id: \.self) { id in visitorRow(id) }
+                if journey.visitors.isEmpty { Text("더 찾아온 손님이 없습니다.").font(.system(size: 12)).foregroundColor(.gray) }
             }
-            Button("다음 문으로") { journey.openDoors() }.buttonStyle(.borderedProminent).tint(.brown)
         }
     }
 
@@ -249,6 +284,7 @@ struct BattleScreen: View {
         let spec = BattleScene.specs[id]
         let gain = journey.previewGain(id)
         return HStack(spacing: 10) {
+            GuestIdleSprite(id: id, height: 112)
             VStack(alignment: .leading, spacing: 2) {
                 Text("손님 · \(spec?.name ?? id)").font(.system(size: 13, weight: .bold))
                 if let spec { Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초")
@@ -265,13 +301,13 @@ struct BattleScreen: View {
         .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.06)))
     }
 
-    /// Party is full: choose who makes room. The innkeeper cannot leave.
+    /// Party is full: choose who makes room. The innkeeper is mandatory and is not offered.
     private func replacePanel(_ id: String) -> some View {
         VStack(spacing: 6) {
             Text("\(BattleScene.specs[id]?.name ?? id)을(를) 받으려면 누가 떠나야 할까요?").font(.system(size: 12, weight: .bold))
             HStack(spacing: 6) {
-                ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in
-                    if m.id != "innkeeper" {
+                ForEach(Array(journey.party.enumerated()).filter { $0.element.id != "innkeeper" }, id: \.offset) { i, m in
+                    do {
                         let d = journey.previewReplace(id, leaving: i)
                         VStack(spacing: 2) {
                             Button("\(BattleScene.specs[m.id]?.name ?? m.id)") { journey.replace(at: i) }
@@ -334,7 +370,7 @@ struct BattleScreen: View {
     /// Two rows of two. Tap a guest, then another one to swap their places.
     private var lineupPicker: some View {
         VStack(spacing: 6) {
-            Text("자리 정하기 · 두 명을 차례로 누르면 자리가 바뀝니다").font(.system(size: 11)).foregroundColor(.gray)
+            Text("자리 정하기 · 두 명을 차례로 누르면 자리가 바뀝니다 (여관주인: 앞열 열쇠·탱커 / 뒷열 랜턴·딜러)").font(.system(size: 11)).foregroundColor(.gray)
             ForEach(0..<2, id: \.self) { row in
                 HStack(spacing: 8) {
                     Text(row == 0 ? "앞열" : "뒷열").font(.system(size: 11, weight: .bold)).frame(width: 34)
@@ -342,7 +378,7 @@ struct BattleScreen: View {
                         let i = row * 2 + col
                         if i < journey.party.count {
                             let m = journey.party[i]
-                            Button("\(BattleScene.specs[m.id]?.name ?? "")  \(Int((m.hpFrac * 100).rounded()))%") { journey.tapSlot(i) }
+                            Button("\(BattleScene.specs[m.id]?.name ?? "")" + (m.id == "innkeeper" ? "(\(JourneyState.keeperRole(slot: i)))" : "") + "  \(Int((m.hpFrac * 100).rounded()))%") { journey.tapSlot(i) }
                                 .buttonStyle(.borderedProminent)
                                 .tint(journey.picking == i ? .orange : Color(red: 0.35, green: 0.26, blue: 0.2))
                                 .frame(width: 138)
@@ -508,5 +544,27 @@ struct KeyholeTransition: View {
         .background(Color.black.ignoresSafeArea())
         .onAppear { start = Date(); InnSound.play("welcome", volume: 0.7) }
         .allowsHitTesting(true)
+    }
+}
+
+
+/// Full-body waiting pose (idle cut 0/1 alternating) for recruit candidates. Never cropped: scaledToFit inside a fixed box, feet on the bottom edge.
+struct GuestIdleSprite: View {
+    let id: String
+    var height: CGFloat = 112
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.6)) { ctx in
+            let frame = Int(ctx.date.timeIntervalSinceReferenceDate / 0.6) % 2
+            ZStack(alignment: .bottom) {
+                Ellipse().fill(Color(red: 1, green: 0.85, blue: 0.5).opacity(0.22)).frame(width: height * 0.7, height: height * 0.12)   // footlight, not a frame
+                if let img = InnArt.image("b_\(id)_idle_\(frame)") {
+                    Image(uiImage: img).interpolation(.none).resizable().scaledToFit().frame(width: height * 0.9, height: height)
+                } else {
+                    Color.clear.frame(width: height * 0.9, height: height)
+                }
+            }
+        }
+        .frame(width: height * 0.9, height: height)
     }
 }

@@ -154,7 +154,12 @@ final class BattleScene: SKScene, ObservableObject {
         var hasteUntil: TimeInterval = 0     // 시계공: attack interval -20% until this time
         var markUntil: TimeInterval = 0      // 사서: marked foes take +25%
         var wrath = false
+        var focusTarget: Unit?, focusN = 0                 // cc_focus
+        var gritUsed = false, ticketUsed = false           // cc_grit / k_ticket: once per night
+        var guardUntil: TimeInterval = 0, revengeAt: TimeInterval = 0   // cc_aftercare / cc_revenge
+        var relayReady = false, firstDone = false          // cc_relay / k_solo (foe's first attack)
         var kills = 0, taken: CGFloat = 0, soaked: CGFloat = 0, grown = false
+        var bondBurnMul: CGFloat = 1         // docs/24: 인연 — next attack multiplier that only applies to a burning target
         var nextBonus: CGFloat = 1           // 검사: next attack +30% after a kill
         var pose = "", poseTime: TimeInterval = 0
         var shadow: SKShapeNode?
@@ -204,6 +209,16 @@ final class BattleScene: SKScene, ObservableObject {
     private var haste: CGFloat = 1
     private var rules: Set<String> = []          // docs/18 rule cards owned this run
     private var cardCookT: TimeInterval = 20
+    private var waveFirst = false, bellT: TimeInterval = 30, vanT: TimeInterval = 0   // docs/21: first attack of a wave / 놋쇠 종 / 앞줄 의지 cooldown
+    private var sharing = false, lamping = false                                      // recursion guards for k_thread / k_lamp
+    /// Synergy partners of a guest (other guests that share an active synergy with it).
+    private func partners(of u: Unit) -> [Unit] {
+        let k = JourneyState.kin(u.spec.id)
+        let names = JourneyState.synergyTable.filter { act.contains($0.name) && $0.needs.contains(k) }
+        let ids = Set(names.flatMap { $0.needs }).subtracting([k])
+        return allies.filter { $0 !== u && ids.contains(JourneyState.kin($0.spec.id)) }
+    }
+    private func inSynergy(_ u: Unit) -> Bool { JourneyState.synergyTable.contains { act.contains($0.name) && $0.needs.contains(JourneyState.kin(u.spec.id)) } }
     private func ru(_ id: String, _ u: Unit) -> Bool { rules.contains("gc_" + id) && JourneyState.kin(u.spec.id) == id }
     private var warp: CGFloat { rules.contains("gc_clockmaker") ? 0.65 : 0.75 }
 
@@ -300,7 +315,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     // MARK: start
     func start(party: [PartyMember], buffs: Buffs, encounter: Encounter, rules: Set<String> = []) {
-        self.rules = rules; cardCookT = 20
+        self.rules = rules; cardCookT = 20; bellT = 30; vanT = 0; waveFirst = false; sharing = false; lamping = false
         world.children.filter { $0.zPosition > -5 }.forEach { $0.removeFromParent() }
         links = []; litSynergies = []; allies = []; foes = []; wave = 0; waveGap = 0; clock = 0; lastUpdate = 0; chainText = ""
         self.encounter = encounter
@@ -314,7 +329,8 @@ final class BattleScene: SKScene, ObservableObject {
             let u = Unit(Self.specs[m.id]!, .ally, x: p.x, y: p.y)
             u.row = i < 2 ? 0 : 1
             u.grown = m.grown
-            u.maxHp = u.spec.hp * buffs.hp * (m.grown ? 1.1 : 1)
+            u.maxHp = u.spec.hp * buffs.hp * (m.grown ? 1.1 : 1) * (rules.contains("cc_vanguard") && u.row == 0 ? 0.95 : 1)
+                * (m.id == "innkeeper" ? JourneyState.keeperHp(row: u.row) : 1)      // docs/23: front = key (tank), back = lantern (dealer)
             u.hp = u.maxHp * m.hpFrac
             u.alive = u.hp > 0
             u.cd = u.cd * haste
@@ -340,6 +356,8 @@ final class BattleScene: SKScene, ObservableObject {
             let pair = s.needs.compactMap { n in allies.first { $0.alive && JourneyState.kin($0.spec.id) == n } }
             if pair.count == 2 { linkFx(pair[0], pair[1], name: s.name) }
         }
+        if rules.contains("k_dew"), let w = allies.filter({ $0.alive }).min(by: { $0.hp / $0.maxHp < $1.hp / $1.maxHp }) { w.shield += w.maxHp * 0.25; pop("이슬 방벽", at: w, .cyan) }   // 아침 이슬병
+        if rules.contains("k_pin"), act.count >= 3 { for a in allies where a.alive { a.immuneUntil = 3 }; banner("금빛 핀: 3초 무적") }   // 금빛 핀
         waveText = encounter.title
         speedMultiplier = 1; halted = false; speed = 1
         phase = .fight
@@ -354,12 +372,14 @@ final class BattleScene: SKScene, ObservableObject {
         let battles = encounter.waves.filter { Self.specs[$0.first ?? ""]?.base != "slime_king" }.count
         waveText = boss ? encounter.title + " · 보스 " + (Self.specs[ids.first ?? ""]?.name ?? "") : encounter.title + " · \(wave + 1)/\(battles) 파도"
         for a in allies where a.alive { a.wrath = false; if rules.contains("gc_potter"), a.row == 0 { a.shield += 25 } }
+        waveFirst = true
+        if rules.contains("cc_hush") { for a in allies where a.alive { a.cd += 1 } }
         for (i, id) in ids.enumerated() {
             let p = boss ? CGPoint(x: size.width - 170, y: 105) : slot(i, .foe)
             let u = Unit(Self.specs[id]!, .foe, x: p.x, y: p.y)
             u.maxHp = u.spec.hp * encounter.foeHp * (boss ? encounter.bossHp : 1)
             u.hp = u.maxHp
-            CodexRecord.see(u.spec.base)
+            CodexRecord.see(u.spec.id)
             u.row = boss || i < 2 ? 0 : 1
             if i == 0, !boss, let ab = encounter.elite, wave == battles - 1 { makeElite(u, ab) }
             place(u)
@@ -378,6 +398,7 @@ final class BattleScene: SKScene, ObservableObject {
             if act.contains("철옹성") && a.row == 0 { a.shield += 15; synFx("bastion", at: a); pop("방벽 +15", at: a, .cyan) }
             a.dodgeReady = act.contains("달빛 질주") && a.row == 0
         }
+        if rules.contains("cc_hush") { for f in foes where f.alive { f.cd += 2 } }   // 느린 발소리
         if boss { banner((Self.specs[ids.first ?? ""]?.name ?? "보스") + " 등장!") ; shake(6); InnSound.play("boss_roar"); InnHaptic.fire(.boss) }
         else if wave == 0 { banner(encounter.intro) }
     }
@@ -463,7 +484,7 @@ final class BattleScene: SKScene, ObservableObject {
             } else if u.bossT <= 0 {
                 u.bossT = 20
                 let live = allies.filter { $0.alive }
-                if live.count >= 2, let t = (live.filter { $0 !== u.lastSealed }).randomElement() {
+                if live.count >= 2, let t = (live.filter { $0 !== u.lastSealed && !(rules.contains("k_herb") && clock < 3) }).randomElement() {
                     u.lastSealed = t; t.busy = max(t.busy, 10); t.pending = nil; t.sealedBy = u
                     playMove(u, "seal"); pop("봉인!", at: u, .cyan); pop("봉인 10초", at: t, .cyan)
                     t.sprite.run(.sequence([.colorize(with: .cyan, colorBlendFactor: 0.7, duration: 0.2), .wait(forDuration: 9.5), .colorize(with: t.restColor, colorBlendFactor: t.restBlend, duration: 0.3)]))
@@ -543,8 +564,13 @@ final class BattleScene: SKScene, ObservableObject {
             if let p = u.pending, clock >= p.at { u.pending = nil; strike(u, p.target) }
             guard u.alive, u.busy <= 0 else { animate(u); continue }
             u.cd -= dt
-            guard let target = pickTarget(for: u) else { continue }
+            guard var target = pickTarget(for: u) else { continue }
             if u.cd <= 0 {
+                if u.side == .ally, waveFirst, rules.contains("k_candle"), let big = foes.filter({ $0.alive }).max(by: { $0.hp < $1.hp }) { target = big }   // 은촛대
+                if u.side == .foe, !u.firstDone {
+                    u.firstDone = true
+                    if rules.contains("k_solo"), !inSynergy(target), let t2 = allies.filter({ $0.alive && inSynergy($0) }).min(by: { dist($0.node.position, u.node.position) < dist($1.node.position, u.node.position) }) { target = t2 }   // 홀로 핀 꽃
+                }
                 var cdm = u.side == .ally ? haste : 1
                 if u.side == .ally {
                     if act.contains("속달") && clock < 10 { cdm *= 0.7 }
@@ -555,6 +581,8 @@ final class BattleScene: SKScene, ObservableObject {
                     if ru("clockmaker", u) { cdm *= 1.2 }
                     if ru("swordsman", u) { cdm *= 1.06 }
                     if ru("witch", u) { cdm *= 1.15 }
+                    if rules.contains("cc_duel"), foes.filter({ $0.alive }).count == 1 { cdm *= 0.8 }
+                    if u.relayReady { u.relayReady = false; cdm *= 0.75 }
                 }
                 if u.side == .foe, !u.phase3, foes.contains(where: { $0.alive && $0.phase3 }) { cdm *= 0.75 }   // 새벽 재촉: 졸개도 빨라짐
                 if u.phase3 { cdm *= 0.75 } else if u.phase2 { cdm *= u.elite == "rage" ? 0.77 : 0.85 }
@@ -568,6 +596,10 @@ final class BattleScene: SKScene, ObservableObject {
                 if !u.spec.ranged { lunge(u, to: target) }
             } else if u.pose != "attack", Self.basicPoses.contains(u.pose) { setPose(u, "idle") }
             animate(u)
+        }
+        if rules.contains("k_bell") {                                           // 놋쇠 종: every 30s all foes stunned 1s
+            bellT -= dt
+            if bellT <= 0 { bellT = 30; for f in foes where f.alive { f.busy = max(f.busy, 1); f.pending = nil }; banner("놋쇠 종!"); InnSound.play("phase", volume: 0.3) }
         }
         soloTimers(dt)
         allies.forEach { $0.refreshBars() }; foes.forEach { $0.refreshBars() }
@@ -623,8 +655,10 @@ final class BattleScene: SKScene, ObservableObject {
     private func restore(_ u: Unit, _ amount: CGFloat, from: Unit?) {
         guard u.alive else { return }
         let before = u.hp
-        u.hp = min(u.maxHp, u.hp + amount * (act.contains("온기") ? 1.25 : 1))
+        u.hp = min(u.maxHp, u.hp + amount * (act.contains("온기") ? 1.25 : 1) * (rules.contains("cc_aftercare") ? 0.9 : 1))
         healedTotal += u.hp - before
+        if rules.contains("cc_aftercare"), u.hp > before { u.guardUntil = clock + 3 }
+        if rules.contains("k_lamp"), !lamping, u.hp > before, let mate = partners(of: u).first(where: { $0.alive }) { lamping = true; restore(mate, amount * 0.5, from: from); lamping = false }
         if u.hp > before { pop("+\(Int((u.hp - before).rounded()))", at: u, .green) }
     }
 
@@ -679,6 +713,19 @@ final class BattleScene: SKScene, ObservableObject {
         let boost = u.side == .ally ? damageBonus : encounter.foeAtk * (u.spec.base == "slime_king" ? encounter.bossAtk : 1) * (u.elite != nil ? 1.3 : 1)
         var dmg = u.spec.atk * boost * (u.side == .ally ? chorusBonus() * legacy * songBonus() * (u.grown ? 1.1 : 1) * u.nextBonus : 1)
         if u.side == .ally { u.nextBonus = 1 }
+        if u.side == .ally, u.bondBurnMul > 1 { if t.burn > 0 { dmg *= u.bondBurnMul }; u.bondBurnMul = 1 }   // docs/24 사서·사냥꾼
+        if u.side == .ally, u.spec.id == "innkeeper" { dmg *= JourneyState.keeperAtk(row: u.row) }   // same attack motion for key and lantern
+        if u.side == .ally {
+            let n = foes.filter { $0.alive }.count
+            if waveFirst { waveFirst = false; if rules.contains("cc_opener") { dmg *= 1.8; pop("선수!", at: u, .yellow) } }
+            if rules.contains("cc_finisher") { dmg *= t.hp <= t.maxHp * 0.3 ? 1.35 : 0.95 }
+            if rules.contains("cc_focus") {
+                if u.focusTarget === t { u.focusN = min(5, u.focusN + 1) } else { u.focusTarget = t; u.focusN = 0 }
+                dmg *= 1 + 0.06 * CGFloat(u.focusN)
+            }
+            if rules.contains("cc_crowd") { dmg *= n >= 4 ? 1.12 : 0.92 }
+            if rules.contains("cc_duel"), n >= 4 { dmg *= 0.95 }
+        }
         if u.side == .ally {
             if ru("hunter", u) { dmg *= 0.85 }
             if ru("dragon", u) { dmg *= 0.9 }
@@ -726,6 +773,7 @@ final class BattleScene: SKScene, ObservableObject {
                 guard let self, t.alive else { return }
                 self.hurt(t, dmg, from: u, chain: 0)
             }
+            if u.attacks % 4 == 0 { fireBonds(keeper: u, target: t) }      // docs/24: every 4th innkeeper attack
             if u.attacks % (ru("innkeeper", u) ? 3 : 5) == 0 {
                 let h: CGFloat = (act.contains("온기") ? 6 : 5) - (ru("innkeeper", u) ? 1 : 0)
                 for a in allies where a.alive { a.hp = min(a.maxHp, a.hp + h); pop("+\(Int(h))", at: a, .green) }
@@ -756,6 +804,38 @@ final class BattleScene: SKScene, ObservableObject {
             hurt(t, dmg, from: u, chain: 0)
         }
         InnSound.play("tick", volume: 0.3)
+    }
+
+    /// docs/24 여관 인연. Every living guest fires its own bond once per trigger. Values are first drafts (sim.py check pending).
+    private func fireBonds(keeper k: Unit, target t: Unit) {
+        guard k.alive else { return }
+        let team = allies.filter { $0.alive }
+        let guests = team.filter { $0.spec.id != "innkeeper" }
+        func wall(_ a: Unit, _ pct: CGFloat) { a.shield += a.maxHp * pct; pop("방벽", at: a, .cyan) }
+        func heal(_ a: Unit, _ pct: CGFloat) { a.hp = min(a.maxHp, a.hp + a.maxHp * pct) }
+        for g in guests {
+            switch g.spec.id {
+            case "tailor":      wall(g, 0.08); wall(k, 0.08)
+            case "giant":       wall(g, 0.08); wall(k, 0.08); if let f = foes.first(where: { $0.alive }) { f.busy = max(f.busy, 0.5) }
+            case "potter":      let extra: CGFloat = g.shield > 0 ? 0.04 : 0; wall(g, 0.08 + extra); wall(k, 0.08)
+            case "swordsman":   wall(g, 0.08); wall(k, 0.08); g.nextBonus *= 1.2
+            case "bathkeeper":  wall(g, 0.08); wall(k, 0.08); if let w = team.min(by: { $0.hp / $0.maxHp < $1.hp / $1.maxHp }) { heal(w, 0.03) }
+            case "hunter":      g.nextBonus *= 1.5; g.bondBurnMul = 1.2
+            case "witch":       g.nextBonus *= 1.5
+            case "librarian":   g.bondBurnMul = 1.5
+            case "dragon":      g.nextBonus *= 1.5; for f in foes where f.alive && f.burn > 0 { f.burn += 1 }
+            case "ferryman":    g.nextBonus *= 1.5
+            case "cook":        for a in team { heal(a, 0.03) }; g.cd = max(0, g.cd - 0.3)
+            case "bard":        for a in team { heal(a, 0.03) }; addSong()
+            case "clockmaker": for a in team { heal(a, 0.03) }; for f in foes where f.alive { f.busy = max(f.busy, 0.3) }
+            case "guide":       for a in team { heal(a, 0.03) }
+            case "courier":     g.hasteUntil = max(g.hasteUntil, clock + 4); k.cd = max(0, k.cd - 0.2)
+            case "rabbit":      if g.hp <= g.maxHp * 0.5 { g.dodgeReady = true } else { heal(g, 0.03) }
+            default: break
+            }
+            pop("인연", at: g, .systemYellow)
+        }
+        if !guests.isEmpty { InnSound.skillSound("innkeeper") }
     }
 
     @discardableResult
@@ -793,6 +873,14 @@ final class BattleScene: SKScene, ObservableObject {
         if u.side == .foe, let a = from, a.side == .ally, foes.contains(where: { $0.alive && $0.phase2 && $0.spec.id == "abyss_being" }), Int.random(in: 0..<5) == 0 { pop("빗나감", at: u, .gray); return }   // 심연 2페이즈 암전
         if u.side == .ally, let atk = from, atk.side == .foe, tryDodge(u, attacker: atk) { return }
         var amount = amount
+        if u.side == .ally {
+            if rules.contains("cc_revenge") { amount *= 1.05; if clock >= u.revengeAt { u.revengeAt = clock + 2; u.nextBonus = min(1.6, u.nextBonus * 1.25) } }
+            if u.guardUntil > clock { amount *= 0.85 }
+            if rules.contains("cc_vanguard"), u.row == 0, clock >= vanT, from?.side == .foe, let b = allies.filter({ $0.alive && $0.row == 1 }).randomElement() { vanT = clock + 3; b.shield += 6; pop("방벽 +6", at: b, .cyan) }
+            if rules.contains("k_thread"), !sharing, let mate = partners(of: u).first(where: { $0.alive }) {          // 엉킨 실타래
+                let part = amount * 0.2; amount -= part; sharing = true; hurt(mate, part, from: nil, chain: 9); sharing = false
+            }
+        }
         if u.side == .foe, u.markUntil > clock { amount *= 1.25 }         // 사서: marked foes
         if u.side == .ally, u.spec.id == "giant" { amount *= 0.85 }       // 거인: takes 15% less
         var left = amount
@@ -801,6 +889,10 @@ final class BattleScene: SKScene, ObservableObject {
             if u.shield <= 0 && u.side == .ally { shieldBroke(u) }
         }
         u.hp -= left; u.taken += left
+        if u.side == .ally, u.hp <= 0 {
+            if rules.contains("cc_grit"), !u.gritUsed { u.gritUsed = true; u.hp = 1; pop("버텼다", at: u, .white) }
+            else if rules.contains("k_ticket"), u.grown, !u.ticketUsed { u.ticketUsed = true; u.hp = u.maxHp * 0.2; pop("쪽지", at: u, .white) }
+        }
         if u.side == .ally, act.contains("철옹성"), u.spec.id == "giant", let atk = from, atk.alive, atk.side == .foe {
             pop("반격", at: u, .yellow); InnSound.skillSound("giant"); hurt(atk, 6, from: nil, chain: 9, color: .yellow)
         }
@@ -820,6 +912,7 @@ final class BattleScene: SKScene, ObservableObject {
     /// Boss phase change: 1.5s invulnerable, banner + shake, then faster attacks. Per-boss moves hook in here (docs/16).
     private func enterPhase2(_ u: Unit) {
         u.phase2 = true; u.immuneUntil = clock + 1.5; u.busy = 1.5; u.pending = nil
+        if rules.contains("k_knob") { for a in allies where a.alive { a.shield += 10 } }
         banner(u.spec.name + " 분노!"); shake(8); InnSound.play("phase"); InnHaptic.fire(.phase)
         if u.spec.id != "abyss_being" { playMove(u, "phase2") }
         switch u.spec.id {
@@ -840,6 +933,7 @@ final class BattleScene: SKScene, ObservableObject {
     /// 새벽 문 수호자 3페이즈: 새벽 재촉 — 모든 공격이 빨라진다(update의 cdm).
     private func enterPhase3(_ u: Unit) {
         u.phase3 = true; u.immuneUntil = clock + 1.5; u.busy = 1.5; u.pending = nil
+        if rules.contains("k_knob") { for a in allies where a.alive { a.shield += 10 } }
         playMove(u, "phase3"); banner("새벽 재촉!"); shake(10); InnSound.play("phase"); InnHaptic.fire(.phase); pop("새벽 재촉!", at: u, .yellow)
         u.sprite.run(.sequence([.colorize(with: .yellow, colorBlendFactor: 0.6, duration: 0.2), .colorize(with: u.restColor, colorBlendFactor: u.restBlend, duration: 0.6)]))
     }
@@ -893,6 +987,9 @@ final class BattleScene: SKScene, ObservableObject {
     /// A synergy fired: light its HUD name and brighten its link line.
     private func flash(_ name: String) {
         litSynergies.insert(name)
+        if rules.contains("k_chime"), let syn = JourneyState.synergyTable.first(where: { $0.name == name }) {
+            for a in allies where a.alive && syn.needs.contains(JourneyState.kin(a.spec.id)) { a.cd = max(0, a.cd - 0.3) }
+        }
         run(.sequence([.wait(forDuration: 0.8), .run { [weak self] in self?.litSynergies.remove(name) }]), withKey: "lit_" + name)
         for l in links where l.name == name {
             l.node.run(.sequence([.fadeAlpha(to: 1, duration: 0.1), .wait(forDuration: 0.5), .fadeAlpha(to: 0.25, duration: 0.4)]), withKey: "glow")
@@ -901,6 +998,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     // MARK: synergy helpers
     private func shieldBroke(_ u: Unit) {
+        if rules.contains("k_shield") { for f in foes where f.alive && dist(f.node.position, u.node.position) <= 220 { f.busy = max(f.busy, 0.5) }; pop("방패 못", at: u, .yellow) }
         if ru("potter", u), !u.wrath { u.wrath = true; pop("공격 +20%", at: u, .orange) }
         if syn.needle { needleBurst(from: u); synFx("needle", at: u) }
         if act.contains("파편") { synFx("shard", at: u); needleBurst(from: u, name: "파편!", dmg: 8, color: UIColor(red: 0.85, green: 0.6, blue: 0.4, alpha: 1)) }
@@ -939,11 +1037,15 @@ final class BattleScene: SKScene, ObservableObject {
         if u.markUntil > clock { markedKills += 1 }
         if let k = by, k.side == .ally {
             k.kills += 1
+            if rules.contains("cc_relay"), let near = allies.filter({ $0.alive }).min(by: { dist($0.node.position, k.node.position) < dist($1.node.position, k.node.position) }) { near.relayReady = true; pop("이어달리기", at: near, .yellow) }
             if k.spec.id == "swordsman" { k.nextBonus = rules.contains("gc_swordsman") ? 1.45 : 1.3; pop(rules.contains("gc_swordsman") ? "다음 +45%" : "다음 +30%", at: k, .yellow); InnSound.skillSound("swordsman") }
             if k.spec.id == "courier" { k.cd = max(0, k.cd - 0.4); InnSound.skillSound("courier") }
         }
         if Int.random(in: 0..<100) < 30, let r = allies.first(where: { $0.alive && $0.spec.id == "rabbit" }), !r.dodgeReady {
             r.dodgeReady = true; synFx("beacon", at: r); pop("깡충", at: r, .white)
+        }
+        if rules.contains("k_fire"), u.burn > 0, let f = foes.filter({ $0.alive && $0 !== u }).min(by: { dist($0.node.position, u.node.position) < dist($1.node.position, u.node.position) }) {
+            f.burn = max(f.burn, 3); f.burnTick = 1; pop("불씨", at: f, .orange)   // 불씨 항아리
         }
         if act.contains("용의 숨결"), u.burn > 0 {
             pop("불씨", at: u, .orange)
@@ -961,6 +1063,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func onAllyDown(_ u: Unit) {
         fallen += 1
+        if rules.contains("k_quilt") { for m in partners(of: u) where m.alive { m.shield += m.maxHp * 0.15; pop("누비 방벽", at: m, .cyan) } }
         guard act.contains("배웅") else { return }
         legacy *= 1.08
         for a in allies where a.alive { a.hp = min(a.maxHp, a.hp + a.maxHp * 0.1) }

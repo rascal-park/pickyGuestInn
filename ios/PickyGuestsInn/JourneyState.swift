@@ -248,6 +248,11 @@ final class JourneyState: ObservableObject {
     }
 
     // MARK: row order
+    /// docs/23: the innkeeper's role follows her place. Front row = key (tank), back row = lantern (dealer).
+    static func keeperAtk(row: Int) -> CGFloat { row == 0 ? 0.7 : 1.4 }
+    static func keeperHp(row: Int) -> CGFloat { row == 0 ? 1.3 : 0.8 }
+    static func keeperRole(slot: Int) -> String { slot < 2 ? "열쇠·탱커" : "랜턴·딜러" }
+
     /// The giant never stands in the back row (it is too big to hide behind anyone).
     private func keepGiantFront() {
         guard let g = party.firstIndex(where: { $0.id == "giant" }), g >= 2 else { return }
@@ -357,6 +362,7 @@ final class JourneyState: ObservableObject {
         if door?.elite != nil { lastGain = Int((Double(lastGain) * 1.5).rounded()) }   // red door: gold +50%
         if relics.contains("k_key") { lastGain = Int((Double(lastGain) * 1.15).rounded()) }
         if relics.contains("k_coin") { lastGain += 10 * newWishes.count }
+        if ruleCards.contains("cc_purse") { lastGain = Int((Double(lastGain) * 0.9).rounded()) }
         gold += lastGain
         if isLastNight {
             Self.clearSave(); step = .ended; cleared = true; recordMeta(won: night)
@@ -383,7 +389,7 @@ final class JourneyState: ObservableObject {
 
     // MARK: night-end reward (3-pick). Night 1: three common cards. Later: one stat boost + a mix of cards, items, cursed cards.
     var rewardCount: Int {
-        let extra = ((door?.extraChoice ?? false) ? 1 : 0) + newWishes.count + (ids.contains("ferryman") ? 1 : 0) + (relics.contains("k_hourglass") ? 1 : 0)
+        let extra = ((door?.extraChoice ?? false) ? 1 : 0) + newWishes.count + (relics.contains("k_guestbook") && party.count >= Self.maxParty && newWishes.count > 0 && fulfilled.count == newWishes.count ? 1 : 0) + (ids.contains("ferryman") ? 1 : 0) + (ruleCards.contains("gc_ferryman") ? 2 : 0) + (relics.contains("k_hourglass") ? 1 : 0)
         return min(5, 3 + extra)
     }
     /// Cards that may be offered right now (docs/18 section 4): live, guest/synergy condition met, rule cards not owned twice.
@@ -432,8 +438,22 @@ final class JourneyState: ObservableObject {
         if let r = ShopData.relic(id) { return ("소품", r.name, r.text) }
         return ("", id, "")
     }
+    /// DEBUG feel check: "공격 100% → 120%" after a card/relic/stat pick. Shown by BattleScreen, never in release builds.
+    @Published var statDelta = ""
+    private func noteDelta(_ before: Buffs) {
+        #if DEBUG
+        let a = effectiveBuffs
+        func pct(_ v: CGFloat) -> Int { Int((v * 100).rounded()) }
+        var parts: [String] = []
+        if pct(a.attack) != pct(before.attack) { parts.append("공격 \(pct(before.attack))% → \(pct(a.attack))%") }
+        if pct(a.hp) != pct(before.hp) { parts.append("체력 \(pct(before.hp))% → \(pct(a.hp))%") }
+        if pct(a.haste) != pct(before.haste) { parts.append("간격 \(pct(before.haste))% → \(pct(a.haste))%") }
+        statDelta = parts.isEmpty ? "수치 변화 없음 (규칙 효과)" : parts.joined(separator: "   ")
+        #endif
+    }
     func pickReward(_ id: String) {
         guard rewardOptions.contains(id) else { return }
+        let before = effectiveBuffs; defer { noteDelta(before) }
         if id.hasPrefix("s_"), let k = RewardKind(rawValue: String(id.dropFirst(2))) {
             switch k {
             case .attack: buffs.attack += 0.20          // additive on the base (1 + sum), so stacking one stat does not snowball
@@ -454,7 +474,7 @@ final class JourneyState: ObservableObject {
         enterMaintenance()
     }
     /// One reroll per reward screen. Costs 20 gold, +10 for every paid reroll earlier in the journey. The dice item makes it free.
-    var rerollFree: Bool { relics.contains("k_dice") }
+    var rerollFree: Bool { relics.contains("k_dice") || (relics.contains("k_pot") && rerollsUsed == 0 && Self.synergies(for: ids).count >= 2) }
     var rerollCost: Int { rerollFree ? 0 : ShopData.rerollBase + ShopData.rerollStep * rerollsUsed }
     var canReroll: Bool { !rerolled && gold >= rerollCost }
     func rerollReward() {
@@ -475,27 +495,25 @@ final class JourneyState: ObservableObject {
     /// What the scene fights with: card/stat buffs + passive items. Synergy items scale with S (active synergies) and Q (guests inside one).
     var effectiveBuffs: Buffs {
         var b = buffs
-        let syn = Self.synergyTable.filter { $0.needs.allSatisfy(Set(ids).contains) }
-        let s = CGFloat(syn.count)
-        let q = CGFloat(Set(syn.flatMap { $0.needs }).filter { ids.contains($0) }.count)
-        let grown = CGFloat(party.filter { $0.grown }.count)
-        if relics.contains("k_candle") { b.attack += 0.05 }
-        if relics.contains("k_bell") { b.haste -= 0.05 }
-        if relics.contains("k_herb") { b.hp += 0.06 }
-        if relics.contains("k_thread") { b.attack += 0.04 * s }
-        if relics.contains("k_lamp") { b.hp += 0.04 * s }
-        if relics.contains("k_chime") { b.haste -= 0.02 * s }
-        if relics.contains("k_guestbook"), party.count >= Self.maxParty { b.attack += 0.08; b.hp += 0.08 }
-        if relics.contains("k_pin"), s >= 3 { b.attack += 0.12 }
-        if relics.contains("k_quilt") { b.hp += 0.03 * q }
-        if relics.contains("k_ticket") { b.attack += 0.03 * grown }
+        // docs/21: relics no longer add raw stats; their rules live in BattleScene. cc_ cards carry small stat costs here.
+        if ruleCards.contains("cc_opener") { b.haste += 0.03 }
+        if ruleCards.contains("cc_relay") { b.haste += 0.03 }
         b.haste = max(Self.hasteFloor, b.haste)
         return b
     }
 
-    private func enterMaintenance() {
-        let heal = 0.6 + (relics.contains("k_cushion") ? 0.1 : 0) + (relics.contains("k_dew") ? 0.15 : 0) + (door?.healBonus ?? 0) + (Self.has("온기", ids) ? 0.2 : 0) + (ids.contains("bathkeeper") && !ruleCards.contains("gc_bathkeeper") ? 0.1 : 0) + (relics.contains("k_pot") ? 0.05 * CGFloat(Self.synergies(for: ids).count) : 0)   // was 0.4: HP carried over nights and the last night became unwinnable
-        for i in party.indices { party[i].hpFrac = min(1, party[i].hpFrac + heal) }
+    func enterMaintenance() {   // internal so Tests/JourneyCheck.swift can drive it
+        var heal = 0.6 + (door?.healBonus ?? 0) + (Self.has("온기", ids) ? 0.2 : 0) + (ids.contains("bathkeeper") && !ruleCards.contains("gc_bathkeeper") ? 0.1 : 0)   // was 0.4: HP carried over nights and the last night became unwinnable
+        if ruleCards.contains("cc_grit") { heal -= 0.10 }
+        if ruleCards.contains("cc_aftercare") { heal *= 0.9 }
+        let worst = party.indices.filter { party[$0].hpFrac > 0 }.min { party[$0].hpFrac < party[$1].hpFrac }
+        for i in party.indices {
+            var h = heal
+            if relics.contains("k_cushion") { h *= (i == worst ? 2 : 0.5) }     // 낡은 방석
+            party[i].hpFrac = min(1, party[i].hpFrac + h)
+        }
+        if ruleCards.contains("cc_purse"), let w = party.indices.filter({ party[$0].hpFrac > 0 }).min(by: { party[$0].hpFrac < party[$1].hpFrac }) { party[w].hpFrac = min(1, party[w].hpFrac + 0.12) }
+        // 여관주인은 필수 고정 멤버: 손님 후보에는 나오지 않는다.
         var candidates = Self.guestPool.filter { !ids.contains($0) && !refused.contains($0) }
         candidates.shuffle()
         visitors = Array(candidates.prefix(ids.contains("guide") ? 3 : 2))
@@ -508,7 +526,7 @@ final class JourneyState: ObservableObject {
     private var refused: Set<String> = []
     private var visited: [DoorKind] = []     // areas already met in this journey (no repeats while others remain)
 
-    /// Free place: joins at once. Full party: waits for `replace` (the innkeeper cannot leave).
+    /// Free place: joins at once. Full party: waits for `replace` (any guest may be replaced; the innkeeper never).
     func accept(_ id: String) {
         guard visitors.contains(id) else { return }
         if party.count < Self.maxParty {
@@ -521,8 +539,9 @@ final class JourneyState: ObservableObject {
     }
 
     func replace(at i: Int) {
-        guard let id = joining, i < party.count, party[i].id != "innkeeper" else { return }
+        guard let id = joining, i < party.count, party[i].id != "innkeeper" else { return }   // the innkeeper is mandatory and can never leave
         let gone = BattleScene.specs[party[i].id]?.name ?? party[i].id
+        refused.insert(party[i].id)      // a guest who left never returns this run
         party[i] = PartyMember(id: id, hpFrac: 1); joinedIds.insert(id)
         CodexRecord.meet(id)
         keepGiantFront()
@@ -690,6 +709,7 @@ final class JourneyState: ObservableObject {
         return common + [rare, relic].compactMap { $0 } + ["heal", "heal_big"] + [guest].compactMap { $0 }
     }
     func buy(_ id: String) {
+        let before = effectiveBuffs; defer { noteDelta(before) }
         guard let i = stock.firstIndex(of: id), gold >= price(id) else { return }
         if id.hasPrefix("g_") && party.count >= Self.maxParty { return }     // a full inn cannot take an introduced guest
         gold -= price(id)

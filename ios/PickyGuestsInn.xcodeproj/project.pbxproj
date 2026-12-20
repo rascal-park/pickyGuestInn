@@ -26,7 +26,9 @@
 		A00000000000000000000036 /* InnSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000034 /* InnSound.swift */; };
 		A00000000000000000000070 /* BattleScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000060 /* BattleScene.swift */; };
 		A00000000000000000000071 /* BattleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000061 /* BattleScreen.swift */; };
+		A000000000000000000000F1 /* InnScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000F2 /* InnScreens.swift */; };
 		A00000000000000000000081 /* CodexData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000080 /* CodexData.swift */; };
+		A000000000000000000009F1 /* CodexRooms.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000009F0 /* CodexRooms.swift */; };
 		A0000000000000000000F001 /* MetaProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F000 /* MetaProgress.swift */; };
 		A00000000000000000000091 /* JourneyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000090 /* JourneyState.swift */; };
 /* End PBXBuildFile section */
@@ -52,8 +54,10 @@
 		A000000000000000000000B2 /* AreaData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreaData.swift; sourceTree = "<group>"; };
 		A00000000000000000000034 /* InnSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnSound.swift; sourceTree = "<group>"; };
 		A00000000000000000000060 /* BattleScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleScene.swift; sourceTree = "<group>"; };
+		A000000000000000000000F2 /* InnScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnScreens.swift; sourceTree = "<group>"; };
 		A00000000000000000000061 /* BattleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleScreen.swift; sourceTree = "<group>"; };
 		A00000000000000000000080 /* CodexData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexData.swift; sourceTree = "<group>"; };
+		A000000000000000000009F0 /* CodexRooms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexRooms.swift; sourceTree = "<group>"; };
 		A0000000000000000000F000 /* MetaProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetaProgress.swift; sourceTree = "<group>"; };
 		A00000000000000000000090 /* JourneyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyState.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -103,11 +107,13 @@
 				A000000000000000000000E0 /* EventData.swift */,
 				A000000000000000000000B2 /* AreaData.swift */,
 				A00000000000000000000080 /* CodexData.swift */,
+				A000000000000000000009F0 /* CodexRooms.swift */,
 				A00000000000000000000090 /* JourneyState.swift */,
 				A0000000000000000000F000 /* MetaProgress.swift */,
 				A00000000000000000000034 /* InnSound.swift */,
 				A00000000000000000000060 /* BattleScene.swift */,
 				A00000000000000000000061 /* BattleScreen.swift */,
+				A000000000000000000000F2 /* InnScreens.swift */,
 				A0000000000000000000000B /* Assets.xcassets */,
 				A0000000000000000000000D /* Frames.json */,
 				A0000000000000000000000E /* Info.plist */,
@@ -216,7 +222,9 @@
 				A00000000000000000000036 /* InnSound.swift in Sources */,
 				A00000000000000000000070 /* BattleScene.swift in Sources */,
 				A00000000000000000000071 /* BattleScreen.swift in Sources */,
+				A000000000000000000000F1 /* InnScreens.swift in Sources */,
 				A00000000000000000000081 /* CodexData.swift in Sources */,
+				A000000000000000000009F1 /* CodexRooms.swift in Sources */,
 				A00000000000000000000091 /* JourneyState.swift in Sources */,
 				A0000000000000000000F001 /* MetaProgress.swift in Sources */,
 			);

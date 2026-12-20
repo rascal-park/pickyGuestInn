@@ -1,0 +1,353 @@
+import SwiftUI
+
+/// Full-screen night-break screens (docs/inn-flow-preview/LAYOUT.md): recruit and lineup.
+/// Each is its own screen with a top bar, a body and a bottom bar. Selection is local; only the confirm button changes the run.
+private let screenPaper = Color(red: 0.95, green: 0.8, blue: 0.6)
+private let screenGold = Color(red: 0.95, green: 0.75, blue: 0.3)
+private let screenPanel = Color(red: 0.10, green: 0.08, blue: 0.15)
+
+/// Top bar 42pt, bottom bar 52pt, body in between. Everything sits inside the system safe area plus 12pt on the sides.
+struct InnScaffold<Body: View, Left: View, Mid: View, Right: View>: View {
+    let title: String
+    let gold: Int
+    @ViewBuilder var content: () -> Body
+    @ViewBuilder var left: () -> Left
+    @ViewBuilder var mid: () -> Mid
+    @ViewBuilder var right: () -> Right
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.06, green: 0.05, blue: 0.10).ignoresSafeArea()
+            VStack(spacing: 0) {
+                HStack {
+                    Text(title).font(.system(size: 18, weight: .heavy))
+                    Spacer()
+                    Text("\(gold)G").font(.system(size: 14, weight: .bold)).foregroundColor(screenGold)
+                }.frame(height: 42)
+                content().frame(maxWidth: .infinity, maxHeight: .infinity).padding(.vertical, 6)
+                HStack(spacing: 8) {
+                    left()
+                    Spacer(minLength: 4)
+                    mid()
+                    Spacer(minLength: 4)
+                    right()
+                }.frame(height: 52)
+            }
+            .padding(.horizontal, 12).foregroundColor(.white)
+        }
+    }
+}
+
+private struct InnButton: View {
+    let title: String
+    var kind: Kind = .normal
+    var enabled = true
+    let action: () -> Void
+    enum Kind { case normal, primary, danger }
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 14, weight: .bold)).padding(.horizontal, 14)
+                .frame(minWidth: 88, minHeight: 44)
+                .background(RoundedRectangle(cornerRadius: 8).fill(fill))
+        }
+        .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.4)
+    }
+    private var fill: Color {
+        switch kind {
+        case .primary: return Color(red: 0.62, green: 0.4, blue: 0.2)
+        case .danger: return Color(red: 0.5, green: 0.2, blue: 0.2)
+        case .normal: return Color.white.opacity(0.14)
+        }
+    }
+}
+
+// MARK: recruit
+struct InnRecruitScreen: View {
+    @ObservedObject var journey: JourneyState
+    let leave: () -> Void
+    @State private var picked: String?
+    @State private var leaving: Int?
+    @State private var confirmRefuse = false
+
+    private var full: Bool { journey.party.count >= JourneyState.maxParty }
+    private var cands: [String] { journey.visitors }
+
+    var body: some View {
+        InnScaffold(title: "손님 영입", gold: journey.gold, content: { bodyView }, left: {
+            InnButton(title: "여관으로", action: leave)
+            InnButton(title: "돌려보낸다", kind: .danger, enabled: picked != nil) { confirmRefuse = true }
+        }, mid: {
+            Text(statusText).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
+        }, right: {
+            InnButton(title: full ? "교체 확정" : "영입", kind: .primary, enabled: canConfirm, action: confirm)
+        })
+        .alert("정말 돌려보낼까요?", isPresented: $confirmRefuse) {
+            Button("돌려보낸다", role: .destructive) { if let p = picked { journey.refuse(p); picked = nil; leaving = nil } }
+            Button("취소", role: .cancel) {}
+        } message: { Text("돌려보낸 손님은 이번 여정에서 다시 찾아오지 않습니다.") }
+        .onChange(of: picked) { _ in leaving = nil }
+    }
+
+    private var canConfirm: Bool { picked != nil && (!full || leaving != nil) }
+    private var statusText: String {
+        guard picked != nil else { return cands.isEmpty ? "더 찾아온 손님이 없습니다." : "합류할 손님을 고르세요." }
+        if full && leaving == nil { return "오른쪽 파티에서 떠날 손님을 고르세요." }
+        return full ? "선택한 손님이 교체됩니다." : "빈자리에 합류합니다."
+    }
+
+    private func confirm() {
+        guard let id = picked else { return }
+        if full, let i = leaving { journey.accept(id); journey.replace(at: i) } else if !full { journey.accept(id) }
+        picked = nil; leaving = nil
+        if journey.visitors.isEmpty { leave() }
+    }
+
+    private var bodyView: some View {
+        GeometryReader { g in
+            HStack(spacing: 8) {
+                candidateStage(height: g.size.height).frame(width: (g.size.width - 8) * 0.7)
+                sidePanel.frame(width: (g.size.width - 8) * 0.3)
+            }
+        }
+    }
+
+    private func candidateStage(height: CGFloat) -> some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(cands, id: \.self) { id in
+                let on = picked == id
+                Button { picked = on ? nil : id } label: {
+                    VStack(spacing: 4) {
+                        GuestIdleSprite(id: id, height: min(height * 0.62, 190) * (on ? 1.075 : 1))
+                            .overlay(alignment: .topTrailing) { if on { Text("✓").font(.system(size: 16, weight: .heavy)).foregroundColor(screenGold) } }
+                        Text(BattleScene.specs[id]?.name ?? id).font(.system(size: 14, weight: .bold))
+                        Text(JourneyState.wishText[id].map { "소원 · " + $0 } ?? "").font(.system(size: 12)).foregroundColor(screenPaper).lineLimit(2)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(6)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.04)))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color.clear, lineWidth: 2))
+                }.buttonStyle(.plain)
+            }
+            if cands.isEmpty { Text("더 찾아온 손님이 없습니다.").font(.system(size: 13)).foregroundColor(.gray).frame(maxWidth: .infinity, maxHeight: .infinity) }
+        }
+    }
+
+    private var sidePanel: some View {
+        VStack(spacing: 6) {
+            Text("현재 파티").font(.system(size: 12, weight: .bold)).foregroundColor(screenPaper)
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                ForEach(0..<JourneyState.maxParty, id: \.self) { i in partyCell(i) }
+            }
+            ScrollView { detail }
+        }
+        .padding(8).background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
+    }
+
+    private func partyCell(_ i: Int) -> some View {
+        let m: PartyMember? = i < journey.party.count ? journey.party[i] : nil
+        let locked = m?.id == "innkeeper"
+        let isLeaving = leaving == i
+        let open = m == nil && picked != nil
+        return Button { if let m, !locked, picked != nil, full { leaving = isLeaving ? nil : i; _ = m } } label: {
+            ZStack {
+                if let m { GuestIdleSprite(id: m.id, height: 49) } else { Text(open ? "＋" : "").font(.system(size: 20)).foregroundColor(screenGold) }
+                if locked { Text("🔒").font(.system(size: 11)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
+                if isLeaving { Text("↩").font(.system(size: 14, weight: .heavy)).foregroundColor(.red).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
+            }
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06)))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(isLeaving ? Color.red : (open ? screenGold : Color.clear), lineWidth: 2))
+        }.buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var detail: some View {
+        if let id = picked {
+            let d: (gain: [String], lose: [String]) = (full && leaving != nil) ? journey.previewReplace(id, leaving: leaving!)
+                : (full ? ([], []) : (journey.previewGain(id), []))
+            VStack(alignment: .leading, spacing: 3) {
+                if full && leaving == nil { Text("떠날 손님을 고르면 변화가 보입니다.").font(.system(size: 12)).foregroundColor(.gray) }
+                else if d.gain.isEmpty && d.lose.isEmpty { Text("시너지 변화 없음").font(.system(size: 12)).foregroundColor(.gray) }
+                ForEach(d.gain, id: \.self) { Text("▲ " + $0).font(.system(size: 12, weight: .bold)).foregroundColor(.green) }
+                ForEach(d.lose, id: \.self) { Text("▼ " + $0).font(.system(size: 12, weight: .bold)).foregroundColor(.red) }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            Text("후보를 탭하면 합류 효과가 보입니다.").font(.system(size: 12)).foregroundColor(.gray)
+        }
+    }
+}
+
+// MARK: lineup
+/// 2x2: back row on the left (slots 2,3), front row on the right (slots 0,1). Edits a draft; only `배치 저장` applies it.
+struct InnLineupScreen: View {
+    @ObservedObject var journey: JourneyState
+    let leave: () -> Void
+    @State private var draft: [PartyMember] = []
+    @State private var from: Int?
+
+    var body: some View {
+        InnScaffold(title: "배치", gold: journey.gold, content: { bodyView }, left: {
+            InnButton(title: "여관으로", action: leave)
+        }, mid: {
+            Text(hint).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
+        }, right: {
+            InnButton(title: "배치 저장", kind: .primary, enabled: draft.map(\.id) != journey.party.map(\.id)) { save() }
+        })
+        .onAppear { draft = journey.party }
+    }
+
+    private var hint: String {
+        guard let f = from else { return "자리를 옮길 캐릭터를 탭하세요." }
+        return "\(BattleScene.specs[draft[f].id]?.name ?? "")을(를) 옮길 칸을 탭하세요."
+    }
+
+    /// The innkeeper only crosses to the other row; the giant never stands in the back row.
+    private func canMove(_ a: Int, to b: Int) -> Bool {
+        guard a != b else { return false }
+        let ida = draft[a].id, idb = b < draft.count ? draft[b].id : ""
+        if ida == "innkeeper" || idb == "innkeeper" { return (a < 2) != (b < 2) }
+        if ida == "giant" && b >= 2 { return false }
+        if idb == "giant" && a >= 2 { return false }
+        return true
+    }
+
+    private func tap(_ i: Int) {
+        guard i < draft.count else { return }
+        guard let f = from else { from = i; return }
+        if canMove(f, to: i) { draft.swapAt(f, i) }
+        from = nil
+    }
+
+    private func save() { journey.party = draft; from = nil }
+
+    private var bodyView: some View {
+        GeometryReader { g in
+            let w = (g.size.width - 16) / 10
+            HStack(spacing: 8) {
+                column(slots: [2, 3], title: "뒷열 · 랜턴").frame(width: w * 4)
+                column(slots: [0, 1], title: "앞열 · 열쇠").frame(width: w * 4)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("안내").font(.system(size: 12, weight: .bold)).foregroundColor(screenPaper)
+                    Text("루미에는 고정이며 반대 열로만 이동합니다.").font(.system(size: 12))
+                    Text("손님은 열 역할이 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
+                    Spacer()
+                }.padding(8).frame(width: w * 2).background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
+            }
+        }
+    }
+
+    private func column(slots: [Int], title: String) -> some View {
+        VStack(spacing: 6) {
+            Text(title).font(.system(size: 12, weight: .bold)).foregroundColor(screenPaper)
+            ForEach(slots, id: \.self) { s in cell(s) }
+        }
+    }
+
+    private func cell(_ s: Int) -> some View {
+        let m: PartyMember? = s < draft.count ? draft[s] : nil
+        let keeper = m?.id == "innkeeper"
+        let target = from.map { canMove($0, to: s) } ?? false
+        return Button { tap(s) } label: {
+            HStack(spacing: 6) {
+                if let m { GuestIdleSprite(id: m.id, height: 70) } else { Spacer().frame(width: 60) }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(m.map { BattleScene.specs[$0.id]?.name ?? $0.id } ?? "빈 자리").font(.system(size: 14, weight: .bold))
+                    if let m {
+                        ProgressView(value: Double(m.hpFrac)).tint(.green)
+                        if keeper {
+                            Text((s < 2 ? "열쇠 · 공격 ×0.7 체력 ×1.3" : "랜턴 · 공격 ×1.4 체력 ×0.8")).font(.system(size: 11)).foregroundColor(screenGold)
+                        }
+                    }
+                }
+            }
+            .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 10).fill(from == s ? screenGold.opacity(0.2) : Color.white.opacity(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(from == s ? screenGold : (target ? Color.green.opacity(0.8) : Color.clear), lineWidth: 2))
+        }.buttonStyle(.plain)
+    }
+}
+
+// MARK: shop (Lobel the rabbit + product cards)
+struct InnShopScreen: View {
+    @ObservedObject var journey: JourneyState
+    let leave: () -> Void
+    @State private var line = "어서 오세요. 밤이 길수록 물건은 귀해집니다."   // placeholder line until GPT's Lobel copy is wired
+
+    var body: some View {
+        InnScaffold(title: "로벨의 가판", gold: journey.gold, content: {
+            HStack(spacing: 12) {
+                VStack(spacing: 8) {
+                    GuestIdleSprite(id: "rabbit", height: 140)
+                    Text(line).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(4)
+                }.frame(width: 150)
+                if journey.stock.isEmpty {
+                    Text("모두 팔렸습니다.").font(.system(size: 14)).foregroundColor(.gray).frame(maxWidth: .infinity)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) { ForEach(journey.stock, id: \.self) { productCard($0) } }
+                    }
+                }
+            }
+        }, left: {
+            InnButton(title: "여관으로", action: leave)
+        }, mid: {
+            Text("구매해도 상점에 머뭅니다.").font(.system(size: 12)).foregroundColor(.gray)
+        }, right: { Color.clear.frame(width: 1) })
+    }
+
+    private func productCard(_ id: String) -> some View {
+        let c = ShopData.card(id), r = ShopData.relic(id)
+        let gid = id.hasPrefix("g_") ? String(id.dropFirst(2)) : nil
+        let name = id == "heal" ? "체력 회복" : (id == "heal_big" ? "큰 체력 회복" : (gid.flatMap { BattleScene.specs[$0]?.name } ?? c?.name ?? r?.name ?? id))
+        let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? ("소원 · " + (JourneyState.wishText[gid!] ?? "")) : (c?.text ?? r?.text ?? "")))
+        let kind = gid != nil ? "손님" : (c != nil ? (c!.rare ? "희귀 카드" : "카드") : (r != nil ? "소품" : "회복"))
+        let full = gid != nil && journey.party.count >= JourneyState.maxParty
+        let price = journey.price(id)
+        let ok = !full && journey.gold >= price
+        return VStack(spacing: 6) {
+            Text(kind).font(.system(size: 12, weight: .bold)).foregroundColor(c?.rare == true ? screenGold : screenPaper)
+            if let gid { GuestIdleSprite(id: gid, height: 64) }
+            Text(name).font(.system(size: 14, weight: .heavy)).multilineTextAlignment(.center)
+            Text(text).font(.system(size: 12)).foregroundColor(.gray).multilineTextAlignment(.center).lineLimit(4)
+            Spacer(minLength: 0)
+            Button { journey.buy(id) } label: {
+                Text(full ? "만석" : "\(price)G").font(.system(size: 14, weight: .bold)).frame(maxWidth: .infinity, minHeight: 44)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.62, green: 0.4, blue: 0.2)))
+            }.buttonStyle(.plain).disabled(!ok).opacity(ok ? 1 : 0.4)
+        }
+        .padding(10).frame(width: 150).frame(maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
+    }
+}
+
+// MARK: inn hub (party standing, menus around)
+struct InnHubScreen: View {
+    @ObservedObject var journey: JourneyState
+    let openShop: () -> Void
+    let openRecruit: () -> Void
+    let openLineup: () -> Void
+
+    var body: some View {
+        InnScaffold(title: "여관", gold: journey.gold, content: {
+            VStack(spacing: 8) {
+                HStack(alignment: .bottom, spacing: 10) {
+                    ForEach(Array(journey.party.enumerated()), id: \.offset) { _, m in
+                        VStack(spacing: 4) {
+                            GuestIdleSprite(id: m.id, height: 150)
+                            Text(BattleScene.specs[m.id]?.name ?? m.id).font(.system(size: 12, weight: .bold))
+                            ProgressView(value: Double(m.hpFrac)).tint(.green).frame(width: 70)
+                        }
+                    }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                HStack(spacing: 10) {
+                    InnButton(title: journey.shopOpen ? "상점" : "상점 (닫힘)", enabled: journey.shopOpen, action: openShop)
+                    InnButton(title: journey.visitors.isEmpty ? "손님 영입 (없음)" : "손님 영입 (\(journey.visitors.count))", enabled: !journey.visitors.isEmpty, action: openRecruit)
+                    InnButton(title: "배치", action: openLineup)
+                }
+            }
+        }, left: { Color.clear.frame(width: 1) }, mid: {
+            Text("전투 중에는 바꿀 수 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
+        }, right: {
+            InnButton(title: "다음 밤", kind: .primary) { journey.openDoors() }
+        })
+    }
+}

@@ -173,13 +173,13 @@ struct GuestbookScreen: View {
         .disabled(!enabled)
     }
 
-    /// The photo is the prize: a big taped polaroid of the whole illustration, with a few notes beside it.
+    /// Right page, top to bottom: photo + name/role/numbers, then wish and partner at full width (bigger type), then the farewell line.
     private func rightPage(_ unit: CGFloat) -> some View {
         let entry = selected
-        return VStack(alignment: .leading, spacing: 6 * unit) {
-            HStack(alignment: .top, spacing: 10 * unit) {
+        return VStack(alignment: .leading, spacing: 5 * unit) {
+            HStack(alignment: .top, spacing: 12 * unit) {
                 Button { zoomed = true } label: {
-                    Polaroid(entry: entry, width: 106 * unit, unit: unit)
+                    Polaroid(entry: entry, width: 80 * unit, unit: unit)
                 }
                 .buttonStyle(.plain)
                 .rotationEffect(.degrees(-1.5))
@@ -187,29 +187,32 @@ struct GuestbookScreen: View {
                 .accessibilityLabel(entry.name + " 사진 크게 보기")
                 .accessibilityIdentifier("codex.photo")
                 VStack(alignment: .leading, spacing: 5 * unit) {
-                    Text(entry.role).inkText(8.5 * unit, color: innInk.opacity(0.65))
+                    Text(entry.name).inkText(16 * unit, bold: true)
+                    Text(entry.role).inkText(9 * unit, color: innInk.opacity(0.7)).fixedSize(horizontal: false, vertical: true)
+                    PixelImage(name: "ui_rule", unit: unit * 0.7)
                     if let spec = entry.spec {
-                        HStack(spacing: 8 * unit) {
+                        HStack(spacing: 10 * unit) {
                             stat("체력", "\(Int(spec.hp))", unit)
                             stat("공격", "\(Int(spec.atk))", unit)
                             stat("간격", String(format: "%.1f초", spec.cooldown), unit)
                         }
                     }
-                    Button { zoomed = true } label: {
-                        VStack(alignment: .leading, spacing: 5 * unit) {
-                            note("소원", entry.wish, unit)
-                            note("어울리는 동료", entry.partner, unit)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("codex.text")
                     Spacer(minLength: 0)
-                    Text("사진이나 글을 누르면\n크게 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45))
+                    Text("사진이나 글을 누르면 크게 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45))
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .frame(height: 190 * unit)
+            .frame(height: 148 * unit)
+            Button { zoomed = true } label: {
+                VStack(alignment: .leading, spacing: 4 * unit) {
+                    note("소원", entry.wish, unit)
+                    note("어울리는 동료", entry.partner, unit)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("codex.text")
+            Spacer(minLength: 0)
             farewellNote(entry, unit: unit)
         }
     }
@@ -236,15 +239,15 @@ struct GuestbookScreen: View {
 
     private func stat(_ head: String, _ value: String, _ unit: CGFloat) -> some View {
         VStack(spacing: 1 * unit) {
-            Text(head).inkText(7.5 * unit, color: innInk.opacity(0.6))
-            Text(value).inkText(10 * unit, bold: true)
+            Text(head).inkText(8 * unit, color: innInk.opacity(0.6))
+            Text(value).inkText(12 * unit, bold: true)
         }
     }
 
     private func note(_ head: String, _ body: String, _ unit: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 1 * unit) {
-            Text(head).inkText(7.5 * unit, bold: true, color: innInk.opacity(0.6))
-            Text(body).inkText(8.5 * unit).fixedSize(horizontal: false, vertical: true)
+            Text(head).inkText(8 * unit, bold: true, color: innRedInk)
+            Text(body).inkText(10 * unit).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -374,11 +377,15 @@ struct RelicMark: View {
 
 // MARK: - Observation diary
 
-/// The observation diary: monsters met in the night fights, with their habits and how to handle them.
+/// The observation diary: one room per spread. Left page = the room and its monsters, right page = the chosen monster.
+/// The arrows turn to the next room (11 rooms, order of `CodexBook.rooms`).
 struct BestiaryScreen: View {
     let back: () -> Void
-    @State private var selected = CodexBook.foes[0]
+    @State private var roomIndex = 0
+    @State private var selected = CodexBook.rooms[0].foes[0]
     private let seen = CodexRecord.seen
+    private var room: CodexRoom { CodexBook.rooms[roomIndex] }
+    private var roomCount: Int { CodexBook.rooms.count }
 
     var body: some View {
         BookSpread(back: back) { unit in
@@ -388,36 +395,62 @@ struct BestiaryScreen: View {
         }
     }
 
+    private func turn(_ step: Int) {
+        roomIndex = min(max(roomIndex + step, 0), roomCount - 1)
+        selected = room.foes.first { seen.contains($0.id) } ?? room.foes[0]
+        InnHaptic.fire(.select)
+    }
+
     private func leftPage(_ unit: CGFloat) -> some View {
-        let size = 48 * unit
-        return ZStack(alignment: .bottomLeading) {
-            VStack(alignment: .leading, spacing: 4 * unit) {
-                Text("관찰 일지").inkText(19 * unit, bold: true)
-                Text("발견한 몬스터 \(seen.count) / \(CodexBook.foes.count)").inkText(9 * unit, color: innInk.opacity(0.7))
-                PixelImage(name: "ui_rule", unit: unit * 0.95).padding(.bottom, 4 * unit)
-                HStack(spacing: 6 * unit) {
-                    ForEach(CodexBook.foes) { entry in
-                        Button {
-                            selected = entry
-                        } label: {
-                            Slot(found: seen.contains(entry.id), chosen: selected.id == entry.id, size: size) {
-                                CutSprite(id: entry.id, height: size * (entry.id == "slime_king" ? 0.82 : 0.6), silhouette: !seen.contains(entry.id))
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(seen.contains(entry.id) ? entry.name : "아직 보지 못한 몬스터")
-                        .accessibilityIdentifier("bestiary." + entry.id)
-                    }
-                }
-                Text("문 너머에서 밤마다 몰려오는 것들.\n모습과 버릇을 적어 둔다.")
-                    .inkText(8.5 * unit, color: innInk.opacity(0.6))
-                    .padding(.top, 8 * unit)
+        let size = 46 * unit
+        let met = room.foes.filter { seen.contains($0.id) }.count
+        return VStack(alignment: .leading, spacing: 4 * unit) {
+            Text("관찰 일지").inkText(19 * unit, bold: true)
+            Text("발견한 몬스터 \(seen.count) / \(CodexBook.foes.count)").inkText(9 * unit, color: innInk.opacity(0.7))
+            PixelImage(name: "ui_rule", unit: unit * 0.95).padding(.bottom, 2 * unit)
+            HStack(alignment: .firstTextBaseline) {
+                Text(room.name).inkText(14 * unit, bold: true)
+                Spacer()
+                Text("\(met) / \(room.foes.count)").inkText(9 * unit, color: innInk.opacity(0.7))
             }
-            .frame(maxHeight: .infinity, alignment: .top)
-            PixelImage(name: "ui_leaf", unit: unit * 1.1)
-                .rotationEffect(.degrees(-12))
-                .opacity(0.9)
+            Text(room.intro).inkText(8.5 * unit, color: innInk.opacity(0.7)).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6 * unit) {
+                ForEach(room.foes) { entry in
+                    let known = seen.contains(entry.id)
+                    Button {
+                        selected = entry
+                        InnHaptic.fire(.select)
+                    } label: {
+                        Slot(found: known, chosen: selected.id == entry.id, size: size) {
+                            CutSprite(id: entry.id, height: size * (entry.role == "보스" ? 0.82 : 0.6), silhouette: !known)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(known ? entry.name : "아직 보지 못한 몬스터")
+                    .accessibilityIdentifier("bestiary." + entry.id)
+                }
+            }
+            .padding(.top, 4 * unit)
+            Spacer(minLength: 0)
+            HStack {
+                pageButton("◀", enabled: roomIndex > 0, unit: unit) { turn(-1) }
+                    .accessibilityIdentifier("bestiary.prev")
+                Spacer()
+                Text("\(roomIndex + 1) / \(roomCount)").inkText(9 * unit, color: innInk.opacity(0.7))
+                Spacer()
+                pageButton("▶", enabled: roomIndex < roomCount - 1, unit: unit) { turn(1) }
+                    .accessibilityIdentifier("bestiary.next")
+            }
         }
+    }
+
+    private func pageButton(_ label: String, enabled: Bool, unit: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label).inkText(13 * unit, bold: true, color: innInk.opacity(enabled ? 0.9 : 0.25))
+                .frame(width: 44 * unit, height: 26 * unit)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
     }
 
     @ViewBuilder private func rightPage(_ unit: CGFloat) -> some View {
@@ -428,7 +461,7 @@ struct BestiaryScreen: View {
                     Text(entry.name).inkText(17 * unit, bold: true)
                     if !entry.role.isEmpty { trait(entry.role, unit) }
                 }
-                Text(entry.note).inkText(8.5 * unit, color: innInk.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
+                Text(entry.note).inkText(9.5 * unit, color: innInk.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
                 PixelImage(name: "ui_rule", unit: unit)
                 ZStack(alignment: .bottom) {
                     PixelImage(name: "ui_stump", unit: unit * 1.2)
@@ -441,13 +474,13 @@ struct BestiaryScreen: View {
                     stat("피해", "\(Int(spec.atk))", unit)
                     stat("간격", String(format: "%.1f초", spec.cooldown), unit)
                     stat("사거리", "\(Int(spec.range))", unit)
-                }
-                HStack(spacing: 6 * unit) {
                     trait(spec.ranged ? "원거리" : "근접", unit)
                 }
-                VStack(alignment: .leading, spacing: 1 * unit) {
-                    Text("대처 · " + entry.tip).inkText(9 * unit, bold: true, color: innRedInk)
-                    Rectangle().fill(innRedInk.opacity(0.6)).frame(height: 1.5 * unit)
+                if !entry.tip.isEmpty {
+                    VStack(alignment: .leading, spacing: 1 * unit) {
+                        Text("대처 · " + entry.tip).inkText(9 * unit, bold: true, color: innRedInk)
+                        Rectangle().fill(innRedInk.opacity(0.6)).frame(height: 1.5 * unit)
+                    }
                 }
             }
         } else {
