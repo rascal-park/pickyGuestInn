@@ -1,0 +1,373 @@
+#!/usr/bin/env python3
+"""12-night balance simulator for Inn the Night (mirrors ios/PickyGuestsInn/BattleScene.swift + JourneyState.swift).
+
+Usage: python3 tools/balance/sim.py [runs] [--policy smart|casual] [--table]
+It is an APPROXIMATION of the Swift combat (no synergies except a flat attack bonus, simplified guest solo effects).
+Use it to compare number sets, then confirm by playing. Keep the tables below in sync with BattleScene.specs.
+"""
+import math, random, sys
+
+W = 844.0  # scene width in points (landscape iPhone)
+ALLY_SLOTS = [(238, 175), (218, 100), (135, 205), (118, 128)]
+
+def foe_slot(i, boss):
+    if boss: return (W - 170, 105)
+    x, y = ALLY_SLOTS[i % 4]
+    return (W - x, y)
+
+def dist(a, b): return math.hypot(a[0] - b[0], (a[1] - b[1]) * 1.6)
+
+# ---- base specs: hp, atk, cooldown, ranged
+CORE = {
+    "innkeeper": (120, 8, 1.2, True), "hunter": (80, 14, 1.0, True), "tailor": (95, 6, 1.4, False), "witch": (70, 12, 1.8, True),
+    "slime": (40, 6, 1.3, False), "slime_warrior": (75, 10, 1.5, False), "slime_mage": (45, 9, 1.9, True), "slime_king": (460, 16, 1.7, False),
+}
+
+# ---- FOE variants: id -> (base, hp x, atk x, cd x). Edit THESE when tuning, then copy to BattleScene.swift.
+FOES = {
+    "slime": ("slime", 1, 1, 1), "slime_warrior": ("slime_warrior", 1, 1, 1), "slime_mage": ("slime_mage", 1, 1, 1),
+    "slime_king": ("slime_king", 1, 1, 1),
+    "skeleton": ("slime_warrior", 0.95, 1.1, 0.95), "skeleton_archer": ("slime_mage", 0.9, 1.25, 0.9),
+    "ant": ("slime", 0.9, 1.0, 0.8), "ant_soldier": ("slime_warrior", 1.1, 1.05, 1.0),
+    "wolf": ("slime_warrior", 1.0, 1.1, 0.9),
+    "mushroom": ("slime", 1.3, 1.0, 1.1), "mushroom_mage": ("slime_mage", 1.1, 1.1, 1.0),
+    "orc": ("slime_warrior", 1.3, 1.15, 1.1), "orc_archer": ("slime_mage", 1.1, 1.25, 1.0),
+    "drowned": ("slime_warrior", 1.2, 1.2, 1.0), "drowned_archer": ("slime_mage", 1.1, 1.25, 0.95),
+    "gear": ("slime_warrior", 1.4, 1.2, 1.1), "gear_mage": ("slime_mage", 1.2, 1.35, 1.0),
+    "lizard": ("slime_warrior", 1.45, 1.3, 1.0), "wyvern": ("slime_mage", 1.2, 1.4, 0.95),
+    "shade": ("slime_warrior", 1.45, 1.4, 0.8), "shade_mage": ("slime_mage", 1.3, 1.5, 0.9),
+}
+
+# ---- ALLY guests: id -> (base, hp x, atk x, cd x)
+ALLIES = {
+    "innkeeper": ("innkeeper", 1, 1, 1), "hunter": ("hunter", 1, 1, 1), "tailor": ("tailor", 1, 1, 1), "witch": ("witch", 1, 1, 1),
+    "hunter_b": ("hunter", 0.9, 0.8, 0.75), "tailor_b": ("tailor", 1.3, 1.25, 1.0), "witch_b": ("witch", 0.85, 1.3, 1.15),
+    "clockmaker": ("witch", 0.9, 0.8, 1.0), "bard": ("hunter", 0.85, 0.8, 1.0), "cook": ("tailor", 1.2, 0.7, 1.2),
+    "swordsman": ("tailor", 1.1, 1.2, 0.9), "librarian": ("witch", 0.8, 1.2, 1.2), "potter": ("tailor", 1.3, 0.7, 1.1),
+    "courier": ("hunter", 0.8, 0.8, 0.7), "ferryman": ("hunter", 1.0, 0.9, 1.0), "giant": ("tailor", 1.8, 1.0, 1.5),
+    "bathkeeper": ("tailor", 1.1, 0.6, 1.1), "guide": ("hunter", 0.9, 0.7, 1.0), "rabbit": ("hunter", 0.7, 0.9, 0.8),
+    "dragon": ("witch", 0.8, 1.6, 1.3),
+}
+GUEST_POOL = ["witch", "hunter_b", "tailor_b", "witch_b", "clockmaker", "bard", "cook", "swordsman", "librarian", "potter",
+              "courier", "ferryman", "giant", "bathkeeper", "guide", "rabbit", "dragon"]
+
+# ---- area waves (JourneyState.encounter). hp/atk = door multipliers
+AREAS = {
+    "graveyard": ([["skeleton"] * 2 + ["skeleton_archer"], ["skeleton"] * 2 + ["skeleton_archer"] * 2], 1, 1),
+    "antNest": ([["ant"] * 4, ["ant"] * 3 + ["ant_soldier"]], 0.9, 1),
+    "wolfDen": ([["wolf"] * 3, ["wolf"] * 4], 1.0, 1.0),
+    "mushroom": ([["mushroom"] * 2 + ["mushroom_mage"], ["mushroom"] * 2 + ["mushroom_mage"] * 2], 1, 1),
+    "plains": ([["orc"] * 2 + ["orc_archer"], ["orc"] * 2 + ["orc_archer"] * 2], 1, 1),
+    "mountain": ([["lizard"] * 2 + ["wyvern"], ["lizard"] * 2 + ["wyvern"] * 2], 1, 1),
+    "dock": ([["drowned"] * 2 + ["drowned_archer"], ["drowned"] * 2 + ["drowned_archer"] * 2], 1, 1),
+    "clocktower": ([["gear"] * 2 + ["gear_mage"], ["gear"] * 2 + ["gear_mage"] * 2], 1, 1),
+    "abyss": ([["shade"] * 2 + ["shade_mage"], ["shade"] * 2 + ["shade_mage"] * 2], 1, 1),
+    "dawn": ([["gear", "shade", "drowned_archer", "shade_mage"], ["wolf", "skeleton", "mushroom_mage", "shade"]], 1, 1),
+}
+ZONE_DOORS = {1: ["graveyard", "antNest", "wolfDen", "mushroom"], 2: ["wolfDen", "plains", "dock", "clocktower"],
+              3: ["mountain", "dock", "clocktower", "abyss"]}
+
+# ---- night scaling (JourneyState.scale). Tuned values live here and are copied to Swift.
+SCALE = {"hp_step": 0.095, "atk_step": 0.03, "boss_hp": 0.05}
+BOSS_KING = {4: (1.0, 1.0), 8: (1.15, 1.05), 12: (1.7, 1.2)}   # night -> (hp x, atk x) on the boss unit only (slime_king placeholder)
+PICK = {"attack": 0.20, "hp": 0.20, "haste": 0.12}   # reward gains, ADDITIVE on the base (1 + sum), not compounding
+HASTE_FLOOR = 0.5
+
+def zone(n): return (n - 1) // 4 + 1
+def boss_night(n): return n % 4 == 0
+def scale(n):
+    return (1 + SCALE["hp_step"] * (n - 1) + (SCALE["boss_hp"] if boss_night(n) else 0), 1 + SCALE["atk_step"] * (n - 1))
+
+def encounter(n, area):
+    if n == 1:
+        return [["slime_warrior", "slime", "slime"], ["slime", "slime_mage", "slime_mage"], ["slime_king"]], 1, 1
+    waves, hm, am = AREAS[area]
+    waves = [list(w) for w in waves]
+    s = scale(n)
+    if boss_night(n): waves.append(["slime_king"])
+    return waves, hm * s[0], am * s[1]
+
+# ---- fight
+class U:
+    __slots__ = "id side base hp maxhp atk cdb ranged cd busy pend row alive pos shield burn tick att marks grown nb hasteu".split()
+
+def mk(uid, side, table, hpm, atkm, slot, row, boss=False, grown=False, hpfrac=1.0, ehaste=1.0):
+    b, h, a, c = table[uid]
+    hp, at, cd, ranged = CORE[b]
+    u = U(); u.id = uid; u.side = side; u.base = b
+    u.maxhp = hp * h * hpm * (1.1 if grown else 1); u.atk = at * a * atkm * (1.1 if grown else 1)
+    u.hp = u.maxhp * hpfrac; u.cdb = cd * c; u.ranged = ranged
+    u.cd = random.uniform(0.2, 0.8) * (ehaste if side == "ally" else 1)
+    u.busy = 0 if side == "ally" else 1.0
+    u.pend = None; u.row = row; u.alive = u.hp > 0
+    u.pos = slot; u.shield = 0.0; u.burn = 0.0; u.tick = 0.0; u.att = 0; u.marks = 0.0; u.grown = grown; u.nb = 1.0; u.hasteu = 0.0
+    return u
+
+def fight(party, buffs, foe_hp, foe_atk, waves, syn_attack=1.0, dt=0.05, limit=240.0, night=0):
+    """party: list of dict(id, frac, grown). Returns (won, {id: frac}, kills). Mirrors BattleScene.step."""
+    A = []
+    for i, m in enumerate(party):
+        A.append(mk(m["id"], "ally", ALLIES, buffs["hp"], 1.0, ALLY_SLOTS[i % 4], 0 if i < 2 else 1, grown=m["grown"], hpfrac=m["frac"], ehaste=buffs["haste"]))
+    ids = {a.id for a in A}
+    F = []; wave = 0; gap = 0.0; clock = 0.0; song = []; kills_total = 0
+    clockT, cookT, fallen = 6.0, 12.0, 0
+    for a in A:
+        if a.id == "bathkeeper" and a.alive:
+            for o in A:
+                if o.alive: o.hp = min(o.maxhp, o.hp + o.maxhp * 0.1)
+
+    def spawn():
+        nonlocal F
+        ws = waves[wave]; boss = ws[0] == "slime_king"
+        F = []
+        for i, fid in enumerate(ws):
+            u = mk(fid, "foe", FOES, foe_hp, foe_atk, foe_slot(i, boss), 0 if (boss or i < 2) else 1)
+            if boss:
+                bh, ba = BOSS_KING.get(night, (1.0, 1.0)); u.maxhp *= bh; u.hp = u.maxhp; u.atk *= ba
+            F.append(u)
+        for a in A:
+            if a.alive and a.id == "potter": a.shield = max(a.shield, 25)
+    spawn()
+
+    def alive(L): return [u for u in L if u.alive]
+    def pick(u):
+        L = alive(F if u.side == "ally" else A)
+        if not L: return None
+        fr = [x for x in L if x.row == 0] or L
+        return min(fr, key=lambda x: dist(x.pos, u.pos))
+
+    def hurt(t, amt, src=None):
+        if not t.alive: return
+        if t.side == "foe" and t.marks > clock: amt *= 1.25
+        if t.side == "ally" and t.id == "giant": amt *= 0.85
+        left = amt
+        if t.shield > 0:
+            s = min(t.shield, left); t.shield -= s; left -= s
+        t.hp -= left
+        if t.hp <= 0:
+            t.alive = False; t.pend = None
+            if t.side == "foe":
+                nonlocal kills_total
+                kills_total += 1
+                if src is not None and src.side == "ally":
+                    if src.id == "swordsman": src.nb = 1.3
+                    if src.id == "courier": src.cd = max(0, src.cd - 0.4)
+            else:
+                nonlocal fallen
+                fallen += 1
+
+    def songbonus():
+        return 1 + 0.04 * len([s for s in song if s > clock])
+
+    def strike(u, t):
+        if not u.alive: return
+        if not t.alive:
+            L = alive(F if u.side == "ally" else A)
+            if not L: return
+            t = L[0]
+        u.att += 1
+        dmg = u.atk * (syn_attack * buffs["atk"] * songbonus() * u.nb if u.side == "ally" else 1)
+        if u.side == "ally": u.nb = 1.0
+        if u.side == "ally" and u.id == "bard": song.append(clock + 8); del song[:-5]
+        if u.id == "librarian": t.marks = clock + 4
+        if u.id == "dragon" and u.att % 3 == 0:
+            for f in alive(F):
+                if dist(f.pos, t.pos) <= 150: hurt(f, dmg * 1.2, u); f.burn = 3; f.tick = 1
+            return
+        b = u.base
+        if u.side == "foe" and u.id == "slime_king":
+            if u.att % 4 == 0:
+                for a in alive(A):
+                    if a.row == 0: hurt(a, dmg * 0.9, u)
+            else: hurt(t, dmg, u)
+            return
+        if b == "witch" and u.side == "ally":
+            for f in alive(F):
+                if dist(f.pos, t.pos) <= 95: hurt(f, dmg, u)
+            return
+        hurt(t, dmg, u)
+        if b == "innkeeper" and u.side == "ally" and u.att % 5 == 0:
+            for a in alive(A): a.hp = min(a.maxhp, a.hp + 5)
+        if b == "tailor" and u.side == "ally" and u.att % 3 == 0:
+            L = alive(A)
+            if L: min(L, key=lambda x: x.hp / x.maxhp).shield += 18
+
+    t_end = 0.0
+    while clock < limit:
+        clock += dt
+        for u in alive(A) + alive(F):
+            if u.burn > 0:
+                u.burn -= dt; u.tick -= dt
+                if u.tick <= 0: u.tick = 1; hurt(u, 3)
+            if u.busy > 0: u.busy -= dt
+            if u.pend and clock >= u.pend[1]:
+                p = u.pend; u.pend = None; strike(u, p[0])
+            if not u.alive or u.busy > 0: continue
+            u.cd -= dt
+            t = pick(u)
+            if t is None: continue
+            if u.cd <= 0:
+                cdm = buffs["haste"] if u.side == "ally" else 1
+                if u.side == "ally" and clock < u.hasteu: cdm *= 0.8
+                u.cd = u.cdb * cdm
+                u.busy = 0.34 if u.ranged else 0.42
+                u.pend = (t, clock + (0.17 if u.ranged else 0.2))
+        # guest solo timers (clockmaker: 4 s of -20% interval on one ally every 8 s; cook: weakest eats 12%)
+        for a in alive(A):
+            if a.id == "clockmaker":
+                clockT -= dt
+                if clockT <= 0:
+                    clockT = 8; o = [x for x in alive(A) if x is not a]
+                    if o: max(o, key=lambda x: x.cd).hasteu = clock + 4
+            if a.id == "cook":
+                cookT -= dt
+                if cookT <= 0:
+                    cookT = 12; hurt_ = [x for x in alive(A) if x.hp < x.maxhp]
+                    if hurt_:
+                        w = min(hurt_, key=lambda x: x.hp / x.maxhp); w.hp = min(w.maxhp, w.hp + w.maxhp * 0.12)
+                    else: cookT = 3
+        if not alive(F):
+            gap += dt
+            if gap > 1.0:
+                gap = 0
+                wave += 1
+                if wave >= len(waves): break
+                spawn()
+        if not alive(A): break
+    won = bool(alive(A)) and wave >= len(waves)
+    out = {a.id: (max(0.05, a.hp / a.maxhp) if a.alive else 0.0) for a in A}
+    return won, out, fallen
+
+# ---- the run
+def price(base, z, ledger): return round(base * (1 + 0.1 * (z - 1)) * (0.9 if ledger else 1))
+
+CARDS = [  # id, rare, base, attack, hp, haste, heal
+    ("c_blade", 0, 30, 1.08, 1, 1, 0), ("c_coat", 0, 30, 1, 1.08, 1, 0), ("c_gear", 0, 30, 1, 1, 0.96, 0), ("c_soup", 0, 35, 1, 1, 1, 0.3),
+    ("c_pair", 0, 35, 1.05, 1.05, 1, 0), ("c_step", 0, 35, 1, 1.04, 0.97, 0), ("c_tea", 0, 40, 1, 1.03, 1, 0.2), ("c_edge", 0, 40, 1.04, 1, 0.98, 0),
+    ("r_fang", 1, 80, 1.18, 1, 1, 0), ("r_wall", 1, 80, 1, 1.18, 1, 0), ("r_wind", 1, 80, 1, 1, 0.90, 0), ("r_morn", 1, 90, 1, 1.05, 1, 1.0),
+]
+RELICS = [("k_key", 120), ("k_cushion", 110), ("k_candle", 120), ("k_ledger", 100), ("k_bell", 130), ("k_herb", 120), ("k_coin", 110), ("k_dew", 140)]
+REWARDS = ["attack", "hp", "haste", "heal"]
+
+def play(policy="smart", syn=1.06, trace=None):
+    party = [dict(id="tailor", frac=1.0, grown=False), dict(id="innkeeper", frac=1.0, grown=False), dict(id="hunter", frac=1.0, grown=False)]
+    buffs = dict(atk=1.0, hp=1.0, haste=1.0)
+    relics = []; gold = 0; streak = 0; visited = []; refused = set()
+    night = 1; door = None
+    while night <= 12:
+        if night == 1: area = "first"
+        elif night == 12: area = "dawn"
+        elif boss_night(night): area = visited[-1] if visited else "graveyard"
+        else:
+            area = door
+        waves, hm, am = encounter(night, area)
+        s = syn if len(party) >= 3 else 1.0
+        won, left, fallen = fight(party, buffs, hm, am, waves, syn_attack=s, night=night)
+        if trace is not None: trace.append((night, won, sum(left.values()) / len(left), fallen, dict(buffs)))
+        for m in party: m["frac"] = left.get(m["id"], 0.0)
+        if not won: return night - 1, False, trace
+        if night == 12: return 12, True, trace
+        # wishes: each guest not yet granted has ~10% per night
+        wished = 0
+        for m in party:
+            if m["id"] not in ("innkeeper",) and not m["grown"] and random.random() < 0.10: m["grown"] = True; wished += 1
+        g = 8 + night * 2 + wished * 10 + (40 if boss_night(night) else 0)
+        if "k_key" in relics: g = round(g * 1.15)
+        if "k_coin" in relics: g += 10 * wished
+        gold += g
+        n = min(4, 2 + (1 if area in ("graveyard", "wolfDen", "mushroom", "plains", "mountain", "clocktower", "abyss") else 0) + wished)
+        opts = random.sample(REWARDS, n)
+        alive_fr = [m["frac"] for m in party]
+        avg = sum(alive_fr) / len(alive_fr)
+        if policy == "smart":
+            order = ["heal"] if (avg < 0.45 and "heal" in opts) else []
+            order += [r for r in ["attack", "haste", "hp"] if r in opts]
+            choice = order[0] if order else opts[0]
+        else:
+            choice = random.choice(opts)
+        if choice == "attack": buffs["atk"] += PICK["attack"]
+        elif choice == "hp": buffs["hp"] += PICK["hp"]
+        elif choice == "haste": buffs["haste"] = max(HASTE_FLOOR, buffs["haste"] - PICK["haste"])
+        else:
+            for m in party:
+                if m["frac"] > 0: m["frac"] = min(1, m["frac"] + 0.4)
+        # maintenance
+        heal = 0.6 + (0.1 if "k_cushion" in relics else 0) + (0.15 if "k_dew" in relics else 0) + (0.1 if any(m["id"] == "bathkeeper" for m in party) else 0)
+        for m in party: m["frac"] = min(1, m["frac"] + heal)
+        shop = night > 1 and random.random() < (1 if (boss_night(night) or streak >= 2) else 0.3)   # night 1: always a guest (the witch)
+        streak = 0 if shop else streak + 1
+        if shop:
+            z = zone(night); stock = random.sample([c for c in CARDS if not c[1]], 2) + [random.choice([c for c in CARDS if c[1]])]
+            owned_ledger = "k_ledger" in relics
+            budget_items = []
+            rl = [r for r in RELICS if r[0] not in relics]
+            if rl: budget_items.append(("relic", random.choice(rl)))
+            for c in stock: budget_items.append(("card", c))
+            budget_items.append(("heal", None))
+            # smart: buy attack/hp/haste cards first; casual: buy whatever is cheapest
+            def val(it):
+                k, x = it
+                if k == "card": return -(x[3] - 1) * 3 - (x[4] - 1) * 2 - (1 - x[5]) * 3 - x[6] * 0.2
+                if k == "relic": return -0.1
+                return 0.5
+            for k, x in sorted(budget_items, key=val):
+                p = 25 if k == "heal" else price(x[2] if k == "card" else x[1], z, owned_ledger)
+                if gold < p: continue
+                if k == "heal" and avg > 0.7: continue
+                gold -= p
+                if k == "heal":
+                    for m in party:
+                        if m["frac"] > 0: m["frac"] = min(1, m["frac"] + 0.4)
+                elif k == "card":
+                    buffs["atk"] += x[3] - 1; buffs["hp"] += x[4] - 1; buffs["haste"] = max(HASTE_FLOOR, buffs["haste"] + x[5] - 1)
+                    if x[6]:
+                        for m in party:
+                            if m["frac"] > 0: m["frac"] = min(1, m["frac"] + x[6])
+                else:
+                    relics.append(x[0]); owned_ledger = owned_ledger or x[0] == "k_ledger"
+                    if x[0] == "k_candle": buffs["atk"] += 0.05
+                    if x[0] == "k_bell": buffs["haste"] = max(HASTE_FLOOR, buffs["haste"] - 0.05)
+                    if x[0] == "k_herb": buffs["hp"] += 0.06
+        else:
+            cand = [g_ for g_ in GUEST_POOL if g_ not in [m["id"] for m in party]]
+            vis = random.sample(cand, min(2, len(cand)))
+            if len(party) < 4:
+                if policy == "smart":
+                    best = max(vis, key=lambda g_: ALLIES[g_][1] * 0.5 + ALLIES[g_][2] * 1.2 / ALLIES[g_][3])
+                else: best = random.choice(vis)
+                party.append(dict(id=best, frac=1.0, grown=False))
+            elif policy == "smart":   # replace the weakest non-innkeeper if the visitor is clearly better
+                best = max(vis, key=lambda g_: ALLIES[g_][1] * 0.5 + ALLIES[g_][2] * 1.2 / ALLIES[g_][3])
+                sc = lambda g_: ALLIES[g_][1] * 0.5 + ALLIES[g_][2] * 1.2 / ALLIES[g_][3]
+                worst = min([m for m in party if m["id"] != "innkeeper"], key=lambda m: sc(m["id"]))
+                if sc(best) > sc(worst["id"]) * 1.15: party[party.index(worst)] = dict(id=best, frac=1.0, grown=False)
+        # doors for next night (rest rooms are ignored: the sim is conservative)
+        nxt = night + 1
+        door = None
+        if nxt != 12 and not boss_night(nxt):
+            pool = [d for d in ZONE_DOORS[zone(nxt)] if d not in visited] or ZONE_DOORS[zone(nxt)]
+            door = random.choice(pool)
+            visited.append(door)
+        night = nxt
+    return 12, True, trace
+
+def main():
+    runs = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 200
+    policy = "casual" if "--policy" in sys.argv and sys.argv[sys.argv.index("--policy") + 1] == "casual" else "smart"
+    random.seed(7)
+    reach = [0] * 13; clears = 0; hpavg = [[] for _ in range(13)]; bfs = [[] for _ in range(13)]; wins = [0] * 13; tries = [0] * 13
+    for _ in range(runs):
+        tr = []
+        last, cleared, _ = play(policy, trace=tr)
+        clears += cleared
+        for night, won, avg, fallen, bf in tr:
+            tries[night] += 1; wins[night] += won; hpavg[night].append(avg); bfs[night].append(bf)
+    print(f"policy={policy} runs={runs} clear={clears / runs:.0%}")
+    print("night  reached  win%  avgHPleft  player buffs (average, before the night)")
+    for n in range(1, 13):
+        if tries[n]:
+            B = bfs[n]; m = lambda k: sum(b[k] for b in B) / len(B)
+            print(f"{n:>5} {tries[n] / runs:>7.0%} {wins[n] / tries[n]:>5.0%}  {sum(hpavg[n]) / len(hpavg[n]):.2f}   atk x{m('atk'):.2f} hp x{m('hp'):.2f} haste x{m('haste'):.2f}{'  BOSS' if boss_night(n) else ''}")
+
+if __name__ == "__main__":
+    main()

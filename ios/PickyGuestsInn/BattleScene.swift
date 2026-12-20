@@ -63,31 +63,31 @@ final class BattleScene: SKScene, ObservableObject {
         add(variant("skeleton_archer", "스켈레톤 궁수", of: "slime_mage", hp: 0.9, atk: 1.25, cd: 0.9, range: 1.25, tint: bone))
         // ant nest: ants (slime art, red brown), fast and numerous
         let rust = UIColor(red: 0.75, green: 0.3, blue: 0.2, alpha: 1)
-        add(variant("ant", "개미", of: "slime", hp: 0.8, atk: 0.9, cd: 0.8, speed: 1.4, height: 0.9, tint: rust))
-        add(variant("ant_soldier", "병정개미", of: "slime_warrior", hp: 1.1, atk: 1.0, cd: 1.0, speed: 1.2, tint: rust))
+        add(variant("ant", "개미", of: "slime", hp: 0.9, atk: 1.0, cd: 0.8, speed: 1.4, height: 0.9, tint: rust))
+        add(variant("ant_soldier", "병정개미", of: "slime_warrior", hp: 1.1, atk: 1.05, cd: 1.0, speed: 1.2, tint: rust))
         // wolf den (not open yet): bigger and harder
         let ash = UIColor(red: 0.45, green: 0.5, blue: 0.65, alpha: 1)
-        add(variant("wolf", "늑대", of: "slime_warrior", hp: 1.2, atk: 1.3, cd: 0.8, speed: 1.6, height: 1.05, tint: ash))
+        add(variant("wolf", "늑대", of: "slime_warrior", hp: 1.0, atk: 1.1, cd: 0.9, speed: 1.6, height: 1.05, tint: ash))
         // plains / mountain (slime art, tinted)
         let clay = UIColor(red: 0.55, green: 0.7, blue: 0.3, alpha: 1)
-        add(variant("orc", "오크", of: "slime_warrior", hp: 1.5, atk: 1.3, cd: 1.1, speed: 0.9, height: 1.1, tint: clay))
-        add(variant("orc_archer", "오크 궁수", of: "slime_mage", hp: 1.2, atk: 1.4, cd: 1.0, range: 1.25, tint: clay))
+        add(variant("orc", "오크", of: "slime_warrior", hp: 1.3, atk: 1.15, cd: 1.1, speed: 0.9, height: 1.1, tint: clay))
+        add(variant("orc_archer", "오크 궁수", of: "slime_mage", hp: 1.1, atk: 1.25, cd: 1.0, range: 1.25, tint: clay))
         let ember = UIColor(red: 0.9, green: 0.45, blue: 0.25, alpha: 1)
-        add(variant("lizard", "도마뱀 병사", of: "slime_warrior", hp: 1.7, atk: 1.5, cd: 1.0, speed: 1.0, height: 1.1, tint: ember))
-        add(variant("wyvern", "와이번", of: "slime_mage", hp: 1.4, atk: 1.6, cd: 0.95, range: 1.3, tint: ember))
+        add(variant("lizard", "도마뱀 병사", of: "slime_warrior", hp: 1.45, atk: 1.3, cd: 1.0, speed: 1.0, height: 1.1, tint: ember))
+        add(variant("wyvern", "와이번", of: "slime_mage", hp: 1.2, atk: 1.4, cd: 0.95, range: 1.3, tint: ember))
         // area monsters (slime art, tinted). Waves are in JourneyState.encounter.
         let moss = UIColor(red: 0.35, green: 0.75, blue: 0.4, alpha: 1)
-        add(variant("mushroom", "버섯", of: "slime", hp: 1.2, atk: 0.9, cd: 1.1, height: 0.95, tint: moss))
-        add(variant("mushroom_mage", "포자 버섯", of: "slime_mage", hp: 1.0, atk: 1.0, cd: 1.0, tint: moss))
+        add(variant("mushroom", "버섯", of: "slime", hp: 1.3, atk: 1.0, cd: 1.1, height: 0.95, tint: moss))
+        add(variant("mushroom_mage", "포자 버섯", of: "slime_mage", hp: 1.1, atk: 1.1, cd: 1.0, tint: moss))
         let tide = UIColor(red: 0.25, green: 0.7, blue: 0.7, alpha: 1)
-        add(variant("drowned", "물귀신", of: "slime_warrior", hp: 1.1, atk: 1.15, cd: 1.0, speed: 1.1, tint: tide))
-        add(variant("drowned_archer", "뱃귀신", of: "slime_mage", hp: 1.0, atk: 1.2, cd: 0.95, range: 1.2, tint: tide))
+        add(variant("drowned", "물귀신", of: "slime_warrior", hp: 1.2, atk: 1.2, cd: 1.0, speed: 1.1, tint: tide))
+        add(variant("drowned_archer", "뱃귀신", of: "slime_mage", hp: 1.1, atk: 1.25, cd: 0.95, range: 1.2, tint: tide))
         let brass = UIColor(red: 0.9, green: 0.75, blue: 0.3, alpha: 1)
         add(variant("gear", "태엽 병정", of: "slime_warrior", hp: 1.4, atk: 1.2, cd: 1.1, speed: 0.9, height: 1.05, tint: brass))
-        add(variant("gear_mage", "태엽 마술사", of: "slime_mage", hp: 1.1, atk: 1.3, cd: 1.0, tint: brass))
+        add(variant("gear_mage", "태엽 마술사", of: "slime_mage", hp: 1.2, atk: 1.35, cd: 1.0, tint: brass))
         let void_ = UIColor(red: 0.5, green: 0.3, blue: 0.8, alpha: 1)
-        add(variant("shade", "그림자", of: "slime_warrior", hp: 1.3, atk: 1.4, cd: 0.8, speed: 1.4, tint: void_))
-        add(variant("shade_mage", "심연의 눈", of: "slime_mage", hp: 1.2, atk: 1.45, cd: 0.9, range: 1.2, tint: void_))
+        add(variant("shade", "그림자", of: "slime_warrior", hp: 1.45, atk: 1.4, cd: 0.8, speed: 1.4, tint: void_))
+        add(variant("shade_mage", "심연의 눈", of: "slime_mage", hp: 1.3, atk: 1.5, cd: 0.9, range: 1.2, tint: void_))
         // guests (docs/10_FUTURE_GUESTS.md). Art = hunter/tailor/witch until their own sheets exist; `kin` keeps synergies separate.
         let g = { (id: String, name: String, of: String, hp: CGFloat, atk: CGFloat, cd: CGFloat, tint: UIColor, h: CGFloat) in
             add(variant(id, name, of: of, hp: hp, atk: atk, cd: cd, height: h, tint: tint)) }
@@ -296,7 +296,7 @@ final class BattleScene: SKScene, ObservableObject {
         for (i, id) in ids.enumerated() {
             let p = boss ? CGPoint(x: size.width - 170, y: 105) : slot(i, .foe)
             let u = Unit(Self.specs[id]!, .foe, x: p.x, y: p.y)
-            u.maxHp = u.spec.hp * encounter.foeHp
+            u.maxHp = u.spec.hp * encounter.foeHp * (boss ? encounter.bossHp : 1)
             u.hp = u.maxHp
             CodexRecord.see(u.spec.base)
             u.row = boss || i < 2 ? 0 : 1
@@ -447,7 +447,7 @@ final class BattleScene: SKScene, ObservableObject {
         var t = target
         if !t.alive, let n = (u.side == .ally ? foes : allies).first(where: { $0.alive }) { t = n }
         u.attacks += 1
-        let boost = u.side == .ally ? damageBonus : encounter.foeAtk
+        let boost = u.side == .ally ? damageBonus : encounter.foeAtk * (u.spec.base == "slime_king" ? encounter.bossAtk : 1)
         var dmg = u.spec.atk * boost * (u.side == .ally ? chorusBonus() * legacy * songBonus() * (u.grown ? 1.1 : 1) * u.nextBonus : 1)
         if u.side == .ally { u.nextBonus = 1 }
         if u.side == .ally, u.spec.id == "bard" { addSong() }

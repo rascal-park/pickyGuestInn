@@ -19,6 +19,8 @@ struct Encounter {
     var intro: String = "적이 몰려온다"
     var area: String = "first"      // AreaData id: which battle background
     var boss = false                // boss night: the scene darkens the background
+    var bossHp: CGFloat = 1         // extra multipliers on the boss unit only (docs/14_BALANCE.md)
+    var bossAtk: CGFloat = 1
 }
 
 enum DoorKind: String, CaseIterable, Codable {
@@ -185,10 +187,16 @@ final class JourneyState: ObservableObject {
     }
 
     // MARK: encounters
-    /// Linear ramp over 12 nights (night 12: HP x1.55, ATK x1.22). Zone bosses get extra HP. UNVERIFIED: needs play-testing.
+    /// docs/14_BALANCE.md. Foes: HP +9.5% and ATK +3% per night (night 12: HP x2.05, ATK x1.33). Boss nights +5% HP more,
+    /// and the boss unit has its own multipliers (`bossBoost`). Player rewards are additive (see `pick`/`buy`), so a pure-attack
+    /// build tops out near x3.2 instead of x8. Numbers come from tools/balance/sim.py; confirm by playing.
     private static func scale(_ n: Int) -> (hp: CGFloat, atk: CGFloat) {
-        (1 + 0.05 * CGFloat(n - 1) + (isBossNight(n) ? 0.15 : 0), 1 + 0.02 * CGFloat(n - 1))
+        (1 + 0.095 * CGFloat(n - 1) + (isBossNight(n) ? 0.05 : 0), 1 + 0.03 * CGFloat(n - 1))
     }
+    private static func bossBoost(_ n: Int) -> (hp: CGFloat, atk: CGFloat) {
+        switch n { case 8: return (1.15, 1.05); case 12: return (1.7, 1.2); default: return (1, 1) }
+    }
+    static let hasteFloor: CGFloat = 0.5    // attack interval never goes below 50% of normal
 
     static func encounter(night: Int, door: JourneyDoor?) -> Encounter {
         if night == 1 {
@@ -211,7 +219,7 @@ final class JourneyState: ObservableObject {
             intro = "굴 안쪽에서 개미 떼가 쏟아진다"; hp = 0.9
         case .wolfDen:
             waves = [["wolf", "wolf", "wolf"], ["wolf", "wolf", "wolf", "wolf"]]
-            intro = "어둠 속에서 눈이 빛난다"; hp = 1.25; atk = 1.1
+            intro = "어둠 속에서 눈이 빛난다"
         case .mushroom:
             waves = [["mushroom", "mushroom", "mushroom_mage"], ["mushroom", "mushroom", "mushroom_mage", "mushroom_mage"]]
             intro = "포자가 눈처럼 내려앉는다"
@@ -240,8 +248,9 @@ final class JourneyState: ObservableObject {
         hp *= sc.hp; atk *= sc.atk
         if isBossNight(night) { waves.append(["slime_king"]) }   // placeholder boss until zone bosses are drawn (docs/11)
         let title = night == totalNights ? "마지막 밤 · " + (door?.name ?? "") : (door?.name ?? "")
+        let bb = bossBoost(night)
         return Encounter(title: title, waves: waves, foeHp: hp, foeAtk: atk, intro: intro,
-                         area: AreaData.id(for: kind), boss: isBossNight(night) || night == totalNights)
+                         area: AreaData.id(for: kind), boss: isBossNight(night) || night == totalNights, bossHp: bb.hp, bossAtk: bb.atk)
     }
 
     // MARK: flow
@@ -277,13 +286,13 @@ final class JourneyState: ObservableObject {
     /// docs/12: win 8 + night x 2, wish +10 each, zone boss +40 (night 12 ends the journey before this is shown).
     static func goldGain(night: Int, wishes: Int) -> Int { 8 + night * 2 + wishes * 10 + (isBossNight(night) ? 40 : 0) }
     /// docs/12: boss night -> certain, otherwise 30%, certain after 2 maintenances without a shop.
-    static func shopChance(afterNight n: Int, streak: Int) -> Double { isBossNight(n) || streak >= 2 ? 1 : 0.3 }
+    static func shopChance(afterNight n: Int, streak: Int) -> Double { n == 1 ? 0 : (isBossNight(n) || streak >= 2 ? 1 : 0.3) }   // night 1: the first guest always comes
 
     func pick(_ reward: RewardKind) {
         switch reward {
-        case .attack: buffs.attack *= 1.2
-        case .hp: buffs.hp *= 1.2
-        case .haste: buffs.haste *= 0.88
+        case .attack: buffs.attack += 0.20          // additive on the base (1 + sum), so stacking one stat does not snowball
+        case .hp: buffs.hp += 0.20
+        case .haste: buffs.haste = max(Self.hasteFloor, buffs.haste - 0.12)
         case .heal: for i in party.indices where party[i].hpFrac > 0 { party[i].hpFrac = min(1, party[i].hpFrac + 0.4) }
         }
         log.append("소원 보상: " + reward.effect)
@@ -460,14 +469,14 @@ final class JourneyState: ObservableObject {
         stock.remove(at: i)
         if id == "heal" { healAll(0.4); log.append("상점: 체력 회복") }
         else if let c = ShopData.card(id) {
-            buffs.attack *= c.attack; buffs.hp *= c.hp; buffs.haste *= c.haste
+            buffs.attack += c.attack - 1; buffs.hp += c.hp - 1; buffs.haste = max(Self.hasteFloor, buffs.haste + c.haste - 1)
             if c.heal > 0 { healAll(c.heal) }
             log.append("상점: \(c.name)")
         } else if let r = ShopData.relic(id) {
             relics.append(id)
-            buffs.attack *= id == "k_candle" ? 1.05 : 1
-            buffs.haste *= id == "k_bell" ? 0.95 : 1
-            buffs.hp *= id == "k_herb" ? 1.06 : 1
+            if id == "k_candle" { buffs.attack += 0.05 }
+            if id == "k_bell" { buffs.haste = max(Self.hasteFloor, buffs.haste - 0.05) }
+            if id == "k_herb" { buffs.hp += 0.06 }
             log.append("상점: 유물 \(r.name)")
         }
         autosaveNow()
