@@ -73,6 +73,16 @@ struct BattleScreen: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(journey.night)/\(JourneyState.totalNights)번째 밤 · " + battle.waveText).font(.system(size: 13, weight: .bold))
+                    if journey.ids.contains(where: { InnBond.table[$0] != nil }) {
+                        HStack(spacing: 4) {
+                            Text("◇ 인연").font(.system(size: 12, weight: .bold))
+                            ForEach(0..<4, id: \.self) { Text($0 < battle.bondCount ? "●" : "○").font(.system(size: 12)) }
+                            Text(battle.bondHalted ? "정지" : "\(battle.bondCount)/4").font(.system(size: 12))
+                        }
+                        .foregroundColor(Color(red: 1, green: 0.95, blue: 0.8)).padding(.horizontal, 8).frame(height: 24)
+                        .background(Capsule().fill(Color(red: 0.08, green: 0.1, blue: 0.22).opacity(0.85)))
+                        .accessibilityLabel("여관 인연, 공격 4회 중 \(battle.bondCount)회")
+                    }
                     synergyChips(JourneyState.synergyProgress(for: journey.ids), lit: battle.litSynergies, compact: true)
                     if !battle.chainText.isEmpty {
                         Text(battle.chainText).font(.system(size: 16, weight: .heavy)).foregroundColor(.orange)

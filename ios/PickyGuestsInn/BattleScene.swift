@@ -201,6 +201,8 @@ final class BattleScene: SKScene, ObservableObject {
     @Published var synergyText: [String] = []
     @Published var litSynergies: Set<String> = []      // names that just fired (HUD highlights them ~0.8s)
     @Published var chainText = ""
+    @Published var bondCount = 0                       // docs/25: 0...3 shown as n/4 (4th attack fires and resets)
+    @Published var bondHalted = false                  // innkeeper down → 인연 정지
     @Published var speedMultiplier: CGFloat = 1
     @Published var halted = false
     /// Called once when the fight is decided: (won, remaining hp fraction per ally id).
@@ -345,6 +347,7 @@ final class BattleScene: SKScene, ObservableObject {
         chorus = []; legacy = 1
         if act.contains("시간 왜곡") { for u in allies where Self.timeWarped(u.spec) { u.cd *= warp } }
         synergyText = JourneyState.synergies(for: party.map { $0.id }).map { $0.name + " · " + $0.text }
+        bondCount = 0; bondHalted = false
         for a in allies where a.alive && a.spec.id == "bathkeeper" {       // 목욕탕지기: everyone is warmed at the start of the night
             for o in allies where o.alive { restore(o, o.maxHp * (rules.contains("gc_bathkeeper") ? 0.15 : 0.1), from: a) }
             pop("따뜻한 물", at: a, .systemTeal); InnSound.skillSound("bathkeeper")
@@ -773,6 +776,7 @@ final class BattleScene: SKScene, ObservableObject {
                 guard let self, t.alive else { return }
                 self.hurt(t, dmg, from: u, chain: 0)
             }
+            bondCount = u.attacks % 4; bondHalted = false
             if u.attacks % 4 == 0 { fireBonds(keeper: u, target: t) }      // docs/24: every 4th innkeeper attack
             if u.attacks % (ru("innkeeper", u) ? 3 : 5) == 0 {
                 let h: CGFloat = (act.contains("온기") ? 6 : 5) - (ru("innkeeper", u) ? 1 : 0)
@@ -1072,7 +1076,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func die(_ u: Unit, by: Unit? = nil) {
         if u.spec.id == "dawn_guardian" { for a in allies where a.sealedBy === u { a.busy = 0; a.sealedBy = nil } }   // 보스가 쓰러지면 봉인 해제
-        u.alive = false; u.pending = nil
+        u.alive = false; u.pending = nil; if u.spec.id == "innkeeper" { bondHalted = true }
         if u.side == .foe { onFoeDown(u, by: by) } else { onAllyDown(u) }
         u.bar.size.width = 0
         setPose(u, "down")

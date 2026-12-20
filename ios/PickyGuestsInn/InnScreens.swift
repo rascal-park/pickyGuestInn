@@ -122,6 +122,10 @@ struct InnRecruitScreen: View {
                         Text(BattleScene.specs[id]?.name ?? id).font(.system(size: 14, weight: .bold))
                         Text(JourneyState.wishText[id].map { "소원 · " + $0 } ?? "").font(.system(size: 12)).foregroundColor(screenPaper).lineLimit(2)
                             .multilineTextAlignment(.center)
+                        if let b = InnBond.table[id] {
+                            Text("◇ " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
+                            Text(b.text).font(.system(size: 12)).foregroundColor(screenPaper).lineLimit(2).multilineTextAlignment(.center)
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(6)
                     .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.04)))
@@ -167,6 +171,8 @@ struct InnRecruitScreen: View {
             VStack(alignment: .leading, spacing: 3) {
                 if full && leaving == nil { Text("떠날 손님을 고르면 변화가 보입니다.").font(.system(size: 12)).foregroundColor(.gray) }
                 else if d.gain.isEmpty && d.lose.isEmpty { Text("시너지 변화 없음").font(.system(size: 12)).foregroundColor(.gray) }
+                if let id = picked, let b = InnBond.table[id], !(full && leaving == nil) { Text("▲ 인연 · " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(.green) }
+                if full, let l = leaving, l < journey.party.count, let b = InnBond.table[journey.party[l].id] { Text("▼ 인연 · " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(.red) }
                 ForEach(d.gain, id: \.self) { Text("▲ " + $0).font(.system(size: 12, weight: .bold)).foregroundColor(.green) }
                 ForEach(d.lose, id: \.self) { Text("▼ " + $0).font(.system(size: 12, weight: .bold)).foregroundColor(.red) }
             }.frame(maxWidth: .infinity, alignment: .leading)
@@ -350,4 +356,26 @@ struct InnHubScreen: View {
             InnButton(title: "다음 밤", kind: .primary) { journey.openDoors() }
         })
     }
+}
+
+// MARK: 여관 인연 문구 (docs/25). 효과 코드는 BattleScene.fireBonds — 둘을 같이 고칠 것.
+enum InnBond {
+    static let table: [String: (name: String, text: String)] = [
+        "tailor": ("바늘 방벽", "방벽 8% · 파괴 시 적 2명"),
+        "giant": ("든든한 등", "방벽 8% · 다음 타격 기절"),
+        "potter": ("두 겹 굽기", "방벽 8% · 기존 방벽에 4% 추가"),
+        "swordsman": ("맞댄 칼과 열쇠", "방벽 8% · 다음 공격 피해 +20%"),
+        "bathkeeper": ("온탕의 온기", "방벽 8% · 다친 아군 회복 3%"),
+        "hunter": ("열쇠구멍 조준", "다음 화살 +50% · 불붙으면 +20% 추가"),
+        "witch": ("등불 폭발", "다음 폭발 피해 +50%"),
+        "librarian": ("불씨 색인", "불붙은 적에 다음 공격 피해 +50%"),
+        "dragon": ("한 모금 불", "다음 공격 +50% · 불 1초 연장"),
+        "ferryman": ("등불 따라 젓는 노", "루미에와 같은 적 · 다음 공격 +50%"),
+        "cook": ("한 입 더", "전원 회복 3% · 대기 −0.3초"),
+        "bard": ("문 앞 합창", "전원 회복 3% · 노래 중첩 +1"),
+        "clockmaker": ("맞물린 톱니", "전원 회복 3% · 적 0.3초 감속"),
+        "guide": ("먼 등불", "전원 회복 3%"),
+        "courier": ("급행 배달", "가속 +1단 · 루미에 대기 −0.2초"),
+        "rabbit": ("깡총 응급처치", "체력 ≤50% 회피 · 그 외 회복 3%"),
+    ]
 }
