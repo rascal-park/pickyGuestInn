@@ -21,6 +21,7 @@ struct Encounter {
     var boss = false                // boss night: the scene darkens the background
     var bossHp: CGFloat = 1         // extra multipliers on the boss unit only (docs/14_BALANCE.md)
     var bossAtk: CGFloat = 1
+    var elite: String? = nil        // red door (docs/16 #1): barrier / charge / summon / rage. One elite in the last ordinary wave
 }
 
 enum DoorKind: String, CaseIterable, Codable {
@@ -30,14 +31,15 @@ enum DoorKind: String, CaseIterable, Codable {
 struct JourneyDoor: Identifiable, Codable {
     let kind: DoorKind
     var id: String { kind.rawValue }
-    let name: String
+    var name: String
     let hint: String          // what is behind the door (shown to the player)
-    let reward: String        // what it gives (shown to the player)
+    var reward: String        // what it gives (shown to the player)
     let isFight: Bool
     let healBonus: CGFloat    // extra heal at the next maintenance
     let extraChoice: Bool     // wish reward offers 3 instead of 2
     var open = true           // false = planned area, not offered yet
     var zones: ClosedRange<Int> = 1...1    // zones (1...3) in which this door can be offered
+    var elite: String? = nil               // red door: elite ability id (nil = ordinary door)
     var bossOf: DoorKind? = nil            // guardian door: the area it guards (its monsters come back, plus the boss)
 }
 
@@ -301,9 +303,10 @@ final class JourneyState: ObservableObject {
         hp *= sc.hp; atk *= sc.atk
         if isBossNight(night) { waves.append([AreaData.bossId(for: kind)]) }   // room boss (docs/11): last picked room; night 12 = dawn guardian
         let title = night == totalNights ? "마지막 밤 · " + (door?.name ?? "") : (door?.name ?? "")
+        let eliteId = isBossNight(night) || night == totalNights ? nil : door?.elite
         let bb = bossBoost(night)
         return Encounter(title: title, waves: waves, foeHp: hp, foeAtk: atk, intro: intro,
-                         area: AreaData.id(for: kind), boss: isBossNight(night) || night == totalNights, bossHp: bb.hp, bossAtk: bb.atk)
+                         area: AreaData.id(for: kind), boss: isBossNight(night) || night == totalNights, bossHp: bb.hp, bossAtk: bb.atk, elite: eliteId)
     }
 
     // MARK: flow
@@ -323,6 +326,7 @@ final class JourneyState: ObservableObject {
         if !win { Self.clearSave(); step = .ended; cleared = false; recordMeta(won: night - 1); log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
         log.append("\(night)번째 밤을 넘겼다")
         lastGain = Self.goldGain(night: night, wishes: newWishes.count)
+        if door?.elite != nil { lastGain = Int((Double(lastGain) * 1.5).rounded()) }   // red door: gold +50%
         if relics.contains("k_key") { lastGain = Int((Double(lastGain) * 1.15).rounded()) }
         if relics.contains("k_coin") { lastGain += 10 * newWishes.count }
         gold += lastGain
@@ -358,6 +362,10 @@ final class JourneyState: ObservableObject {
         let count = rewardCount
         let commons = ShopData.cards.filter { !$0.rare && !$0.cursed }.map { $0.id }
         if night == 1 { return Array(commons.shuffled().prefix(count)) }
+        if door?.elite != nil, !Self.isBossNight(night) {          // elite win: three small items to pick from
+            let fresh = ShopData.relics.filter { !relics.contains($0.id) }.shuffled().map { $0.id }
+            if fresh.count >= 3 { return Array(fresh.prefix(3)) }
+        }
         var opts = ["s_" + [RewardKind.attack, .hp, .haste].randomElement()!.rawValue]
         var tries = 0
         while opts.count < count && tries < 80 {
@@ -549,6 +557,9 @@ final class JourneyState: ObservableObject {
 
     /// Nights 4, 8 and 11: one guardian door for the area just fought. Night 12: the dawn door. Other nights: up to 3 doors of the next night's zone
     /// (rest room only on the 2nd and 3rd night of a zone; areas already met are skipped while enough others remain).
+    static let eliteNights: Set<Int> = [2, 3, 6, 7, 10]
+    static let eliteAbilities: [(id: String, name: String)] = [("barrier", "방벽"), ("charge", "돌진"), ("summon", "소환"), ("rage", "격노")]
+
     func drawDoors(night next: Int, extra: Int = 0) -> [JourneyDoor] {
         if next == Self.totalNights { return [Self.doorTable[.dawn]!] }
         if Self.roomBossNights.contains(next) {
@@ -564,8 +575,18 @@ final class JourneyState: ObservableObject {
         let fresh = pool.filter { !visited.contains($0.kind) }
         if fresh.filter({ $0.kind != .rest }).count >= 2 { pool = fresh }
         var drawn = Array(pool.shuffled().prefix(3 + extra))
+        // 붉은 문 (docs/16 #1): elite nights only, at most one of the doors, shown in advance. Takes priority over the mystery door.
+        var hasElite = false
+        if Self.eliteNights.contains(next), Double.random(in: 0..<1) < 0.7,
+           let i = drawn.indices.filter({ drawn[$0].kind != .rest }).randomElement() {
+            let ability = Self.eliteAbilities.randomElement()!
+            drawn[i].elite = ability.id
+            drawn[i].name = "붉은 문 · " + drawn[i].name
+            drawn[i].reward = "정예 · \(ability.name) · 소품 3택1 · 골드 +50%"
+            hasElite = true
+        }
         // 수상한 문: 35% of ordinary nights, takes the last slot so the number of doors stays the same
-        if Double.random(in: 0..<1) < 0.35, let m = Self.doorTable[.mystery] {
+        if !hasElite, Double.random(in: 0..<1) < 0.35, let m = Self.doorTable[.mystery] {
             if drawn.count >= 3 { drawn[drawn.count - 1] = m } else { drawn.append(m) }
         }
         return drawn

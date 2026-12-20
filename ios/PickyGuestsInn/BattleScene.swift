@@ -134,6 +134,11 @@ final class BattleScene: SKScene, ObservableObject {
         var cd: TimeInterval, home: CGPoint, row = 0, attacks = 0, busy: TimeInterval = 0, alive = true
         var pending: (target: Unit, at: TimeInterval)?
         var dodgeReady = false
+        var elite: String?, eliteT: TimeInterval = 0       // red-door elite (docs/16 #1): ability id + its timer
+        var restColor: UIColor { spec.tint ?? (elite != nil ? .red : .white) }
+        var restBlend: CGFloat { spec.tint != nil ? 0.4 : (elite != nil ? 0.3 : 0) }
+        var bossT: TimeInterval = 8, howlUntil: TimeInterval = 0   // room-boss move timer / howl (+30% attack speed)
+        var phase2 = false, immuneUntil: TimeInterval = 0   // boss engine (docs/16): 50% HP → phase 2 with 1.5s invulnerability
         var hasteUntil: TimeInterval = 0     // 시계공: attack interval -20% until this time
         var markUntil: TimeInterval = 0      // 사서: marked foes take +25%
         var kills = 0, taken: CGFloat = 0, soaked: CGFloat = 0, grown = false
@@ -335,6 +340,7 @@ final class BattleScene: SKScene, ObservableObject {
             u.hp = u.maxHp
             CodexRecord.see(u.spec.base)
             u.row = boss || i < 2 ? 0 : 1
+            if i == 0, !boss, let ab = encounter.elite, wave == battles - 1 { makeElite(u, ab) }
             place(u)
             u.node.position.x = size.width + 90 + CGFloat(i) * 30     // walks in from the right
             u.busy = 1.0
@@ -355,6 +361,131 @@ final class BattleScene: SKScene, ObservableObject {
         else if wave == 0 { banner(encounter.intro) }
     }
 
+    /// Red-door elite: hp x2.5, attack x1.3 (in `strike`), 25% bigger, red tint, one ability (docs/16 #1).
+    private func makeElite(_ u: Unit, _ ability: String) {
+        u.elite = ability; u.maxHp *= 2.5; u.hp = u.maxHp
+        u.sprite.size = CGSize(width: u.sprite.size.width * 1.25, height: u.sprite.size.height * 1.25)
+        u.sprite.color = u.restColor; u.sprite.colorBlendFactor = u.restBlend
+        u.eliteT = ability == "charge" ? 10 : 15
+        if ability == "barrier" { u.shield = 40 }
+        let names = ["barrier": "방벽", "charge": "돌진", "summon": "소환", "rage": "격노"]
+        banner("정예 " + u.spec.name + " · " + (names[ability] ?? ""))
+        shake(4)
+    }
+
+    /// Adds one foe next to the boss (max 5 alive). Returns false when there is no room.
+    @discardableResult
+    private func spawnMinion(_ id: String, hpScale: CGFloat = 1, near u: Unit) -> Bool {
+        let alive = foes.filter { $0.alive }.count
+        guard alive < 5, let sp = Self.specs[id] else { return false }
+        let p = slot(min(alive, 3), .foe)
+        let m = Unit(sp, .foe, x: p.x, y: p.y)
+        m.maxHp = sp.hp * encounter.foeHp * hpScale; m.hp = m.maxHp; m.row = alive < 2 ? 0 : 1
+        place(m); foes.append(m); world.addChild(m.node); setPose(m, "idle")
+        return true
+    }
+
+    /// Room-boss moves (docs/16 table). Phase 2 hooks live in `enterPhase2`.
+    private func bossAbility(_ u: Unit, _ dt: TimeInterval) {
+        guard u.alive, u.spec.base == "slime_king", u.elite == nil, u.immuneUntil <= clock else { return }
+        switch u.spec.id {
+        case "wolf_alpha":      // 새끼 늑대 소환(12초), 2페이즈 8초
+            u.bossT -= dt
+            if u.bossT <= 0 { u.bossT = u.phase2 ? 8 : 12; if spawnMinion("wolf_pup", hpScale: 0.8, near: u) { pop("새끼 늑대!", at: u, .systemPurple) } }
+        case "orc_chief":       // 10초마다 맨 앞 동료 돌격
+            u.bossT -= dt
+            if u.bossT <= 0, let t = allies.first(where: { $0.alive && $0.row == 0 }) ?? allies.first(where: { $0.alive }) {
+                u.bossT = 10; pop("돌격!", at: u, .red); lunge(u, to: t); shake(4)
+                hurt(t, u.spec.atk * encounter.foeAtk * encounter.bossAtk * 1.5, from: u, chain: 0, color: .red)
+            }
+        case "skeleton_captain":  // 방패 베기(앞줄) / 2페이즈 해골 병사 소환
+            u.bossT -= dt
+            if u.bossT <= 0 {
+                u.bossT = 9; pop("방패 베기!", at: u, .red); lunge(u, to: allies.first(where: { $0.alive }) ?? u)
+                bossStrike(u, allies.filter { $0.alive && $0.row == 0 }, 1.0, .red)
+                if u.phase2, spawnMinion("skeleton", hpScale: 0.8, near: u) { pop("해골 병사!", at: u, .systemPurple) }
+            }
+        case "ant_queen":       // 일개미 2 소환(15초, 2페이즈 10초) + 2페이즈 산성 침
+            u.bossT -= dt
+            if u.bossT <= 0 {
+                u.bossT = u.phase2 ? 10 : 15
+                for _ in 0..<2 { spawnMinion("ant", hpScale: 0.7, near: u) }
+                pop("일개미 호출!", at: u, .systemPurple)
+                if u.phase2, let t = allies.filter({ $0.alive }).randomElement() { pop("산성 침!", at: u, .green); bossStrike(u, [t], 0.8, .green) }
+            }
+        case "mushroom_lord":   // 포자: 2명(2페이즈 전원)
+            u.bossT -= dt
+            if u.bossT <= 0 {
+                u.bossT = u.phase2 ? 6 : 7; pop("포자!", at: u, .green)
+                let all = allies.filter { $0.alive }
+                bossStrike(u, u.phase2 ? all : Array(all.shuffled().prefix(2)), 0.4, .green)
+            }
+        case "nol_captain":     // 놀 궁수 지원 / 2페이즈 전원 돌격(공속 +30%)
+            u.bossT -= dt
+            if u.bossT <= 0 {
+                u.bossT = u.phase2 ? 8 : 10
+                if u.phase2 { for f in foes where f.alive && f !== u { f.howlUntil = clock + 5 }; pop("전원 돌격!", at: u, .red) }
+                else if spawnMinion("nol_archer", hpScale: 0.7, near: u) { pop("지원 사격!", at: u, .systemPurple) }
+            }
+        case "clock_keeper":    // 시간 정지: 동료 1명 3초 멈춤(2페이즈 8초 간격)
+            u.bossT -= dt
+            if u.bossT <= 0, let t = allies.filter({ $0.alive }).randomElement() {
+                u.bossT = u.phase2 ? 8 : 12; t.busy = max(t.busy, 3); t.pending = nil
+                pop("시간 정지!", at: u, .cyan); pop("멈춤", at: t, .cyan)
+                t.sprite.run(.sequence([.colorize(with: .cyan, colorBlendFactor: 0.6, duration: 0.2), .wait(forDuration: 2.6), .colorize(with: t.restColor, colorBlendFactor: t.restBlend, duration: 0.3)]))
+            }
+        case "dragon_king":     // 브레스: 앞줄(2페이즈 전원)
+            u.bossT -= dt
+            if u.bossT <= 0 {
+                u.bossT = 15; pop("브레스!", at: u, .orange); shake(5)
+                bossStrike(u, allies.filter { $0.alive && (u.phase2 || $0.row == 0) }, 1.2, .orange)
+            }
+        case "abyss_being":     // 촉수 일격 + 눈알 소환(2페이즈는 시야 암전: hurt에서 빗나감)
+            u.bossT -= dt
+            if u.bossT <= 0 {
+                u.bossT = 8; pop("촉수!", at: u, .purple)
+                if let t = allies.filter({ $0.alive }).randomElement() { bossStrike(u, [t], 1.3, .purple) }
+                u.eliteT -= 1
+                if u.eliteT <= 0 { u.eliteT = 2; spawnMinion("eyeball", hpScale: 0.7, near: u) }
+            }
+        default: break
+        }
+    }
+
+    /// Boss move damage to a list of allies (atk × foeAtk × bossAtk × mult).
+    private func bossStrike(_ u: Unit, _ targets: [Unit], _ mult: CGFloat, _ color: UIColor) {
+        for t in targets { hurt(t, u.spec.atk * encounter.foeAtk * encounter.bossAtk * mult, from: u, chain: 0, color: color) }
+    }
+
+    private func eliteAbility(_ u: Unit, _ dt: TimeInterval) {
+        guard let ab = u.elite else { return }
+        switch ab {
+        case "charge":
+            u.eliteT -= dt
+            if u.eliteT <= 0, let t = allies.filter({ $0.alive && $0.row == 0 }).first ?? allies.first(where: { $0.alive }) {
+                u.eliteT = 10; pop("돌진!", at: u, .red); lunge(u, to: t); shake(4)
+                hurt(t, u.spec.atk * encounter.foeAtk * 1.3 * 1.5, from: u, chain: 0, color: .red)
+            }
+        case "summon":
+            u.eliteT -= dt
+            let alive = foes.filter { $0.alive }.count
+            if u.eliteT <= 0, alive < 4, wave < encounter.waves.count {
+                u.eliteT = 15
+                let pool = encounter.waves[wave].dropFirst()
+                if let id = pool.first, let sp = Self.specs[id] {
+                    let p = slot(alive, .foe)
+                    let m = Unit(sp, .foe, x: p.x, y: p.y)
+                    m.maxHp = sp.hp * encounter.foeHp; m.hp = m.maxHp; m.row = alive < 2 ? 0 : 1
+                    place(m); foes.append(m); world.addChild(m.node); setPose(m, "idle")
+                    pop("졸개 소환", at: u, .systemPurple)
+                }
+            }
+        case "rage":
+            if !u.phase2, u.hp <= u.maxHp * 0.5 { u.phase2 = true; pop("격노!", at: u, .red); banner(u.spec.name + " 격노!"); shake(5) }
+        default: break
+        }
+    }
+
     // MARK: loop
     override func update(_ currentTime: TimeInterval) {
         guard phase == .fight, !halted else { lastUpdate = currentTime; return }
@@ -372,6 +503,7 @@ final class BattleScene: SKScene, ObservableObject {
                 if u.burnTick <= 0 { u.burnTick = 1; hurt(u, 3, from: nil, chain: 9, color: .orange) }
             }
             u.poseTime += dt
+            if u.side == .foe { eliteAbility(u, dt); bossAbility(u, dt) }
             if u.busy > 0 { u.busy -= dt }
             if let p = u.pending, clock >= p.at { u.pending = nil; strike(u, p.target) }
             guard u.alive, u.busy <= 0 else { animate(u); continue }
@@ -384,6 +516,10 @@ final class BattleScene: SKScene, ObservableObject {
                     if clock < u.hasteUntil { cdm *= 0.8 }
                     if act.contains("시간 왜곡") && Self.timeWarped(u.spec) { cdm *= 0.75 }
                 }
+                if u.phase2 { cdm *= u.elite == "rage" ? 0.77 : 0.85 }
+                if u.spec.id == "orc_chief", u.phase2 { cdm *= 0.77 }            // 오크 대장 2페이즈: 공격 속도 +30%
+                if u.side == .foe, clock < u.howlUntil { cdm *= 0.77 }            // 하울링
+                if u.side == .foe, u.spec.id != "wolf_alpha", foes.contains(where: { $0.alive && $0.spec.id == "wolf_alpha" && clock < $0.howlUntil }) { cdm *= 0.77 }
                 u.cd = u.spec.cooldown * cdm
                 u.busy = u.spec.ranged ? 0.34 : 0.42
                 setPose(u, "attack")
@@ -493,7 +629,7 @@ final class BattleScene: SKScene, ObservableObject {
         var t = target
         if !t.alive, let n = (u.side == .ally ? foes : allies).first(where: { $0.alive }) { t = n }
         u.attacks += 1
-        let boost = u.side == .ally ? damageBonus : encounter.foeAtk * (u.spec.base == "slime_king" ? encounter.bossAtk : 1)
+        let boost = u.side == .ally ? damageBonus : encounter.foeAtk * (u.spec.base == "slime_king" ? encounter.bossAtk : 1) * (u.elite != nil ? 1.3 : 1)
         var dmg = u.spec.atk * boost * (u.side == .ally ? chorusBonus() * legacy * songBonus() * (u.grown ? 1.1 : 1) * u.nextBonus : 1)
         if u.side == .ally { u.nextBonus = 1 }
         if u.side == .ally, u.spec.id == "bard" { addSong() }
@@ -591,6 +727,8 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func hurt(_ u: Unit, _ amount: CGFloat, from: Unit?, chain: Int, color: UIColor = .white) {
         guard u.alive else { return }
+        if u.immuneUntil > clock { pop("무적", at: u, .gray); return }
+        if u.side == .foe, let a = from, a.side == .ally, foes.contains(where: { $0.alive && $0.phase2 && $0.spec.id == "abyss_being" }), Int.random(in: 0..<5) == 0 { pop("빗나감", at: u, .gray); return }   // 심연 2페이즈 암전
         if u.side == .ally, let atk = from, atk.side == .foe, tryDodge(u, attacker: atk) { return }
         var amount = amount
         if u.side == .foe, u.markUntil > clock { amount *= 1.25 }         // 사서: marked foes
@@ -605,8 +743,28 @@ final class BattleScene: SKScene, ObservableObject {
             pop("반격", at: u, .yellow); hurt(atk, 6, from: nil, chain: 9, color: .yellow)
         }
         pop("\(Int(amount.rounded()))", at: u, color)
-        u.sprite.run(.sequence([.colorize(with: .white, colorBlendFactor: 0.8, duration: 0.04), .colorize(with: u.spec.tint ?? .white, colorBlendFactor: u.spec.tint == nil ? 0 : 0.4, duration: 0.1)]))
-        if u.hp <= 0 { die(u, by: from) } else if u.busy <= 0 { u.busy = 0.18; setPose(u, "hit") }
+        u.sprite.run(.sequence([.colorize(with: .white, colorBlendFactor: 0.8, duration: 0.04), .colorize(with: u.restColor, colorBlendFactor: u.restBlend, duration: 0.1)]))
+        if u.hp <= 0 { die(u, by: from) }
+        else if u.side == .foe, u.spec.base == "slime_king", !u.phase2, u.hp <= u.maxHp * 0.5 { enterPhase2(u) }
+        else if u.busy <= 0 { u.busy = 0.18; setPose(u, "hit") }
+    }
+
+    /// Boss phase change: 1.5s invulnerable, banner + shake, then faster attacks. Per-boss moves hook in here (docs/16).
+    private func enterPhase2(_ u: Unit) {
+        u.phase2 = true; u.immuneUntil = clock + 1.5; u.busy = 1.5; u.pending = nil
+        banner(u.spec.name + " 분노!"); shake(8)
+        switch u.spec.id {
+        case "slime_king":      // 분열: 작은 슬라임 2마리
+            for _ in 0..<2 { spawnMinion("slime", hpScale: 0.6, near: u) }
+            pop("분열!", at: u, .cyan)
+        case "wolf_alpha":      // 하울링: 졸개 공격 속도 +30% (8초)
+            u.howlUntil = clock + 8; pop("하울링!", at: u, .systemPurple)
+        case "orc_chief": u.bossT = min(u.bossT, 3)
+        case "skeleton_captain": for _ in 0..<2 { spawnMinion("skeleton", hpScale: 0.8, near: u) }; pop("해골 병사!", at: u, .systemPurple)
+        case "abyss_being": pop("시야 암전!", at: u, .purple)
+        default: break
+        }
+        u.sprite.run(.sequence([.colorize(with: .red, colorBlendFactor: 0.6, duration: 0.2), .colorize(with: u.restColor, colorBlendFactor: u.restBlend, duration: 0.6)]))
     }
 
     private func needleBurst(from u: Unit, name: String = "바늘!", dmg: CGFloat = 9, color: UIColor = .cyan) {
