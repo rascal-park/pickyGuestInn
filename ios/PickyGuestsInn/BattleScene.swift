@@ -58,37 +58,52 @@ final class BattleScene: SKScene, ObservableObject {
         for (k, v) in d { d[k]!.base = v.id }
         let add = { (s: Spec) in d[s.id] = s }
         // guests (second faces of existing characters; GPT adds real new characters later)
-        // graveyard: skeletons (slime art, pale)
-        let bone = UIColor(red: 0.92, green: 0.9, blue: 0.8, alpha: 1)
-        add(variant("skeleton", "스켈레톤", of: "slime_warrior", hp: 0.95, atk: 1.1, cd: 0.95, tint: bone))
-        add(variant("skeleton_archer", "스켈레톤 궁수", of: "slime_mage", hp: 0.9, atk: 1.25, cd: 0.9, range: 1.25, tint: bone))
-        // ant nest: ants (slime art, red brown), fast and numerous
-        let rust = UIColor(red: 0.75, green: 0.3, blue: 0.2, alpha: 1)
-        add(variant("ant", "개미", of: "slime", hp: 0.9, atk: 1.0, cd: 0.8, speed: 1.4, height: 0.9, tint: rust))
+        // Rooms (docs/11): 3 ordinary monsters per room + 1 room boss. Placeholder art = slime sheets, tinted, until GPT delivers the real sheets.
+        // `of` picks behaviour: slime_warrior = melee, slime_mage = ranged, slime = light melee, slime_king = boss.
+        let bone = UIColor(red: 0.92, green: 0.9, blue: 0.8, alpha: 1)           // graveyard
+        add(variant("skeleton", "해골 병사", of: "slime_warrior", hp: 0.95, atk: 1.1, cd: 0.95, tint: bone))
+        add(variant("zombie", "좀비", of: "slime_warrior", hp: 1.3, atk: 0.95, cd: 1.2, speed: 0.7, tint: UIColor(red: 0.6, green: 0.75, blue: 0.6, alpha: 1)))
+        add(variant("ghost", "유령", of: "slime_mage", hp: 0.8, atk: 1.2, cd: 0.9, range: 1.2, tint: UIColor(red: 0.75, green: 0.85, blue: 1, alpha: 1)))
+        let rust = UIColor(red: 0.75, green: 0.3, blue: 0.2, alpha: 1)           // anthill
+        add(variant("ant", "일개미", of: "slime", hp: 0.9, atk: 1.0, cd: 0.8, speed: 1.4, height: 0.9, tint: rust))
         add(variant("ant_soldier", "병정개미", of: "slime_warrior", hp: 1.1, atk: 1.05, cd: 1.0, speed: 1.2, tint: rust))
-        // wolf den (not open yet): bigger and harder
-        let ash = UIColor(red: 0.45, green: 0.5, blue: 0.65, alpha: 1)
+        add(variant("ant_winged", "날개개미", of: "slime_mage", hp: 0.9, atk: 1.1, cd: 0.9, range: 1.1, tint: rust))
+        let ash = UIColor(red: 0.45, green: 0.5, blue: 0.65, alpha: 1)           // wolf den
         add(variant("wolf", "늑대", of: "slime_warrior", hp: 1.0, atk: 1.1, cd: 0.9, speed: 1.6, height: 1.05, tint: ash))
-        // plains / mountain (slime art, tinted)
-        let clay = UIColor(red: 0.55, green: 0.7, blue: 0.3, alpha: 1)
-        add(variant("orc", "오크", of: "slime_warrior", hp: 1.3, atk: 1.15, cd: 1.1, speed: 0.9, height: 1.1, tint: clay))
-        add(variant("orc_archer", "오크 궁수", of: "slime_mage", hp: 1.1, atk: 1.25, cd: 1.0, range: 1.25, tint: clay))
-        let ember = UIColor(red: 0.9, green: 0.45, blue: 0.25, alpha: 1)
-        add(variant("lizard", "도마뱀 병사", of: "slime_warrior", hp: 1.45, atk: 1.3, cd: 1.0, speed: 1.0, height: 1.1, tint: ember))
-        add(variant("wyvern", "와이번", of: "slime_mage", hp: 1.2, atk: 1.4, cd: 0.95, range: 1.3, tint: ember))
-        // area monsters (slime art, tinted). Waves are in JourneyState.encounter.
-        let moss = UIColor(red: 0.35, green: 0.75, blue: 0.4, alpha: 1)
-        add(variant("mushroom", "버섯", of: "slime", hp: 1.3, atk: 1.0, cd: 1.1, height: 0.95, tint: moss))
-        add(variant("mushroom_mage", "포자 버섯", of: "slime_mage", hp: 1.1, atk: 1.1, cd: 1.0, tint: moss))
-        let tide = UIColor(red: 0.25, green: 0.7, blue: 0.7, alpha: 1)
-        add(variant("drowned", "물귀신", of: "slime_warrior", hp: 1.2, atk: 1.2, cd: 1.0, speed: 1.1, tint: tide))
-        add(variant("drowned_archer", "뱃귀신", of: "slime_mage", hp: 1.1, atk: 1.25, cd: 0.95, range: 1.2, tint: tide))
-        let brass = UIColor(red: 0.9, green: 0.75, blue: 0.3, alpha: 1)
-        add(variant("gear", "태엽 병정", of: "slime_warrior", hp: 1.4, atk: 1.2, cd: 1.1, speed: 0.9, height: 1.05, tint: brass))
-        add(variant("gear_mage", "태엽 마술사", of: "slime_mage", hp: 1.2, atk: 1.35, cd: 1.0, tint: brass))
-        let void_ = UIColor(red: 0.5, green: 0.3, blue: 0.8, alpha: 1)
+        add(variant("wolf_pup", "새끼 늑대", of: "slime", hp: 0.8, atk: 1.0, cd: 0.8, speed: 1.7, height: 0.85, tint: ash))
+        add(variant("bat", "박쥐", of: "slime_mage", hp: 0.8, atk: 1.15, cd: 0.85, range: 1.1, tint: UIColor(red: 0.4, green: 0.35, blue: 0.55, alpha: 1)))
+        let moss = UIColor(red: 0.35, green: 0.75, blue: 0.4, alpha: 1)          // mushroom forest
+        add(variant("mushroom", "포자 버섯", of: "slime", hp: 1.3, atk: 1.0, cd: 1.1, height: 0.95, tint: moss))
+        add(variant("mushroom_toxic", "독버섯", of: "slime_warrior", hp: 1.1, atk: 1.15, cd: 1.0, tint: UIColor(red: 0.7, green: 0.4, blue: 0.85, alpha: 1)))
+        add(variant("mushroom_vine", "덩굴 버섯", of: "slime_mage", hp: 1.1, atk: 1.1, cd: 1.0, tint: moss))
+        let clay = UIColor(red: 0.55, green: 0.7, blue: 0.3, alpha: 1)           // plains
+        add(variant("orc", "오크", of: "slime", hp: 1.5, atk: 1.15, cd: 1.1, speed: 0.9, height: 1.1, tint: clay))
+        add(variant("orc_warrior", "오크 전사", of: "slime_warrior", hp: 1.3, atk: 1.15, cd: 1.1, speed: 0.9, height: 1.1, tint: clay))
+        add(variant("orc_shaman", "오크 샤먼", of: "slime_mage", hp: 1.1, atk: 1.25, cd: 1.0, range: 1.25, tint: clay))
+        let tide = UIColor(red: 0.25, green: 0.7, blue: 0.7, alpha: 1)           // harbor
+        add(variant("nol", "놀", of: "slime", hp: 1.4, atk: 1.2, cd: 1.0, speed: 1.1, tint: tide))
+        add(variant("nol_soldier", "놀 병사", of: "slime_warrior", hp: 1.2, atk: 1.2, cd: 1.0, speed: 1.1, tint: tide))
+        add(variant("nol_archer", "놀 궁수", of: "slime_mage", hp: 1.1, atk: 1.25, cd: 0.95, range: 1.2, tint: tide))
+        let brass = UIColor(red: 0.9, green: 0.75, blue: 0.3, alpha: 1)          // clock tower
+        add(variant("gear", "톱니 인형", of: "slime", hp: 1.6, atk: 1.2, cd: 1.1, speed: 0.9, tint: brass))
+        add(variant("gear_soldier", "톱니 병정", of: "slime_warrior", hp: 1.4, atk: 1.2, cd: 1.1, speed: 0.9, height: 1.05, tint: brass))
+        add(variant("gear_knight", "태엽 기사", of: "slime_mage", hp: 1.2, atk: 1.35, cd: 1.0, tint: brass))
+        let ember = UIColor(red: 0.9, green: 0.45, blue: 0.25, alpha: 1)         // mountain: three dragons (one body, three colours)
+        add(variant("dragon_blue", "푸른 용", of: "slime_mage", hp: 1.2, atk: 1.35, cd: 0.95, range: 1.3, tint: UIColor(red: 0.35, green: 0.6, blue: 0.95, alpha: 1)))
+        add(variant("dragon_red", "붉은 용", of: "slime_warrior", hp: 1.45, atk: 1.3, cd: 1.0, height: 1.1, tint: ember))
+        add(variant("dragon_black", "검은 용", of: "slime_warrior", hp: 1.6, atk: 1.4, cd: 1.1, height: 1.15, tint: UIColor(red: 0.35, green: 0.3, blue: 0.45, alpha: 1)))
+        let void_ = UIColor(red: 0.5, green: 0.3, blue: 0.8, alpha: 1)           // abyss
         add(variant("shade", "그림자", of: "slime_warrior", hp: 1.45, atk: 1.4, cd: 0.8, speed: 1.4, tint: void_))
-        add(variant("shade_mage", "심연의 눈", of: "slime_mage", hp: 1.3, atk: 1.5, cd: 0.9, range: 1.2, tint: void_))
+        add(variant("tentacle", "촉수", of: "slime", hp: 1.5, atk: 1.4, cd: 0.9, speed: 0.8, tint: void_))
+        add(variant("eyeball", "눈알", of: "slime_mage", hp: 1.3, atk: 1.5, cd: 0.9, range: 1.2, tint: void_))
+        // Room bosses (docs/11, docs/16). `of: slime_king` keeps the boss flag and the slam move; the numbers match the old placeholder
+        // king so balance is unchanged until the boss combat code (docs/13 B) gives each one its own moves.
+        let bosses: [(String, String, UIColor)] = [
+            ("skeleton_captain", "해골 기사단장", bone), ("ant_queen", "여왕개미", rust), ("wolf_alpha", "우두머리 늑대", ash),
+            ("mushroom_lord", "버섯 군주", moss), ("orc_chief", "오크 대장", clay), ("nol_captain", "놀 대장", tide),
+            ("clock_keeper", "시계탑 관리자", brass), ("dragon_king", "용왕", ember), ("abyss_being", "심연의 존재", void_),
+            ("dawn_guardian", "새벽 문 수호자", UIColor(red: 0.95, green: 0.85, blue: 0.6, alpha: 1))]
+        for (id, name, tint) in bosses { add(variant(id, name, of: "slime_king", tint: tint)) }
         // guests (docs/10_FUTURE_GUESTS.md). Numbers = multipliers of `of`; art = the guest's own sheet (assets/characters/<id>/frames.json).
         // frame = cut size, idleKey = idle character height in px. Screen height = 96 * h so a frame of any sheet scale matches the others.
         let g = { (id: String, name: String, of: String, hp: CGFloat, atk: CGFloat, cd: CGFloat, h: CGFloat, w: CGFloat, fh: CGFloat, idleKey: CGFloat, anchor: CGFloat) in
@@ -312,7 +327,7 @@ final class BattleScene: SKScene, ObservableObject {
         let ids = encounter.waves[wave]
         let boss = ids.first.flatMap { Self.specs[$0]?.base } == "slime_king"
         let battles = encounter.waves.filter { Self.specs[$0.first ?? ""]?.base != "slime_king" }.count
-        waveText = boss ? encounter.title + " · 보스 슬라임킹" : encounter.title + " · \(wave + 1)/\(battles) 파도"
+        waveText = boss ? encounter.title + " · 보스 " + (Self.specs[ids.first ?? ""]?.name ?? "") : encounter.title + " · \(wave + 1)/\(battles) 파도"
         for (i, id) in ids.enumerated() {
             let p = boss ? CGPoint(x: size.width - 170, y: 105) : slot(i, .foe)
             let u = Unit(Self.specs[id]!, .foe, x: p.x, y: p.y)
@@ -336,7 +351,7 @@ final class BattleScene: SKScene, ObservableObject {
             if act.contains("철옹성") && a.row == 0 { a.shield += 15; synFx("bastion", at: a); pop("방벽 +15", at: a, .cyan) }
             a.dodgeReady = act.contains("달빛 질주") && a.row == 0
         }
-        if boss { banner("슬라임킹 등장!") ; shake(6) }
+        if boss { banner((Self.specs[ids.first ?? ""]?.name ?? "보스") + " 등장!") ; shake(6) }
         else if wave == 0 { banner(encounter.intro) }
     }
 

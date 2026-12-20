@@ -27,16 +27,21 @@ CORE = {
 FOES = {
     "slime": ("slime", 1, 1, 1), "slime_warrior": ("slime_warrior", 1, 1, 1), "slime_mage": ("slime_mage", 1, 1, 1),
     "slime_king": ("slime_king", 1, 1, 1),
-    "skeleton": ("slime_warrior", 0.95, 1.1, 0.95), "skeleton_archer": ("slime_mage", 0.9, 1.25, 0.9),
-    "ant": ("slime", 0.9, 1.0, 0.8), "ant_soldier": ("slime_warrior", 1.1, 1.05, 1.0),
-    "wolf": ("slime_warrior", 1.0, 1.1, 0.9),
-    "mushroom": ("slime", 1.3, 1.0, 1.1), "mushroom_mage": ("slime_mage", 1.1, 1.1, 1.0),
-    "orc": ("slime_warrior", 1.3, 1.15, 1.1), "orc_archer": ("slime_mage", 1.1, 1.25, 1.0),
-    "drowned": ("slime_warrior", 1.2, 1.2, 1.0), "drowned_archer": ("slime_mage", 1.1, 1.25, 0.95),
-    "gear": ("slime_warrior", 1.4, 1.2, 1.1), "gear_mage": ("slime_mage", 1.2, 1.35, 1.0),
-    "lizard": ("slime_warrior", 1.45, 1.3, 1.0), "wyvern": ("slime_mage", 1.2, 1.4, 0.95),
-    "shade": ("slime_warrior", 1.45, 1.4, 0.8), "shade_mage": ("slime_mage", 1.3, 1.5, 0.9),
+    "skeleton": ("slime_warrior", 0.95, 1.1, 0.95), "zombie": ("slime_warrior", 1.3, 0.95, 1.2), "ghost": ("slime_mage", 0.8, 1.2, 0.9),
+    "ant": ("slime", 0.9, 1.0, 0.8), "ant_soldier": ("slime_warrior", 1.1, 1.05, 1.0), "ant_winged": ("slime_mage", 0.9, 1.1, 0.9),
+    "wolf": ("slime_warrior", 1.0, 1.1, 0.9), "wolf_pup": ("slime", 0.8, 1.0, 0.8), "bat": ("slime_mage", 0.8, 1.15, 0.85),
+    "mushroom": ("slime", 1.3, 1.0, 1.1), "mushroom_toxic": ("slime_warrior", 1.1, 1.15, 1.0), "mushroom_vine": ("slime_mage", 1.1, 1.1, 1.0),
+    "orc": ("slime", 1.5, 1.15, 1.1), "orc_warrior": ("slime_warrior", 1.3, 1.15, 1.1), "orc_shaman": ("slime_mage", 1.1, 1.25, 1.0),
+    "nol": ("slime", 1.4, 1.2, 1.0), "nol_soldier": ("slime_warrior", 1.2, 1.2, 1.0), "nol_archer": ("slime_mage", 1.1, 1.25, 0.95),
+    "gear": ("slime", 1.6, 1.2, 1.1), "gear_soldier": ("slime_warrior", 1.4, 1.2, 1.1), "gear_knight": ("slime_mage", 1.2, 1.35, 1.0),
+    "dragon_blue": ("slime_mage", 1.2, 1.35, 0.95), "dragon_red": ("slime_warrior", 1.45, 1.3, 1.0), "dragon_black": ("slime_warrior", 1.6, 1.4, 1.1),
+    "shade": ("slime_warrior", 1.45, 1.4, 0.8), "tentacle": ("slime", 1.5, 1.4, 0.9), "eyeball": ("slime_mage", 1.3, 1.5, 0.9),
 }
+# room bosses: all use the slime_king numbers for now (docs/16: own moves come with the boss combat code)
+for _b in ["skeleton_captain", "ant_queen", "wolf_alpha", "mushroom_lord", "orc_chief", "nol_captain", "clock_keeper", "dragon_king", "abyss_being", "dawn_guardian"]:
+    FOES[_b] = ("slime_king", 1, 1, 1)
+BOSS_OF = {"graveyard": "skeleton_captain", "antNest": "ant_queen", "wolfDen": "wolf_alpha", "mushroom": "mushroom_lord", "plains": "orc_chief",
+           "dock": "nol_captain", "clocktower": "clock_keeper", "mountain": "dragon_king", "abyss": "abyss_being", "dawn": "dawn_guardian"}
 
 # ---- ALLY guests: id -> (base, hp x, atk x, cd x)
 ALLIES = {
@@ -53,28 +58,28 @@ GUEST_POOL = ["witch", "hunter_b", "tailor_b", "witch_b", "clockmaker", "bard", 
 
 # ---- area waves (JourneyState.encounter). hp/atk = door multipliers
 AREAS = {
-    "graveyard": ([["skeleton"] * 2 + ["skeleton_archer"], ["skeleton"] * 2 + ["skeleton_archer"] * 2], 1, 1),
-    "antNest": ([["ant"] * 4, ["ant"] * 3 + ["ant_soldier"]], 0.9, 1),
-    "wolfDen": ([["wolf"] * 3, ["wolf"] * 4], 1.0, 1.0),
-    "mushroom": ([["mushroom"] * 2 + ["mushroom_mage"], ["mushroom"] * 2 + ["mushroom_mage"] * 2], 1, 1),
-    "plains": ([["orc"] * 2 + ["orc_archer"], ["orc"] * 2 + ["orc_archer"] * 2], 1, 1),
-    "mountain": ([["lizard"] * 2 + ["wyvern"], ["lizard"] * 2 + ["wyvern"] * 2], 1, 1),
-    "dock": ([["drowned"] * 2 + ["drowned_archer"], ["drowned"] * 2 + ["drowned_archer"] * 2], 1, 1),
-    "clocktower": ([["gear"] * 2 + ["gear_mage"], ["gear"] * 2 + ["gear_mage"] * 2], 1, 1),
-    "abyss": ([["shade"] * 2 + ["shade_mage"], ["shade"] * 2 + ["shade_mage"] * 2], 1, 1),
-    "dawn": ([["gear", "shade", "drowned_archer", "shade_mage"], ["wolf", "skeleton", "mushroom_mage", "shade"]], 1, 1),
+    "graveyard": ([["skeleton", "skeleton", "ghost"], ["skeleton", "zombie", "zombie", "ghost"]], 1, 1),
+    "antNest": ([["ant", "ant", "ant", "ant_winged"], ["ant", "ant", "ant_soldier", "ant_winged"]], 0.9, 1),
+    "wolfDen": ([["wolf", "wolf_pup", "bat"], ["wolf", "wolf", "wolf_pup", "bat"]], 1.0, 1.0),
+    "mushroom": ([["mushroom", "mushroom_toxic", "mushroom_vine"], ["mushroom", "mushroom_toxic", "mushroom_vine", "mushroom_vine"]], 1, 1),
+    "plains": ([["orc", "orc_warrior", "orc_shaman"], ["orc", "orc_warrior", "orc_warrior", "orc_shaman"]], 1, 1),
+    "mountain": ([["dragon_red", "dragon_red", "dragon_blue"], ["dragon_red", "dragon_black", "dragon_blue", "dragon_blue"]], 1, 1),
+    "dock": ([["nol", "nol_soldier", "nol_archer"], ["nol", "nol_soldier", "nol_soldier", "nol_archer"]], 1, 1),
+    "clocktower": ([["gear", "gear_soldier", "gear_knight"], ["gear", "gear_soldier", "gear_soldier", "gear_knight"]], 1, 1),
+    "abyss": ([["shade", "tentacle", "eyeball"], ["shade", "shade", "tentacle", "eyeball"]], 1, 1),
+    "dawn": ([["gear_soldier", "shade", "nol_archer", "eyeball"], ["wolf", "skeleton", "mushroom_vine", "shade"]], 1, 1),
 }
 ZONE_DOORS = {1: ["graveyard", "antNest", "wolfDen", "mushroom"], 2: ["wolfDen", "plains", "dock", "clocktower"],
               3: ["mountain", "dock", "clocktower", "abyss"]}
 
 # ---- night scaling (JourneyState.scale). Tuned values live here and are copied to Swift.
 SCALE = {"hp_step": 0.11, "atk_step": 0.03, "boss_hp": 0.05}
-BOSS_KING = {4: (1.0, 1.0), 8: (1.15, 1.05), 12: (1.9, 1.2)}   # night -> (hp x, atk x) on the boss unit only (slime_king placeholder)
+BOSS_KING = {4: (1.0, 1.0), 8: (1.15, 1.05), 11: (1.4, 1.1), 12: (1.9, 1.2)}   # night -> (hp x, atk x) on the boss unit only (slime_king placeholder)
 PICK = {"attack": 0.20, "hp": 0.20, "haste": 0.12}   # reward gains, ADDITIVE on the base (1 + sum), not compounding
 HASTE_FLOOR = 0.5
 
 def zone(n): return (n - 1) // 4 + 1
-def boss_night(n): return n % 4 == 0
+def boss_night(n): return n in (4, 8, 11, 12)   # room bosses 4/8/11 + final 12
 def scale(n):
     return (1 + SCALE["hp_step"] * (n - 1) + (SCALE["boss_hp"] if boss_night(n) else 0), 1 + SCALE["atk_step"] * (n - 1))
 
@@ -84,7 +89,7 @@ def encounter(n, area):
     waves, hm, am = AREAS[area]
     waves = [list(w) for w in waves]
     s = scale(n)
-    if boss_night(n): waves.append(["slime_king"])
+    if boss_night(n): waves.append([BOSS_OF[area]])
     return waves, hm * s[0], am * s[1]
 
 # ---- fight
@@ -118,7 +123,7 @@ def fight(party, buffs, foe_hp, foe_atk, waves, syn_attack=1.0, dt=0.05, limit=2
 
     def spawn():
         nonlocal F
-        ws = waves[wave]; boss = ws[0] == "slime_king"
+        ws = waves[wave]; boss = FOES.get(ws[0], ("",))[0] == "slime_king"
         F = []
         for i, fid in enumerate(ws):
             u = mk(fid, "foe", FOES, foe_hp, foe_atk, foe_slot(i, boss), 0 if (boss or i < 2) else 1)
@@ -175,7 +180,7 @@ def fight(party, buffs, foe_hp, foe_atk, waves, syn_attack=1.0, dt=0.05, limit=2
                 if dist(f.pos, t.pos) <= 150: hurt(f, dmg * 1.2, u); f.burn = 3; f.tick = 1
             return
         b = u.base
-        if u.side == "foe" and u.id == "slime_king":
+        if u.side == "foe" and u.base == "slime_king":
             if u.att % 4 == 0:
                 for a in alive(A):
                     if a.row == 0: hurt(a, dmg * 0.9, u)
@@ -393,7 +398,7 @@ def play(policy="smart", syn=1.06, trace=None):
         # doors for next night (rest rooms are ignored: the sim is conservative)
         nxt = night + 1
         door = None
-        if nxt != 12 and not boss_night(nxt):
+        if nxt != 12 and nxt not in (4, 8, 11):
             pool = [d for d in ZONE_DOORS[zone(nxt)] if d not in visited] or ZONE_DOORS[zone(nxt)]
             door = random.choice(pool)
             visited.append(door)

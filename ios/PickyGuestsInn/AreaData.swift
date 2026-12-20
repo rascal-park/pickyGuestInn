@@ -51,5 +51,22 @@ enum AreaData {
         }
     }
 
+    /// Room boss (docs/11 §4): appears on the last night of a zone, from the room picked last. Night 12 = the dawn door guardian.
+    static func bossId(for kind: DoorKind) -> String {
+        switch kind {
+        case .graveyard: return "skeleton_captain"
+        case .antNest: return "ant_queen"
+        case .wolfDen: return "wolf_alpha"
+        case .mushroom: return "mushroom_lord"
+        case .plains: return "orc_chief"
+        case .dock: return "nol_captain"
+        case .clocktower: return "clock_keeper"
+        case .mountain: return "dragon_king"
+        case .abyss: return "abyss_being"
+        case .dawn: return "dawn_guardian"
+        case .rest, .guardian, .mystery: return "slime_king"
+        }
+    }
+
     static func info(_ id: String) -> AreaInfo { all[id] ?? all["first"]! }
 }

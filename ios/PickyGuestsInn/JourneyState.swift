@@ -70,9 +70,11 @@ enum RewardKind: String, CaseIterable, Codable {
 final class JourneyState: ObservableObject {
     enum Step: String, Codable { case prepare, fight, reward, maintenance, doors, event, ended }
 
-    static let totalNights = 12            // 3 zones x 4 nights. Nights 4 and 8 = zone boss, night 12 = final boss.
+    static let totalNights = 12            // 3 zones x 4 nights. Room boss on nights 4, 8, 11 (last picked room), night 12 = dawn door final boss.
     static func zone(of night: Int) -> Int { (night - 1) / 4 + 1 }
-    static func isBossNight(_ night: Int) -> Bool { night % 4 == 0 }
+    /// Room boss nights: the last night of zones 1 and 2 (4, 8) and night 11 in zone 3, because night 12 is the dawn door (final boss).
+    static let roomBossNights: Set<Int> = [4, 8, 11]
+    static func isBossNight(_ night: Int) -> Bool { roomBossNights.contains(night) || night == totalNights }
     static let zoneNames = ["", "첫 번째 구역", "두 번째 구역", "세 번째 구역"]
     static let guestPool = ["witch", "hunter", "tailor", "clockmaker", "bard", "cook", "swordsman", "librarian", "potter",
                             "courier", "ferryman", "giant", "bathkeeper", "guide", "rabbit", "dragon"]
@@ -238,7 +240,7 @@ final class JourneyState: ObservableObject {
         (1 + 0.11 * CGFloat(n - 1) + (isBossNight(n) ? 0.05 : 0), 1 + 0.03 * CGFloat(n - 1))
     }
     private static func bossBoost(_ n: Int) -> (hp: CGFloat, atk: CGFloat) {
-        switch n { case 8: return (1.15, 1.05); case 12: return (1.9, 1.2); default: return (1, 1) }
+        switch n { case 8: return (1.15, 1.05); case 11: return (1.4, 1.1); case 12: return (1.9, 1.2); default: return (1, 1) }
     }
     static let hasteFloor: CGFloat = 0.5    // attack interval never goes below 50% of normal
 
@@ -263,41 +265,41 @@ final class JourneyState: ObservableObject {
         var intro = "적이 몰려온다"
         switch kind {
         case .graveyard:
-            waves = [["skeleton", "skeleton", "skeleton_archer"], ["skeleton", "skeleton", "skeleton_archer", "skeleton_archer"]]
+            waves = [["skeleton", "skeleton", "ghost"], ["skeleton", "zombie", "zombie", "ghost"]]
             intro = "묘비 사이에서 뼈가 일어선다"
         case .antNest:
-            waves = [["ant", "ant", "ant", "ant"], ["ant", "ant", "ant", "ant_soldier"]]
+            waves = [["ant", "ant", "ant", "ant_winged"], ["ant", "ant", "ant_soldier", "ant_winged"]]
             intro = "굴 안쪽에서 개미 떼가 쏟아진다"; hp = 0.9
         case .wolfDen:
-            waves = [["wolf", "wolf", "wolf"], ["wolf", "wolf", "wolf", "wolf"]]
+            waves = [["wolf", "wolf_pup", "bat"], ["wolf", "wolf", "wolf_pup", "bat"]]
             intro = "어둠 속에서 눈이 빛난다"
         case .mushroom:
-            waves = [["mushroom", "mushroom", "mushroom_mage"], ["mushroom", "mushroom", "mushroom_mage", "mushroom_mage"]]
+            waves = [["mushroom", "mushroom_toxic", "mushroom_vine"], ["mushroom", "mushroom_toxic", "mushroom_vine", "mushroom_vine"]]
             intro = "포자가 눈처럼 내려앉는다"
         case .plains:
-            waves = [["orc", "orc", "orc_archer"], ["orc", "orc", "orc_archer", "orc_archer"]]
+            waves = [["orc", "orc_warrior", "orc_shaman"], ["orc", "orc_warrior", "orc_warrior", "orc_shaman"]]
             intro = "노을 속에서 거친 발소리가 몰려온다"
         case .mountain:
-            waves = [["lizard", "lizard", "wyvern"], ["lizard", "lizard", "wyvern", "wyvern"]]
+            waves = [["dragon_red", "dragon_red", "dragon_blue"], ["dragon_red", "dragon_black", "dragon_blue", "dragon_blue"]]
             intro = "붉은 암벽 위로 큰 그림자가 진다"
         case .dock:
-            waves = [["drowned", "drowned", "drowned_archer"], ["drowned", "drowned", "drowned_archer", "drowned_archer"]]
+            waves = [["nol", "nol_soldier", "nol_archer"], ["nol", "nol_soldier", "nol_soldier", "nol_archer"]]
             intro = "젖은 밧줄 끝에서 무언가 올라온다"
         case .clocktower:
-            waves = [["gear", "gear", "gear_mage"], ["gear", "gear", "gear_mage", "gear_mage"]]
+            waves = [["gear", "gear_soldier", "gear_knight"], ["gear", "gear_soldier", "gear_soldier", "gear_knight"]]
             intro = "멎었던 초침이 한 칸 움직인다"
         case .abyss:
-            waves = [["shade", "shade", "shade_mage"], ["shade", "shade", "shade_mage", "shade_mage"]]
+            waves = [["shade", "tentacle", "eyeball"], ["shade", "shade", "tentacle", "eyeball"]]
             intro = "아래에서 부는 바람이 등불을 흔든다"
         case .dawn:
-            waves = [["gear", "shade", "drowned_archer", "shade_mage"], ["wolf", "skeleton", "mushroom_mage", "shade"]]
+            waves = [["gear_soldier", "shade", "nol_archer", "eyeball"], ["wolf", "skeleton", "mushroom_vine", "shade"]]
             intro = "문틈으로 희미한 빛이 새어 든다"
         case .rest, .guardian, .mystery:
             waves = []
         }
         let sc = scale(night)
         hp *= sc.hp; atk *= sc.atk
-        if isBossNight(night) { waves.append(["slime_king"]) }   // placeholder boss until zone bosses are drawn (docs/11)
+        if isBossNight(night) { waves.append([AreaData.bossId(for: kind)]) }   // room boss (docs/11): last picked room; night 12 = dawn guardian
         let title = night == totalNights ? "마지막 밤 · " + (door?.name ?? "") : (door?.name ?? "")
         let bb = bossBoost(night)
         return Encounter(title: title, waves: waves, foeHp: hp, foeAtk: atk, intro: intro,
@@ -545,11 +547,11 @@ final class JourneyState: ObservableObject {
                            reward: "체력 +70% 회복, 보상 없음", isFight: false, healBonus: 0, extraChoice: false, zones: 1...3),
     ]
 
-    /// Nights 4 and 8: one guardian door for the area just fought. Night 12: the dawn door. Other nights: up to 3 doors of the next night's zone
+    /// Nights 4, 8 and 11: one guardian door for the area just fought. Night 12: the dawn door. Other nights: up to 3 doors of the next night's zone
     /// (rest room only on the 2nd and 3rd night of a zone; areas already met are skipped while enough others remain).
     func drawDoors(night next: Int, extra: Int = 0) -> [JourneyDoor] {
         if next == Self.totalNights { return [Self.doorTable[.dawn]!] }
-        if Self.isBossNight(next) {
+        if Self.roomBossNights.contains(next) {
             let area = visited.last ?? .graveyard
             let name = Self.doorTable[area]?.name ?? ""
             return [JourneyDoor(kind: .guardian, name: "\(name)의 문지기", hint: "이 구역의 마지막 문. 지금까지 만난 것들의 주인이 기다린다.",
