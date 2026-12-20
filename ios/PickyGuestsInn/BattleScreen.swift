@@ -115,7 +115,8 @@ struct BattleScreen: View {
             Text("다음 문을 열기 전에 파티를 정리합니다. 전투 중에는 바꿀 수 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
             lineupPicker
             synergyList
-            if journey.visitors.isEmpty {
+            if journey.shopOpen { shopPanel }
+            if journey.visitors.isEmpty && !journey.shopOpen {
                 Text("오늘 밤 찾아온 손님은 더 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
             }
             if let joining = journey.joining {
@@ -128,6 +129,32 @@ struct BattleScreen: View {
             }
             Button("다음 문으로") { journey.openDoors() }.buttonStyle(.borderedProminent).tint(.brown)
         }
+    }
+
+    private var shopPanel: some View {
+        VStack(spacing: 6) {
+            Text("떠돌이 상인 · 보유 \(journey.gold)골드").font(.system(size: 13, weight: .bold))
+            if !journey.relics.isEmpty {
+                Text("유물: " + journey.relics.compactMap { ShopData.relic($0)?.name }.joined(separator: ", ")).font(.system(size: 10)).foregroundColor(paper)
+            }
+            ForEach(journey.stock, id: \.self) { id in
+                let c = ShopData.card(id), r = ShopData.relic(id)
+                let name = id == "heal" ? "체력 회복" : (c?.name ?? r?.name ?? id)
+                let text = id == "heal" ? "전원 체력 40% 회복" : (c?.text ?? r?.text ?? "")
+                let tag = id == "heal" ? "" : (r != nil ? "유물 · " : (c?.rare == true ? "희귀 · " : "카드 · "))
+                HStack {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(tag + name).font(.system(size: 12, weight: .bold))
+                        Text(text).font(.system(size: 10)).foregroundColor(.gray)
+                    }
+                    Spacer()
+                    Button("\(journey.price(id))G") { journey.buy(id) }
+                        .buttonStyle(.borderedProminent).tint(.brown).disabled(journey.gold < journey.price(id))
+                }
+            }
+            if journey.stock.isEmpty { Text("모두 팔렸습니다.").font(.system(size: 11)).foregroundColor(.gray) }
+        }
+        .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.06)))
     }
 
     private func visitorRow(_ id: String) -> some View {
