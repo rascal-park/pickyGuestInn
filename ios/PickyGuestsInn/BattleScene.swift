@@ -17,6 +17,7 @@ final class BattleScene: SKScene, ObservableObject {
         let ranged: Bool
         var base = ""                // art + behaviour id. Variants reuse another character's sprites with different numbers.
         var tint: UIColor?           // tints reused monster art so a skeleton does not look like a slime
+        var art = ""                 // sprite key when it differs from `base` (new guests have their own sheets but behave as themselves)
     }
 
     // MARK: data (docs/02_BATTLE_RULES.md)
@@ -49,14 +50,14 @@ final class BattleScene: SKScene, ObservableObject {
                     counts: s.counts, ranged: s.ranged, base: base, tint: tint)
     }
 
+    /// 시간 왜곡 speeds up the magic users: 마녀 (and her second face) and 용.
+    static func timeWarped(_ s: Spec) -> Bool { s.base == "witch" || s.id == "dragon" }
+
     static let specs: [String: Spec] = {
         var d = coreSpecs
         for (k, v) in d { d[k]!.base = v.id }
         let add = { (s: Spec) in d[s.id] = s }
         // guests (second faces of existing characters; GPT adds real new characters later)
-        add(variant("hunter_b", "견습 사냥꾼", of: "hunter", hp: 0.9, atk: 0.8, cd: 0.75))
-        add(variant("tailor_b", "떠돌이 재단사", of: "tailor", hp: 1.3, atk: 1.25, cd: 1.0))
-        add(variant("witch_b", "젊은 마녀", of: "witch", hp: 0.85, atk: 1.3, cd: 1.15))
         // graveyard: skeletons (slime art, pale)
         let bone = UIColor(red: 0.92, green: 0.9, blue: 0.8, alpha: 1)
         add(variant("skeleton", "스켈레톤", of: "slime_warrior", hp: 0.95, atk: 1.1, cd: 0.95, tint: bone))
@@ -88,22 +89,26 @@ final class BattleScene: SKScene, ObservableObject {
         let void_ = UIColor(red: 0.5, green: 0.3, blue: 0.8, alpha: 1)
         add(variant("shade", "그림자", of: "slime_warrior", hp: 1.45, atk: 1.4, cd: 0.8, speed: 1.4, tint: void_))
         add(variant("shade_mage", "심연의 눈", of: "slime_mage", hp: 1.3, atk: 1.5, cd: 0.9, range: 1.2, tint: void_))
-        // guests (docs/10_FUTURE_GUESTS.md). Art = hunter/tailor/witch until their own sheets exist; `kin` keeps synergies separate.
-        let g = { (id: String, name: String, of: String, hp: CGFloat, atk: CGFloat, cd: CGFloat, tint: UIColor, h: CGFloat) in
-            add(variant(id, name, of: of, hp: hp, atk: atk, cd: cd, height: h, tint: tint)) }
-        g("clockmaker", "시계공", "witch", 0.9, 0.8, 1.0, UIColor(red: 0.85, green: 0.7, blue: 0.4, alpha: 1), 1)
-        g("bard", "음유시인", "hunter", 0.85, 0.8, 1.0, UIColor(red: 0.9, green: 0.5, blue: 0.6, alpha: 1), 1)
-        g("cook", "요리사", "tailor", 1.2, 0.7, 1.2, UIColor(red: 0.95, green: 0.9, blue: 0.8, alpha: 1), 1)
-        g("swordsman", "검사", "tailor", 1.1, 1.2, 0.9, UIColor(red: 0.6, green: 0.7, blue: 0.9, alpha: 1), 1)
-        g("librarian", "사서", "witch", 0.8, 1.2, 1.2, UIColor(red: 0.5, green: 0.75, blue: 0.6, alpha: 1), 1)
-        g("potter", "도공", "tailor", 1.3, 0.7, 1.1, UIColor(red: 0.85, green: 0.6, blue: 0.4, alpha: 1), 1)
-        g("courier", "배달부", "hunter", 0.8, 0.8, 0.7, UIColor(red: 0.5, green: 0.8, blue: 0.85, alpha: 1), 0.95)
-        g("ferryman", "뱃사공", "hunter", 1.0, 0.9, 1.0, UIColor(red: 0.45, green: 0.6, blue: 0.75, alpha: 1), 1)
-        g("giant", "거인", "tailor", 1.8, 1.0, 1.5, UIColor(red: 0.7, green: 0.55, blue: 0.45, alpha: 1), 1.2)
-        g("bathkeeper", "목욕탕지기", "tailor", 1.1, 0.6, 1.1, UIColor(red: 0.6, green: 0.85, blue: 0.95, alpha: 1), 1)
-        g("guide", "안내인", "hunter", 0.9, 0.7, 1.0, UIColor(red: 0.8, green: 0.8, blue: 0.5, alpha: 1), 1)
-        g("rabbit", "토끼", "hunter", 0.7, 0.9, 0.8, UIColor(red: 1, green: 0.95, blue: 0.95, alpha: 1), 0.85)
-        g("dragon", "용", "witch", 0.8, 1.6, 1.3, UIColor(red: 0.95, green: 0.4, blue: 0.3, alpha: 1), 1.05)
+        // guests (docs/10_FUTURE_GUESTS.md). Numbers = multipliers of `of`; art = the guest's own sheet (assets/characters/<id>/frames.json).
+        // frame = cut size, idleKey = idle character height in px. Screen height = 96 * h so a frame of any sheet scale matches the others.
+        let g = { (id: String, name: String, of: String, hp: CGFloat, atk: CGFloat, cd: CGFloat, h: CGFloat, w: CGFloat, fh: CGFloat, idleKey: CGFloat, anchor: CGFloat) in
+            let s = coreSpecs[of]!
+            add(Spec(id: id, name: name, hp: (s.hp * hp).rounded(), atk: (s.atk * atk).rounded(), cooldown: s.cooldown * Double(cd),
+                     range: s.range, speed: s.speed, height: 96 * h * fh / idleKey, frame: CGSize(width: w, height: fh), anchorY: anchor,
+                     counts: ["idle": 2, "walk": 4, "attack": 4, "hit": 2, "down": 4], ranged: s.ranged, base: id, tint: nil, art: id)) }
+        g("clockmaker", "시계공", "witch", 0.9, 0.8, 1.0, 1, 425, 417, 396, 0.99)
+        g("bard", "음유시인", "hunter", 0.85, 0.8, 1.0, 1, 455, 453, 438, 0.991)
+        g("cook", "요리사", "tailor", 1.2, 0.9, 1.2, 1, 471, 420, 412, 0.99)
+        g("swordsman", "검사", "tailor", 1.1, 1.2, 0.9, 1, 504, 461, 449, 0.991)
+        g("librarian", "사서", "witch", 0.8, 1.2, 1.2, 1, 455, 428, 420, 0.991)
+        g("potter", "도공", "tailor", 1.3, 0.9, 1.1, 1, 430, 416, 408, 0.99)
+        g("courier", "배달부", "hunter", 0.8, 0.7, 0.7, 0.95, 439, 416, 408, 0.99)
+        g("ferryman", "뱃사공", "hunter", 1.0, 0.9, 1.0, 1, 463, 478, 470, 0.992)
+        g("giant", "거인", "tailor", 1.8, 1.2, 1.5, 1.2, 504, 492, 480, 0.992)
+        g("bathkeeper", "목욕탕지기", "tailor", 1.1, 0.8, 1.1, 1, 460, 425, 410, 0.991)
+        g("guide", "안내인", "hunter", 0.9, 0.7, 1.0, 1, 504, 431, 420, 0.991)
+        g("rabbit", "토끼", "hunter", 0.7, 0.8, 0.8, 0.85, 388, 409, 401, 0.99)
+        g("dragon", "용", "witch", 0.8, 1.6, 1.3, 1.05, 471, 465, 449, 0.991)
         return d
     }()
 
@@ -119,6 +124,7 @@ final class BattleScene: SKScene, ObservableObject {
         var kills = 0, taken: CGFloat = 0, soaked: CGFloat = 0, grown = false
         var nextBonus: CGFloat = 1           // 검사: next attack +30% after a kill
         var pose = "", poseTime: TimeInterval = 0
+        var shadow: SKShapeNode?
         var x: CGFloat { get { node.position.x } set { node.position.x = newValue } }
         init(_ spec: Spec, _ side: Side, x: CGFloat, y: CGFloat) {
             self.spec = spec; self.side = side; hp = spec.hp; maxHp = spec.hp; home = CGPoint(x: x, y: y)
@@ -132,6 +138,7 @@ final class BattleScene: SKScene, ObservableObject {
             let shadow = SKShapeNode(ellipseOf: CGSize(width: spec.height * 0.62, height: spec.height * 0.16))
             shadow.fillColor = UIColor(white: 0, alpha: 0.55); shadow.strokeColor = .clear; shadow.zPosition = -1
             node.addChild(shadow)
+            self.shadow = shadow
             node.addChild(sprite)
             let w = max(34, spec.height * 0.5)
             let back = SKSpriteNode(color: UIColor(white: 0.15, alpha: 0.9), size: CGSize(width: w, height: 5))
@@ -154,6 +161,7 @@ final class BattleScene: SKScene, ObservableObject {
     @Published var phase = Phase.ready
     @Published var waveText = ""
     @Published var synergyText: [String] = []
+    @Published var litSynergies: Set<String> = []      // names that just fired (HUD highlights them ~0.8s)
     @Published var chainText = ""
     @Published var speedMultiplier: CGFloat = 1
     @Published var halted = false
@@ -165,6 +173,11 @@ final class BattleScene: SKScene, ObservableObject {
     private var allies: [Unit] = [], foes: [Unit] = []
     private var wave = 0, waveGap: TimeInterval = 0, clock: TimeInterval = 0, lastUpdate: TimeInterval = 0
     private var syn = (fire: false, needle: false)
+    private var links: [(name: String, node: SKSpriteNode)] = []
+    private static let fxName: [String: String] = [
+        "needle": "바늘 방벽", "warp": "시간 왜곡", "chorus": "후렴", "chime": "태엽 노래", "meal": "든든한 밥상", "blades": "쌍검 사냥",
+        "shard": "파편", "express": "속달", "farewell": "배웅", "bastion": "철옹성", "warmth": "온기", "beacon": "길잡이",
+        "dash": "달빛 질주", "breath": "용의 숨결", "spring": "달의 온천"]
     private var act = Set<String>()           // active synergy names (JourneyState.synergyTable)
     private var chorus: [TimeInterval] = []   // expiry times of 후렴 stacks
     private var legacy: CGFloat = 1           // 배웅: attack bonus after an ally falls
@@ -251,7 +264,7 @@ final class BattleScene: SKScene, ObservableObject {
     // MARK: start
     func start(party: [PartyMember], buffs: Buffs, encounter: Encounter) {
         world.children.filter { $0.zPosition > -5 }.forEach { $0.removeFromParent() }
-        allies = []; foes = []; wave = 0; waveGap = 0; clock = 0; lastUpdate = 0; chainText = ""
+        links = []; litSynergies = []; allies = []; foes = []; wave = 0; waveGap = 0; clock = 0; lastUpdate = 0; chainText = ""
         self.encounter = encounter
         setArea(encounter.area, boss: encounter.boss)
         damageBonus = buffs.attack; haste = buffs.haste
@@ -275,11 +288,18 @@ final class BattleScene: SKScene, ObservableObject {
         syn.needle = ids.contains("tailor") && ids.contains("innkeeper")
         act = Set(JourneyState.synergies(for: party.map { $0.id }).map { $0.name })
         chorus = []; legacy = 1
-        if act.contains("시간 왜곡") { for u in allies where u.spec.base == "witch" { u.cd *= 0.75 } }
+        if act.contains("시간 왜곡") { for u in allies where Self.timeWarped(u.spec) { u.cd *= 0.75 } }
         synergyText = JourneyState.synergies(for: party.map { $0.id }).map { $0.name + " · " + $0.text }
         for a in allies where a.alive && a.spec.id == "bathkeeper" {       // 목욕탕지기: everyone is warmed at the start of the night
             for o in allies where o.alive { restore(o, o.maxHp * 0.1, from: a) }
             pop("따뜻한 물", at: a, .systemTeal)
+        }
+        if act.contains("속달") {                                                  // 속달: show on the pair while the first 10s last
+            for a in allies where a.alive && ["courier", "hunter"].contains(JourneyState.kin(a.spec.id)) { synFx("express", at: a) }
+        }
+        for s in JourneyState.synergyTable where s.needs.count == 2 && act.contains(s.name) {
+            let pair = s.needs.compactMap { n in allies.first { $0.alive && JourneyState.kin($0.spec.id) == n } }
+            if pair.count == 2 { linkFx(pair[0], pair[1], name: s.name) }
         }
         waveText = encounter.title
         speedMultiplier = 1; halted = false; speed = 1
@@ -307,9 +327,13 @@ final class BattleScene: SKScene, ObservableObject {
             foes.append(u); world.addChild(u.node)
             setPose(u, "walk")
         }
+        if wave > 0, act.contains("속달") {                                        // replay the always-on pair icons each wave
+            for a in allies where a.alive && ["courier", "hunter"].contains(JourneyState.kin(a.spec.id)) { synFx("express", at: a) }
+        }
+        if act.contains("시간 왜곡"), let m = allies.first(where: { $0.alive && Self.timeWarped($0.spec) }) { synFx("warp", at: m) }
         for a in allies where a.alive {
             if a.spec.id == "potter" { a.shield = max(a.shield, 25); pop("방벽 25", at: a, .cyan) }
-            if act.contains("철옹성") && a.row == 0 { a.shield += 15; pop("방벽 +15", at: a, .cyan) }
+            if act.contains("철옹성") && a.row == 0 { a.shield += 15; synFx("bastion", at: a); pop("방벽 +15", at: a, .cyan) }
             a.dodgeReady = act.contains("달빛 질주") && a.row == 0
         }
         if boss { banner("슬라임킹 등장!") ; shake(6) }
@@ -343,7 +367,7 @@ final class BattleScene: SKScene, ObservableObject {
                 if u.side == .ally {
                     if act.contains("속달") && clock < 10 { cdm *= 0.7 }
                     if clock < u.hasteUntil { cdm *= 0.8 }
-                    if act.contains("시간 왜곡") && u.spec.base == "witch" { cdm *= 0.75 }
+                    if act.contains("시간 왜곡") && Self.timeWarped(u.spec) { cdm *= 0.75 }
                 }
                 u.cd = u.spec.cooldown * cdm
                 u.busy = u.spec.ranged ? 0.34 : 0.42
@@ -374,6 +398,13 @@ final class BattleScene: SKScene, ObservableObject {
         let go = SKAction.move(to: CGPoint(x: dx * k, y: dy * k), duration: 0.12); go.timingMode = .easeOut
         let back = SKAction.move(to: .zero, duration: 0.18); back.timingMode = .easeIn
         u.sprite.run(.sequence([go, .wait(forDuration: 0.1), back]), withKey: "lunge")
+        // the shadow follows the body on the ground (same path as the body)
+        if let sh = u.shadow {
+            sh.removeAction(forKey: "lunge")
+            let sgo = SKAction.move(to: CGPoint(x: dx * k, y: dy * k), duration: 0.12); sgo.timingMode = .easeOut
+            let sback = SKAction.move(to: .zero, duration: 0.18); sback.timingMode = .easeIn
+            sh.run(.sequence([sgo, .wait(forDuration: 0.1), sback]), withKey: "lunge")
+        }
     }
 
     /// Wish checks (JourneyState.wishText). Only guests still standing count; the night must be won.
@@ -478,7 +509,7 @@ final class BattleScene: SKScene, ObservableObject {
         case "witch":
             fly(UIColor(red: 0.7, green: 0.5, blue: 1, alpha: 1)) { [weak self] in
                 guard let self else { return }
-                if self.act.contains("용의 숨결") && u.spec.id == "dragon" && t.alive { t.burn = 3; t.burnTick = 1 }
+                if self.act.contains("용의 숨결") && u.spec.id == "dragon" && t.alive { t.burn = 3; t.burnTick = 1; self.synFx("breath", at: t) }
                 let burning = t.burn > 0
                 self.blast(at: t.node.position, radius: 95, dmg: dmg, by: u, chain: 0)
                 if burning && self.syn.fire { self.explode(t, chain: 1) }
@@ -491,6 +522,7 @@ final class BattleScene: SKScene, ObservableObject {
             if u.attacks % 5 == 0 {
                 let h: CGFloat = act.contains("온기") ? 6 : 5
                 for a in allies where a.alive { a.hp = min(a.maxHp, a.hp + h); pop("+\(Int(h))", at: a, .green) }
+                if act.contains("온기"), let a = allies.first(where: { $0.alive }) { synFx("warmth", at: a) }
                 InnSound.play("coin", volume: 0.5)
             }
         case "tailor":
@@ -529,7 +561,7 @@ final class BattleScene: SKScene, ObservableObject {
         guard chain <= 2 else { return }
         chainText = "연쇄 ×\(chain)"
         addChorus()
-        pop("폭발 ×\(chain)", at: source, .orange)
+        pop("폭발 ×\(chain)", at: source, .orange); synFx(act.contains("금서") ? "tome" : "blaze", at: source)
         let spark = SKShapeNode(circleOfRadius: 40)
         spark.fillColor = UIColor.orange.withAlphaComponent(0.35); spark.strokeColor = .clear
         spark.position = CGPoint(x: source.x, y: source.node.position.y + 30); spark.zPosition = 450; world.addChild(spark)
@@ -575,11 +607,53 @@ final class BattleScene: SKScene, ObservableObject {
         }
     }
 
+    // MARK: synergy fx (assets/fx/synergy.md: 6 cuts of 128px, 75ms each, drawn behind HP bars)
+    private func synFx(_ id: String, at u: Unit) {
+        guard act.count > 0, let sheet = InnArt.image("fx_synergy_" + id)?.cgImage else { return }
+        let n = max(1, sheet.width / 128)
+        let cuts = (0..<n).compactMap { InnArt.texture("fx_synergy_" + id, crop: CGRect(x: $0 * 128, y: 0, width: 128, height: sheet.height)) }
+        guard let first = cuts.first else { return }
+        let s = SKSpriteNode(texture: first, size: CGSize(width: 144, height: 144))      // 1.5x for readability
+        s.position = CGPoint(x: u.x, y: u.node.position.y + u.spec.height * 0.45)
+        if let name = Self.fxName[id] { flash(name) }
+        s.zPosition = u.node.zPosition - 0.5
+        world.addChild(s)
+        s.run(.sequence([.animate(with: cuts, timePerFrame: 0.075, resize: false, restore: false), .removeFromParent()]))
+    }
+
+    /// Link line between two allies' feet. Stays on for the whole fight at 25% and brightens when its synergy fires.
+    private func linkFx(_ a: Unit, _ b: Unit, name: String) {
+        guard let sheet = InnArt.image("fx_synergy_link")?.cgImage else { return }
+        let n = max(1, sheet.width / 128)
+        let cuts = (0..<n).compactMap { InnArt.texture("fx_synergy_link", crop: CGRect(x: $0 * 128 + 32, y: 0, width: 64, height: sheet.height)) }
+        guard let first = cuts.first else { return }
+        let p = a.node.position, q = b.node.position
+        let len = max(8, hypot(q.x - p.x, q.y - p.y))
+        let s = SKSpriteNode(texture: first, size: CGSize(width: len, height: 16))
+        s.position = CGPoint(x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 + 4)
+        s.zRotation = atan2(q.y - p.y, q.x - p.x)
+        s.zPosition = min(a.node.zPosition, b.node.zPosition) - 0.6
+        s.alpha = 1                                                    // bright for the first 1.5s, then settles to 25%
+        world.addChild(s)
+        s.run(.repeatForever(.animate(with: cuts, timePerFrame: 0.1, resize: false, restore: false)))
+        s.run(.sequence([.wait(forDuration: 1.5), .fadeAlpha(to: 0.25, duration: 0.5)]), withKey: "glow")
+        links.append((name, s))
+    }
+
+    /// A synergy fired: light its HUD name and brighten its link line.
+    private func flash(_ name: String) {
+        litSynergies.insert(name)
+        run(.sequence([.wait(forDuration: 0.8), .run { [weak self] in self?.litSynergies.remove(name) }]), withKey: "lit_" + name)
+        for l in links where l.name == name {
+            l.node.run(.sequence([.fadeAlpha(to: 1, duration: 0.1), .wait(forDuration: 0.5), .fadeAlpha(to: 0.25, duration: 0.4)]), withKey: "glow")
+        }
+    }
+
     // MARK: synergy helpers
     private func shieldBroke(_ u: Unit) {
-        if syn.needle { needleBurst(from: u) }
-        if act.contains("파편") { needleBurst(from: u, name: "파편!", dmg: 8, color: UIColor(red: 0.85, green: 0.6, blue: 0.4, alpha: 1)) }
-        if act.contains("든든한 밥상") { u.hp = min(u.maxHp, u.hp + u.maxHp * 0.08); pop("+밥상", at: u, .green) }
+        if syn.needle { needleBurst(from: u); synFx("needle", at: u) }
+        if act.contains("파편") { synFx("shard", at: u); needleBurst(from: u, name: "파편!", dmg: 8, color: UIColor(red: 0.85, green: 0.6, blue: 0.4, alpha: 1)) }
+        if act.contains("든든한 밥상") { synFx("meal", at: u); u.hp = min(u.maxHp, u.hp + u.maxHp * 0.08); pop("+밥상", at: u, .green) }
     }
 
     private func chorusBonus() -> CGFloat {
@@ -592,7 +666,7 @@ final class BattleScene: SKScene, ObservableObject {
         chorus = chorus.filter { $0 > clock }
         let n = act.contains("태엽 노래") ? 2 : 1, cap = act.contains("태엽 노래") ? 4 : 3
         for _ in 0..<n where chorus.count < cap { chorus.append(clock + 6) }
-        if let bard = allies.first(where: { $0.spec.id == "bard" && $0.alive }) { pop("후렴 ×\(chorus.count)", at: bard, .systemPink) }
+        if let bard = allies.first(where: { $0.spec.id == "bard" && $0.alive }) { synFx(act.contains("태엽 노래") ? "chime" : "chorus", at: bard); pop("후렴 ×\(chorus.count)", at: bard, .systemPink) }
     }
 
     /// 달빛 질주 (first hit per wave, front row) and 달의 온천 (rabbit 15%). Returns true when the hit is avoided.
@@ -601,10 +675,10 @@ final class BattleScene: SKScene, ObservableObject {
         if u.dodgeReady { u.dodgeReady = false; dodged = true }
         else if act.contains("달의 온천") && u.spec.id == "rabbit" && Int.random(in: 0..<100) < 15 { dodged = true }
         guard dodged else { return false }
-        pop("회피", at: u, .white)
+        pop("회피", at: u, .white); if act.contains("달빛 질주") { synFx("dash", at: u) }
         if u.spec.id == "rabbit" { dodges += 1 }
         if act.contains("달빛 질주"), attacker.alive { hurt(attacker, 8, from: nil, chain: 9, color: .white) }
-        if act.contains("달의 온천") { u.hp = min(u.maxHp, u.hp + u.maxHp * 0.05); pop("+온천", at: u, .green) }
+        if act.contains("달의 온천") { synFx("spring", at: u); u.hp = min(u.maxHp, u.hp + u.maxHp * 0.05); pop("+온천", at: u, .green) }
         return true
     }
 
@@ -617,7 +691,7 @@ final class BattleScene: SKScene, ObservableObject {
             if k.spec.id == "courier" { k.cd = max(0, k.cd - 0.4) }
         }
         if Int.random(in: 0..<100) < 30, let r = allies.first(where: { $0.alive && $0.spec.id == "rabbit" }), !r.dodgeReady {
-            r.dodgeReady = true; pop("깡충", at: r, .white)
+            r.dodgeReady = true; synFx("beacon", at: r); pop("깡충", at: r, .white)
         }
         if act.contains("용의 숨결"), u.burn > 0 {
             pop("불씨", at: u, .orange)
@@ -628,7 +702,7 @@ final class BattleScene: SKScene, ObservableObject {
         if act.contains("쌍검 사냥"), by?.side == .ally || by == nil,
            let hunter = allies.first(where: { $0.alive && $0.spec.base == "hunter" }),
            let f = foes.filter({ $0.alive }).min(by: { dist($0.node.position, hunter.node.position) < dist($1.node.position, hunter.node.position) }) {
-            pop("추가 화살", at: hunter, .yellow)
+            pop("추가 화살", at: hunter, .yellow); synFx("blades", at: hunter)
             hurt(f, hunter.spec.atk * damageBonus * 0.6, from: nil, chain: 9, color: .yellow)
         }
     }
@@ -638,7 +712,7 @@ final class BattleScene: SKScene, ObservableObject {
         guard act.contains("배웅") else { return }
         legacy *= 1.08
         for a in allies where a.alive { a.hp = min(a.maxHp, a.hp + a.maxHp * 0.1) }
-        if let f = allies.first(where: { $0.alive }) { pop("배웅 +8%", at: f, .systemTeal) }
+        if let f = allies.first(where: { $0.alive }) { synFx("farewell", at: f); pop("배웅 +8%", at: f, .systemTeal) }
     }
 
     private func die(_ u: Unit, by: Unit? = nil) {
@@ -654,10 +728,11 @@ final class BattleScene: SKScene, ObservableObject {
 
     // MARK: visuals
     private func frames(_ u: Unit, _ pose: String) -> [SKTexture] {
-        let key = u.spec.base + pose
+        let artId = u.spec.art.isEmpty ? u.spec.base : u.spec.art
+        let key = artId + pose
         if let t = textures[key] { return t }
         let n = u.spec.counts[pose] ?? 1
-        let list = (0..<n).compactMap { InnArt.texture("b_\(u.spec.base)_\(pose)_\($0)") }
+        let list = (0..<n).compactMap { InnArt.texture("b_\(artId)_\(pose)_\($0)") }
         textures[key] = list
         return list
     }

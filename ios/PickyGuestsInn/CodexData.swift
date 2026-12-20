@@ -33,6 +33,45 @@ enum CodexBook {
                    note: "오래된 문 너머의 유물을 쫓는다. 마법종 소리와 함께 불길이 퍼진다.",
                    wish: "문 너머에 잠든 고대의 기록을 읽는 것",
                    farewell: "주문 없이 끓인 차도 맛있다는 걸 배웠어요.", tip: "", partner: "사냥꾼 · 불꽃 사냥"),
+        CodexEntry(id: "clockmaker", name: "시계공", role: "멈춘 시계를 고치는 지원가",
+                   note: "여관의 멈춘 시계 앞에서 오래 서성인다. 8초마다 동료 한 명의 손놀림을 빠르게 만든다.",
+                   wish: "멈춘 시계를 다시 돌리는 것", farewell: "", tip: "", partner: "마녀 · 시간 왜곡 / 음유시인 · 태엽 노래"),
+        CodexEntry(id: "bard", name: "음유시인", role: "끝나지 않는 노래를 짓는 지원가",
+                   note: "연쇄가 터질 때마다 후렴이 쌓여 동료의 공격이 세진다.",
+                   wish: "마지막 노래를 완성하는 것", farewell: "", tip: "", partner: "시계공 · 태엽 노래"),
+        CodexEntry(id: "cook", name: "요리사", role: "따뜻한 밥을 차리는 회복가",
+                   note: "든든한 체격으로 앞에 서서 15초마다 가장 지친 동료에게 밥을 먹인다.",
+                   wish: "따뜻한 밥을 먹이는 것", farewell: "", tip: "", partner: "재단사 · 든든한 밥상 / 목욕탕지기 · 온기"),
+        CodexEntry(id: "swordsman", name: "검사", role: "승부를 청하는 근접 전사",
+                   note: "적을 쓰러뜨리면 다음 일격이 더 날카로워진다.",
+                   wish: "사냥꾼과 겨뤄 보는 것", farewell: "", tip: "", partner: "사냥꾼 · 쌍검 사냥"),
+        CodexEntry(id: "librarian", name: "사서", role: "잃어버린 책장을 찾는 마법사",
+                   note: "공격한 적에게 먹물 표식을 남긴다. 표식이 찍힌 적은 더 아프게 맞는다.",
+                   wish: "잃어버린 책의 마지막 장을 찾는 것", farewell: "", tip: "", partner: "마녀 · 금서"),
+        CodexEntry(id: "potter", name: "도공", role: "깨지지 않는 그릇을 굽는 방어가",
+                   note: "앞열에서 시작하면 방벽을 두르고 시작한다.",
+                   wish: "깨지지 않는 그릇을 굽는 것", farewell: "", tip: "", partner: "재단사 · 파편 / 거인 · 철옹성"),
+        CodexEntry(id: "courier", name: "배달부", role: "누구보다 빠른 원거리 손님",
+                   note: "공격 간격이 가장 짧다. 못 전한 편지를 가슴에 품고 있다.",
+                   wish: "못 전한 편지를 전하는 것", farewell: "", tip: "", partner: "사냥꾼 · 속달 / 토끼 · 달빛 질주"),
+        CodexEntry(id: "ferryman", name: "뱃사공", role: "강 건너를 그리워하는 손님",
+                   note: "동료가 쓰러지면 남은 힘이 파티에 이어진다.",
+                   wish: "강 건너 옛 고향에 가는 것", farewell: "", tip: "", partner: "안내인 · 길잡이"),
+        CodexEntry(id: "giant", name: "거인", role: "여관 문이 낮은 큰 손님",
+                   note: "체력이 가장 높고 앞열에서만 선다. 작은 의자에 앉아 보는 게 꿈이다.",
+                   wish: "작은 몸으로 여관에 앉아 보는 것", farewell: "", tip: "", partner: "도공 · 철옹성"),
+        CodexEntry(id: "bathkeeper", name: "목욕탕지기", role: "따뜻한 물을 내어 주는 회복가",
+                   note: "밤이 시작되면 모두의 몸을 데워 주고, 정비 때 회복도 늘어난다.",
+                   wish: "마지막 손님께 따뜻한 물을 내주는 것", farewell: "", tip: "", partner: "요리사 · 온기 / 토끼 · 달의 온천"),
+        CodexEntry(id: "guide", name: "안내인", role: "길 잃은 이를 문 앞까지 데려다주는 손님",
+                   note: "문 너머의 기척을 먼저 읽는다.",
+                   wish: "길 잃은 이들을 문 앞까지 데려다주는 것", farewell: "", tip: "", partner: "뱃사공 · 길잡이"),
+        CodexEntry(id: "rabbit", name: "토끼", role: "달에서 온 날쌘 손님",
+                   note: "재빠르게 공격을 피한다. 달에 두고 온 절구를 찾는 중이다.",
+                   wish: "달에 두고 온 절구를 찾는 것", farewell: "", tip: "", partner: "배달부 · 달빛 질주 / 목욕탕지기 · 달의 온천"),
+        CodexEntry(id: "dragon", name: "용", role: "작아진 불꽃을 지닌 화력가",
+                   note: "세 번째 공격마다 넓게 불꽃을 뿜는다. 불꽃은 아직 작지만 꺼지지 않았다.",
+                   wish: "작아진 불꽃을 다시 키우는 것", farewell: "", tip: "", partner: "마녀 · 용의 숨결"),
     ]
 
     static let foes: [CodexEntry] = [
@@ -63,6 +102,16 @@ enum CodexRecord {
         if revealAll { return Set(CodexBook.foes.map(\.id)) }
         return Set(store.stringArray(forKey: seenKey) ?? [])
     }
+
+    /// The first four are in the party from the start; every other guest is written in once they have been welcomed.
+    private static let metKey = "inn.codex.met"
+    static let startGuests: Set<String> = ["innkeeper", "hunter", "tailor", "witch"]
+    static var met: Set<String> {
+        if revealAll { return Set(CodexBook.guests.map(\.id)) }
+        return startGuests.union(store.stringArray(forKey: metKey) ?? [])
+    }
+    /// Call when a guest joins the party. Second faces (hunter_b ...) count as their original.
+    static func meet(_ id: String) { add(JourneyState.kin(id), to: metKey) }
 
     static var farewelled: Set<String> {
         if revealAll { return Set(CodexBook.guests.map(\.id)) }

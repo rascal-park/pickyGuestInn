@@ -66,7 +66,7 @@ struct InnRoot: View {
                 TitleKeyhole(still: reduceMotion || systemReduceMotion, unit: unit, x0: x0, y0: y0)
                     .accessibilityHidden(true)
                 VStack(spacing: 8) {
-                    Text(JourneyState.clearCount > 0 ? "밤이 짧아지는 중 (\(JourneyState.clearCount)회)" : "여관의 밤은 아직 끝나지 않았다")
+                    Text(JourneyState.clearCount > 0 ? "밤이 짧아지는 중 (\(JourneyState.clearCount)회)" + (MetaProgress.load().maxLevel > 0 ? " · 최고 \(MetaProgress.load().maxLevel)단계" : "") : "여관의 밤은 아직 끝나지 않았다")
                         .font(.system(size: max(9, 5 * unit), weight: .semibold)).foregroundStyle(Color(red: 1, green: 0.88, blue: 0.6).opacity(0.85))
                         .shadow(color: .black, radius: 2)
                     if JourneyState.hasSave {

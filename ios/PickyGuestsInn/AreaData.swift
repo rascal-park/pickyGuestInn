@@ -47,7 +47,7 @@ enum AreaData {
         case .mountain: return "mountain"
         case .abyss: return "abyss"
         case .dawn: return "dawn"
-        case .rest, .guardian: return "first"
+        case .rest, .guardian, .mystery: return "first"
         }
     }
 

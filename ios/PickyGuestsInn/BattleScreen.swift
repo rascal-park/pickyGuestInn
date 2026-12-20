@@ -20,6 +20,7 @@ struct BattleScreen: View {
             case .reward: reward
             case .maintenance: maintenance
             case .doors: doors
+            case .event: eventView
             case .ended: ended
             case .fight: EmptyView()
             }
@@ -35,8 +36,8 @@ struct BattleScreen: View {
         }
         .onChange(of: journey.step) { step in
             if step == .fight {
-                battle.start(party: journey.party, buffs: journey.buffs,
-                             encounter: JourneyState.encounter(night: journey.night, door: journey.door))
+                battle.start(party: journey.party, buffs: journey.effectiveBuffs,
+                             encounter: JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level))
                 InnSound.music(.battle)
             } else {
                 InnSound.music(.camp)
@@ -54,8 +55,13 @@ struct BattleScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(journey.night)/\(JourneyState.totalNights)번째 밤 · " + battle.waveText).font(.system(size: 13, weight: .bold))
                     ForEach(battle.synergyText, id: \.self) { line in
-                        Text("◆ " + (line.components(separatedBy: " · ").first ?? line))
-                            .font(.system(size: 11)).foregroundColor(paper)
+                        let name = line.components(separatedBy: " · ").first ?? line
+                        let lit = battle.litSynergies.contains(name)
+                        Text("◆ " + name)
+                            .font(.system(size: lit ? 14 : 11, weight: lit ? .heavy : .regular))
+                            .foregroundColor(lit ? .yellow : paper)
+                            .shadow(color: lit ? .yellow : .clear, radius: 4)
+                            .animation(.easeOut(duration: 0.3), value: lit)
                     }
                     if !battle.chainText.isEmpty {
                         Text(battle.chainText).font(.system(size: 16, weight: .heavy)).foregroundColor(.orange)
@@ -77,10 +83,44 @@ struct BattleScreen: View {
     private var prepare: some View {
         card {
             Text("첫 번째 밤").font(.system(size: 22, weight: .heavy))
-            Text("문 너머에서 슬라임이 몰려옵니다. 전투는 자동으로 진행됩니다.").font(.system(size: 13))
+            Text("여관주인과 함께할 첫 손님을 1~2명 고르세요. 문 너머에서 슬라임이 몰려옵니다.").font(.system(size: 13))
+            ForEach(journey.visitors, id: \.self) { id in
+                let spec = BattleScene.specs[id]
+                let on = journey.ids.contains(id)
+                Button { journey.toggleStart(id) } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text((on ? "✓ " : "") + (spec?.name ?? id)).font(.system(size: 13, weight: .bold))
+                            if let spec { Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초")
+                                .font(.system(size: 10)).foregroundColor(.gray) }
+                            if let w = JourneyState.wishText[id] { Text("소원 · " + w).font(.system(size: 10)).foregroundColor(paper) }
+                        }
+                        Spacer()
+                    }
+                }
+                .buttonStyle(.borderedProminent).tint(on ? .brown : Color(red: 0.25, green: 0.18, blue: 0.3))
+                .disabled(!on && journey.startGuests >= JourneyState.maxStartGuests)
+            }
+            if !journey.startRelics.isEmpty {
+                Text("첫 소품을 하나 고르세요.").font(.system(size: 12, weight: .bold))
+                ForEach(journey.startRelics, id: \.self) { id in
+                    let on = journey.relics.contains(id)
+                    Button { journey.toggleStartRelic(id) } label: {
+                        Text((on ? "✓ " : "") + (ShopData.relic(id).map { "\($0.name) · \($0.text)" } ?? id)).font(.system(size: 11, weight: .bold))
+                    }.buttonStyle(.borderedProminent).tint(on ? .brown : Color(red: 0.25, green: 0.18, blue: 0.3))
+                }
+            }
+            if MetaProgress.load().maxLevel > 0 {
+                HStack {
+                    Button("−") { journey.setLevel(journey.level - 1) }.buttonStyle(.bordered)
+                    Text(journey.level == 0 ? "보통의 밤" : "더 긴 밤 \(journey.level)단계 (적 +\(journey.level * 8)%)").font(.system(size: 12, weight: .bold))
+                    Button("+") { journey.setLevel(journey.level + 1) }.buttonStyle(.bordered)
+                }
+            }
             lineupPicker
             synergyList
-            Button("문을 연다") { journey.startFight() }.buttonStyle(.borderedProminent).tint(.brown)
+            Button("문을 연다") { journey.visitors = []; journey.startFight() }
+                .buttonStyle(.borderedProminent).tint(.brown).disabled(journey.startGuests < 1 || !journey.startChoiceDone)
             Button("타이틀로") { back() }.font(.system(size: 12))
         }
     }
@@ -93,18 +133,30 @@ struct BattleScreen: View {
                 Text("✓ \(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다 · " + (JourneyState.wishText[id] ?? "") + " (체력·공격 +10%)")
                     .font(.system(size: 12, weight: .bold)).foregroundColor(paper)
             }
-            Text("하나를 고르세요. (\(journey.rewards.count)택1)").font(.system(size: 13))
-            HStack(spacing: 8) {
-                ForEach(journey.rewards, id: \.self) { r in
-                    Button { journey.pick(r) } label: {
-                        VStack(spacing: 4) {
-                            Text(r.title).font(.system(size: 12, weight: .bold))
-                            Text(r.effect).font(.system(size: 12)).foregroundColor(paper)
-                        }.frame(width: 130, height: 64)
+            Text(journey.night == 1 ? "첫 밤의 선물이다. 카드 한 장을 고르세요." : "하나를 고르세요. (\(journey.rewardOptions.count)택1)").font(.system(size: 13))
+            HStack(spacing: 6) {
+                ForEach(journey.rewardOptions, id: \.self) { id in
+                    let info = JourneyState.rewardInfo(id)
+                    Button { journey.pickReward(id) } label: {
+                        VStack(spacing: 3) {
+                            Text(info.tag).font(.system(size: 10, weight: .bold)).foregroundColor(info.tag == "저주" ? .red : (info.tag == "희귀" ? .yellow : paper))
+                            Text(info.name).font(.system(size: 12, weight: .bold))
+                            Text(info.text).font(.system(size: 10)).foregroundColor(paper)
+                        }.frame(width: 104, height: 84)
                     }
                 }
             }
             .buttonStyle(.borderedProminent).tint(.brown).multilineTextAlignment(.center)
+            HStack(spacing: 12) {
+                Button("다시 뽑기 (\(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G"))") { journey.rerollReward() }
+                    .disabled(!journey.canReroll)
+                Button("넘기기 (+\(journey.skipGold)G)") { journey.skipReward() }
+                Text("보유 \(journey.gold)G").font(.system(size: 11)).foregroundColor(.gray)
+            }
+            .buttonStyle(.bordered).font(.system(size: 12))
+            if !journey.relics.isEmpty {
+                Text("소품: " + journey.relics.compactMap { ShopData.relic($0)?.name }.joined(separator: ", ")).font(.system(size: 10)).foregroundColor(paper)
+            }
         }
     }
 
@@ -135,26 +187,62 @@ struct BattleScreen: View {
         VStack(spacing: 6) {
             Text("떠돌이 상인 · 보유 \(journey.gold)골드").font(.system(size: 13, weight: .bold))
             if !journey.relics.isEmpty {
-                Text("유물: " + journey.relics.compactMap { ShopData.relic($0)?.name }.joined(separator: ", ")).font(.system(size: 10)).foregroundColor(paper)
+                Text("소품: " + journey.relics.compactMap { ShopData.relic($0)?.name }.joined(separator: ", ")).font(.system(size: 10)).foregroundColor(paper)
             }
-            ForEach(journey.stock, id: \.self) { id in
-                let c = ShopData.card(id), r = ShopData.relic(id)
-                let name = id == "heal" ? "체력 회복" : (c?.name ?? r?.name ?? id)
-                let text = id == "heal" ? "전원 체력 40% 회복" : (c?.text ?? r?.text ?? "")
-                let tag = id == "heal" ? "" : (r != nil ? "유물 · " : (c?.rare == true ? "희귀 · " : "카드 · "))
-                HStack {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(tag + name).font(.system(size: 12, weight: .bold))
-                        Text(text).font(.system(size: 10)).foregroundColor(.gray)
-                    }
-                    Spacer()
-                    Button("\(journey.price(id))G") { journey.buy(id) }
-                        .buttonStyle(.borderedProminent).tint(.brown).disabled(journey.gold < journey.price(id))
-                }
-            }
+            shopSection("카드", journey.stock.filter { ShopData.card($0) != nil })
+            shopSection("소품", journey.stock.filter { ShopData.relic($0) != nil })
+            shopSection("회복", journey.stock.filter { $0.hasPrefix("heal") })
+            shopSection("손님 소개", journey.stock.filter { $0.hasPrefix("g_") })
             if journey.stock.isEmpty { Text("모두 팔렸습니다.").font(.system(size: 11)).foregroundColor(.gray) }
         }
         .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.06)))
+    }
+
+    @ViewBuilder private func shopSection(_ title: String, _ ids: [String]) -> some View {
+        if !ids.isEmpty {
+            VStack(spacing: 4) {
+                Text("— \(title) —").font(.system(size: 10, weight: .bold)).foregroundColor(paper).frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(ids, id: \.self) { id in
+                    let c = ShopData.card(id), r = ShopData.relic(id)
+                    let gid = id.hasPrefix("g_") ? String(id.dropFirst(2)) : nil
+                    let name = id == "heal" ? "체력 회복" : (id == "heal_big" ? "큰 체력 회복" : (gid.flatMap { BattleScene.specs[$0]?.name } ?? c?.name ?? r?.name ?? id))
+                    let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? ("소원 · " + (JourneyState.wishText[gid!] ?? "")) : (c?.text ?? r?.text ?? "")))
+                    let tag = c?.rare == true ? "희귀 · " : ""
+                    let full = gid != nil && journey.party.count >= JourneyState.maxParty
+                    HStack {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(tag + name).font(.system(size: 12, weight: .bold))
+                            Text(text).font(.system(size: 10)).foregroundColor(.gray)
+                        }
+                        Spacer()
+                        Button(full ? "만석" : "\(journey.price(id))G") { journey.buy(id) }
+                            .buttonStyle(.borderedProminent).tint(.brown).disabled(full || journey.gold < journey.price(id))
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: 수상한 문 event
+    private var eventView: some View {
+        card {
+            if let e = journey.eventId.flatMap({ EventData.event($0) }) {
+                Text("\(e.kind) · \(e.name)").font(.system(size: 20, weight: .heavy))
+                Text(e.text).font(.system(size: 13)).multilineTextAlignment(.center)
+                if let r = journey.eventResult {
+                    Text(r).font(.system(size: 13, weight: .bold)).foregroundColor(paper).multilineTextAlignment(.center)
+                    Button("다음 문으로") { journey.finishEvent() }.buttonStyle(.borderedProminent).tint(.brown)
+                } else {
+                    ForEach(e.options) { o in
+                        Button(o.text) { journey.chooseEvent(o) }
+                            .buttonStyle(.borderedProminent).tint(.brown).disabled(!journey.eventEnabled(o))
+                    }
+                }
+                Text("보유 \(journey.gold)G").font(.system(size: 11)).foregroundColor(.gray)
+            } else {
+                Button("다음 문으로") { journey.finishEvent() }.buttonStyle(.borderedProminent).tint(.brown)
+            }
+        }
     }
 
     private func visitorRow(_ id: String) -> some View {
@@ -223,6 +311,10 @@ struct BattleScreen: View {
         card {
             Text(journey.cleared ? "문틈으로 아침빛이 스며든다." : "여관의 불이 꺼졌다").font(.system(size: 22, weight: .heavy))
             Text(journey.cleared ? "여관의 밤이 한 뼘 짧아졌다. (\(JourneyState.clearCount)번째 아침)" : "\(journey.night)번째 밤에서 파티가 쓰러졌습니다.").font(.system(size: 13))
+            let meta = MetaProgress.load()
+            Text("여관 평판 +\(journey.repGain)  (합계 \(meta.reputation)" + (meta.nextTier.map { " / 다음 \($0)" } ?? "") + ")")
+                .font(.system(size: 12, weight: .semibold)).foregroundColor(.orange)
+            if !journey.newTiers.isEmpty { Text("평판 단계 \(meta.tier) 도달!").font(.system(size: 12)).foregroundColor(.yellow) }
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(Array(journey.log.enumerated()), id: \.offset) { Text("· " + $0.element).font(.system(size: 11)).foregroundColor(.gray) }
             }

@@ -15,12 +15,26 @@ let chars: [Char] = [
   Char(id:"hunter",        dir:"assets/characters/hunter/sheets",    prefix:"", cellW:nil),
   Char(id:"tailor",        dir:"assets/characters/tailor/sheets",    prefix:"", cellW:nil),
   Char(id:"witch",         dir:"assets/characters/witch/sheets",     prefix:"", cellW:nil),
+  Char(id:"rabbit", dir:"assets/characters/rabbit/sheets", prefix:"", cellW:512),
+  Char(id:"dragon", dir:"assets/characters/dragon/sheets", prefix:"", cellW:512),
+  Char(id:"bathkeeper", dir:"assets/characters/bathkeeper/sheets", prefix:"", cellW:512),
+  Char(id:"giant", dir:"assets/characters/giant/sheets", prefix:"", cellW:512),
+  Char(id:"guide", dir:"assets/characters/guide/sheets", prefix:"", cellW:512),
+  Char(id:"cook", dir:"assets/characters/cook/sheets", prefix:"", cellW:512),
+  Char(id:"bard", dir:"assets/characters/bard/sheets", prefix:"", cellW:512),
+  Char(id:"clockmaker", dir:"assets/characters/clockmaker/sheets", prefix:"", cellW:512),
+  Char(id:"librarian", dir:"assets/characters/librarian/sheets", prefix:"", cellW:512),
+  Char(id:"swordsman", dir:"assets/characters/swordsman/sheets", prefix:"", cellW:512),
+  Char(id:"potter", dir:"assets/characters/potter/sheets", prefix:"", cellW:512),
+  Char(id:"courier", dir:"assets/characters/courier/sheets", prefix:"", cellW:512),
+  Char(id:"ferryman", dir:"assets/characters/ferryman/sheets", prefix:"", cellW:512),
   Char(id:"slime",         dir:"assets/monsters/slime/sheets",         prefix:"", cellW:512),
   Char(id:"slime_warrior", dir:"assets/monsters/slime_warrior/sheets", prefix:"", cellW:512),
   Char(id:"slime_mage",    dir:"assets/monsters/slime_mage/sheets",    prefix:"", cellW:512),
   Char(id:"slime_king",    dir:"assets/monsters/slime_king/sheets",    prefix:"", cellW:512),
 ]
-func unitDir(_ id: String) -> String { ["innkeeper","hunter","tailor","witch"].contains(id) ? "characters/\(id)" : "monsters/\(id)" }
+let newGuests = ["rabbit", "dragon", "bathkeeper", "giant", "guide", "cook", "bard", "clockmaker", "librarian", "swordsman", "potter", "courier", "ferryman"]
+func unitDir(_ id: String) -> String { (["innkeeper","hunter","tailor","witch"]+newGuests).contains(id) ? "characters/\(id)" : "monsters/\(id)" }
 
 func load(_ p: String) -> CGImage? {
   guard let s = CGImageSourceCreateWithURL(URL(fileURLWithPath:p) as CFURL, nil) else { return nil }
@@ -101,7 +115,8 @@ for c in chars {
     let d = abs(f.bb.maxY-idleBottom)
     if d > 6 { report.append("⚠️ \(c.id) \(f.motion)[\(f.idx)] 바닥선이 idle보다 \(Int(d))px 어긋남") }
   }
-  report.append("✅ \(c.id): 컷 \(frames.count)개, 컷 크기 \(Int(cwid))x\(Int(chei))")
+  let idleBB = frames.first{ $0.motion=="idle" }?.bb ?? u
+  report.append("✅ \(c.id): 컷 \(frames.count)개, 컷 크기 \(Int(cwid))x\(Int(chei)), idle 키 \(Int(idleBB.height))px, 바닥선 Y\(Int(idleBB.maxY)+1)")
 }
 let data = try! JSONSerialization.data(withJSONObject: manifest, options:[.prettyPrinted,.sortedKeys])
 for (id, v) in manifest {

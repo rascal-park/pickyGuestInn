@@ -91,6 +91,7 @@ struct GuestbookScreen: View {
     @State private var selected = CodexBook.guests[1]
     @State private var zoomed = false
     private let farewelled = CodexRecord.farewelled
+    private let met = CodexRecord.met
 
     var body: some View {
         ZStack {
@@ -108,27 +109,29 @@ struct GuestbookScreen: View {
     }
 
     private func leftPage(_ unit: CGFloat) -> some View {
-        let size = 48 * unit
+        let size = 38 * unit
         return VStack(alignment: .leading, spacing: 4 * unit) {
             Text("방명록").inkText(19 * unit, bold: true)
-            Text("함께한 손님 \(CodexBook.guests.count) · 떠나간 손님 \(farewelled.count)").inkText(9 * unit, color: innInk.opacity(0.7))
+            Text("함께한 손님 \(met.count)/\(CodexBook.guests.count) · 떠나간 손님 \(farewelled.count)").inkText(9 * unit, color: innInk.opacity(0.7))
             PixelImage(name: "ui_rule", unit: unit * 0.95).padding(.bottom, 4 * unit)
-            HStack(spacing: 6 * unit) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(size), spacing: 4 * unit), count: 5), alignment: .leading, spacing: 4 * unit) {
                 ForEach(CodexBook.guests) { entry in
+                    let known = met.contains(entry.id)
                     Button {
-                        selected = entry
+                        if known { selected = entry }
                     } label: {
-                        Slot(found: true, chosen: selected.id == entry.id, size: size) {
-                            CutSprite(id: entry.id, height: size * 0.8)
+                        Slot(found: known, chosen: selected.id == entry.id, size: size) {
+                            CutSprite(id: entry.id, height: size * 0.8, silhouette: !known)
                         }
                         .overlay(alignment: .topTrailing) {
                             if farewelled.contains(entry.id) {
-                                Circle().fill(innRedInk.opacity(0.85)).frame(width: 6 * unit, height: 6 * unit).padding(4 * unit)
+                                Circle().fill(innRedInk.opacity(0.85)).frame(width: 6 * unit, height: 6 * unit).padding(3 * unit)
                             }
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(entry.name)
+                    .disabled(!known)
+                    .accessibilityLabel(known ? entry.name : "아직 만나지 못한 손님")
                     .accessibilityIdentifier("codex." + entry.id)
                 }
             }

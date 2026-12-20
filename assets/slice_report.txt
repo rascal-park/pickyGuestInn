@@ -14,7 +14,7 @@
 ℹ️ innkeeper down[1] 반투명 잔여 픽셀 10456개
 ℹ️ innkeeper down[2] 반투명 잔여 픽셀 11449개
 ℹ️ innkeeper down[3] 반투명 잔여 픽셀 7141개
-✅ innkeeper: 컷 16개, 컷 크기 293x289
+✅ innkeeper: 컷 16개, 컷 크기 293x289, idle 키 279px, 바닥선 Y372
 ℹ️ hunter idle[0] 반투명 잔여 픽셀 9613개
 ℹ️ hunter idle[1] 반투명 잔여 픽셀 9250개
 ℹ️ hunter walk[0] 반투명 잔여 픽셀 15034개
@@ -31,9 +31,22 @@
 ℹ️ hunter down[1] 반투명 잔여 픽셀 11241개
 ℹ️ hunter down[2] 반투명 잔여 픽셀 13822개
 ℹ️ hunter down[3] 반투명 잔여 픽셀 9540개
-✅ hunter: 컷 16개, 컷 크기 305x292
-✅ tailor: 컷 16개, 컷 크기 354x284
-✅ witch: 컷 16개, 컷 크기 322x301
+✅ hunter: 컷 16개, 컷 크기 305x292, idle 키 281px, 바닥선 Y372
+✅ tailor: 컷 16개, 컷 크기 354x284, idle 키 276px, 바닥선 Y355
+✅ witch: 컷 16개, 컷 크기 322x301, idle 키 293px, 바닥선 Y355
+✅ rabbit: 컷 16개, 컷 크기 388x409, idle 키 401px, 바닥선 Y495
+✅ dragon: 컷 16개, 컷 크기 471x465, idle 키 449px, 바닥선 Y495
+✅ bathkeeper: 컷 16개, 컷 크기 460x425, idle 키 410px, 바닥선 Y495
+✅ giant: 컷 16개, 컷 크기 504x492, idle 키 480px, 바닥선 Y495
+✅ guide: 컷 16개, 컷 크기 504x431, idle 키 420px, 바닥선 Y495
+✅ cook: 컷 16개, 컷 크기 471x420, idle 키 412px, 바닥선 Y495
+✅ bard: 컷 16개, 컷 크기 455x453, idle 키 438px, 바닥선 Y495
+✅ clockmaker: 컷 16개, 컷 크기 425x417, idle 키 396px, 바닥선 Y495
+✅ librarian: 컷 16개, 컷 크기 455x428, idle 키 420px, 바닥선 Y495
+✅ swordsman: 컷 16개, 컷 크기 504x461, idle 키 449px, 바닥선 Y495
+✅ potter: 컷 16개, 컷 크기 430x416, idle 키 408px, 바닥선 Y495
+✅ courier: 컷 16개, 컷 크기 439x416, idle 키 408px, 바닥선 Y495
+✅ ferryman: 컷 16개, 컷 크기 463x478, idle 키 470px, 바닥선 Y495
 ℹ️ slime idle[0] 반투명 잔여 픽셀 6801개
 ℹ️ slime idle[1] 반투명 잔여 픽셀 8158개
 ℹ️ slime walk[0] 반투명 잔여 픽셀 6014개
@@ -49,7 +62,7 @@
 ℹ️ slime down[1] 반투명 잔여 픽셀 9545개
 ℹ️ slime down[2] 반투명 잔여 픽셀 7784개
 ⚠️ slime walk[1] 바닥선이 idle보다 52px 어긋남
-✅ slime: 컷 14개, 컷 크기 276x259
+✅ slime: 컷 14개, 컷 크기 276x259, idle 키 200px, 바닥선 Y625
 ℹ️ slime_warrior idle[0] 반투명 잔여 픽셀 4337개
 ℹ️ slime_warrior idle[1] 반투명 잔여 픽셀 3464개
 ℹ️ slime_warrior walk[0] 반투명 잔여 픽셀 4116개
@@ -65,7 +78,7 @@
 ℹ️ slime_warrior down[1] 반투명 잔여 픽셀 5760개
 ℹ️ slime_warrior down[2] 반투명 잔여 픽셀 5421개
 ⚠️ slime_warrior walk[1] 바닥선이 idle보다 52px 어긋남
-✅ slime_warrior: 컷 14개, 컷 크기 291x259
+✅ slime_warrior: 컷 14개, 컷 크기 291x259, idle 키 200px, 바닥선 Y625
 ℹ️ slime_mage idle[0] 반투명 잔여 픽셀 6856개
 ℹ️ slime_mage idle[1] 반투명 잔여 픽셀 7658개
 ℹ️ slime_mage walk[0] 반투명 잔여 픽셀 7225개
@@ -81,7 +94,7 @@
 ℹ️ slime_mage down[1] 반투명 잔여 픽셀 9453개
 ℹ️ slime_mage down[2] 반투명 잔여 픽셀 6115개
 ⚠️ slime_mage walk[1] 바닥선이 idle보다 52px 어긋남
-✅ slime_mage: 컷 14개, 컷 크기 280x259
+✅ slime_mage: 컷 14개, 컷 크기 280x259, idle 키 200px, 바닥선 Y625
 ℹ️ slime_king idle[0] 반투명 잔여 픽셀 8584개
 ℹ️ slime_king idle[1] 반투명 잔여 픽셀 8168개
 ℹ️ slime_king walk[0] 반투명 잔여 픽셀 5795개
@@ -97,4 +110,4 @@
 ℹ️ slime_king down[1] 반투명 잔여 픽셀 8016개
 ℹ️ slime_king down[2] 반투명 잔여 픽셀 8949개
 ⚠️ slime_king walk[1] 바닥선이 idle보다 52px 어긋남
-✅ slime_king: 컷 14개, 컷 크기 423x568
+✅ slime_king: 컷 14개, 컷 크기 423x568, idle 키 360px, 바닥선 Y625
