@@ -90,6 +90,9 @@ struct GuestbookScreen: View {
     let back: () -> Void
     @State private var selected = CodexBook.guests[1]
     @State private var zoomed = false
+    @State private var pageIndex = 0
+    private static let perPage = 4
+    private var pageCount: Int { (CodexBook.guests.count + Self.perPage - 1) / Self.perPage }
     private let farewelled = CodexRecord.farewelled
     private let met = CodexRecord.met
 
@@ -109,23 +112,28 @@ struct GuestbookScreen: View {
     }
 
     private func leftPage(_ unit: CGFloat) -> some View {
-        let size = 38 * unit
+        let size = 40 * unit
         return VStack(alignment: .leading, spacing: 4 * unit) {
             Text("방명록").inkText(19 * unit, bold: true)
             Text("함께한 손님 \(met.count)/\(CodexBook.guests.count) · 떠나간 손님 \(farewelled.count)").inkText(9 * unit, color: innInk.opacity(0.7))
             PixelImage(name: "ui_rule", unit: unit * 0.95).padding(.bottom, 4 * unit)
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(size), spacing: 4 * unit), count: 5), alignment: .leading, spacing: 4 * unit) {
-                ForEach(CodexBook.guests) { entry in
+            VStack(spacing: 4 * unit) {
+                ForEach(pageGuests) { entry in
                     let known = met.contains(entry.id)
                     Button {
-                        if known { selected = entry }
+                        if known { selected = entry; InnHaptic.fire(.select) }
                     } label: {
-                        Slot(found: known, chosen: selected.id == entry.id, size: size) {
-                            CutSprite(id: entry.id, height: size * 0.8, silhouette: !known)
-                        }
-                        .overlay(alignment: .topTrailing) {
+                        HStack(spacing: 8 * unit) {
+                            Slot(found: known, chosen: selected.id == entry.id, size: size) {
+                                CutSprite(id: entry.id, height: size * 0.8, silhouette: !known)
+                            }
+                            VStack(alignment: .leading, spacing: 1 * unit) {
+                                Text(known ? entry.name : "???").inkText(11 * unit, bold: true)
+                                Text(known ? entry.role : "아직 만나지 못했어요").inkText(7.5 * unit, color: innInk.opacity(0.6)).lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
                             if farewelled.contains(entry.id) {
-                                Circle().fill(innRedInk.opacity(0.85)).frame(width: 6 * unit, height: 6 * unit).padding(3 * unit)
+                                Circle().fill(innRedInk.opacity(0.85)).frame(width: 6 * unit, height: 6 * unit)
                             }
                         }
                     }
@@ -135,10 +143,34 @@ struct GuestbookScreen: View {
                     .accessibilityIdentifier("codex." + entry.id)
                 }
             }
-            Text("여관을 거쳐 간 손님들의 자리.\n소원을 이루고 떠날 때 한마디를 남깁니다.")
-                .inkText(8.5 * unit, color: innInk.opacity(0.6))
-                .padding(.top, 8 * unit)
+            Spacer(minLength: 0)
+            HStack {
+                pageButton("◀", enabled: pageIndex > 0, unit: unit) { pageIndex -= 1 }
+                    .accessibilityIdentifier("codex.prev")
+                Spacer()
+                Text("\(pageIndex + 1) / \(pageCount)").inkText(9 * unit, color: innInk.opacity(0.7))
+                Spacer()
+                pageButton("▶", enabled: pageIndex < pageCount - 1, unit: unit) { pageIndex += 1 }
+                    .accessibilityIdentifier("codex.next")
+            }
         }
+    }
+
+    private var pageGuests: [CodexEntry] {
+        let start = pageIndex * Self.perPage
+        return Array(CodexBook.guests[start..<min(start + Self.perPage, CodexBook.guests.count)])
+    }
+
+    private func pageButton(_ label: String, enabled: Bool, unit: CGFloat, action: @escaping () -> Void) -> some View {
+        Button {
+            InnHaptic.fire(.select)
+            action()
+        } label: {
+            Text(label).inkText(13 * unit, bold: true, color: innInk.opacity(enabled ? 0.9 : 0.25))
+                .frame(width: 34 * unit, height: 22 * unit)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
     }
 
     /// The photo is the prize: a big taped polaroid of the whole illustration, with a few notes beside it.
@@ -163,10 +195,17 @@ struct GuestbookScreen: View {
                             stat("간격", String(format: "%.1f초", spec.cooldown), unit)
                         }
                     }
-                    note("소원", entry.wish, unit)
-                    note("어울리는 동료", entry.partner, unit)
+                    Button { zoomed = true } label: {
+                        VStack(alignment: .leading, spacing: 5 * unit) {
+                            note("소원", entry.wish, unit)
+                            note("어울리는 동료", entry.partner, unit)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("codex.text")
                     Spacer(minLength: 0)
-                    Text("사진을 누르면\n크게 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45))
+                    Text("사진이나 글을 누르면\n크게 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
@@ -249,7 +288,9 @@ private struct Polaroid: View {
     }
 }
 
-/// The illustration as large as the screen allows, with the character's whole record on a sheet beside it.
+/// Full-screen portrait view. The app stays landscape, so the portrait page is drawn rotated 90 degrees:
+/// turn the phone to read it. Illustration on top, the whole record below; tap anywhere to close.
+/// (No Android-side orientation change is needed when porting.)
 private struct GuestViewer: View {
     let entry: CodexEntry
     let farewelled: Bool
@@ -257,17 +298,16 @@ private struct GuestViewer: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let pictureWidth = min((proxy.size.height - 70) / 1.66, proxy.size.width * 0.42)
-            let unit = pictureWidth / 118
+            // The portrait page has width = screen height and height = screen width.
+            let w = proxy.size.height, h = proxy.size.width
             ZStack {
-                Color.black.opacity(0.8).ignoresSafeArea()
-                    .onTapGesture(perform: close)
-                HStack(alignment: .center, spacing: 22) {
-                    Polaroid(entry: entry, width: pictureWidth, unit: unit)
-                        .rotationEffect(.degrees(-1.2))
-                    sheet
-                        .frame(width: min(300, proxy.size.width - pictureWidth - 90))
-                }
+                Color.black.opacity(0.92).ignoresSafeArea()
+                portrait(width: w, height: h)
+                    .frame(width: w, height: h)
+                    .rotationEffect(.degrees(90))
+                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                    .allowsHitTesting(false)
+                Color.clear.contentShape(Rectangle()).onTapGesture(perform: close)
             }
             .overlay(alignment: .topTrailing) {
                 Button(action: close) { PixelImage(name: "ui_close", unit: 2.2) }
@@ -276,38 +316,45 @@ private struct GuestViewer: View {
                     .accessibilityLabel("닫기")
                     .accessibilityIdentifier("codex.viewer.close")
             }
+            .ignoresSafeArea()
         }
     }
 
+    private func portrait(width w: CGFloat, height h: CGFloat) -> some View {
+        let pictureHeight = h * 0.62
+        return VStack(spacing: 8) {
+            ZStack {
+                innNight
+                if let picture = InnArt.image("p_" + entry.id) {
+                    Image(uiImage: picture).resizable().interpolation(.high).scaledToFill()
+                }
+            }
+            .frame(width: min(w - 24, pictureHeight / 1.5 * 1.0), height: min(pictureHeight, (w - 24) * 1.5))
+            .clipped()
+            .overlay(Rectangle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
+            sheet.frame(width: w - 24)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 10)
+    }
+
     private var sheet: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(entry.name).inkText(20, bold: true)
-                Text(entry.role).inkText(11, color: innInk.opacity(0.65))
+                Text(entry.name).inkText(18, bold: true)
+                Text(entry.role).inkText(10, color: innInk.opacity(0.65))
             }
-            PixelImage(name: "ui_rule", unit: 1.15)
             if let spec = entry.spec {
-                HStack(spacing: 5) {
-                    PixelImage(name: "icon_heart", unit: 2)
-                    Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초").inkText(12, bold: true)
-                }
+                Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초").inkText(10, bold: true)
             }
-            Text(entry.note).inkText(12).fixedSize(horizontal: false, vertical: true)
-            Text("소원 · " + entry.wish).inkText(12, bold: true).fixedSize(horizontal: false, vertical: true)
-            Text("어울리는 동료 · " + entry.partner).inkText(12, color: innRedInk)
+            Text(entry.note).inkText(10).fixedSize(horizontal: false, vertical: true)
+            Text("소원 · " + entry.wish).inkText(10, bold: true).fixedSize(horizontal: false, vertical: true)
+            Text("어울리는 동료 · " + entry.partner).inkText(10, color: innRedInk)
             if farewelled && !entry.farewell.isEmpty {
-                ZStack(alignment: .bottomTrailing) {
-                    Text("“" + entry.farewell + "”")
-                        .inkText(12)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.trailing, 50)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    InkStamp(text: "다녀갑니다", unit: 1.1).offset(x: 6, y: 10)
-                }
-                .padding(.top, 4)
+                Text("“" + entry.farewell + "”").inkText(10).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .paper(padding: 14)
+        .paper(padding: 10)
     }
 }
 

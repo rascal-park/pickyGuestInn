@@ -115,89 +115,138 @@ const sfx = (seconds, draw, peak) => {
   return buf;
 };
 
-// ---------- sound effects: every fighting guest has a voice ----------
+// ---------- sound effects ----------
+// Inn flow sounds. Bites, guest attacks and support sounds are all synthesized below.
 
 const effects = {
-  // Frost giant: a heavy thud with ice shards ringing after it.
-  sfx_giant: () => sfx(0.55, (b) => {
-    tone(b, 0, 0.16, { wave: 'square', duty: 0.5, vol: 0.5, pitch: (t) => 110 * Math.pow(0.35, t / 0.16), decay: 0.14, sustain: 0.2, lowpass: 900 });
-    tone(b, 0, 0.12, { wave: 'noise', freq: 4000, vol: 0.35, decay: 0.1, sustain: 0, lowpass: 1500 });
-    ['E6', 'B6', 'G#6', 'E7'].forEach((n, i) => tone(b, 0.05 + i * 0.045, 0.05, { wave: 'triangle', freq: hz(n), vol: 0.16, decay: 0.2, sustain: 0.15, release: 0.2 }));
-  }),
-  // Baby dragon: a roaring whoosh with crackles.
-  sfx_dragon: () => sfx(0.6, (b) => {
-    tone(b, 0, 0.45, { wave: 'noise', pitch: (t) => 9000 - t * 12000, vol: 0.45, attack: 0.03, decay: 0.3, sustain: 0.3, lowpass: 2200 });
-    tone(b, 0, 0.4, { wave: 'saw', pitch: (t) => 140 - t * 80, vol: 0.18, attack: 0.02, decay: 0.3, sustain: 0.2, lowpass: 700 });
-    for (let i = 0; i < 9; i++) tone(b, 0.05 + rnd() * 0.4, 0.008, { wave: 'noise', freq: 11000, vol: 0.3, decay: 0.01, sustain: 0, release: 0.01 });
-  }),
-  // Hunter: a bowstring twang and an arrow whistle.
-  sfx_hunt: () => sfx(0.3, (b) => {
-    tone(b, 0, 0.1, { wave: 'triangle', pitch: (t) => 330 * (1 - t * 1.2) * (1 + 0.04 * Math.sin(t * 2 * Math.PI * 40)), vol: 0.45, decay: 0.1, sustain: 0, release: 0.05 });
-    tone(b, 0.03, 0.12, { wave: 'noise', pitch: (t) => 3000 + t * 30000, vol: 0.18, attack: 0.02, decay: 0.1, sustain: 0, lowpass: 6000 });
-  }),
-  // Courier: a quick paper flick.
-  sfx_courier: () => sfx(0.2, (b) => {
-    tone(b, 0, 0.07, { wave: 'sine', pitch: (t) => 1200 + t * 16000, vol: 0.3, decay: 0.07, sustain: 0 });
-    tone(b, 0, 0.06, { wave: 'noise', freq: 7000, vol: 0.18, decay: 0.05, sustain: 0, lowpass: 5000 });
-  }),
-  // Swordsman: a bright clang.
-  sfx_sword: () => sfx(0.45, (b) => {
-    tone(b, 0, 0.02, { wave: 'noise', freq: 11000, vol: 0.4, decay: 0.02, sustain: 0 });
-    tone(b, 0, 0.05, { wave: 'square', duty: 0.25, freq: 1318, vol: 0.18, decay: 0.3, sustain: 0.1, release: 0.25 });
-    tone(b, 0, 0.05, { wave: 'square', duty: 0.125, freq: 1865, vol: 0.12, decay: 0.25, sustain: 0.05, release: 0.2 });
-    tone(b, 0, 0.05, { wave: 'triangle', freq: 2637, vol: 0.12, decay: 0.35, sustain: 0.05, release: 0.3 });
-  }),
-  // Witch: a little magic arpeggio with sparkle.
-  sfx_witch: () => sfx(0.5, (b) => {
-    ['C6', 'Eb6', 'G6', 'Bb6', 'D7'].forEach((n, i) => tone(b, i * 0.04, 0.05, { wave: 'square', duty: 0.25, freq: hz(n), vol: 0.16, decay: 0.08, sustain: 0.4, release: 0.15, vibrato: 0.02 }));
-    tone(b, 0, 0.35, { wave: 'sine', pitch: (t) => 300 + 200 * Math.sin(t * 40), vol: 0.12, attack: 0.05, decay: 0.3, sustain: 0.2 });
-  }),
-  // Ferryman: a splash and a shove.
-  sfx_ferry: () => sfx(0.5, (b) => {
-    tone(b, 0, 0.3, { wave: 'noise', pitch: (t) => 6000 - t * 14000, vol: 0.4, attack: 0.01, decay: 0.3, sustain: 0.1, lowpass: 2500 });
-    tone(b, 0, 0.1, { wave: 'square', pitch: (t) => 160 - t * 600, vol: 0.3, decay: 0.1, sustain: 0, lowpass: 800 });
-    for (let i = 0; i < 4; i++) tone(b, 0.12 + i * 0.05, 0.04, { wave: 'sine', pitch: (t) => 500 + i * 120 + t * 4000, vol: 0.12, decay: 0.04, sustain: 0 });
-  }),
-  // Rabbit's herbs: a soft leafy chime.
-  sfx_herb: () => sfx(0.6, (b) => {
-    ['G5', 'D6', 'G6'].forEach((n, i) => tone(b, i * 0.07, 0.08, { wave: 'sine', freq: hz(n), vol: 0.22, decay: 0.3, sustain: 0.2, release: 0.25 }));
-    tone(b, 0, 0.15, { wave: 'noise', freq: 9000, vol: 0.05, attack: 0.05, decay: 0.1, sustain: 0, lowpass: 7000 });
-  }),
-  // Bathkeeper's spring: rising bubbles.
-  sfx_spring: () => sfx(0.6, (b) => {
-    for (let i = 0; i < 6; i++) tone(b, i * 0.07, 0.05, { wave: 'sine', pitch: (t) => 380 + i * 90 + t * 3000, vol: 0.2, decay: 0.05, sustain: 0, release: 0.04 });
-  }),
-  // Clockmaker: tick, tock and a small bell.
-  sfx_tick: () => sfx(0.7, (b) => {
-    tone(b, 0, 0.01, { wave: 'noise', freq: 9000, vol: 0.4, decay: 0.01, sustain: 0, release: 0.01, lowpass: 5000 });
-    tone(b, 0.16, 0.01, { wave: 'noise', freq: 5000, vol: 0.4, decay: 0.01, sustain: 0, release: 0.01, lowpass: 2500 });
-    tone(b, 0.3, 0.05, { wave: 'sine', freq: hz('A6'), vol: 0.25, decay: 0.35, sustain: 0.1, release: 0.3 });
-    tone(b, 0.3, 0.05, { wave: 'sine', freq: hz('A6') * 2.76, vol: 0.06, decay: 0.2, sustain: 0, release: 0.1 });
-  }),
-  // Soup: a warm bubbly slurp.
-  sfx_soup: () => sfx(0.6, (b) => {
-    for (let i = 0; i < 5; i++) tone(b, i * 0.08, 0.06, { wave: 'sine', pitch: (t) => 220 + i * 30 + t * 1800, vol: 0.25, decay: 0.06, sustain: 0 });
-    ['C5', 'E5', 'G5'].forEach((n, i) => tone(b, 0.3 + i * 0.05, 0.06, { wave: 'triangle', freq: hz(n), vol: 0.15, decay: 0.15, sustain: 0.3, release: 0.15 }));
-  }),
-  // Monster hits on guests.
-  sfx_bite_slime: () => sfx(0.3, (b) => {
-    tone(b, 0, 0.18, { wave: 'sine', pitch: (t) => (320 - t * 1000) * (1 + 0.15 * Math.sin(t * 2 * Math.PI * 30)), vol: 0.45, decay: 0.18, sustain: 0 });
-    tone(b, 0, 0.08, { wave: 'noise', freq: 2000, vol: 0.15, decay: 0.08, sustain: 0, lowpass: 1200 });
-  }),
-  sfx_bite_imp: () => sfx(0.25, (b) => {
-    tone(b, 0, 0.06, { wave: 'noise', freq: 6000, vol: 0.4, decay: 0.06, sustain: 0, lowpass: 3000 });
-    tone(b, 0, 0.07, { wave: 'square', duty: 0.25, pitch: (t) => 260 - t * 1200, vol: 0.25, decay: 0.07, sustain: 0 });
-  }),
-  sfx_bite_moth: () => sfx(0.35, (b) => {
-    tone(b, 0, 0.25, { wave: 'noise', freq: 5000, vol: 0.3, attack: 0.03, decay: 0.2, sustain: 0.3, lowpass: 3000, env: (t) => 0.5 + 0.5 * Math.sin(t * 2 * Math.PI * 28) });
-    tone(b, 0.02, 0.06, { wave: 'triangle', pitch: (t) => 900 - t * 3000, vol: 0.15, decay: 0.06, sustain: 0 });
-  }),
   // A monster falls: a puff of smoke.
   sfx_poof: () => sfx(0.4, (b) => {
     tone(b, 0, 0.25, { wave: 'noise', pitch: (t) => 5000 - t * 14000, vol: 0.4, attack: 0.01, decay: 0.25, sustain: 0, lowpass: 1800 });
     tone(b, 0, 0.08, { wave: 'square', duty: 0.25, pitch: (t) => 700 + t * 4000, vol: 0.15, decay: 0.08, sustain: 0 });
   }),
-  // Flow of the night.
+
+  // ===== monster bites =====
+  sfx_bite_slime: () => sfx(0.35, (b) => {
+    tone(b, 0, 0.2, { wave: 'sine', pitch: (t) => 380 - t * 900, vol: 0.5, decay: 0.2, sustain: 0, release: 0.05 });
+    tone(b, 0, 0.12, { wave: 'noise', freq: 2500, vol: 0.2, decay: 0.12, sustain: 0, lowpass: 1200 });
+  }),
+  sfx_bite_imp: () => sfx(0.3, (b) => {
+    tone(b, 0, 0.1, { wave: 'square', duty: 0.25, pitch: (t) => 900 - t * 3500, vol: 0.25, decay: 0.1, sustain: 0, lowpass: 3500 });
+    tone(b, 0.07, 0.1, { wave: 'noise', freq: 6000, vol: 0.25, decay: 0.1, sustain: 0, lowpass: 3000 });
+  }),
+  sfx_bite_moth: () => sfx(0.35, (b) => {
+    tone(b, 0, 0.25, { wave: 'noise', freq: 9000, vol: 0.3, attack: 0.08, decay: 0.2, sustain: 0.2, lowpass: 2500, env: (t) => 0.6 + 0.4 * Math.sin(t * 90) });
+    tone(b, 0.12, 0.08, { wave: 'triangle', pitch: (t) => 500 + t * 600, vol: 0.2, decay: 0.08, sustain: 0 });
+  }),
+
+  // ===== monster families (attack voices) =====
+  sfx_foe_bone: () => sfx(0.3, (b) => {
+    for (let i = 0; i < 3; i++) tone(b, i * 0.05, 0.05, { wave: 'square', duty: 0.125, freq: 900 + rnd() * 500, vol: 0.2, decay: 0.05, sustain: 0, lowpass: 3000 });
+    tone(b, 0, 0.12, { wave: 'noise', freq: 6000, vol: 0.2, decay: 0.12, sustain: 0, lowpass: 3500 });
+  }),
+  sfx_foe_ghost: () => sfx(0.7, (b) => {
+    tone(b, 0, 0.6, { wave: 'sine', pitch: (t) => 520 + Math.sin(t * 20) * 60 - t * 300, vol: 0.2, attack: 0.1, decay: 0.5, sustain: 0.2, vibrato: 0.03 });
+    tone(b, 0, 0.5, { wave: 'noise', freq: 5000, vol: 0.1, attack: 0.15, decay: 0.4, sustain: 0.1, lowpass: 1500 });
+  }),
+  sfx_foe_insect: () => sfx(0.3, (b) => {
+    tone(b, 0, 0.2, { wave: 'saw', pitch: (t) => 1400 + t * 800, vol: 0.12, decay: 0.2, sustain: 0.2, lowpass: 3000, env: (t) => 0.5 + 0.5 * Math.sin(t * 160) });
+    tone(b, 0.12, 0.06, { wave: 'noise', freq: 7000, vol: 0.25, decay: 0.06, sustain: 0, lowpass: 4000 });
+  }),
+  sfx_foe_beast: () => sfx(0.45, (b) => {
+    tone(b, 0, 0.3, { wave: 'saw', pitch: (t) => 220 - t * 250, vol: 0.25, attack: 0.02, decay: 0.3, sustain: 0.1, lowpass: 900, vibrato: 0.05 });
+    tone(b, 0.18, 0.1, { wave: 'noise', freq: 6000, vol: 0.3, decay: 0.1, sustain: 0, lowpass: 3500 });
+  }),
+  sfx_foe_spore: () => sfx(0.5, (b) => {
+    tone(b, 0, 0.4, { wave: 'noise', freq: 5000, vol: 0.2, attack: 0.05, decay: 0.35, sustain: 0.1, lowpass: 1400 });
+    for (let i = 0; i < 4; i++) tone(b, 0.05 + i * 0.06, 0.05, { wave: 'sine', freq: 300 + rnd() * 400, vol: 0.12, decay: 0.08, sustain: 0 });
+  }),
+  sfx_foe_club: () => sfx(0.45, (b) => {
+    tone(b, 0, 0.1, { wave: 'noise', freq: 4000, vol: 0.25, attack: 0.04, decay: 0.08, sustain: 0, lowpass: 2500 });
+    tone(b, 0.1, 0.3, { wave: 'sine', pitch: (t) => 120 - t * 140, vol: 0.55, decay: 0.3, sustain: 0 });
+    tone(b, 0.1, 0.1, { wave: 'noise', freq: 3000, vol: 0.3, decay: 0.1, sustain: 0, lowpass: 1000 });
+  }),
+  sfx_foe_gear: () => sfx(0.4, (b) => {
+    for (let i = 0; i < 4; i++) tone(b, i * 0.05, 0.03, { wave: 'square', duty: 0.5, freq: 1200 + (i % 2) * 400, vol: 0.14, decay: 0.03, sustain: 0, lowpass: 4500 });
+    tone(b, 0.2, 0.15, { wave: 'triangle', freq: hz('E6'), vol: 0.2, decay: 0.15, sustain: 0.05, release: 0.1 });
+  }),
+  sfx_foe_fire: () => sfx(0.7, (b) => {
+    tone(b, 0, 0.55, { wave: 'noise', freq: 9000, vol: 0.4, attack: 0.05, decay: 0.45, sustain: 0.2, lowpass: 2200 });
+    tone(b, 0, 0.4, { wave: 'saw', pitch: (t) => 180 - t * 80, vol: 0.2, decay: 0.35, sustain: 0.1, lowpass: 600 });
+  }),
+  sfx_foe_abyss: () => sfx(0.6, (b) => {
+    tone(b, 0, 0.5, { wave: 'sine', pitch: (t) => 90 + Math.sin(t * 30) * 20, vol: 0.4, attack: 0.05, decay: 0.45, sustain: 0.2 });
+    tone(b, 0.05, 0.4, { wave: 'noise', freq: 3000, vol: 0.15, attack: 0.1, decay: 0.3, sustain: 0, lowpass: 700 });
+  }),
+
+  // ===== hits, bosses =====
+  sfx_hit_ally: () => sfx(0.25, (b) => {
+    tone(b, 0, 0.15, { wave: 'sine', pitch: (t) => 260 - t * 700, vol: 0.4, decay: 0.15, sustain: 0 });
+    tone(b, 0, 0.06, { wave: 'noise', freq: 4000, vol: 0.2, decay: 0.06, sustain: 0, lowpass: 2500 });
+  }),
+  sfx_hit_foe: () => sfx(0.18, (b) => {
+    tone(b, 0, 0.08, { wave: 'noise', freq: 5000, vol: 0.25, decay: 0.08, sustain: 0, lowpass: 3000 });
+    tone(b, 0, 0.1, { wave: 'square', duty: 0.25, pitch: (t) => 600 - t * 2000, vol: 0.1, decay: 0.1, sustain: 0, lowpass: 2500 });
+  }),
+  sfx_boss_roar: () => sfx(1.4, (b) => {
+    tone(b, 0, 1.1, { wave: 'saw', pitch: (t) => 95 + Math.sin(t * 9) * 10 - t * 15, vol: 0.35, attack: 0.15, decay: 0.9, sustain: 0.3, lowpass: 650, vibrato: 0.03 });
+    tone(b, 0, 1.0, { wave: 'noise', freq: 3000, vol: 0.2, attack: 0.2, decay: 0.8, sustain: 0.1, lowpass: 900 });
+    tone(b, 0, 0.5, { wave: 'sine', pitch: (t) => 55 - t * 15, vol: 0.5, decay: 0.5, sustain: 0.2 });
+  }),
+  sfx_phase: () => sfx(1.0, (b) => {
+    tone(b, 0, 0.8, { wave: 'saw', pitch: (t) => 80 + t * 220, vol: 0.25, attack: 0.05, decay: 0.7, sustain: 0.3, lowpass: 1200 });
+    tone(b, 0.55, 0.4, { wave: 'noise', freq: 4000, vol: 0.35, decay: 0.35, sustain: 0, lowpass: 2000 });
+    tone(b, 0.55, 0.4, { wave: 'sine', pitch: (t) => 100 - t * 100, vol: 0.5, decay: 0.4, sustain: 0 });
+  }),
+  sfx_elite: () => sfx(0.7, (b) => {
+    [['A3', 0], ['Eb4', 0.15]].forEach(([n, s]) => tone(b, s, 0.3, { wave: 'square', duty: 0.25, freq: hz(n), vol: 0.2, decay: 0.2, sustain: 0.5, lowpass: 1800 }));
+    tone(b, 0.3, 0.3, { wave: 'sine', pitch: (t) => 110 - t * 120, vol: 0.4, decay: 0.3, sustain: 0 });
+  }),
+  // ===== guest attacks =====
+  sfx_sword: () => sfx(0.35, (b) => {
+    tone(b, 0, 0.18, { wave: 'noise', freq: 9000, vol: 0.35, attack: 0.03, decay: 0.15, sustain: 0, lowpass: 5000 });
+    tone(b, 0.1, 0.2, { wave: 'sine', freq: hz('E6'), vol: 0.12, decay: 0.2, sustain: 0, release: 0.1 });
+  }),
+  sfx_hunt: () => sfx(0.35, (b) => {
+    tone(b, 0, 0.05, { wave: 'noise', freq: 9000, vol: 0.3, decay: 0.05, sustain: 0, lowpass: 2000 });
+    tone(b, 0.03, 0.22, { wave: 'saw', pitch: (t) => 1800 - t * 5000, vol: 0.12, decay: 0.2, sustain: 0, lowpass: 3500 });
+  }),
+  sfx_giant: () => sfx(0.6, (b) => {
+    tone(b, 0, 0.35, { wave: 'sine', pitch: (t) => 140 - t * 220, vol: 0.7, decay: 0.35, sustain: 0, release: 0.1 });
+    tone(b, 0, 0.2, { wave: 'noise', freq: 4000, vol: 0.4, decay: 0.2, sustain: 0, lowpass: 900 });
+  }),
+  sfx_dragon: () => sfx(0.8, (b) => {
+    tone(b, 0, 0.6, { wave: 'noise', freq: 8000, vol: 0.35, attack: 0.08, decay: 0.5, sustain: 0.2, lowpass: 1800 });
+    tone(b, 0, 0.5, { wave: 'saw', pitch: (t) => 110 + t * 60, vol: 0.18, attack: 0.05, decay: 0.4, sustain: 0.2, lowpass: 700 });
+  }),
+  sfx_ferry: () => sfx(0.6, (b) => {
+    tone(b, 0, 0.3, { wave: 'noise', freq: 7000, vol: 0.3, attack: 0.05, decay: 0.3, sustain: 0, lowpass: 1500 });
+    tone(b, 0.15, 0.3, { wave: 'sine', pitch: (t) => 300 - t * 250, vol: 0.35, decay: 0.3, sustain: 0 });
+  }),
+  sfx_courier: () => sfx(0.3, (b) => {
+    tone(b, 0, 0.1, { wave: 'noise', freq: 8000, vol: 0.3, decay: 0.1, sustain: 0, lowpass: 4500 });
+    tone(b, 0.02, 0.1, { wave: 'square', duty: 0.25, pitch: (t) => 500 + t * 5000, vol: 0.1, decay: 0.1, sustain: 0, lowpass: 3500 });
+  }),
+  sfx_witch: () => sfx(0.55, (b) => {
+    [['E6', 0], ['G6', 0.07], ['B6', 0.14]].forEach(([n, s]) => tone(b, s, 0.1, { wave: 'sine', freq: hz(n), vol: 0.2, decay: 0.3, sustain: 0.05, release: 0.2 }));
+    tone(b, 0, 0.35, { wave: 'triangle', pitch: (t) => 300 + t * 900, vol: 0.12, decay: 0.3, sustain: 0, vibrato: 0.04 });
+  }),
+  // ===== support =====
+  sfx_herb: () => sfx(0.6, (b) => {
+    ['C5', 'E5', 'G5'].forEach((n, i) => tone(b, i * 0.08, 0.08, { wave: 'sine', freq: hz(n), vol: 0.22, decay: 0.3, sustain: 0.05, release: 0.2 }));
+  }),
+  sfx_spring: () => sfx(0.8, (b) => {
+    for (let i = 0; i < 7; i++) tone(b, i * 0.07, 0.05, { wave: 'sine', freq: 600 + rnd() * 900, vol: 0.14, decay: 0.12, sustain: 0, release: 0.1 });
+    tone(b, 0, 0.6, { wave: 'noise', freq: 8000, vol: 0.12, attack: 0.1, decay: 0.4, sustain: 0.3, lowpass: 2500 });
+  }),
+  sfx_soup: () => sfx(0.7, (b) => {
+    for (let i = 0; i < 5; i++) tone(b, i * 0.1, 0.05, { wave: 'sine', pitch: (t) => 250 + t * 1500, vol: 0.2, decay: 0.07, sustain: 0, release: 0.03 });
+    tone(b, 0.35, 0.2, { wave: 'triangle', freq: hz('G5'), vol: 0.18, decay: 0.2, sustain: 0.1, release: 0.2 });
+  }),
+  sfx_tick: () => sfx(0.12, (b) => {
+    tone(b, 0, 0.03, { wave: 'square', duty: 0.5, freq: hz('A5'), vol: 0.2, decay: 0.03, sustain: 0.2, release: 0.02, lowpass: 4000 });
+  }),
+
+  // ===== flow of the night =====
   sfx_wave_start: () => sfx(0.8, (b) => {
     [['G4', 0, 0.14], ['C5', 0.16, 0.4]].forEach(([n, s, d]) => {
       tone(b, s, d, { wave: 'square', duty: 0.25, freq: hz(n), vol: 0.22, decay: 0.1, sustain: 0.7, vibrato: 0.01, lowpass: 3500 });

@@ -12,6 +12,9 @@ struct BattleScreen: View {
     @State private var confirmQuit = false
     @AppStorage(InnSound.musicKey) private var musicOn = true
     @AppStorage(InnSound.effectsKey) private var effectsOn = true
+    @AppStorage(InnHaptic.key) private var hapticOn = true
+    @AppStorage(InnSound.sfxVolumeKey) private var sfxVol = 0.55
+    @State private var openSynergy: String?
 
     private let paper = Color(red: 0.95, green: 0.8, blue: 0.6)
 
@@ -42,7 +45,7 @@ struct BattleScreen: View {
         .onChange(of: journey.step) { step in
             if step == .fight {
                 battle.start(party: journey.party, buffs: journey.effectiveBuffs,
-                             encounter: JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level))
+                             encounter: JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level), rules: Set(journey.ruleCards))
                 InnSound.music(.battle)
             } else {
                 InnSound.music(.camp)
@@ -59,15 +62,7 @@ struct BattleScreen: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(journey.night)/\(JourneyState.totalNights)번째 밤 · " + battle.waveText).font(.system(size: 13, weight: .bold))
-                    ForEach(battle.synergyText, id: \.self) { line in
-                        let name = line.components(separatedBy: " · ").first ?? line
-                        let lit = battle.litSynergies.contains(name)
-                        Text("◆ " + name)
-                            .font(.system(size: lit ? 14 : 11, weight: lit ? .heavy : .regular))
-                            .foregroundColor(lit ? .yellow : paper)
-                            .shadow(color: lit ? .yellow : .clear, radius: 4)
-                            .animation(.easeOut(duration: 0.3), value: lit)
-                    }
+                    synergyChips(JourneyState.synergyProgress(for: journey.ids), lit: battle.litSynergies, compact: true)
                     if !battle.chainText.isEmpty {
                         Text(battle.chainText).font(.system(size: 16, weight: .heavy)).foregroundColor(.orange)
                     }
@@ -260,7 +255,7 @@ struct BattleScreen: View {
                     .font(.system(size: 10)).foregroundColor(.gray) }
                 if let w = JourneyState.wishText[id] { Text("소원 · " + w).font(.system(size: 10)).foregroundColor(paper) }
                 if gain.isEmpty { Text("새 시너지 없음").font(.system(size: 11)).foregroundColor(.gray) }
-                ForEach(gain, id: \.self) { Text("◆ " + $0).font(.system(size: 11)).foregroundColor(paper) }
+                ForEach(gain, id: \.self) { Text("▲ " + $0).font(.system(size: 11, weight: .bold)).foregroundColor(.green) }
             }
             Spacer(minLength: 4)
             Button("받는다") { journey.accept(id) }.buttonStyle(.borderedProminent).tint(.brown)
@@ -277,8 +272,13 @@ struct BattleScreen: View {
             HStack(spacing: 6) {
                 ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in
                     if m.id != "innkeeper" {
-                        Button("\(BattleScene.specs[m.id]?.name ?? m.id)") { journey.replace(at: i) }
-                            .buttonStyle(.borderedProminent).tint(Color(red: 0.5, green: 0.25, blue: 0.2))
+                        let d = journey.previewReplace(id, leaving: i)
+                        VStack(spacing: 2) {
+                            Button("\(BattleScene.specs[m.id]?.name ?? m.id)") { journey.replace(at: i) }
+                                .buttonStyle(.borderedProminent).tint(Color(red: 0.5, green: 0.25, blue: 0.2))
+                            ForEach(d.gain, id: \.self) { Text("▲ " + $0).font(.system(size: 10, weight: .bold)).foregroundColor(.green) }
+                            ForEach(d.lose, id: \.self) { Text("▼ " + $0).font(.system(size: 10, weight: .bold)).foregroundColor(.red) }
+                        }
                     }
                 }
                 Button("취소") { journey.cancelJoin() }.buttonStyle(.bordered).tint(.gray)
@@ -355,11 +355,40 @@ struct BattleScreen: View {
         }
     }
 
+    /// Chips: bright = on, dim = "name 1/2". Tap one for its effect and what is missing.
+    private func synergyChips(_ list: [JourneyState.SynProgress], lit fired: Set<String> = [], compact: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                ForEach(list) { s in
+                    let flash = fired.contains(s.name)
+                    let c = Color(hue: s.hue, saturation: 0.55, brightness: 0.95)
+                    Button { openSynergy = openSynergy == s.name ? nil : s.name } label: {
+                        HStack(spacing: 3) {
+                            Circle().fill(c).frame(width: 7, height: 7)
+                            Text(s.name + (s.lit ? " ✔" : " \(s.have)/\(s.need)")).font(.system(size: compact ? 11 : 12, weight: s.lit ? .heavy : .regular))
+                        }
+                        .padding(.horizontal, 6).padding(.vertical, 3)
+                        .background(Capsule().fill(s.lit ? c.opacity(flash ? 0.7 : 0.35) : Color.white.opacity(0.08)))
+                        .overlay(Capsule().stroke(s.lit ? c : Color.gray.opacity(0.4), lineWidth: 1))
+                        .opacity(s.lit ? 1 : 0.55)
+                        .scaleEffect(flash ? 1.12 : 1)
+                        .animation(.easeOut(duration: 0.25), value: flash)
+                    }.buttonStyle(.plain).foregroundColor(.white)
+                }
+            }
+            if let s = list.first(where: { $0.name == openSynergy }) {
+                Text(s.lit ? s.text : "\(s.missing.joined(separator: ", "))이(가) 있으면 켜집니다. " + s.text)
+                    .font(.system(size: 10)).foregroundColor(paper).frame(maxWidth: 330, alignment: .leading)
+            }
+        }
+    }
+
     private var synergyList: some View {
-        let list = JourneyState.synergies(for: journey.ids)
-        return VStack(alignment: .leading, spacing: 2) {
+        let list = JourneyState.synergyProgress(for: journey.ids)
+        return VStack(alignment: .leading, spacing: 3) {
             if list.isEmpty { Text("활성 시너지 없음").font(.system(size: 11)).foregroundColor(.gray) }
-            ForEach(list, id: \.name) { Text("◆ \($0.name): \($0.text)").font(.system(size: 11)).foregroundColor(paper) }
+            else { synergyChips(list) }
+            ForEach(list.filter { $0.lit }) { Text("◆ \($0.name): \($0.text)").font(.system(size: 11)).foregroundColor(paper) }
         }
     }
 
@@ -396,6 +425,8 @@ struct BattleScreen: View {
                     Toggle("배경 음악", isOn: $musicOn).toggleStyle(.switch).frame(width: 170)
                         .onChange(of: musicOn) { _ in InnSound.refreshMusic() }
                     Toggle("효과음", isOn: $effectsOn).toggleStyle(.switch).frame(width: 170)
+                    Slider(value: $sfxVol, in: 0.1...1).frame(width: 170).disabled(!effectsOn)
+                    Toggle("진동", isOn: $hapticOn).toggleStyle(.switch).frame(width: 170)
                     Button("타이틀로 나가기") { confirmQuit = true }.buttonStyle(.bordered).tint(.gray)
                 }
             }

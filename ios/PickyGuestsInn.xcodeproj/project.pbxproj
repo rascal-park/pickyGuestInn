@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A00000000000000000000028 /* InnApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001E /* InnApp.swift */; };
 		A00000000000000000000029 /* InnArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001F /* InnArt.swift */; };
+		A0000000000000000000F102 /* MonsterArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F101 /* MonsterArt.swift */; };
 		A0000000000000000000002A /* InnScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000020 /* InnScene.swift */; };
 		A0000000000000000000002B /* NightRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000021 /* NightRules.swift */; };
 		A0000000000000000000002C /* TrainingRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000022 /* TrainingRules.swift */; };
@@ -36,6 +37,7 @@
 		A0000000000000000000000D /* Frames.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Frames.json; sourceTree = "<group>"; };
 		A0000000000000000000000E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A0000000000000000000001E /* InnApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnApp.swift; sourceTree = "<group>"; };
+		A0000000000000000000F101 /* MonsterArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonsterArt.swift; sourceTree = "<group>"; };
 		A0000000000000000000001F /* InnArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnArt.swift; sourceTree = "<group>"; };
 		A00000000000000000000020 /* InnScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnScene.swift; sourceTree = "<group>"; };
 		A00000000000000000000021 /* NightRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightRules.swift; sourceTree = "<group>"; };
@@ -88,6 +90,7 @@
 			children = (
 				A0000000000000000000001E /* InnApp.swift */,
 				A0000000000000000000001F /* InnArt.swift */,
+				A0000000000000000000F101 /* MonsterArt.swift */,
 				A00000000000000000000020 /* InnScene.swift */,
 				A00000000000000000000021 /* NightRules.swift */,
 				A00000000000000000000022 /* TrainingRules.swift */,
@@ -198,6 +201,7 @@
 			files = (
 				A00000000000000000000028 /* InnApp.swift in Sources */,
 				A00000000000000000000029 /* InnArt.swift in Sources */,
+				A0000000000000000000F102 /* MonsterArt.swift in Sources */,
 				A0000000000000000000002A /* InnScene.swift in Sources */,
 				A0000000000000000000002B /* NightRules.swift in Sources */,
 				A0000000000000000000002C /* TrainingRules.swift in Sources */,

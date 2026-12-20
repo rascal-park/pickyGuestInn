@@ -25,6 +25,8 @@ struct InnRoot: View {
     @AppStorage("inn.reduceMotion") private var reduceMotion = false
     @AppStorage(InnSound.musicKey) private var musicOn = true
     @AppStorage(InnSound.effectsKey) private var effectsOn = true
+    @AppStorage(InnHaptic.key) private var hapticOn = true
+    @AppStorage(InnSound.sfxVolumeKey) private var sfxVol = 0.55
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
@@ -102,6 +104,10 @@ struct InnRoot: View {
             Toggle(isOn: $musicOn) { Text("배경 음악").nightText(14) }
                 .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
             Toggle(isOn: $effectsOn) { Text("효과음").nightText(14) }
+                .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
+            HStack { Text("효과음 크기").nightText(13); Slider(value: $sfxVol, in: 0.1...1).tint(Color(red: 0.95, green: 0.70, blue: 0.35)) }
+                .disabled(!effectsOn)
+            Toggle(isOn: $hapticOn) { Text("진동").nightText(14) }
                 .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
             Toggle(isOn: $reduceMotion) { Text("화면 움직임 줄이기").nightText(14) }
                 .tint(Color(red: 0.95, green: 0.70, blue: 0.35))

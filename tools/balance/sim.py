@@ -405,18 +405,35 @@ def play(policy="smart", syn=1.06, trace=None):
         night = nxt
     return 12, True, trace
 
-def main():
-    runs = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 200
-    policy = "casual" if "--policy" in sys.argv and sys.argv[sys.argv.index("--policy") + 1] == "casual" else "smart"
-    random.seed(7)
-    reach = [0] * 13; clears = 0; hpavg = [[] for _ in range(13)]; bfs = [[] for _ in range(13)]; wins = [0] * 13; tries = [0] * 13
-    for _ in range(runs):
+def _chunk(args):
+    seed, n, policy = args
+    random.seed(seed)
+    out = []
+    for _ in range(n):
         tr = []
-        last, cleared, _ = play(policy, trace=tr)
-        clears += cleared
-        for night, won, avg, fallen, bf in tr:
-            tries[night] += 1; wins[night] += won; hpavg[night].append(avg); bfs[night].append(bf)
-    print(f"policy={policy} runs={runs} clear={clears / runs:.0%}")
+        _, cleared, _ = play(policy, trace=tr)
+        out.append((cleared, tr))
+    return out
+
+def main():
+    """usage: sim.py [runs=400] [--policy casual] [--jobs N]. Runs are split across CPU cores (fixed seeds -> reproducible for a given jobs count)."""
+    import multiprocessing as mp, os
+    runs = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 400
+    policy = "casual" if "--policy" in sys.argv and sys.argv[sys.argv.index("--policy") + 1] == "casual" else "smart"
+    jobs = int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else min(8, os.cpu_count() or 1)
+    jobs = max(1, min(jobs, runs))
+    per = [runs // jobs + (1 if i < runs % jobs else 0) for i in range(jobs)]
+    tasks = [(7 + i, per[i], policy) for i in range(jobs)]
+    if jobs == 1: results = [_chunk(tasks[0])]
+    else:
+        with mp.Pool(jobs) as p: results = p.map(_chunk, tasks)
+    reach = [0] * 13; clears = 0; hpavg = [[] for _ in range(13)]; bfs = [[] for _ in range(13)]; wins = [0] * 13; tries = [0] * 13
+    for chunk in results:
+        for cleared, tr in chunk:
+            clears += cleared
+            for night, won, avg, fallen, bf in tr:
+                tries[night] += 1; wins[night] += won; hpavg[night].append(avg); bfs[night].append(bf)
+    print(f"policy={policy} runs={runs} jobs={jobs} clear={clears / runs:.0%}")
     print("night  reached  win%  avgHPleft  player buffs (average, before the night)")
     for n in range(1, 13):
         if tries[n]:
