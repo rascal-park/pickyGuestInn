@@ -138,6 +138,7 @@ final class BattleScene: SKScene, ObservableObject {
         var restColor: UIColor { spec.tint ?? (elite != nil ? .red : .white) }
         var restBlend: CGFloat { spec.tint != nil ? 0.4 : (elite != nil ? 0.3 : 0) }
         var bossT: TimeInterval = 8, howlUntil: TimeInterval = 0   // room-boss move timer / howl (+30% attack speed)
+        var phase3 = false, sealedBy: Unit?, lastSealed: Unit?   // 새벽 문 수호자 3페이즈(docs/16 §3)
         var phase2 = false, immuneUntil: TimeInterval = 0   // boss engine (docs/16): 50% HP → phase 2 with 1.5s invulnerability
         var hasteUntil: TimeInterval = 0     // 시계공: attack interval -20% until this time
         var markUntil: TimeInterval = 0      // 사서: marked foes take +25%
@@ -434,6 +435,19 @@ final class BattleScene: SKScene, ObservableObject {
                 pop("시간 정지!", at: u, .cyan); pop("멈춤", at: t, .cyan)
                 t.sprite.run(.sequence([.colorize(with: .cyan, colorBlendFactor: 0.6, duration: 0.2), .wait(forDuration: 2.6), .colorize(with: t.restColor, colorBlendFactor: t.restBlend, duration: 0.3)]))
             }
+        case "dawn_guardian":   // 1P 졸개 소환(10초) / 2P 동료 봉인(20초 간격, 최대 10초, 같은 동료 연속 금지) / 3P 새벽 재촉(공속 +33%)
+            u.bossT -= dt
+            if !u.phase2 {
+                if u.bossT <= 0 { u.bossT = 10; if spawnMinion("skeleton", hpScale: 0.7, near: u) { pop("문 수호 졸개!", at: u, .systemPurple) } }
+            } else if u.bossT <= 0 {
+                u.bossT = 20
+                let live = allies.filter { $0.alive }
+                if live.count >= 2, let t = (live.filter { $0 !== u.lastSealed }).randomElement() {
+                    u.lastSealed = t; t.busy = max(t.busy, 10); t.pending = nil; t.sealedBy = u
+                    pop("봉인!", at: u, .cyan); pop("봉인 10초", at: t, .cyan)
+                    t.sprite.run(.sequence([.colorize(with: .cyan, colorBlendFactor: 0.7, duration: 0.2), .wait(forDuration: 9.5), .colorize(with: t.restColor, colorBlendFactor: t.restBlend, duration: 0.3)]))
+                }
+            }
         case "dragon_king":     // 브레스: 앞줄(2페이즈 전원)
             u.bossT -= dt
             if u.bossT <= 0 {
@@ -516,7 +530,8 @@ final class BattleScene: SKScene, ObservableObject {
                     if clock < u.hasteUntil { cdm *= 0.8 }
                     if act.contains("시간 왜곡") && Self.timeWarped(u.spec) { cdm *= 0.75 }
                 }
-                if u.phase2 { cdm *= u.elite == "rage" ? 0.77 : 0.85 }
+                if u.side == .foe, !u.phase3, foes.contains(where: { $0.alive && $0.phase3 }) { cdm *= 0.75 }   // 새벽 재촉: 졸개도 빨라짐
+                if u.phase3 { cdm *= 0.75 } else if u.phase2 { cdm *= u.elite == "rage" ? 0.77 : 0.85 }
                 if u.spec.id == "orc_chief", u.phase2 { cdm *= 0.77 }            // 오크 대장 2페이즈: 공격 속도 +30%
                 if u.side == .foe, clock < u.howlUntil { cdm *= 0.77 }            // 하울링
                 if u.side == .foe, u.spec.id != "wolf_alpha", foes.contains(where: { $0.alive && $0.spec.id == "wolf_alpha" && clock < $0.howlUntil }) { cdm *= 0.77 }
@@ -745,6 +760,10 @@ final class BattleScene: SKScene, ObservableObject {
         pop("\(Int(amount.rounded()))", at: u, color)
         u.sprite.run(.sequence([.colorize(with: .white, colorBlendFactor: 0.8, duration: 0.04), .colorize(with: u.restColor, colorBlendFactor: u.restBlend, duration: 0.1)]))
         if u.hp <= 0 { die(u, by: from) }
+        else if u.side == .foe, u.spec.id == "dawn_guardian" {
+            if !u.phase2, u.hp <= u.maxHp * 0.66 { enterPhase2(u) }
+            else if u.phase2, !u.phase3, u.hp <= u.maxHp * 0.33 { enterPhase3(u) }
+        }
         else if u.side == .foe, u.spec.base == "slime_king", !u.phase2, u.hp <= u.maxHp * 0.5 { enterPhase2(u) }
         else if u.busy <= 0 { u.busy = 0.18; setPose(u, "hit") }
     }
@@ -762,9 +781,17 @@ final class BattleScene: SKScene, ObservableObject {
         case "orc_chief": u.bossT = min(u.bossT, 3)
         case "skeleton_captain": for _ in 0..<2 { spawnMinion("skeleton", hpScale: 0.8, near: u) }; pop("해골 병사!", at: u, .systemPurple)
         case "abyss_being": pop("시야 암전!", at: u, .purple)
+        case "dawn_guardian": u.bossT = 3; pop("문이 흔들린다", at: u, .cyan)
         default: break
         }
         u.sprite.run(.sequence([.colorize(with: .red, colorBlendFactor: 0.6, duration: 0.2), .colorize(with: u.restColor, colorBlendFactor: u.restBlend, duration: 0.6)]))
+    }
+
+    /// 새벽 문 수호자 3페이즈: 새벽 재촉 — 모든 공격이 빨라진다(update의 cdm).
+    private func enterPhase3(_ u: Unit) {
+        u.phase3 = true; u.immuneUntil = clock + 1.5; u.busy = 1.5; u.pending = nil
+        banner("새벽 재촉!"); shake(10); pop("새벽 재촉!", at: u, .yellow)
+        u.sprite.run(.sequence([.colorize(with: .yellow, colorBlendFactor: 0.6, duration: 0.2), .colorize(with: u.restColor, colorBlendFactor: u.restBlend, duration: 0.6)]))
     }
 
     private func needleBurst(from u: Unit, name: String = "바늘!", dmg: CGFloat = 9, color: UIColor = .cyan) {
@@ -889,6 +916,7 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     private func die(_ u: Unit, by: Unit? = nil) {
+        if u.spec.id == "dawn_guardian" { for a in allies where a.sealedBy === u { a.busy = 0; a.sealedBy = nil } }   // 보스가 쓰러지면 봉인 해제
         u.alive = false; u.pending = nil
         if u.side == .foe { onFoeDown(u, by: by) } else { onAllyDown(u) }
         u.bar.size.width = 0
