@@ -1,31 +1,59 @@
 import SpriteKit
 import SwiftUI
 
-/// Stage 1 flow: party check (ready) -> automatic battle -> result with 2-pick-1 reward -> next step.
+/// One journey: night 1 (fixed slimes) -> reward -> maintenance -> doors -> night 2 -> ... -> night 3 with the Slime King.
+/// Party is shaped only in the maintenance screen (guests join or are turned away, rows are swapped). No editing during a fight.
 struct BattleScreen: View {
     let back: () -> Void
     @StateObject private var battle = BattleScene(size: CGSize(width: 667, height: 375))
-    @State private var picked: String?
+    @StateObject private var journey = JourneyState()
+
+    private let paper = Color(red: 0.95, green: 0.8, blue: 0.6)
 
     var body: some View {
         ZStack {
             SpriteView(scene: battle).ignoresSafeArea()
-            if battle.phase == .fight { hud }
-            if battle.phase == .ready { ready }
-            if battle.phase == .won || battle.phase == .lost { result }
+            if journey.step == .fight && battle.phase == .fight { hud }
+            switch journey.step {
+            case .prepare: prepare
+            case .reward: reward
+            case .maintenance: maintenance
+            case .doors: doors
+            case .ended: ended
+            case .fight: EmptyView()
+            }
         }
         .background(Color.black)
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-autostart") { battle.start() } }
+        .onAppear {
+            InnSound.music(.camp)
+            battle.onFinish = { win, hp in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { journey.fightEnded(win: win, hp: hp) }
+            }
+            if ProcessInfo.processInfo.arguments.contains("-autostart") { journey.startFight() }
+        }
+        .onChange(of: journey.step) { step in
+            if step == .fight {
+                battle.start(party: journey.party, buffs: journey.buffs,
+                             encounter: JourneyState.encounter(night: journey.night, door: journey.door))
+                InnSound.music(.battle)
+            } else {
+                InnSound.music(.camp)
+            }
+        }
+        .onChange(of: battle.waveText) { text in
+            if journey.step == .fight && battle.phase == .fight { InnSound.music(text.contains("보스") ? .boss : .battle) }
+        }
     }
 
+    // MARK: HUD
     private var hud: some View {
         VStack {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(battle.waveText).font(.system(size: 13, weight: .bold))
+                    Text("\(journey.night)/\(JourneyState.totalNights)번째 밤 · " + battle.waveText).font(.system(size: 13, weight: .bold))
                     ForEach(battle.synergyText, id: \.self) { line in
                         Text("◆ " + (line.components(separatedBy: " · ").first ?? line))
-                            .font(.system(size: 11)).foregroundColor(Color(red: 0.95, green: 0.8, blue: 0.6))
+                            .font(.system(size: 11)).foregroundColor(paper)
                     }
                     if !battle.chainText.isEmpty {
                         Text(battle.chainText).font(.system(size: 16, weight: .heavy)).foregroundColor(.orange)
@@ -43,47 +71,244 @@ struct BattleScreen: View {
         .padding(10).foregroundColor(.white)
     }
 
-    private var ready: some View {
+    // MARK: night 1 card
+    private var prepare: some View {
         card {
             Text("첫 번째 밤").font(.system(size: 22, weight: .heavy))
             Text("문 너머에서 슬라임이 몰려옵니다. 전투는 자동으로 진행됩니다.").font(.system(size: 13))
-            ForEach(battle.synergyTextPreview, id: \.self) { Text("◆ " + $0).font(.system(size: 12)) }
-            Button("문을 연다") { battle.start(bonus: picked) }.buttonStyle(.borderedProminent).tint(.brown)
+            lineupPicker
+            synergyList
+            Button("문을 연다") { journey.startFight() }.buttonStyle(.borderedProminent).tint(.brown)
             Button("타이틀로") { back() }.font(.system(size: 12))
         }
     }
 
-    private var result: some View {
+    // MARK: reward (wish)
+    private var reward: some View {
         card {
-            Text(battle.phase == .won ? "첫 번째 밤을 넘겼다" : "여관의 불이 꺼졌다").font(.system(size: 22, weight: .heavy))
-            if battle.phase == .won {
-                Text("사냥꾼의 소원이 이루어졌습니다. 하나를 고르세요.").font(.system(size: 13))
-                HStack {
-                    Button("화살이 더 날카로워진다\n(공격 +20%)") { picked = "attack"; battle.start(bonus: picked) }
-                    Button("든든한 밤참을 먹는다\n(체력 +20%)") { picked = "hp"; battle.start(bonus: picked) }
-                }.buttonStyle(.borderedProminent).tint(.brown).multilineTextAlignment(.center)
-                Text("선택한 보너스로 같은 밤을 다시 해볼 수 있습니다. 두 번째 문 선택(분기)은 다음 단계에서 붙습니다.")
-                    .font(.system(size: 11)).foregroundColor(.gray)
-            } else {
-                Button("다시 도전") { battle.start(bonus: picked) }.buttonStyle(.borderedProminent).tint(.brown)
+            Text("\(journey.night)번째 밤을 넘겼다").font(.system(size: 22, weight: .heavy))
+            Text("손님의 소원이 이루어졌습니다. 하나를 고르세요. (\(journey.rewards.count)택1)").font(.system(size: 13))
+            HStack(spacing: 8) {
+                ForEach(journey.rewards, id: \.self) { r in
+                    Button { journey.pick(r) } label: {
+                        VStack(spacing: 4) {
+                            Text(r.title).font(.system(size: 12, weight: .bold))
+                            Text(r.effect).font(.system(size: 12)).foregroundColor(paper)
+                        }.frame(width: 130, height: 64)
+                    }
+                }
             }
-            Button("타이틀로") { back() }.font(.system(size: 12))
+            .buttonStyle(.borderedProminent).tint(.brown).multilineTextAlignment(.center)
+        }
+    }
+
+    // MARK: maintenance
+    private var maintenance: some View {
+        card {
+            Text("여관 정비").font(.system(size: 22, weight: .heavy))
+            Text("다음 문을 열기 전에 파티를 정리합니다. 전투 중에는 바꿀 수 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
+            lineupPicker
+            synergyList
+            if journey.visitors.isEmpty {
+                Text("오늘 밤 찾아온 손님은 더 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
+            }
+            if let joining = journey.joining {
+                replacePanel(joining)
+            } else {
+                if journey.party.count >= JourneyState.maxParty && !journey.visitors.isEmpty {
+                    Text("여관이 가득 찼습니다. 손님을 받으려면 동료 한 명이 떠나야 합니다.").font(.system(size: 11)).foregroundColor(.gray)
+                }
+                ForEach(journey.visitors, id: \.self) { id in visitorRow(id) }
+            }
+            Button("다음 문으로") { journey.openDoors() }.buttonStyle(.borderedProminent).tint(.brown)
+        }
+    }
+
+    private func visitorRow(_ id: String) -> some View {
+        let spec = BattleScene.specs[id]
+        let gain = journey.previewGain(id)
+        return HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("손님 · \(spec?.name ?? id)").font(.system(size: 13, weight: .bold))
+                if let spec { Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초")
+                    .font(.system(size: 10)).foregroundColor(.gray) }
+                if gain.isEmpty { Text("새 시너지 없음").font(.system(size: 11)).foregroundColor(.gray) }
+                ForEach(gain, id: \.self) { Text("◆ " + $0).font(.system(size: 11)).foregroundColor(paper) }
+            }
+            Spacer(minLength: 4)
+            Button("받는다") { journey.accept(id) }.buttonStyle(.borderedProminent).tint(.brown)
+            Button("돌려보낸다") { journey.refuse(id) }.buttonStyle(.bordered).tint(.gray)
+        }
+        .font(.system(size: 12))
+        .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.06)))
+    }
+
+    /// Party is full: choose who makes room. The innkeeper cannot leave.
+    private func replacePanel(_ id: String) -> some View {
+        VStack(spacing: 6) {
+            Text("\(BattleScene.specs[id]?.name ?? id)을(를) 받으려면 누가 떠나야 할까요?").font(.system(size: 12, weight: .bold))
+            HStack(spacing: 6) {
+                ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in
+                    if m.id != "innkeeper" {
+                        Button("\(BattleScene.specs[m.id]?.name ?? m.id)") { journey.replace(at: i) }
+                            .buttonStyle(.borderedProminent).tint(Color(red: 0.5, green: 0.25, blue: 0.2))
+                    }
+                }
+                Button("취소") { journey.cancelJoin() }.buttonStyle(.bordered).tint(.gray)
+            }
+            .font(.system(size: 12))
+        }
+        .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.06)))
+    }
+
+    // MARK: doors
+    private var doors: some View {
+        card {
+            Text(journey.night == 1 ? "첫 번째 분기" : "문을 고르세요").font(.system(size: 22, weight: .heavy))
+            Text("\(journey.night + 1)번째 밤으로 이어지는 문입니다. 무엇이 기다리는지 보고 고르세요.").font(.system(size: 12))
+            HStack(spacing: 8) {
+                ForEach(journey.doors) { d in
+                    Button { journey.choose(d) } label: {
+                        VStack(spacing: 5) {
+                            Text("🚪").font(.system(size: 26))
+                            Text(d.name).font(.system(size: 13, weight: .bold))
+                            Text(d.hint).font(.system(size: 10)).frame(minHeight: 42, alignment: .top)
+                            Text(d.reward).font(.system(size: 10, weight: .bold)).foregroundColor(paper)
+                        }
+                        .multilineTextAlignment(.center).frame(width: 142)
+                    }
+                }
+            }
+            .buttonStyle(.borderedProminent).tint(Color(red: 0.25, green: 0.18, blue: 0.3))
+        }
+    }
+
+    // MARK: end of run
+    private var ended: some View {
+        card {
+            Text(journey.cleared ? "문틈으로 아침빛이 스며든다." : "여관의 불이 꺼졌다").font(.system(size: 22, weight: .heavy))
+            Text(journey.cleared ? "여관의 밤이 한 뼘 짧아졌다. (\(JourneyState.clearCount)번째 아침)" : "\(journey.night)번째 밤에서 파티가 쓰러졌습니다.").font(.system(size: 13))
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(journey.log.enumerated()), id: \.offset) { Text("· " + $0.element).font(.system(size: 11)).foregroundColor(.gray) }
+            }
+            HStack {
+                Button("새 여정") { journey.reset() }.buttonStyle(.borderedProminent).tint(.brown)
+                Button(journey.cleared ? "아침을 맞으러 타이틀로" : "타이틀로") { back() }.buttonStyle(.bordered).tint(.gray)
+            }
+        }
+    }
+
+    // MARK: parts
+    /// Two rows of two. Tap a guest, then another one to swap their places.
+    private var lineupPicker: some View {
+        VStack(spacing: 6) {
+            Text("자리 정하기 · 두 명을 차례로 누르면 자리가 바뀝니다").font(.system(size: 11)).foregroundColor(.gray)
+            ForEach(0..<2, id: \.self) { row in
+                HStack(spacing: 8) {
+                    Text(row == 0 ? "앞열" : "뒷열").font(.system(size: 11, weight: .bold)).frame(width: 34)
+                    ForEach(0..<2, id: \.self) { col in
+                        let i = row * 2 + col
+                        if i < journey.party.count {
+                            let m = journey.party[i]
+                            Button("\(BattleScene.specs[m.id]?.name ?? "")  \(Int((m.hpFrac * 100).rounded()))%") { journey.tapSlot(i) }
+                                .buttonStyle(.borderedProminent)
+                                .tint(journey.picking == i ? .orange : Color(red: 0.35, green: 0.26, blue: 0.2))
+                                .frame(width: 138)
+                        } else {
+                            Text("빈 자리").font(.system(size: 11)).foregroundColor(.gray).frame(width: 138)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var synergyList: some View {
+        let list = JourneyState.synergies(for: journey.ids)
+        return VStack(alignment: .leading, spacing: 2) {
+            if list.isEmpty { Text("활성 시너지 없음").font(.system(size: 11)).foregroundColor(.gray) }
+            ForEach(list, id: \.name) { Text("◆ \($0.name): \($0.text)").font(.system(size: 11)).foregroundColor(paper) }
         }
     }
 
     private func card<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         ZStack {
-            Color.black.opacity(0.7).ignoresSafeArea()
-            VStack(spacing: 10) { content() }
-                .padding(20).frame(maxWidth: 480).foregroundColor(.white)
+            Color.black.opacity(0.78).ignoresSafeArea()
+            VStack(spacing: 9) { content() }
+                .padding(18).frame(maxWidth: 560).foregroundColor(.white)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.10, green: 0.08, blue: 0.15)))
         }
     }
 }
 
-extension BattleScene {
-    var synergyTextPreview: [String] {
-        ["불꽃 사냥 (사냥꾼+마녀): 3번째 화살이 불붙이고, 불붙은 적에게 마법이 닿으면 폭발 → 연쇄",
-         "바늘 방벽 (재단사+여관주인): 방벽이 깨지면 바늘이 튀어 적을 찌름"]
+/// Title -> game: the camera dives into the keyhole of the door, the night world behind it turns into pixels,
+/// then fades to black. About 1.5 s, cannot be skipped. `done` is called once, at the very end.
+struct KeyholeTransition: View {
+    let done: () -> Void
+    @State private var start = Date()
+    @State private var finished = false
+
+    private static let hole = CGPoint(x: 0.607, y: 0.452)            // keyhole position inside the 1848 x 851 key art
+    private static let zoomTime = 0.8, pixelTime = 0.5, fadeTime = 0.2
+    private static let zoom: CGFloat = 14
+    private static let pixelWidths = [120, 76, 48, 30]
+
+    /// The part of the art that fills the screen at the end of the dive, drawn with fewer and fewer pixels.
+    private static func pixelFrames(_ art: CGImage, aspect: CGFloat, scale: CGFloat) -> [CGImage] {
+        let srcW = CGFloat(art.width), srcH = CGFloat(art.height)
+        let cw = srcW / scale, ch = cw / aspect
+        let rect = CGRect(x: hole.x * srcW - cw / 2, y: hole.y * srcH - ch / 2, width: cw, height: ch).integral
+        guard let crop = art.cropping(to: rect) else { return [] }
+        return pixelWidths.compactMap { w in
+            let h = max(1, Int(CGFloat(w) / aspect))
+            guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            ctx.interpolationQuality = .medium
+            ctx.draw(crop, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return ctx.makeImage()
+        }
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let ins = proxy.safeAreaInsets
+            let fullW = proxy.size.width + ins.leading + ins.trailing
+            let fullH = proxy.size.height + ins.top + ins.bottom
+            let unit = min(fullW / TitleKeyhole.gridW, fullH / TitleKeyhole.gridH)     // same placement as the title
+            let art = PixelArt.cgImage("title_v5")
+            let imgW = TitleKeyhole.gridW * unit, imgH = TitleKeyhole.gridH * unit
+            let x0 = (fullW - imgW) / 2, y0 = (fullH - imgH) / 2
+            let kh = CGPoint(x: x0 + Self.hole.x * imgW, y: y0 + Self.hole.y * imgH)
+            let frames = art.map { Self.pixelFrames($0, aspect: fullW / fullH, scale: Self.zoom * imgW / CGFloat($0.width)) } ?? []
+            TimelineView(.animation) { timeline in
+                let t = timeline.date.timeIntervalSince(start)
+                ZStack {
+                    Color.black
+                    if t < Self.zoomTime || frames.isEmpty, let art {
+                        let p = min(1, t / Self.zoomTime), e = p * p * p            // slow start, fast dive
+                        let s = pow(Self.zoom, e)
+                        Image(decorative: art, scale: 1).interpolation(.high).resizable()
+                            .frame(width: imgW, height: imgH)
+                            .position(x: x0 + imgW / 2, y: y0 + imgH / 2)
+                            .scaleEffect(s, anchor: UnitPoint(x: kh.x / fullW, y: kh.y / fullH))
+                            .offset(x: (fullW / 2 - kh.x) * e, y: (fullH / 2 - kh.y) * e)
+                    } else if !frames.isEmpty {
+                        let step = min(frames.count - 1, Int((t - Self.zoomTime) / (Self.pixelTime / Double(frames.count))))
+                        Image(decorative: frames[max(0, step)], scale: 1).interpolation(.none).resizable()
+                            .frame(width: fullW, height: fullH)
+                            .opacity(t < Self.zoomTime + Self.pixelTime ? 1 : max(0, 1 - (t - Self.zoomTime - Self.pixelTime) / Self.fadeTime))
+                    }
+                }
+                .frame(width: fullW, height: fullH)
+                .onChange(of: t > Self.zoomTime + Self.pixelTime + Self.fadeTime) { over in
+                    if over && !finished { finished = true; done() }
+                }
+            }
+            .frame(width: fullW, height: fullH)
+            .ignoresSafeArea()
+        }
+        .background(Color.black.ignoresSafeArea())
+        .onAppear { start = Date(); InnSound.play("welcome", volume: 0.7) }
+        .allowsHitTesting(true)
     }
 }

@@ -58,14 +58,39 @@ private struct Slot<Content: View>: View {
     }
 }
 
+// MARK: - Cut sprite
+
+/// A looping idle animation made from the cut PNGs (`b_<id>_idle_<n>`), or a dark shape if not found yet.
+private struct CutSprite: View {
+    let id: String
+    var frames = 2
+    let height: CGFloat
+    var silhouette = false
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.45)) { clock in
+            let index = silhouette ? 0 : Int(clock.date.timeIntervalSinceReferenceDate / 0.45) % max(1, frames)
+            if let image = InnArt.image("b_\(id)_idle_\(index)") {
+                Image(uiImage: image)
+                    .renderingMode(silhouette ? .template : .original)
+                    .resizable().interpolation(.high).scaledToFit()
+                    .foregroundStyle(innInk.opacity(0.4))
+                    .frame(height: height)
+            } else {
+                Color.clear.frame(height: height)
+            }
+        }
+    }
+}
+
 // MARK: - Guestbook
 
+/// The guestbook: the party that has stayed at the inn, and what each wrote when leaving.
 struct GuestbookScreen: View {
     let back: () -> Void
-    @State private var selected = Guest.giant
+    @State private var selected = CodexBook.guests[1]
     @State private var zoomed = false
-    private let met = InnRecord.met
-    private let farewelled = InnRecord.farewelled
+    private let farewelled = CodexRecord.farewelled
 
     var body: some View {
         ZStack {
@@ -75,7 +100,7 @@ struct GuestbookScreen: View {
                 rightPage(unit)
             }
             if zoomed {
-                GuestViewer(guest: selected, farewelled: farewelled.contains(selected)) { zoomed = false }
+                GuestViewer(entry: selected, farewelled: farewelled.contains(selected.id)) { zoomed = false }
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
@@ -86,89 +111,74 @@ struct GuestbookScreen: View {
         let size = 48 * unit
         return VStack(alignment: .leading, spacing: 4 * unit) {
             Text("방명록").inkText(19 * unit, bold: true)
-            Text("만난 손님 \(met.count) / \(Guest.allCases.count) · 배웅 \(farewelled.count)").inkText(9 * unit, color: innInk.opacity(0.7))
+            Text("함께한 손님 \(CodexBook.guests.count) · 떠나간 손님 \(farewelled.count)").inkText(9 * unit, color: innInk.opacity(0.7))
             PixelImage(name: "ui_rule", unit: unit * 0.95).padding(.bottom, 4 * unit)
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(size), spacing: 6 * unit), count: 4), spacing: 5 * unit) {
-                ForEach(Guest.allCases) { guest in
+            HStack(spacing: 6 * unit) {
+                ForEach(CodexBook.guests) { entry in
                     Button {
-                        selected = guest
+                        selected = entry
                     } label: {
-                        Slot(found: met.contains(guest), chosen: selected == guest, size: size) {
-                            TimelineView(.periodic(from: .now, by: 0.3)) { clock in
-                                let pose = selected == guest ? Int(clock.date.timeIntervalSinceReferenceDate / 0.3) % 4 : 0
-                                GuestSprite(guest: guest, pose: pose, height: size * 0.78, silhouette: !met.contains(guest))
-                            }
+                        Slot(found: true, chosen: selected.id == entry.id, size: size) {
+                            CutSprite(id: entry.id, height: size * 0.8)
                         }
                         .overlay(alignment: .topTrailing) {
-                            if farewelled.contains(guest) {
+                            if farewelled.contains(entry.id) {
                                 Circle().fill(innRedInk.opacity(0.85)).frame(width: 6 * unit, height: 6 * unit).padding(4 * unit)
                             }
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(met.contains(guest) ? guest.name : "아직 만나지 못한 손님")
-                    .accessibilityIdentifier("codex." + guest.rawValue)
+                    .accessibilityLabel(entry.name)
+                    .accessibilityIdentifier("codex." + entry.id)
                 }
             }
+            Text("여관을 거쳐 간 손님들의 자리.\n소원을 이루고 떠날 때 한마디를 남깁니다.")
+                .inkText(8.5 * unit, color: innInk.opacity(0.6))
+                .padding(.top, 8 * unit)
         }
     }
 
     /// The photo is the prize: a big taped polaroid of the whole illustration, with a few notes beside it.
     private func rightPage(_ unit: CGFloat) -> some View {
-        let guest = selected
-        let known = met.contains(guest)
-        let spec = guest.spec
+        let entry = selected
         return VStack(alignment: .leading, spacing: 6 * unit) {
             HStack(alignment: .top, spacing: 10 * unit) {
-                Button {
-                    if known { zoomed = true }
-                } label: {
-                    Polaroid(guest: guest, known: known, width: 118 * unit, unit: unit)
+                Button { zoomed = true } label: {
+                    Polaroid(entry: entry, width: 106 * unit, unit: unit)
                 }
                 .buttonStyle(.plain)
-                .disabled(!known)
                 .rotationEffect(.degrees(-1.5))
                 .padding(.top, 4 * unit)
-                .accessibilityLabel(known ? guest.name + " 사진 크게 보기" : "아직 만나지 못한 손님")
+                .accessibilityLabel(entry.name + " 사진 크게 보기")
                 .accessibilityIdentifier("codex.photo")
                 VStack(alignment: .leading, spacing: 5 * unit) {
-                    if known {
-                        Text(guest.role).inkText(8.5 * unit, color: innInk.opacity(0.65))
-                        HStack(spacing: 3 * unit) {
-                            PixelImage(name: "icon_heart", unit: 1.4 * unit)
-                            Text("\(spec.hp)").inkText(10 * unit, bold: true)
+                    Text(entry.role).inkText(8.5 * unit, color: innInk.opacity(0.65))
+                    if let spec = entry.spec {
+                        HStack(spacing: 8 * unit) {
+                            stat("체력", "\(Int(spec.hp))", unit)
+                            stat("공격", "\(Int(spec.atk))", unit)
+                            stat("간격", String(format: "%.1f초", spec.cooldown), unit)
                         }
-                        note("소원", spec.wish.text, unit)
-                        if !spec.disturbedBy.isEmpty {
-                            note("싫어함", spec.disturbedBy.map(\.name).joined(separator: ", "), unit, color: innRedInk)
-                        }
-                        VStack(alignment: .leading, spacing: 2 * unit) {
-                            Text("선물").inkText(7.5 * unit, bold: true, color: innInk.opacity(0.6))
-                            HStack(spacing: 3 * unit) {
-                                RelicMark(relic: spec.relic, size: 14 * unit)
-                                Text(spec.relic.name).inkText(8.5 * unit, bold: true)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        Text("사진을 누르면\n크게 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45))
-                    } else {
-                        Text("???").inkText(15 * unit, bold: true)
-                        Text("여정에서 이 손님을 맞이하면 사진이 붙어요.")
-                            .inkText(8.5 * unit, color: innInk.opacity(0.7))
-                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    note("소원", entry.wish, unit)
+                    note("어울리는 동료", entry.partner, unit)
+                    Spacer(minLength: 0)
+                    Text("사진을 누르면\n크게 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .frame(height: 208 * unit)
-            farewellNote(guest, known: known, unit: unit)
+            .frame(height: 190 * unit)
+            farewellNote(entry, unit: unit)
         }
     }
 
-    @ViewBuilder private func farewellNote(_ guest: Guest, known: Bool, unit: CGFloat) -> some View {
-        if farewelled.contains(guest) {
+    @ViewBuilder private func farewellNote(_ entry: CodexEntry, unit: CGFloat) -> some View {
+        if entry.farewell.isEmpty {
+            Text("이 여관의 주인. 떠나지 않고 아침을 기다립니다.")
+                .inkText(8.5 * unit, color: innInk.opacity(0.5))
+        } else if farewelled.contains(entry.id) {
             ZStack(alignment: .bottomTrailing) {
-                Text("“" + guest.guestbookLine + "”")
+                Text("“" + entry.farewell + "”")
                     .inkText(9 * unit)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.trailing, 44 * unit)
@@ -176,25 +186,31 @@ struct GuestbookScreen: View {
                 InkStamp(text: "다녀갑니다", unit: unit * 0.85)
                     .offset(x: 2 * unit, y: 6 * unit)
             }
-        } else if known {
-            Text("소원을 이루고 배웅하면 이 자리에 한마디를 남겨요.")
+        } else {
+            Text("소원을 이루고 떠나면 이 자리에 한마디를 남겨요.")
                 .inkText(8.5 * unit, color: innInk.opacity(0.5))
         }
     }
 
-    private func note(_ head: String, _ body: String, _ unit: CGFloat, color: Color = innInk) -> some View {
+    private func stat(_ head: String, _ value: String, _ unit: CGFloat) -> some View {
+        VStack(spacing: 1 * unit) {
+            Text(head).inkText(7.5 * unit, color: innInk.opacity(0.6))
+            Text(value).inkText(10 * unit, bold: true)
+        }
+    }
+
+    private func note(_ head: String, _ body: String, _ unit: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 1 * unit) {
             Text(head).inkText(7.5 * unit, bold: true, color: innInk.opacity(0.6))
-            Text(body).inkText(8.5 * unit, color: color).fixedSize(horizontal: false, vertical: true)
+            Text(body).inkText(8.5 * unit).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
-/// A taped instant photo of a guest's illustration, the name written under it.
+/// A taped instant photo of a character's illustration (`p_<id>`, 2:3), the name written under it.
 private struct Polaroid: View {
-    let guest: Guest
-    let known: Bool
-    /// Width of the picture itself; the picture is 2:3 like the art.
+    let entry: CodexEntry
+    /// Width of the picture itself.
     let width: CGFloat
     let unit: CGFloat
 
@@ -203,17 +219,15 @@ private struct Polaroid: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                if known, let picture = InnArt.portrait(guest) {
+                innNight
+                if let picture = InnArt.image("p_" + entry.id) {
                     Image(uiImage: picture).resizable().interpolation(.high).scaledToFill()
-                } else {
-                    innNight
-                    GuestSprite(guest: guest, height: width * 0.9, silhouette: true)
                 }
             }
             .frame(width: width, height: width * 1.5)
             .clipped()
             .overlay(Rectangle().strokeBorder(Color.black.opacity(0.25), lineWidth: max(1, unit * 0.5)))
-            Text(known ? guest.name : "???")
+            Text(entry.name)
                 .inkText(min(13 * unit, width * 0.12), bold: true)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -232,9 +246,9 @@ private struct Polaroid: View {
     }
 }
 
-/// The illustration as large as the screen allows, with the guest's whole record on a sheet beside it.
+/// The illustration as large as the screen allows, with the character's whole record on a sheet beside it.
 private struct GuestViewer: View {
-    let guest: Guest
+    let entry: CodexEntry
     let farewelled: Bool
     let close: () -> Void
 
@@ -246,7 +260,7 @@ private struct GuestViewer: View {
                 Color.black.opacity(0.8).ignoresSafeArea()
                     .onTapGesture(perform: close)
                 HStack(alignment: .center, spacing: 22) {
-                    Polaroid(guest: guest, known: true, width: pictureWidth, unit: unit)
+                    Polaroid(entry: entry, width: pictureWidth, unit: unit)
                         .rotationEffect(.degrees(-1.2))
                     sheet
                         .frame(width: min(300, proxy.size.width - pictureWidth - 90))
@@ -263,33 +277,24 @@ private struct GuestViewer: View {
     }
 
     private var sheet: some View {
-        let spec = guest.spec
-        return VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(guest.name).inkText(20, bold: true)
-                Text(guest.role).inkText(11, color: innInk.opacity(0.65))
+                Text(entry.name).inkText(20, bold: true)
+                Text(entry.role).inkText(11, color: innInk.opacity(0.65))
             }
             PixelImage(name: "ui_rule", unit: 1.15)
-            HStack(spacing: 5) {
-                PixelImage(name: "icon_heart", unit: 2)
-                Text("체력 \(spec.hp)").inkText(12, bold: true)
-            }
-            Text(guest.detail).inkText(12).fixedSize(horizontal: false, vertical: true)
-            Text("소원 · " + spec.wish.text).inkText(12, bold: true).fixedSize(horizontal: false, vertical: true)
-            if !spec.disturbedBy.isEmpty {
-                Text("싫어하는 이웃 · " + spec.disturbedBy.map(\.name).joined(separator: ", "))
-                    .inkText(12, color: innRedInk)
-            }
-            HStack(alignment: .top, spacing: 6) {
-                RelicMark(relic: spec.relic, size: 26)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("선물 · " + spec.relic.name).inkText(12, bold: true)
-                    Text(spec.relic.detail).inkText(10.5, color: innInk.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
+            if let spec = entry.spec {
+                HStack(spacing: 5) {
+                    PixelImage(name: "icon_heart", unit: 2)
+                    Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초").inkText(12, bold: true)
                 }
             }
-            if farewelled {
+            Text(entry.note).inkText(12).fixedSize(horizontal: false, vertical: true)
+            Text("소원 · " + entry.wish).inkText(12, bold: true).fixedSize(horizontal: false, vertical: true)
+            Text("어울리는 동료 · " + entry.partner).inkText(12, color: innRedInk)
+            if farewelled && !entry.farewell.isEmpty {
                 ZStack(alignment: .bottomTrailing) {
-                    Text("“" + guest.guestbookLine + "”")
+                    Text("“" + entry.farewell + "”")
                         .inkText(12)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.trailing, 50)
@@ -317,12 +322,13 @@ struct RelicMark: View {
     }
 }
 
-// MARK: - Bestiary
+// MARK: - Observation diary
 
+/// The observation diary: monsters met in the night fights, with their habits and how to handle them.
 struct BestiaryScreen: View {
     let back: () -> Void
-    @State private var selected = EnemyKind.slime
-    private let seen = InnRecord.seen
+    @State private var selected = CodexBook.foes[0]
+    private let seen = CodexRecord.seen
 
     var body: some View {
         BookSpread(back: back) { unit in
@@ -337,23 +343,23 @@ struct BestiaryScreen: View {
         return ZStack(alignment: .bottomLeading) {
             VStack(alignment: .leading, spacing: 4 * unit) {
                 Text("관찰 일지").inkText(19 * unit, bold: true)
-                Text("발견한 몬스터 \(seen.count) / \(EnemyKind.allCases.count)").inkText(9 * unit, color: innInk.opacity(0.7))
+                Text("발견한 몬스터 \(seen.count) / \(CodexBook.foes.count)").inkText(9 * unit, color: innInk.opacity(0.7))
                 PixelImage(name: "ui_rule", unit: unit * 0.95).padding(.bottom, 4 * unit)
                 HStack(spacing: 6 * unit) {
-                    ForEach(EnemyKind.allCases, id: \.self) { kind in
+                    ForEach(CodexBook.foes) { entry in
                         Button {
-                            selected = kind
+                            selected = entry
                         } label: {
-                            Slot(found: seen.contains(kind), chosen: selected == kind, size: size) {
-                                FoeSprite(kind: kind, height: size * 0.95, silhouette: !seen.contains(kind))
-                                    .padding(.bottom, -size * 0.12)
+                            Slot(found: seen.contains(entry.id), chosen: selected.id == entry.id, size: size) {
+                                CutSprite(id: entry.id, height: size * (entry.id == "slime_king" ? 0.82 : 0.6), silhouette: !seen.contains(entry.id))
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(seen.contains(kind) ? kind.name : "아직 보지 못한 몬스터")
+                        .accessibilityLabel(seen.contains(entry.id) ? entry.name : "아직 보지 못한 몬스터")
+                        .accessibilityIdentifier("bestiary." + entry.id)
                     }
                 }
-                Text("밤마다 숲에서 오는 손님 아닌 손님들.\n모습과 버릇을 적어 둔다.")
+                Text("문 너머에서 밤마다 몰려오는 것들.\n모습과 버릇을 적어 둔다.")
                     .inkText(8.5 * unit, color: innInk.opacity(0.6))
                     .padding(.top, 8 * unit)
             }
@@ -365,42 +371,39 @@ struct BestiaryScreen: View {
     }
 
     @ViewBuilder private func rightPage(_ unit: CGFloat) -> some View {
-        let kind = selected
-        if seen.contains(kind) {
+        let entry = selected
+        if seen.contains(entry.id), let spec = entry.spec {
             VStack(alignment: .leading, spacing: 5 * unit) {
-                Text(kind.name).inkText(17 * unit, bold: true)
-                Text(kind.note).inkText(8.5 * unit, color: innInk.opacity(0.7))
+                HStack(alignment: .firstTextBaseline, spacing: 6 * unit) {
+                    Text(entry.name).inkText(17 * unit, bold: true)
+                    if !entry.role.isEmpty { trait(entry.role, unit) }
+                }
+                Text(entry.note).inkText(8.5 * unit, color: innInk.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
                 PixelImage(name: "ui_rule", unit: unit)
                 ZStack(alignment: .bottom) {
                     PixelImage(name: "ui_stump", unit: unit * 1.2)
-                    TimelineView(.periodic(from: .now, by: kind == .moth ? 0.12 : 0.4)) { clock in
-                        let idle = kind.frames(.idle)
-                        let index = Int(clock.date.timeIntervalSinceReferenceDate / (kind == .moth ? 0.12 : 0.4)) % idle.count
-                        FoeSprite(kind: kind, art: idle[index], height: 100 * unit)
-                    }
-                    .padding(.bottom, 30 * unit)
+                    CutSprite(id: entry.id, height: (50 + spec.height * 0.3) * unit)
+                        .padding(.bottom, 30 * unit)
                 }
                 .frame(maxWidth: .infinity)
                 HStack(spacing: 8 * unit) {
-                    stat("체력", "\(kind.hp)", unit)
-                    stat("피해", "\(kind.damage)", unit)
-                    stat("간격", String(format: "%.1f초", kind.cooldown), unit)
-                    stat("사거리", "\(kind.reach)", unit)
+                    stat("체력", "\(Int(spec.hp))", unit)
+                    stat("피해", "\(Int(spec.atk))", unit)
+                    stat("간격", String(format: "%.1f초", spec.cooldown), unit)
+                    stat("사거리", "\(Int(spec.range))", unit)
                 }
                 HStack(spacing: 6 * unit) {
-                    trait(kind.targetsBack ? "뒷줄을 노림" : "앞줄을 노림", unit)
-                    if kind.hidden { trait("숨음", unit) }
-                    if kind.flying { trait("비행", unit) }
+                    trait(spec.ranged ? "원거리" : "근접", unit)
                 }
                 VStack(alignment: .leading, spacing: 1 * unit) {
-                    Text("대처 · " + kind.tip).inkText(9 * unit, bold: true, color: innRedInk)
+                    Text("대처 · " + entry.tip).inkText(9 * unit, bold: true, color: innRedInk)
                     Rectangle().fill(innRedInk.opacity(0.6)).frame(height: 1.5 * unit)
                 }
             }
         } else {
             VStack(spacing: 8 * unit) {
                 Text("???").inkText(17 * unit, bold: true)
-                FoeSprite(kind: kind, height: 110 * unit, silhouette: true)
+                CutSprite(id: entry.id, height: 100 * unit, silhouette: true)
                 Text("밤의 전투에서 마주치면\n관찰 일지에 기록돼요.")
                     .inkText(9 * unit, color: innInk.opacity(0.7))
                     .multilineTextAlignment(.center)
@@ -427,45 +430,14 @@ struct BestiaryScreen: View {
 
 // MARK: - Words in the books
 
+/// Old guests still use their farewell line in the previous run screen.
 extension Guest {
-    /// What the guest writes in the guestbook when seen off.
     var guestbookLine: String {
         switch self {
         case .hunt: return "등불 덕에 과녁이 잘 보였어요. 다음 사냥철에 또 올게요."
-        case .guide: return "길 잃은 사람에게 이 여관 불빛을 알려 줄게요."
-        case .giant: return "서리 낀 산에 돌아가도 이 난롯가는 잊지 못할 거예요."
-        case .bard: return "이 밤들로 노래 한 곡을 지었어요. 제목은 비밀이에요."
-        case .dragon: return "처음으로 푹 잤어요. 비늘이 아직 따뜻해요."
-        case .rabbit: return "약초밭 당근, 몰래 하나 남겨 두고 가요."
-        case .swordsman: return "칼을 뽑지 않아도 되는 밤이 이렇게 길 줄은 몰랐네요."
         case .witch: return "주문 없이 끓인 차도 맛있다는 걸 배웠어요."
         case .tailor: return "커튼 끝단 터진 곳, 몰래 꿰매 두었어요."
-        case .ferryman: return "강을 건너는 손님들에게 이 여관 이야기를 할게요."
-        case .courier: return "이 방명록이 제가 받은 가장 따뜻한 편지예요."
-        case .potter: return "부엌 선반에 찻잔 하나 두고 가요. 금이 가면 불러 주세요."
-        case .librarian: return "여기서 보낸 밤들은 책갈피로 끼워 둘게요."
-        case .bathkeeper: return "다음엔 온천물 한 통 들고 올게요. 피로가 싹 풀릴 거예요."
-        case .cook: return "수프 냄비는 깨끗이 닦아 두었어요. 육수 비법은 다음에."
-        case .clockmaker: return "괘종시계가 이제 정확해요. 다음 방문 시간도 맞춰 둘게요."
-        }
-    }
-}
-
-extension EnemyKind {
-    /// One line from the observation diary.
-    var note: String {
-        switch self {
-        case .slime: return "등의 새싹이 통통 튈 때마다 흔들린다."
-        case .imp: return "버섯갓을 푹 눌러쓰고 뒷줄로 파고든다."
-        case .moth: return "달빛 가루 속에 숨어 날갯짓 소리만 들린다."
-        }
-    }
-
-    var tip: String {
-        switch self {
-        case .slime: return "앞줄에 튼튼한 손님을 세운다."
-        case .imp: return "뒷줄에도 버틸 손님을 둔다."
-        case .moth: return "안내원의 등불로 모습을 드러낸다."
+        default: return "이 여관에서 보낸 밤을 잊지 않을게요."
         }
     }
 }

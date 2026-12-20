@@ -6,8 +6,9 @@ import Foundation
 enum InnSound {
     enum Track: String {
         case title = "bgm_title"
-        case day = "bgm_day"
-        case night = "bgm_night"
+        case camp = "bgm_camp"
+        case battle = "bgm_battle"
+        case boss = "bgm_boss"
     }
 
     static let musicKey = "inn.music"
@@ -15,7 +16,7 @@ enum InnSound {
     static var musicOn: Bool { UserDefaults.standard.object(forKey: musicKey) as? Bool ?? true }
     static var effectsOn: Bool { UserDefaults.standard.object(forKey: effectsKey) as? Bool ?? true }
 
-    private static let musicVolume: Float = 0.45
+    private static let musicVolume: Float = 0.5
     private static var pools: [String: [AVAudioPlayer]] = [:]
     private static var lastPlayed: [String: TimeInterval] = [:]
     private static var musicPlayer: AVAudioPlayer?

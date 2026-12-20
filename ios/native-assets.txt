@@ -89,9 +89,10 @@ icon_lantern_off.png assets/ui/native/icon_lantern_off.png
 icon_silver.png assets/ui/native/icon_silver.png
 Galmuri11.ttf assets/fonts/galmuri/Galmuri11.ttf
 Galmuri11-Bold.ttf assets/fonts/galmuri/Galmuri11-Bold.ttf
-bgm_day.wav assets/audio/bgm_day.wav
-bgm_night.wav assets/audio/bgm_night.wav
+bgm_camp.wav assets/audio/bgm_camp.wav
 bgm_title.wav assets/audio/bgm_title.wav
+bgm_battle.wav assets/audio/bgm_battle.wav
+bgm_boss.wav assets/audio/bgm_boss.wav
 sfx_bite_imp.wav assets/audio/sfx_bite_imp.wav
 sfx_bite_moth.wav assets/audio/sfx_bite_moth.wav
 sfx_bite_slime.wav assets/audio/sfx_bite_slime.wav
@@ -114,10 +115,8 @@ sfx_wave_clear.wav assets/audio/sfx_wave_clear.wav
 sfx_wave_start.wav assets/audio/sfx_wave_start.wav
 sfx_welcome.wav assets/audio/sfx_welcome.wav
 sfx_witch.wav assets/audio/sfx_witch.wav
-title_scene.png assets/title/title3_inapp/scene_672x378.png
-title_door.png assets/title/title3_inapp/door_672x378.png
-title_keeper.png assets/title/title3_inapp/keeper_246x328.png
-title_logo.png assets/title/title3_inapp/wordmark_187.png
+title_v5.png assets/title/title_v5_inn.png
+title_sign.png assets/title/logo_sign.png
 b_innkeeper_attack_0.png assets/characters/innkeeper/cuts/attack_0.png
 b_innkeeper_attack_1.png assets/characters/innkeeper/cuts/attack_1.png
 b_innkeeper_attack_2.png assets/characters/innkeeper/cuts/attack_2.png
@@ -238,3 +237,7 @@ b_slime_king_idle_1.png assets/monsters/slime_king/cuts/idle_1.png
 b_slime_king_walk_0.png assets/monsters/slime_king/cuts/walk_0.png
 b_slime_king_walk_1.png assets/monsters/slime_king/cuts/walk_1.png
 b_slime_king_walk_2.png assets/monsters/slime_king/cuts/walk_2.png
+p_innkeeper.png assets/characters/innkeeper/portrait.png
+p_hunter.png assets/characters/hunter/portrait.png
+p_tailor.png assets/characters/tailor/portrait.png
+p_witch.png assets/characters/witch/portrait.png

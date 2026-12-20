@@ -1,0 +1,329 @@
+import CoreGraphics
+import Foundation
+
+/// One journey (run) = five nights. Pure rules, no UI: BattleScreen draws it, BattleScene fights it.
+/// Night 1 is fixed (slimes). Nights 2-4 offer doors (areas get harder), night 5 is the dawn door and the final boss.
+/// There are no new monsters yet, so every door reuses the slime family with different mixes and strength.
+
+struct Buffs: Equatable {
+    var attack: CGFloat = 1       // ally damage multiplier
+    var hp: CGFloat = 1           // ally max hp multiplier
+    var haste: CGFloat = 1        // ally attack interval multiplier (lower = faster)
+}
+
+struct Encounter {
+    var title: String
+    var waves: [[String]]
+    var foeHp: CGFloat = 1
+    var foeAtk: CGFloat = 1
+    var intro: String = "적이 몰려온다"
+}
+
+enum DoorKind: String, CaseIterable {
+    case graveyard, antNest, wolfDen, mushroom, dock, clocktower, abyss, dawn, rest, guardian     // areas: the name hints at the monsters inside
+}
+
+struct JourneyDoor: Identifiable {
+    let kind: DoorKind
+    var id: String { kind.rawValue }
+    let name: String
+    let hint: String          // what is behind the door (shown to the player)
+    let reward: String        // what it gives (shown to the player)
+    let isFight: Bool
+    let healBonus: CGFloat    // extra heal at the next maintenance
+    let extraChoice: Bool     // wish reward offers 3 instead of 2
+    var open = true           // false = planned area, not offered yet
+    var zones: ClosedRange<Int> = 1...1    // zones (1...3) in which this door can be offered
+    var bossOf: DoorKind? = nil            // guardian door: the area it guards (its monsters come back, plus the boss)
+}
+
+struct PartyMember: Equatable {
+    let id: String
+    var hpFrac: CGFloat       // 0 = down
+}
+
+enum RewardKind: String, CaseIterable {
+    case attack, hp, haste
+    var title: String {
+        switch self {
+        case .attack: return "화살과 마법이 더 날카로워진다"
+        case .hp: return "든든한 밤참을 먹는다"
+        case .haste: return "손놀림이 가벼워진다"
+        }
+    }
+    var effect: String {
+        switch self {
+        case .attack: return "공격 +20%"
+        case .hp: return "최대 체력 +20%"
+        case .haste: return "공격 간격 -12%"
+        }
+    }
+}
+
+final class JourneyState: ObservableObject {
+    enum Step { case prepare, fight, reward, maintenance, doors, ended }
+
+    static let totalNights = 12            // 3 zones x 4 nights. Nights 4 and 8 = zone boss, night 12 = final boss.
+    static func zone(of night: Int) -> Int { (night - 1) / 4 + 1 }
+    static func isBossNight(_ night: Int) -> Bool { night % 4 == 0 }
+    static let zoneNames = ["", "첫 번째 구역", "두 번째 구역", "세 번째 구역"]
+    static let guestPool = ["witch", "hunter_b", "tailor_b", "witch_b", "clockmaker", "bard", "cook", "swordsman", "librarian", "potter",
+                            "courier", "ferryman", "giant", "bathkeeper", "guide", "rabbit", "dragon"]
+    static let clearsKey = "clearCount"
+    static var clearCount: Int { UserDefaults.standard.integer(forKey: clearsKey) }
+    static let maxParty = 4
+
+    @Published var step = Step.prepare
+    @Published var night = 1                       // 1...12
+    @Published var party: [PartyMember] = []       // order: first two = front row, rest = back row
+    @Published var buffs = Buffs()
+    @Published var door: JourneyDoor?              // door taken for the current night (nil on night 1)
+    @Published var doors: [JourneyDoor] = []
+    @Published var rewards: [RewardKind] = []
+    @Published var visitors: [String] = []
+    @Published var picking: Int?
+    @Published var joining: String?                // guest waiting for a free place (party is full): pick who leaves
+    @Published var cleared = false
+    @Published var log: [String] = []              // short story of the journey, shown at the end
+
+    init() { reset() }
+
+    func reset() {
+        step = .prepare; night = 1; buffs = Buffs(); door = nil; doors = []; rewards = []; visitors = []
+        picking = nil; joining = nil; refused = []; cleared = false; log = []; visited = []
+        party = [PartyMember(id: "tailor", hpFrac: 1), PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "hunter", hpFrac: 1)]
+    }
+
+    var ids: [String] { party.map { $0.id } }
+    var isLastNight: Bool { night == Self.totalNights }
+
+    // MARK: synergies (shown before the fight and in the maintenance screen)
+    static func base(_ id: String) -> String { BattleScene.specs[id]?.base ?? id }
+    /// Synergy identity: the three second faces count as their original; every other guest counts as itself.
+    static func kin(_ id: String) -> String { ["hunter_b", "tailor_b", "witch_b"].contains(id) ? base(id) : id }
+
+    struct Synergy { let name: String, needs: [String], text: String, live: Bool }
+    /// `live` = the effect runs in BattleScene. The others are designed (docs/10_FUTURE_GUESTS.md) and wait for their code.
+    static let synergyTable: [Synergy] = [
+        Synergy(name: "불꽃 사냥", needs: ["hunter", "witch"], text: "사냥꾼의 3번째 화살이 불을 붙이고, 불붙은 적에게 마법이 닿으면 폭발합니다.", live: true),
+        Synergy(name: "바늘 방벽", needs: ["tailor", "innkeeper"], text: "재단사의 방벽이 깨지면 바늘이 튀어 적 2명을 찌릅니다.", live: true),
+        Synergy(name: "시간 왜곡", needs: ["clockmaker", "witch"], text: "마녀·용의 마법 간격 -25%.", live: true),
+        Synergy(name: "후렴", needs: ["bard"], text: "연쇄(폭발·바늘·파편)가 터지면 전원 공격 +10% (6초, 최대 3중첩).", live: true),
+        Synergy(name: "든든한 밥상", needs: ["cook", "tailor"], text: "방벽이 깨질 때 체력 8% 회복.", live: true),
+        Synergy(name: "쌍검 사냥", needs: ["swordsman", "hunter"], text: "처치 시 사냥꾼이 추가 화살을 쏩니다.", live: true),
+        Synergy(name: "금서", needs: ["librarian", "witch"], text: "불붙은 적 폭발 범위 +30%.", live: true),
+        Synergy(name: "파편", needs: ["potter", "tailor"], text: "방벽이 깨지면 파편이 적 2명에게 피해.", live: true),
+        Synergy(name: "속달", needs: ["courier", "hunter"], text: "첫 10초 공격 간격 -30%.", live: true),
+        Synergy(name: "배웅", needs: ["ferryman"], text: "동료가 쓰러지면 힘이 남아 파티 공격 +8%, 생존자 체력 10% 회복.", live: true),
+        Synergy(name: "철옹성", needs: ["giant", "potter"], text: "파도 시작 시 앞열 전원 방벽 +15, 거인이 맞으면 반격.", live: true),
+        Synergy(name: "온기", needs: ["bathkeeper", "cook"], text: "정비 회복 +20%p, 전투 중 회복량 +25%.", live: true),
+        Synergy(name: "길잡이", needs: ["guide", "ferryman"], text: "문이 하나 더 나타납니다.", live: true),
+        Synergy(name: "달빛 질주", needs: ["rabbit", "courier"], text: "앞열이 파도마다 첫 공격을 피하고 반격합니다.", live: true),
+        Synergy(name: "용의 숨결", needs: ["dragon", "witch"], text: "용의 공격이 불을 붙이고, 불붙은 적 처치 시 불씨가 주변을 태웁니다.", live: true),
+        Synergy(name: "태엽 노래", needs: ["clockmaker", "bard"], text: "후렴이 연쇄마다 2중첩씩 쌓입니다(최대 4).", live: true),
+        Synergy(name: "달의 온천", needs: ["bathkeeper", "rabbit"], text: "토끼가 15% 확률로 피하고, 회피 시 체력 5% 회복.", live: true),
+    ]
+
+    static func has(_ name: String, _ rawIds: [String]) -> Bool { synergies(for: rawIds).contains { $0.name == name } }
+
+    static func synergies(for rawIds: [String]) -> [(name: String, text: String)] {
+        let ids = Set(rawIds.map(kin))
+        return synergyTable.filter { $0.needs.allSatisfy(ids.contains) }
+            .map { ($0.name, $0.live ? $0.text : $0.text + " (효과 준비 중)") }
+    }
+
+    /// What a visitor would add to the party (preview used for the accept/refuse decision).
+    func previewGain(_ id: String) -> [String] {
+        let now = Set(Self.synergies(for: ids).map { $0.name })
+        return Self.synergies(for: ids + [id]).filter { !now.contains($0.name) }.map { $0.name + ": " + $0.text }
+    }
+
+    // MARK: row order
+    func tapSlot(_ i: Int) {
+        guard i < party.count else { return }
+        guard let first = picking else { picking = i; return }
+        if first != i { party.swapAt(first, i) }
+        picking = nil
+    }
+
+    // MARK: encounters
+    /// Linear ramp over 12 nights (night 12: HP x1.55, ATK x1.22). Zone bosses get extra HP. UNVERIFIED: needs play-testing.
+    private static func scale(_ n: Int) -> (hp: CGFloat, atk: CGFloat) {
+        (1 + 0.05 * CGFloat(n - 1) + (isBossNight(n) ? 0.15 : 0), 1 + 0.02 * CGFloat(n - 1))
+    }
+
+    static func encounter(night: Int, door: JourneyDoor?) -> Encounter {
+        if night == 1 {
+            return Encounter(title: "첫 번째 밤",
+                             waves: [["slime_warrior", "slime", "slime"],
+                                     ["slime", "slime_mage", "slime_mage"],
+                                     ["slime_king"]],
+                             foeHp: 1, foeAtk: 1, intro: "슬라임이 몰려온다")
+        }
+        let kind = door?.bossOf ?? door?.kind ?? .graveyard
+        var waves: [[String]]
+        var hp: CGFloat = 1, atk: CGFloat = 1
+        var intro = "적이 몰려온다"
+        switch kind {
+        case .graveyard:
+            waves = [["skeleton", "skeleton", "skeleton_archer"], ["skeleton", "skeleton", "skeleton_archer", "skeleton_archer"]]
+            intro = "묘비 사이에서 뼈가 일어선다"
+        case .antNest:
+            waves = [["ant", "ant", "ant", "ant"], ["ant", "ant", "ant", "ant_soldier"]]
+            intro = "굴 안쪽에서 개미 떼가 쏟아진다"; hp = 0.9
+        case .wolfDen:
+            waves = [["wolf", "wolf", "wolf"], ["wolf", "wolf", "wolf", "wolf"]]
+            intro = "어둠 속에서 눈이 빛난다"; hp = 1.25; atk = 1.1
+        case .mushroom:
+            waves = [["mushroom", "mushroom", "mushroom_mage"], ["mushroom", "mushroom", "mushroom_mage", "mushroom_mage"]]
+            intro = "포자가 눈처럼 내려앉는다"
+        case .dock:
+            waves = [["drowned", "drowned", "drowned_archer"], ["drowned", "drowned", "drowned_archer", "drowned_archer"]]
+            intro = "젖은 밧줄 끝에서 무언가 올라온다"
+        case .clocktower:
+            waves = [["gear", "gear", "gear_mage"], ["gear", "gear", "gear_mage", "gear_mage"]]
+            intro = "멎었던 초침이 한 칸 움직인다"
+        case .abyss:
+            waves = [["shade", "shade", "shade_mage"], ["shade", "shade", "shade_mage", "shade_mage"]]
+            intro = "아래에서 부는 바람이 등불을 흔든다"
+        case .dawn:
+            waves = [["gear", "shade", "drowned_archer", "shade_mage"], ["wolf", "skeleton", "mushroom_mage", "shade"]]
+            intro = "문틈으로 희미한 빛이 새어 든다"
+        case .rest, .guardian:
+            waves = []
+        }
+        let sc = scale(night)
+        hp *= sc.hp; atk *= sc.atk
+        if isBossNight(night) { waves.append(["slime_king"]) }   // placeholder boss until zone bosses are drawn (docs/11)
+        let title = night == totalNights ? "마지막 밤 · " + (door?.name ?? "") : (door?.name ?? "")
+        return Encounter(title: title, waves: waves, foeHp: hp, foeAtk: atk, intro: intro)
+    }
+
+    // MARK: flow
+    func startFight() { step = .fight }
+
+    /// Called by the scene when the fight ends. `hp` holds each ally's remaining fraction.
+    func fightEnded(win: Bool, hp: [String: CGFloat]) {
+        for i in party.indices { party[i].hpFrac = hp[party[i].id] ?? 0 }
+        if !win { step = .ended; cleared = false; log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
+        log.append("\(night)번째 밤을 넘겼다")
+        if isLastNight {
+            step = .ended; cleared = true
+            UserDefaults.standard.set(Self.clearCount + 1, forKey: Self.clearsKey)
+            return
+        }
+        let count = 2 + ((door?.extraChoice ?? false) ? 1 : 0)
+        rewards = Array(RewardKind.allCases.shuffled().prefix(count))
+        step = .reward
+    }
+
+    func pick(_ reward: RewardKind) {
+        switch reward {
+        case .attack: buffs.attack *= 1.2
+        case .hp: buffs.hp *= 1.2
+        case .haste: buffs.haste *= 0.88
+        }
+        log.append("소원 보상: " + reward.effect)
+        enterMaintenance()
+    }
+
+    private func enterMaintenance() {
+        let heal = 0.6 + (door?.healBonus ?? 0) + (Self.has("온기", ids) ? 0.2 : 0)   // was 0.4: HP carried over nights and the last night became unwinnable
+        for i in party.indices { party[i].hpFrac = min(1, party[i].hpFrac + heal) }
+        var candidates = Self.guestPool.filter { !ids.contains($0) && !refused.contains($0) }
+        if night > 1 || !candidates.contains("witch") { candidates.shuffle() }   // night 1: the witch comes first
+        visitors = Array(candidates.prefix(2))
+        picking = nil; joining = nil
+        step = .maintenance
+    }
+    private var refused: Set<String> = []
+    private var visited: [DoorKind] = []     // areas already met in this journey (no repeats while others remain)
+
+    /// Free place: joins at once. Full party: waits for `replace` (the innkeeper cannot leave).
+    func accept(_ id: String) {
+        guard visitors.contains(id) else { return }
+        if party.count < Self.maxParty {
+            party.append(PartyMember(id: id, hpFrac: 1))
+            visitors.removeAll { $0 == id }
+            log.append("\(BattleScene.specs[id]?.name ?? id)이(가) 파티에 합류했다")
+        } else { joining = id; picking = nil }
+    }
+
+    func replace(at i: Int) {
+        guard let id = joining, i < party.count, party[i].id != "innkeeper" else { return }
+        let gone = BattleScene.specs[party[i].id]?.name ?? party[i].id
+        party[i] = PartyMember(id: id, hpFrac: 1)
+        visitors.removeAll { $0 == id }
+        joining = nil
+        log.append("\(BattleScene.specs[id]?.name ?? id)이(가) \(gone) 대신 합류했다")
+    }
+
+    func cancelJoin() { joining = nil }
+
+    func refuse(_ id: String) {
+        refused.insert(id)
+        visitors.removeAll { $0 == id }
+        if joining == id { joining = nil }
+    }
+
+    func openDoors() {
+        doors = drawDoors(night: night + 1, extra: Self.has("길잡이", ids) ? 1 : 0)
+        step = .doors
+    }
+
+    func choose(_ d: JourneyDoor) {
+        night += 1
+        door = d
+        if d.isFight, d.kind != .rest { visited.append(d.bossOf ?? d.kind) }
+        picking = nil
+        if d.isFight { step = .fight }
+        else {
+            // resting room: no fight, big heal, then straight to the next doors
+            for i in party.indices { party[i].hpFrac = min(1, party[i].hpFrac + 0.7) }
+            log.append("\(night - 1)번째 밤은 촛불 켜진 방에서 쉬어 갔다")
+            openDoors()
+        }
+    }
+
+    // MARK: doors (areas). The name and hint only hint at the monster; they never name it.
+    // To open a new area: add its monsters to BattleScene.variant, its waves to `encounter`, then set `open: true`.
+    static let doorTable: [DoorKind: JourneyDoor] = [
+        .graveyard: JourneyDoor(kind: .graveyard, name: "묘지", hint: "비뚤어진 묘비와 마른 바람. 어딘가에서 뼈 부딪히는 소리가 난다.",
+                                reward: "소원 보상 3택1", isFight: true, healBonus: 0, extraChoice: true, zones: 1...1),
+        .antNest: JourneyDoor(kind: .antNest, name: "개미굴", hint: "흙 냄새가 짙다. 땅 아래에서 작은 발소리가 끝없이 들린다.",
+                              reward: "쉬는 시간 체력 회복 +25%", isFight: true, healBonus: 0.25, extraChoice: false, zones: 1...1),
+        .wolfDen: JourneyDoor(kind: .wolfDen, name: "늑대의 방", hint: "짐승 냄새와 낮은 울음소리. 바닥에 깊은 발톱 자국.",
+                              reward: "소원 보상 3택1 + 회복 +10%", isFight: true, healBonus: 0.1, extraChoice: true, zones: 1...2),
+        .mushroom: JourneyDoor(kind: .mushroom, name: "버섯 숲", hint: "달콤하고 눅눅한 냄새. 발밑에서 포자가 폴폴 피어오른다.",
+                               reward: "소원 보상 3택1", isFight: true, healBonus: 0, extraChoice: true, zones: 1...1),
+        .dock: JourneyDoor(kind: .dock, name: "물 빠진 선착장", hint: "젖은 밧줄 소리. 말라붙은 바닥에 물 자국이 길게 이어진다.",
+                           reward: "쉬는 시간 체력 회복 +25%", isFight: true, healBonus: 0.25, extraChoice: false, zones: 2...3),
+        .clocktower: JourneyDoor(kind: .clocktower, name: "시계탑", hint: "멎은 초침 소리가 어딘가에서 한 번 울린다.",
+                                 reward: "소원 보상 3택1", isFight: true, healBonus: 0, extraChoice: true, zones: 2...3),
+        .abyss: JourneyDoor(kind: .abyss, name: "심연 입구", hint: "발아래에서 차가운 바람이 분다. 바닥이 보이지 않는다.",
+                            reward: "소원 보상 3택1 + 회복 +10%", isFight: true, healBonus: 0.1, extraChoice: true, zones: 3...3),
+        .dawn: JourneyDoor(kind: .dawn, name: "새벽 문", hint: "문틈으로 희미한 빛이 스며든다. 이 문 너머가 마지막이다.",
+                           reward: "여관에 아침이 온다", isFight: true, healBonus: 0, extraChoice: false, zones: 3...3),
+        .rest: JourneyDoor(kind: .rest, name: "촛불 켜진 방", hint: "싸움 없이 쉴 수 있는 방. 이번 밤은 지나간다.",
+                           reward: "체력 +70% 회복, 보상 없음", isFight: false, healBonus: 0, extraChoice: false, zones: 1...3),
+    ]
+
+    /// Nights 4 and 8: one guardian door for the area just fought. Night 12: the dawn door. Other nights: up to 3 doors of the next night's zone
+    /// (rest room only on the 2nd and 3rd night of a zone; areas already met are skipped while enough others remain).
+    func drawDoors(night next: Int, extra: Int = 0) -> [JourneyDoor] {
+        if next == Self.totalNights { return [Self.doorTable[.dawn]!] }
+        if Self.isBossNight(next) {
+            let area = visited.last ?? .graveyard
+            let name = Self.doorTable[area]?.name ?? ""
+            return [JourneyDoor(kind: .guardian, name: "\(name)의 문지기", hint: "이 구역의 마지막 문. 지금까지 만난 것들의 주인이 기다린다.",
+                                reward: "소원 보상 3택1", isFight: true, healBonus: 0.1, extraChoice: true, zones: 1...3, bossOf: area)]
+        }
+        let zone = Self.zone(of: next)
+        let pos = (next - 1) % 4          // 0 = first night of the zone
+        var pool = DoorKind.allCases.compactMap { Self.doorTable[$0] }
+            .filter { $0.open && $0.kind != .guardian && $0.kind != .dawn && $0.zones.contains(zone) && ($0.kind != .rest || pos >= 1) }
+        let fresh = pool.filter { !visited.contains($0.kind) }
+        if fresh.filter({ $0.kind != .rest }).count >= 2 { pool = fresh }
+        return Array(pool.shuffled().prefix(3 + extra))
+    }
+}

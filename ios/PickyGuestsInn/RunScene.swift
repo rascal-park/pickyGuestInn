@@ -79,7 +79,7 @@ final class RunScene: SKScene, ObservableObject {
         addChild(world)
         addChild(finaleLayer)
         [stage, ghosts, pieces, overlay].forEach(world.addChild)
-        InnSound.music(.day)
+        InnSound.music(.camp)
         repaint()
     }
 
@@ -186,7 +186,7 @@ final class RunScene: SKScene, ObservableObject {
         repaint()
         banner("\(run.night)째 밤 · 무리 1/\(next.waves.count)", size: 30)
         InnSound.play("wave_start")
-        InnSound.music(.night)
+        InnSound.music(.battle)
     }
 
     func continueWave() {
@@ -225,7 +225,7 @@ final class RunScene: SKScene, ObservableObject {
 
     func nextDay() {
         run.nextDay()
-        InnSound.music(.day)
+        InnSound.music(.camp)
         selected = nil
         repaint()
     }
@@ -862,7 +862,7 @@ extension RunScene {
         run.finish(game)
         selected = nil
         repaint()
-        InnSound.music(.day)
+        InnSound.music(.camp)
     }
 
     fileprivate func resetFinale() {
