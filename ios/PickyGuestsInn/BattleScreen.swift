@@ -8,6 +8,10 @@ struct BattleScreen: View {
     var resume = false
     @StateObject private var battle = BattleScene(size: CGSize(width: 667, height: 375))
     @StateObject private var journey = JourneyState()
+    @State private var showPause = false
+    @State private var confirmQuit = false
+    @AppStorage(InnSound.musicKey) private var musicOn = true
+    @AppStorage(InnSound.effectsKey) private var effectsOn = true
 
     private let paper = Color(red: 0.95, green: 0.8, blue: 0.6)
 
@@ -24,6 +28,7 @@ struct BattleScreen: View {
             case .ended: ended
             case .fight: EmptyView()
             }
+            if showPause { pauseMenu }
         }
         .background(Color.black)
         .onAppear {
@@ -69,7 +74,7 @@ struct BattleScreen: View {
                 }
                 Spacer()
                 HStack(spacing: 8) {
-                    Button(battle.halted ? "▶" : "Ⅱ") { battle.togglePause() }
+                    Button("Ⅱ") { openPause() }
                     Button(battle.speedMultiplier == 1 ? "1x" : "2x") { battle.toggleSpeed() }
                 }
                 .buttonStyle(.bordered).tint(.gray)
@@ -358,14 +363,49 @@ struct BattleScreen: View {
         }
     }
 
-    private func card<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+    private func card<C: View>(@ViewBuilder _ content: @escaping () -> C) -> some View {
         ZStack {
             Color.black.opacity(0.78).ignoresSafeArea()
-            VStack(spacing: 9) { content() }
-                .padding(18).frame(maxWidth: 560).foregroundColor(.white)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.10, green: 0.08, blue: 0.15)))
+            // Landscape screens are short: scroll when the card is taller than the screen, centre it otherwise.
+            GeometryReader { proxy in
+                ScrollView(.vertical, showsIndicators: true) {
+                    VStack(spacing: 9) { content() }
+                        .padding(18).frame(maxWidth: 560).foregroundColor(.white)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.10, green: 0.08, blue: 0.15)))
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+            }
         }
     }
+
+    // MARK: pause menu
+    private var pauseMenu: some View {
+        ZStack {
+            Color.black.opacity(0.7).ignoresSafeArea()
+            VStack(spacing: 10) {
+                Text(confirmQuit ? "여정을 포기할까요?" : "일시정지").font(.system(size: 22, weight: .heavy))
+                if confirmQuit {
+                    Text("이번 여정은 여기서 끝나고 진행 상황은 사라집니다. 지금까지의 평판은 남습니다.")
+                        .font(.system(size: 12)).multilineTextAlignment(.center)
+                    Button("포기하고 타이틀로") { showPause = false; confirmQuit = false; journey.forfeit() }
+                        .buttonStyle(.borderedProminent).tint(.red)
+                    Button("돌아가기") { confirmQuit = false }.buttonStyle(.bordered).tint(.gray)
+                } else {
+                    Button("계속하기") { closePause() }.buttonStyle(.borderedProminent).tint(.brown)
+                    Toggle("배경 음악", isOn: $musicOn).toggleStyle(.switch).frame(width: 170)
+                        .onChange(of: musicOn) { _ in InnSound.refreshMusic() }
+                    Toggle("효과음", isOn: $effectsOn).toggleStyle(.switch).frame(width: 170)
+                    Button("타이틀로 나가기") { confirmQuit = true }.buttonStyle(.bordered).tint(.gray)
+                }
+            }
+            .padding(20).frame(width: 300).foregroundColor(.white)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.10, green: 0.08, blue: 0.15)))
+        }
+    }
+
+    private func openPause() { if !battle.halted { battle.togglePause() }; confirmQuit = false; showPause = true }
+    private func closePause() { if battle.halted { battle.togglePause() }; showPause = false; confirmQuit = false }
 }
 
 /// Title -> game: the camera dives into the keyhole of the door, the night world behind it turns into pixels,

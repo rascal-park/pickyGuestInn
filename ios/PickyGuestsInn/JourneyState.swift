@@ -113,6 +113,13 @@ final class JourneyState: ObservableObject {
 
     init() { reset() }
 
+    /// Player gives up the run from the pause menu: same result as a defeat on this night (save cleared, meta recorded).
+    func forfeit() {
+        Self.clearSave(); step = .ended; cleared = false
+        recordMeta(won: max(0, night - 1))
+        log.append("\(night)번째 밤에 여정을 포기했다")
+    }
+
     func reset() {
         step = .prepare; night = 1; buffs = Buffs(); door = nil; doors = []; rewards = []; rewardOptions = []; rerolled = false; rerollsUsed = 0; visitors = []
         repGain = 0; newTiers = []; picking = nil; joining = nil; refused = []; cleared = false; log = []; visited = []; newWishes = []; fulfilled = []
