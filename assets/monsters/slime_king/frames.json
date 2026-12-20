@@ -40,6 +40,15 @@
         "idle_1.png"
       ]
     },
+    "split" : {
+      "count" : 4,
+      "frames" : [
+        "split_0.png",
+        "split_1.png",
+        "split_2.png",
+        "split_3.png"
+      ]
+    },
     "walk" : {
       "count" : 3,
       "frames" : [
