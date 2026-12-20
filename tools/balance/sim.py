@@ -68,8 +68,8 @@ ZONE_DOORS = {1: ["graveyard", "antNest", "wolfDen", "mushroom"], 2: ["wolfDen",
               3: ["mountain", "dock", "clocktower", "abyss"]}
 
 # ---- night scaling (JourneyState.scale). Tuned values live here and are copied to Swift.
-SCALE = {"hp_step": 0.095, "atk_step": 0.03, "boss_hp": 0.05}
-BOSS_KING = {4: (1.0, 1.0), 8: (1.15, 1.05), 12: (1.7, 1.2)}   # night -> (hp x, atk x) on the boss unit only (slime_king placeholder)
+SCALE = {"hp_step": 0.11, "atk_step": 0.03, "boss_hp": 0.05}
+BOSS_KING = {4: (1.0, 1.0), 8: (1.15, 1.05), 12: (1.9, 1.2)}   # night -> (hp x, atk x) on the boss unit only (slime_king placeholder)
 PICK = {"attack": 0.20, "hp": 0.20, "haste": 0.12}   # reward gains, ADDITIVE on the base (1 + sum), not compounding
 HASTE_FLOOR = 0.5
 
@@ -241,13 +241,51 @@ def fight(party, buffs, foe_hp, foe_atk, waves, syn_attack=1.0, dt=0.05, limit=2
 # ---- the run
 def price(base, z, ledger): return round(base * (1 + 0.1 * (z - 1)) * (0.9 if ledger else 1))
 
-CARDS = [  # id, rare, base, attack, hp, haste, heal
-    ("c_blade", 0, 30, 1.08, 1, 1, 0), ("c_coat", 0, 30, 1, 1.08, 1, 0), ("c_gear", 0, 30, 1, 1, 0.96, 0), ("c_soup", 0, 35, 1, 1, 1, 0.3),
-    ("c_pair", 0, 35, 1.05, 1.05, 1, 0), ("c_step", 0, 35, 1, 1.04, 0.97, 0), ("c_tea", 0, 40, 1, 1.03, 1, 0.2), ("c_edge", 0, 40, 1.04, 1, 0.98, 0),
-    ("r_fang", 1, 80, 1.18, 1, 1, 0), ("r_wall", 1, 80, 1, 1.18, 1, 0), ("r_wind", 1, 80, 1, 1, 0.90, 0), ("r_morn", 1, 90, 1, 1.05, 1, 1.0),
+CARDS = [  # id, rare, base, attack, hp, haste, heal, cursed  (mirrors ShopData.swift)
+    ("c_blade",0,30,1.08,1,1,0,0),("c_coat",0,30,1,1.08,1,0,0),("c_gear",0,30,1,1,0.96,0,0),("c_soup",0,35,1,1,1,0.3,0),
+    ("c_pair",0,35,1.05,1.05,1,0,0),("c_step",0,35,1,1.04,0.97,0,0),("c_tea",0,40,1,1.03,1,0.2,0),("c_edge",0,40,1.04,1,0.98,0,0),
+    ("c_wick",0,35,1.06,1,1,0,0),("c_vest",0,35,1,1.06,1,0,0),("c_oil",0,40,1,1,0.95,0,0),("c_bread",0,40,1,1,1,0.4,0),
+    ("c_scarf",0,40,1,1.10,1,0,0),("c_dagger",0,45,1.10,1,1,0,0),
+    ("r_fang",1,80,1.18,1,1,0,0),("r_wall",1,80,1,1.18,1,0,0),("r_wind",1,80,1,1,0.90,0,0),("r_morn",1,90,1,1.05,1,1.0,0),
+    ("r_twin",1,85,1.10,1.10,1,0,0),("r_clock",1,85,1,1.08,0.93,0,0),("r_feast",1,85,1.06,1,1,0.7,0),("r_lantern",1,85,1.08,1,0.94,0,0),
+    ("x_greed",0,40,1.30,0.85,1,0,1),("x_glass",0,40,1,1.30,1.10,0,1),("x_chase",0,40,1,0.88,0.82,0,1),("x_toll",0,40,1.20,1,1,-0.25,1),
 ]
-RELICS = [("k_key", 120), ("k_cushion", 110), ("k_candle", 120), ("k_ledger", 100), ("k_bell", 130), ("k_herb", 120), ("k_coin", 110), ("k_dew", 140)]
+# relics: id, base price. Effects applied in apply_relic(). S = active synergies (sim assumes 2 with 3+ guests, 3 with 4).
+RELICS = [("k_key",120),("k_cushion",110),("k_candle",120),("k_ledger",100),("k_bell",130),("k_herb",120),("k_coin",110),("k_dew",140),
+          ("k_thread",110),("k_lamp",110),("k_chime",120),("k_guestbook",120),("k_pot",100),("k_pin",130),("k_quilt",110),("k_ticket",110),
+          ("k_scale",120),("k_dice",100),("k_purse",90),("k_hourglass",130)]
 REWARDS = ["attack", "hp", "haste", "heal"]
+
+DOOR_EXTRA = ("plains",)   # doors that add a reward choice (rare in the real game)
+def synergies(party):   # rough: 1 active synergy at 2 guests incl. innkeeper, 2 at 3, 3 at 4
+    return {1: 0, 2: 1, 3: 2, 4: 3}.get(len(party), 3)
+
+def gain(o, party, buffs, relics):
+    k, x = o
+    if k == "stat":
+        if x == "attack": buffs["atk"] += PICK["attack"]
+        elif x == "hp": buffs["hp"] += PICK["hp"]
+        elif x == "haste": buffs["haste"] = max(HASTE_FLOOR, buffs["haste"] - PICK["haste"])
+        else:
+            for m in party:
+                if m["frac"] > 0: m["frac"] = min(1, m["frac"] + 0.4)
+    elif k == "card":
+        buffs["atk"] = max(0.5, buffs["atk"] + x[3] - 1); buffs["hp"] = max(0.5, buffs["hp"] + x[4] - 1)
+        buffs["haste"] = max(HASTE_FLOOR, buffs["haste"] + x[5] - 1)
+        if x[6]:
+            for m in party:
+                if m["frac"] > 0: m["frac"] = max(0.05, min(1, m["frac"] + x[6]))
+    else:
+        relics.append(x[0]); S = synergies(party); Sg = len(party) - 1
+        d = {"k_candle": ("atk", 0.05), "k_herb": ("hp", 0.06), "k_thread": ("atk", 0.04 * S), "k_lamp": ("hp", 0.04 * S),
+             "k_guestbook": ("both", 0.08 if len(party) == 4 else 0), "k_pin": ("atk", 0.12 if S >= 3 else 0),
+             "k_quilt": ("hp", 0.03 * min(Sg, 3)), "k_ticket": ("atk", 0.03 * 0.5 * Sg)}
+        if x[0] == "k_bell": buffs["haste"] = max(HASTE_FLOOR, buffs["haste"] - 0.05)
+        elif x[0] == "k_chime": buffs["haste"] = max(HASTE_FLOOR, buffs["haste"] - 0.02 * S)
+        elif x[0] in d:
+            t, v = d[x[0]]
+            if t in ("atk", "both"): buffs["atk"] += v
+            if t in ("hp", "both"): buffs["hp"] += v
 
 def play(policy="smart", syn=1.06, trace=None):
     party = [dict(id="tailor", frac=1.0, grown=False), dict(id="innkeeper", frac=1.0, grown=False), dict(id="hunter", frac=1.0, grown=False)]
@@ -275,70 +313,81 @@ def play(policy="smart", syn=1.06, trace=None):
         if "k_key" in relics: g = round(g * 1.15)
         if "k_coin" in relics: g += 10 * wished
         gold += g
-        n = min(4, 2 + (1 if area in ("graveyard", "wolfDen", "mushroom", "plains", "mountain", "clocktower", "abyss") else 0) + wished)
-        opts = random.sample(REWARDS, n)
-        alive_fr = [m["frac"] for m in party]
-        avg = sum(alive_fr) / len(alive_fr)
-        if policy == "smart":
-            order = ["heal"] if (avg < 0.45 and "heal" in opts) else []
-            order += [r for r in ["attack", "haste", "hp"] if r in opts]
-            choice = order[0] if order else opts[0]
-        else:
-            choice = random.choice(opts)
-        if choice == "attack": buffs["atk"] += PICK["attack"]
-        elif choice == "hp": buffs["hp"] += PICK["hp"]
-        elif choice == "haste": buffs["haste"] = max(HASTE_FLOOR, buffs["haste"] - PICK["haste"])
-        else:
-            for m in party:
-                if m["frac"] > 0: m["frac"] = min(1, m["frac"] + 0.4)
+        # --- night-end reward: 3-pick (mirrors JourneyState.makeRewardOptions)
+        count = min(5, 3 + wished + (1 if "k_hourglass" in relics else 0) + (1 if area in DOOR_EXTRA else 0))
+        def card_val(c):
+            return (c[3] - 1) * 3 + (c[4] - 1) * 2 + (1 - c[5]) * 3 + max(c[6], 0) * 0.2 + min(c[6], 0) * 1.5
+        def make_opts():
+            commons = [c for c in CARDS if not c[1] and not c[7]]
+            if night == 1: return [("card", c) for c in random.sample(commons, count)]
+            opts = [("stat", random.choice(["attack", "hp", "haste"]))]
+            tries = 0
+            while len(opts) < count and tries < 80:
+                tries += 1; r = random.randrange(100)
+                if r < 35: o = ("card", random.choice(commons))
+                elif r < 50: o = ("card", random.choice([c for c in CARDS if c[1]])) if night >= 3 else None
+                elif r < 60: o = ("card", random.choice([c for c in CARDS if c[7]])) if night >= 3 else None
+                elif r < 85:
+                    rl = [x for x in RELICS if x[0] not in relics]; o = ("relic", random.choice(rl)) if rl else None
+                elif r < 93: o = ("stat", "heal")
+                else: o = ("stat", random.choice(["attack", "hp", "haste"]))
+                if o and o not in opts: opts.append(o)
+            return opts
+        def opt_val(o):
+            k, x = o
+            if k == "card": return card_val(x)
+            if k == "relic": return 0.35 if x[0] in ("k_thread","k_lamp","k_chime","k_pin","k_candle","k_bell","k_herb","k_guestbook","k_quilt","k_ticket") else 0.1
+            return {"attack": 0.6, "hp": 0.4, "haste": 0.36, "heal": 0.05}[x] + (0.5 if x == "heal" and avg < 0.45 else 0)
+        avg = sum(m["frac"] for m in party) / len(party)
+        opts = make_opts()
+        if policy == "smart" and "k_dice" in relics and max(opt_val(o) for o in opts) < 0.4: opts = make_opts()
+        safe = [o for o in opts if not (o[0] == "card" and o[1][7])] or opts   # a casual player reads the text and avoids cursed cards
+        pick = max(opts, key=opt_val) if policy == "smart" else max(safe, key=lambda o: opt_val(o) * random.uniform(0.2, 1.8))   # casual: roughly sensible, noisy
+        if policy == "casual" and random.random() < 0.05: gold += 15; pick = None   # rarely skips
+        if pick: gain(pick, party, buffs, relics)
         # maintenance
         heal = 0.6 + (0.1 if "k_cushion" in relics else 0) + (0.15 if "k_dew" in relics else 0) + (0.1 if any(m["id"] == "bathkeeper" for m in party) else 0)
         for m in party: m["frac"] = min(1, m["frac"] + heal)
         shop = night > 1 and random.random() < (1 if (boss_night(night) or streak >= 2) else 0.3)   # night 1: always a guest (the witch)
         streak = 0 if shop else streak + 1
         if shop:
-            z = zone(night); stock = random.sample([c for c in CARDS if not c[1]], 2) + [random.choice([c for c in CARDS if c[1]])]
+            z = zone(night)
+            stock = random.sample([c for c in CARDS if not c[1] and not c[7]], 3 if "k_scale" in relics else 2) + [random.choice([c for c in CARDS if c[1]])]
             owned_ledger = "k_ledger" in relics
-            budget_items = []
+            items = [("card", c) for c in stock]
             rl = [r for r in RELICS if r[0] not in relics]
-            if rl: budget_items.append(("relic", random.choice(rl)))
-            for c in stock: budget_items.append(("card", c))
-            budget_items.append(("heal", None))
-            # smart: buy attack/hp/haste cards first; casual: buy whatever is cheapest
+            if rl: items.append(("relic", random.choice(rl)))
+            items.append(("heal", None))
+            cand = [g_ for g_ in GUEST_POOL if g_ not in [m["id"] for m in party]]
+            if cand and len(party) < 4: items.append(("guest", random.choice(cand)))
             def val(it):
                 k, x = it
-                if k == "card": return -(x[3] - 1) * 3 - (x[4] - 1) * 2 - (1 - x[5]) * 3 - x[6] * 0.2
-                if k == "relic": return -0.1
+                if k == "card": return -card_val(x)
+                if k == "relic": return -opt_val(it)
+                if k == "guest": return -0.5
                 return 0.5
-            for k, x in sorted(budget_items, key=val):
-                p = 25 if k == "heal" else price(x[2] if k == "card" else x[1], z, owned_ledger)
+            for k, x in sorted(items, key=val):
+                if k == "heal": p = 25
+                elif k == "guest": p = price(110 if x == "dragon" else 70, z, owned_ledger)
+                else: p = price(x[2] if k == "card" else x[1], z, owned_ledger)
                 if gold < p: continue
                 if k == "heal" and avg > 0.7: continue
+                if k == "guest" and len(party) >= 4: continue
                 gold -= p
                 if k == "heal":
                     for m in party:
                         if m["frac"] > 0: m["frac"] = min(1, m["frac"] + 0.4)
-                elif k == "card":
-                    buffs["atk"] += x[3] - 1; buffs["hp"] += x[4] - 1; buffs["haste"] = max(HASTE_FLOOR, buffs["haste"] + x[5] - 1)
-                    if x[6]:
-                        for m in party:
-                            if m["frac"] > 0: m["frac"] = min(1, m["frac"] + x[6])
-                else:
-                    relics.append(x[0]); owned_ledger = owned_ledger or x[0] == "k_ledger"
-                    if x[0] == "k_candle": buffs["atk"] += 0.05
-                    if x[0] == "k_bell": buffs["haste"] = max(HASTE_FLOOR, buffs["haste"] - 0.05)
-                    if x[0] == "k_herb": buffs["hp"] += 0.06
+                elif k == "guest": party.append(dict(id=x, frac=1.0, grown=False))
+                else: gain((k, x), party, buffs, relics); owned_ledger = owned_ledger or (k == "relic" and x[0] == "k_ledger")
         else:
             cand = [g_ for g_ in GUEST_POOL if g_ not in [m["id"] for m in party]]
-            vis = random.sample(cand, min(2, len(cand)))
+            vis = random.sample(cand, min(3, len(cand)))
+            sc = lambda g_: ALLIES[g_][1] * 0.5 + ALLIES[g_][2] * 1.2 / ALLIES[g_][3]
             if len(party) < 4:
-                if policy == "smart":
-                    best = max(vis, key=lambda g_: ALLIES[g_][1] * 0.5 + ALLIES[g_][2] * 1.2 / ALLIES[g_][3])
-                else: best = random.choice(vis)
+                best = max(vis, key=sc) if policy == "smart" else random.choice(vis)
                 party.append(dict(id=best, frac=1.0, grown=False))
-            elif policy == "smart":   # replace the weakest non-innkeeper if the visitor is clearly better
-                best = max(vis, key=lambda g_: ALLIES[g_][1] * 0.5 + ALLIES[g_][2] * 1.2 / ALLIES[g_][3])
-                sc = lambda g_: ALLIES[g_][1] * 0.5 + ALLIES[g_][2] * 1.2 / ALLIES[g_][3]
+            elif policy == "smart":
+                best = max(vis, key=sc)
                 worst = min([m for m in party if m["id"] != "innkeeper"], key=lambda m: sc(m["id"]))
                 if sc(best) > sc(worst["id"]) * 1.15: party[party.index(worst)] = dict(id=best, frac=1.0, grown=False)
         # doors for next night (rest rooms are ignored: the sim is conservative)
