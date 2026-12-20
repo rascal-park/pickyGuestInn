@@ -412,32 +412,33 @@ final class BattleScene: SKScene, ObservableObject {
         switch u.spec.id {
         case "wolf_alpha":      // 새끼 늑대 소환(12초), 2페이즈 8초
             u.bossT -= dt
-            if u.bossT <= 0 { u.bossT = u.phase2 ? 8 : 12; if spawnMinion("wolf_pup", hpScale: 0.8, near: u) { pop("새끼 늑대!", at: u, .systemPurple) } }
+            if u.bossT <= 0 { u.bossT = u.phase2 ? 8 : 12; playMove(u, "summon"); if spawnMinion("wolf_pup", hpScale: 0.8, near: u) { pop("새끼 늑대!", at: u, .systemPurple) } }
         case "orc_chief":       // 10초마다 맨 앞 동료 돌격
             u.bossT -= dt
             if u.bossT <= 0, let t = allies.first(where: { $0.alive && $0.row == 0 }) ?? allies.first(where: { $0.alive }) {
-                u.bossT = 10; pop("돌격!", at: u, .red); lunge(u, to: t); shake(4)
+                u.bossT = 10; pop("돌격!", at: u, .red); playMove(u, "charge"); lunge(u, to: t); shake(4)
                 hurt(t, u.spec.atk * encounter.foeAtk * encounter.bossAtk * 1.5, from: u, chain: 0, color: .red)
             }
         case "skeleton_captain":  // 방패 베기(앞줄) / 2페이즈 해골 병사 소환
             u.bossT -= dt
             if u.bossT <= 0 {
-                u.bossT = 9; pop("방패 베기!", at: u, .red); lunge(u, to: allies.first(where: { $0.alive }) ?? u)
+                u.bossT = 9; pop("방패 베기!", at: u, .red); playMove(u, "guard"); lunge(u, to: allies.first(where: { $0.alive }) ?? u)
                 bossStrike(u, allies.filter { $0.alive && $0.row == 0 }, 1.0, .red)
-                if u.phase2, spawnMinion("skeleton", hpScale: 0.8, near: u) { pop("해골 병사!", at: u, .systemPurple) }
+                if u.phase2, spawnMinion("skeleton", hpScale: 0.8, near: u) { playMove(u, "summon"); pop("해골 병사!", at: u, .systemPurple) }
             }
         case "ant_queen":       // 일개미 2 소환(15초, 2페이즈 10초) + 2페이즈 산성 침
             u.bossT -= dt
             if u.bossT <= 0 {
                 u.bossT = u.phase2 ? 10 : 15
+                playMove(u, "summon")
                 for _ in 0..<2 { spawnMinion("ant", hpScale: 0.7, near: u) }
                 pop("일개미 호출!", at: u, .systemPurple)
-                if u.phase2, let t = allies.filter({ $0.alive }).randomElement() { pop("산성 침!", at: u, .green); bossStrike(u, [t], 0.8, .green) }
+                if u.phase2, let t = allies.filter({ $0.alive }).randomElement() { playMove(u, "spit"); pop("산성 침!", at: u, .green); bossStrike(u, [t], 0.8, .green) }
             }
         case "mushroom_lord":   // 포자: 2명(2페이즈 전원)
             u.bossT -= dt
             if u.bossT <= 0 {
-                u.bossT = u.phase2 ? 6 : 7; pop("포자!", at: u, .green)
+                u.bossT = u.phase2 ? 6 : 7; playMove(u, "spore"); pop("포자!", at: u, .green)
                 let all = allies.filter { $0.alive }
                 bossStrike(u, u.phase2 ? all : Array(all.shuffled().prefix(2)), 0.4, .green)
             }
@@ -445,33 +446,33 @@ final class BattleScene: SKScene, ObservableObject {
             u.bossT -= dt
             if u.bossT <= 0 {
                 u.bossT = u.phase2 ? 8 : 10
-                if u.phase2 { for f in foes where f.alive && f !== u { f.howlUntil = clock + 5 }; pop("전원 돌격!", at: u, .red) }
-                else if spawnMinion("nol_archer", hpScale: 0.7, near: u) { pop("지원 사격!", at: u, .systemPurple) }
+                if u.phase2 { for f in foes where f.alive && f !== u { f.howlUntil = clock + 5 }; playMove(u, "rally"); pop("전원 돌격!", at: u, .red) }
+                else if spawnMinion("nol_archer", hpScale: 0.7, near: u) { playMove(u, "throw"); pop("지원 사격!", at: u, .systemPurple) }
             }
         case "clock_keeper":    // 시간 정지: 동료 1명 3초 멈춤(2페이즈 8초 간격)
             u.bossT -= dt
             if u.bossT <= 0, let t = allies.filter({ $0.alive }).randomElement() {
                 u.bossT = u.phase2 ? 8 : 12; t.busy = max(t.busy, 3); t.pending = nil
-                pop("시간 정지!", at: u, .cyan); pop("멈춤", at: t, .cyan)
+                playMove(u, "seal"); pop("시간 정지!", at: u, .cyan); pop("멈춤", at: t, .cyan)
                 t.sprite.run(.sequence([.colorize(with: .cyan, colorBlendFactor: 0.6, duration: 0.2), .wait(forDuration: 2.6), .colorize(with: t.restColor, colorBlendFactor: t.restBlend, duration: 0.3)]))
             }
         case "dawn_guardian":   // 1P 졸개 소환(10초) / 2P 동료 봉인(20초 간격, 최대 10초, 같은 동료 연속 금지) / 3P 새벽 재촉(공속 +33%)
             u.bossT -= dt
             if !u.phase2 {
-                if u.bossT <= 0 { u.bossT = 10; if spawnMinion("skeleton", hpScale: 0.7, near: u) { pop("문 수호 졸개!", at: u, .systemPurple) } }
+                if u.bossT <= 0 { u.bossT = 10; if spawnMinion("skeleton", hpScale: 0.7, near: u) { playMove(u, "summon"); pop("문 수호 졸개!", at: u, .systemPurple) } }
             } else if u.bossT <= 0 {
                 u.bossT = 20
                 let live = allies.filter { $0.alive }
                 if live.count >= 2, let t = (live.filter { $0 !== u.lastSealed }).randomElement() {
                     u.lastSealed = t; t.busy = max(t.busy, 10); t.pending = nil; t.sealedBy = u
-                    pop("봉인!", at: u, .cyan); pop("봉인 10초", at: t, .cyan)
+                    playMove(u, "seal"); pop("봉인!", at: u, .cyan); pop("봉인 10초", at: t, .cyan)
                     t.sprite.run(.sequence([.colorize(with: .cyan, colorBlendFactor: 0.7, duration: 0.2), .wait(forDuration: 9.5), .colorize(with: t.restColor, colorBlendFactor: t.restBlend, duration: 0.3)]))
                 }
             }
         case "dragon_king":     // 브레스: 앞줄(2페이즈 전원)
             u.bossT -= dt
             if u.bossT <= 0 {
-                u.bossT = 15; pop("브레스!", at: u, .orange); shake(5)
+                u.bossT = 15; playMove(u, "breath"); pop("브레스!", at: u, .orange); shake(5)
                 bossStrike(u, allies.filter { $0.alive && (u.phase2 || $0.row == 0) }, 1.2, .orange)
             }
         case "abyss_being":     // 촉수 일격 + 눈알 소환(2페이즈는 시야 암전: hurt에서 빗나감)
@@ -480,7 +481,7 @@ final class BattleScene: SKScene, ObservableObject {
                 u.bossT = 8; pop("촉수!", at: u, .purple)
                 if let t = allies.filter({ $0.alive }).randomElement() { bossStrike(u, [t], 1.3, .purple) }
                 u.eliteT -= 1
-                if u.eliteT <= 0 { u.eliteT = 2; spawnMinion("eyeball", hpScale: 0.7, near: u) }
+                if u.eliteT <= 0 { u.eliteT = 2; playMove(u, "summon"); spawnMinion("eyeball", hpScale: 0.7, near: u) }
             }
         default: break
         }
@@ -565,7 +566,7 @@ final class BattleScene: SKScene, ObservableObject {
                 setPose(u, "attack")
                 u.pending = (target, clock + (u.spec.ranged ? 0.17 : 0.2))
                 if !u.spec.ranged { lunge(u, to: target) }
-            } else if u.pose != "attack" { setPose(u, "idle") }
+            } else if u.pose != "attack", Self.basicPoses.contains(u.pose) { setPose(u, "idle") }
             animate(u)
         }
         soloTimers(dt)
@@ -820,15 +821,16 @@ final class BattleScene: SKScene, ObservableObject {
     private func enterPhase2(_ u: Unit) {
         u.phase2 = true; u.immuneUntil = clock + 1.5; u.busy = 1.5; u.pending = nil
         banner(u.spec.name + " 분노!"); shake(8); InnSound.play("phase"); InnHaptic.fire(.phase)
+        if u.spec.id != "abyss_being" { playMove(u, "phase2") }
         switch u.spec.id {
         case "slime_king":      // 분열: 작은 슬라임 2마리
             for _ in 0..<2 { spawnMinion("slime", hpScale: 0.6, near: u) }
             pop("분열!", at: u, .cyan)
         case "wolf_alpha":      // 하울링: 졸개 공격 속도 +30% (8초)
-            u.howlUntil = clock + 8; pop("하울링!", at: u, .systemPurple)
+            u.howlUntil = clock + 8; playMove(u, "howl"); pop("하울링!", at: u, .systemPurple)
         case "orc_chief": u.bossT = min(u.bossT, 3)
         case "skeleton_captain": for _ in 0..<2 { spawnMinion("skeleton", hpScale: 0.8, near: u) }; pop("해골 병사!", at: u, .systemPurple)
-        case "abyss_being": pop("시야 암전!", at: u, .purple)
+        case "abyss_being": playMove(u, "darkness"); pop("시야 암전!", at: u, .purple)
         case "dawn_guardian": u.bossT = 3; pop("문이 흔들린다", at: u, .cyan)
         default: break
         }
@@ -838,7 +840,7 @@ final class BattleScene: SKScene, ObservableObject {
     /// 새벽 문 수호자 3페이즈: 새벽 재촉 — 모든 공격이 빨라진다(update의 cdm).
     private func enterPhase3(_ u: Unit) {
         u.phase3 = true; u.immuneUntil = clock + 1.5; u.busy = 1.5; u.pending = nil
-        banner("새벽 재촉!"); shake(10); InnSound.play("phase"); InnHaptic.fire(.phase); pop("새벽 재촉!", at: u, .yellow)
+        playMove(u, "phase3"); banner("새벽 재촉!"); shake(10); InnSound.play("phase"); InnHaptic.fire(.phase); pop("새벽 재촉!", at: u, .yellow)
         u.sprite.run(.sequence([.colorize(with: .yellow, colorBlendFactor: 0.6, duration: 0.2), .colorize(with: u.restColor, colorBlendFactor: u.restBlend, duration: 0.6)]))
     }
 
@@ -989,6 +991,14 @@ final class BattleScene: SKScene, ObservableObject {
         return list
     }
 
+    /// Boss-only move clips (summon, breath, charge, phase2 ...). Plays once over the idle pose; silently skipped if the sheet has none.
+    private static let basicPoses: Set<String> = ["idle", "walk", "attack", "hit", "down"]
+    private func playMove(_ u: Unit, _ pose: String) {
+        guard u.alive, u.pose != "down", !frames(u, pose).isEmpty else { return }
+        u.pose = pose; u.poseTime = 0
+        animate(u)
+    }
+
     private func setPose(_ u: Unit, _ pose: String) {
         guard u.pose != pose else { return }
         u.pose = pose; u.poseTime = 0
@@ -1000,6 +1010,12 @@ final class BattleScene: SKScene, ObservableObject {
         guard !list.isEmpty else {
             // no art yet: plain block so the fight is still readable
             if u.sprite.texture == nil { u.sprite.color = u.side == .ally ? .systemTeal : .systemPink; u.sprite.colorBlendFactor = 1 }
+            return
+        }
+        if !Self.basicPoses.contains(u.pose) {
+            let i = min(Int(u.poseTime * 8), list.count - 1)
+            u.sprite.texture = list[i]
+            if u.poseTime > Double(list.count) / 8 + 0.3 { u.pose = "idle" }
             return
         }
         let fps: Double = u.pose == "attack" ? 12 : (u.pose == "down" ? 7 : (u.pose == "hit" ? 10 : 5))

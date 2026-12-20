@@ -7,3 +7,6 @@ output/.*/
 .env.*
 
 .DS_Store
+
+# BGM wav masters: regenerate with node tools/audio/make_music.js, then tools/audio/to_aac.sh
+assets/audio/bgm_*.wav
