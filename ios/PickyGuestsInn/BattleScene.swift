@@ -107,6 +107,10 @@ final class BattleScene: SKScene, ObservableObject {
         var cd: TimeInterval, home: CGPoint, row = 0, attacks = 0, busy: TimeInterval = 0, alive = true
         var pending: (target: Unit, at: TimeInterval)?
         var dodgeReady = false
+        var hasteUntil: TimeInterval = 0     // 시계공: attack interval -20% until this time
+        var markUntil: TimeInterval = 0      // 사서: marked foes take +25%
+        var kills = 0, taken: CGFloat = 0, soaked: CGFloat = 0, grown = false
+        var nextBonus: CGFloat = 1           // 검사: next attack +30% after a kill
         var pose = "", poseTime: TimeInterval = 0
         var x: CGFloat { get { node.position.x } set { node.position.x = newValue } }
         init(_ spec: Spec, _ side: Side, x: CGFloat, y: CGFloat) {
@@ -147,7 +151,7 @@ final class BattleScene: SKScene, ObservableObject {
     @Published var speedMultiplier: CGFloat = 1
     @Published var halted = false
     /// Called once when the fight is decided: (won, remaining hp fraction per ally id).
-    var onFinish: ((Bool, [String: CGFloat]) -> Void)?
+    var onFinish: ((Bool, [String: CGFloat], Set<String>) -> Void)?
     private var encounter = Encounter(title: "", waves: [])
     private var haste: CGFloat = 1
 
@@ -161,6 +165,12 @@ final class BattleScene: SKScene, ObservableObject {
     private let groundY: CGFloat = 92
     private let world = SKNode()
     private var damageBonus: CGFloat = 1
+    // guest solo effects and wishes (docs/10 section 1). Counters reset every night; the wish is judged in finish().
+    private var song: [TimeInterval] = []      // 음유시인: "노래" stacks (expiry times)
+    private var songPeak = 0
+    private var clockTimer: TimeInterval = 6, cookTimer: TimeInterval = 12
+    private var clockCasts = 0, meals = 0, healedTotal: CGFloat = 0, dodges = 0, burnKills = 0, markedKills = 0, fallen = 0
+    var wishesMet: Set<String> = []
 
     override init(size: CGSize) {
         super.init(size: size)
@@ -216,11 +226,14 @@ final class BattleScene: SKScene, ObservableObject {
         allies = []; foes = []; wave = 0; waveGap = 0; clock = 0; lastUpdate = 0; chainText = ""
         self.encounter = encounter
         damageBonus = buffs.attack; haste = buffs.haste
+        song = []; songPeak = 0; clockTimer = 6; cookTimer = 12
+        clockCasts = 0; meals = 0; healedTotal = 0; dodges = 0; burnKills = 0; markedKills = 0; fallen = 0; wishesMet = []
         for (i, m) in party.enumerated() {
             let p = slot(i, .ally)
             let u = Unit(Self.specs[m.id]!, .ally, x: p.x, y: p.y)
             u.row = i < 2 ? 0 : 1
-            u.maxHp = u.spec.hp * buffs.hp
+            u.grown = m.grown
+            u.maxHp = u.spec.hp * buffs.hp * (m.grown ? 1.1 : 1)
             u.hp = u.maxHp * m.hpFrac
             u.alive = u.hp > 0
             u.cd = u.cd * haste
@@ -235,6 +248,10 @@ final class BattleScene: SKScene, ObservableObject {
         chorus = []; legacy = 1
         if act.contains("시간 왜곡") { for u in allies where u.spec.base == "witch" { u.cd *= 0.75 } }
         synergyText = JourneyState.synergies(for: party.map { $0.id }).map { $0.name + " · " + $0.text }
+        for a in allies where a.alive && a.spec.id == "bathkeeper" {       // 목욕탕지기: everyone is warmed at the start of the night
+            for o in allies where o.alive { restore(o, o.maxHp * 0.1, from: a) }
+            pop("따뜻한 물", at: a, .systemTeal)
+        }
         waveText = encounter.title
         speedMultiplier = 1; halted = false; speed = 1
         phase = .fight
@@ -262,6 +279,7 @@ final class BattleScene: SKScene, ObservableObject {
             setPose(u, "walk")
         }
         for a in allies where a.alive {
+            if a.spec.id == "potter" { a.shield = max(a.shield, 25); pop("방벽 25", at: a, .cyan) }
             if act.contains("철옹성") && a.row == 0 { a.shield += 15; pop("방벽 +15", at: a, .cyan) }
             a.dodgeReady = act.contains("달빛 질주") && a.row == 0
         }
@@ -295,6 +313,7 @@ final class BattleScene: SKScene, ObservableObject {
                 var cdm = u.side == .ally ? haste : 1
                 if u.side == .ally {
                     if act.contains("속달") && clock < 10 { cdm *= 0.7 }
+                    if clock < u.hasteUntil { cdm *= 0.8 }
                     if act.contains("시간 왜곡") && u.spec.base == "witch" { cdm *= 0.75 }
                 }
                 u.cd = u.spec.cooldown * cdm
@@ -305,6 +324,7 @@ final class BattleScene: SKScene, ObservableObject {
             } else if u.pose != "attack" { setPose(u, "idle") }
             animate(u)
         }
+        soloTimers(dt)
         allies.forEach { $0.refreshBars() }; foes.forEach { $0.refreshBars() }
         // wave logic
         if foes.allSatisfy({ !$0.alive }) {
@@ -327,14 +347,69 @@ final class BattleScene: SKScene, ObservableObject {
         u.sprite.run(.sequence([go, .wait(forDuration: 0.1), back]), withKey: "lunge")
     }
 
+    /// Wish checks (JourneyState.wishText). Only guests still standing count; the night must be won.
+    private func judgeWishes() {
+        wishesMet = []
+        let alive = { (id: String) in self.allies.contains { $0.spec.id == id && $0.alive } }
+        let unit = { (id: String) in self.allies.first { $0.spec.id == id } }
+        if alive("clockmaker"), clockCasts >= 4 { wishesMet.insert("clockmaker") }
+        if alive("bard"), songPeak >= 5 { wishesMet.insert("bard") }
+        if alive("cook"), meals >= 3 { wishesMet.insert("cook") }
+        if let s = unit("swordsman"), s.alive, s.kills >= 3, s.kills >= (unit("hunter")?.kills ?? 0) { wishesMet.insert("swordsman") }
+        if alive("librarian"), markedKills >= 4 { wishesMet.insert("librarian") }
+        if let p = unit("potter"), p.alive, p.soaked >= 80 { wishesMet.insert("potter") }
+        if let c = unit("courier"), c.alive, c.kills >= 3 { wishesMet.insert("courier") }
+        if alive("ferryman"), fallen == 0 { wishesMet.insert("ferryman") }
+        if let g = unit("giant"), g.alive, g.taken >= 120 { wishesMet.insert("giant") }
+        if alive("bathkeeper"), healedTotal >= 100 { wishesMet.insert("bathkeeper") }
+        if alive("guide"), allies.filter({ $0.row == 0 }).allSatisfy({ $0.alive }) { wishesMet.insert("guide") }
+        if alive("rabbit"), dodges >= 3 { wishesMet.insert("rabbit") }
+        if alive("dragon"), burnKills >= 5 { wishesMet.insert("dragon") }
+    }
+
+    // MARK: guest solo effects (docs/10)
+    private func restore(_ u: Unit, _ amount: CGFloat, from: Unit?) {
+        guard u.alive else { return }
+        let before = u.hp
+        u.hp = min(u.maxHp, u.hp + amount * (act.contains("온기") ? 1.25 : 1))
+        healedTotal += u.hp - before
+        if u.hp > before { pop("+\(Int((u.hp - before).rounded()))", at: u, .green) }
+    }
+
+    private func soloTimers(_ dt: TimeInterval) {
+        if let c = allies.first(where: { $0.spec.id == "clockmaker" && $0.alive }) {      // 시계공: every 8s an ally acts faster for 4s
+            clockTimer -= dt
+            if clockTimer <= 0, let t = allies.filter({ $0.alive && $0 !== c }).max(by: { $0.cd < $1.cd }) {
+                clockTimer = 8; t.hasteUntil = clock + 4; clockCasts += 1; pop("째깍", at: t, .yellow)
+            } else if clockTimer <= 0 { clockTimer = 2 }
+        }
+        if let c = allies.first(where: { $0.spec.id == "cook" && $0.alive }) {             // 요리사: every 12s the weakest ally eats
+            cookTimer -= dt
+            if cookTimer <= 0 {
+                cookTimer = 12
+                if let t = allies.filter({ $0.alive && $0.hp < $0.maxHp }).min(by: { $0.hp / $0.maxHp < $1.hp / $1.maxHp }) {
+                    restore(t, t.maxHp * 0.12, from: c); meals += 1
+                } else { cookTimer = 3 }
+            }
+        }
+    }
+
+    private func addSong() {        // 음유시인: each of her attacks adds a "노래" stack (+4% ally attack, max 5, 8s)
+        song = song.filter { $0 > clock }
+        if song.count < 5 { song.append(clock + 8) }
+        songPeak = max(songPeak, song.count)
+    }
+    private func songBonus() -> CGFloat { 1 + 0.04 * CGFloat(song.filter { $0 > clock }.count) }
+
     private func finish(_ win: Bool) {
         guard phase == .fight else { return }
+        if win { judgeWishes() }
         phase = win ? .won : .lost
         banner(win ? "밤이 한 번 지났다" : "여관의 불이 꺼졌다")
         InnSound.play(win ? "victory" : "defeat")
         var left: [String: CGFloat] = [:]
         for a in allies { left[a.spec.id] = a.alive ? max(0.05, a.hp / a.maxHp) : 0 }
-        onFinish?(win, left)
+        onFinish?(win, left, wishesMet)
     }
 
     // MARK: combat
@@ -344,7 +419,16 @@ final class BattleScene: SKScene, ObservableObject {
         if !t.alive, let n = (u.side == .ally ? foes : allies).first(where: { $0.alive }) { t = n }
         u.attacks += 1
         let boost = u.side == .ally ? damageBonus : encounter.foeAtk
-        let dmg = u.spec.atk * boost * (u.side == .ally ? chorusBonus() * legacy : 1)
+        var dmg = u.spec.atk * boost * (u.side == .ally ? chorusBonus() * legacy * songBonus() * (u.grown ? 1.1 : 1) * u.nextBonus : 1)
+        if u.side == .ally { u.nextBonus = 1 }
+        if u.side == .ally, u.spec.id == "bard" { addSong() }
+        if u.spec.id == "librarian", t.alive { t.markUntil = clock + 4; pop("먹물", at: t, .systemIndigo) }
+        if u.spec.id == "dragon", u.attacks % 3 == 0 {      // 용: every 3rd attack is a wide flame
+            blast(at: t.node.position, radius: 150, dmg: dmg * 1.2, by: u, chain: 0)
+            for f in foes where f.alive && dist(f.node.position, t.node.position) <= 150 { f.burn = 3; f.burnTick = 1 }
+            pop("불꽃!", at: u, .orange); dmg = 0
+        }
+        if dmg == 0 { InnSound.play("tick", volume: 0.5); return }
         let from = CGPoint(x: u.x + (u.side == .ally ? 24 : -24), y: u.node.position.y + u.spec.height * 0.55 * u.node.xScale)
         let fly = { (color: UIColor, done: @escaping () -> Void) in
             let p = SKShapeNode(circleOfRadius: u.spec.base == "witch" ? 6 : 4)
@@ -432,12 +516,15 @@ final class BattleScene: SKScene, ObservableObject {
     private func hurt(_ u: Unit, _ amount: CGFloat, from: Unit?, chain: Int, color: UIColor = .white) {
         guard u.alive else { return }
         if u.side == .ally, let atk = from, atk.side == .foe, tryDodge(u, attacker: atk) { return }
+        var amount = amount
+        if u.side == .foe, u.markUntil > clock { amount *= 1.25 }         // 사서: marked foes
+        if u.side == .ally, u.spec.id == "giant" { amount *= 0.85 }       // 거인: takes 15% less
         var left = amount
         if u.shield > 0 {
-            let soak = min(u.shield, left); u.shield -= soak; left -= soak
+            let soak = min(u.shield, left); u.shield -= soak; left -= soak; u.soaked += soak
             if u.shield <= 0 && u.side == .ally { shieldBroke(u) }
         }
-        u.hp -= left
+        u.hp -= left; u.taken += left
         if u.side == .ally, act.contains("철옹성"), u.spec.id == "giant", let atk = from, atk.alive, atk.side == .foe {
             pop("반격", at: u, .yellow); hurt(atk, 6, from: nil, chain: 9, color: .yellow)
         }
@@ -486,12 +573,23 @@ final class BattleScene: SKScene, ObservableObject {
         else if act.contains("달의 온천") && u.spec.id == "rabbit" && Int.random(in: 0..<100) < 15 { dodged = true }
         guard dodged else { return false }
         pop("회피", at: u, .white)
+        if u.spec.id == "rabbit" { dodges += 1 }
         if act.contains("달빛 질주"), attacker.alive { hurt(attacker, 8, from: nil, chain: 9, color: .white) }
         if act.contains("달의 온천") { u.hp = min(u.maxHp, u.hp + u.maxHp * 0.05); pop("+온천", at: u, .green) }
         return true
     }
 
     private func onFoeDown(_ u: Unit, by: Unit?) {
+        if u.burn > 0 { burnKills += 1 }
+        if u.markUntil > clock { markedKills += 1 }
+        if let k = by, k.side == .ally {
+            k.kills += 1
+            if k.spec.id == "swordsman" { k.nextBonus = 1.3; pop("다음 +30%", at: k, .yellow) }
+            if k.spec.id == "courier" { k.cd = max(0, k.cd - 0.4) }
+        }
+        if Int.random(in: 0..<100) < 30, let r = allies.first(where: { $0.alive && $0.spec.id == "rabbit" }), !r.dodgeReady {
+            r.dodgeReady = true; pop("깡충", at: r, .white)
+        }
         if act.contains("용의 숨결"), u.burn > 0 {
             pop("불씨", at: u, .orange)
             for f in foes where f.alive && f !== u && dist(f.node.position, u.node.position) <= 110 {
@@ -507,6 +605,7 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     private func onAllyDown(_ u: Unit) {
+        fallen += 1
         guard act.contains("배웅") else { return }
         legacy *= 1.08
         for a in allies where a.alive { a.hp = min(a.maxHp, a.hp + a.maxHp * 0.1) }

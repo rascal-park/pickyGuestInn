@@ -21,6 +21,7 @@ struct InnRoot: View {
 
     @State private var page = ProcessInfo.processInfo.arguments.contains("-battle") ? Page.battle : Page.title
     @State private var diving = false
+    @State private var resuming = false
     @AppStorage("inn.reduceMotion") private var reduceMotion = false
     @AppStorage(InnSound.musicKey) private var musicOn = true
     @AppStorage(InnSound.effectsKey) private var effectsOn = true
@@ -32,7 +33,7 @@ struct InnRoot: View {
             innNight.ignoresSafeArea()
             switch page {
             case .title: title
-            case .battle: BattleScreen(back: { page = .title })
+            case .battle: BattleScreen(back: { page = .title }, resume: resuming)
             case .guestbook: GuestbookScreen(back: { page = .title })
             case .bestiary: BestiaryScreen(back: { page = .title })
             case .settings: settings
@@ -68,7 +69,12 @@ struct InnRoot: View {
                     Text(JourneyState.clearCount > 0 ? "밤이 짧아지는 중 (\(JourneyState.clearCount)회)" : "여관의 밤은 아직 끝나지 않았다")
                         .font(.system(size: max(9, 5 * unit), weight: .semibold)).foregroundStyle(Color(red: 1, green: 0.88, blue: 0.6).opacity(0.85))
                         .shadow(color: .black, radius: 2)
-                    Button("여정 시작") { diving = true }
+                    if JourneyState.hasSave {
+                        Button("이어하기") { resuming = true; diving = true }
+                            .buttonStyle(WoodButtonStyle(large: true))
+                            .accessibilityIdentifier("title.resume")
+                    }
+                    Button(JourneyState.hasSave ? "새 여정" : "여정 시작") { JourneyState.clearSave(); resuming = false; diving = true }
                         .buttonStyle(WoodButtonStyle(large: true))
                         .accessibilityIdentifier("title.start")
                     HStack(spacing: 8) {

@@ -5,7 +5,7 @@ import Foundation
 /// Night 1 is fixed (slimes). Nights 2-4 offer doors (areas get harder), night 5 is the dawn door and the final boss.
 /// There are no new monsters yet, so every door reuses the slime family with different mixes and strength.
 
-struct Buffs: Equatable {
+struct Buffs: Equatable, Codable {
     var attack: CGFloat = 1       // ally damage multiplier
     var hp: CGFloat = 1           // ally max hp multiplier
     var haste: CGFloat = 1        // ally attack interval multiplier (lower = faster)
@@ -19,11 +19,11 @@ struct Encounter {
     var intro: String = "적이 몰려온다"
 }
 
-enum DoorKind: String, CaseIterable {
+enum DoorKind: String, CaseIterable, Codable {
     case graveyard, antNest, wolfDen, mushroom, dock, clocktower, abyss, dawn, rest, guardian     // areas: the name hints at the monsters inside
 }
 
-struct JourneyDoor: Identifiable {
+struct JourneyDoor: Identifiable, Codable {
     let kind: DoorKind
     var id: String { kind.rawValue }
     let name: String
@@ -37,18 +37,20 @@ struct JourneyDoor: Identifiable {
     var bossOf: DoorKind? = nil            // guardian door: the area it guards (its monsters come back, plus the boss)
 }
 
-struct PartyMember: Equatable {
+struct PartyMember: Equatable, Codable {
     let id: String
     var hpFrac: CGFloat       // 0 = down
+    var grown = false         // wish fulfilled in this journey: +10% HP and attack
 }
 
-enum RewardKind: String, CaseIterable {
-    case attack, hp, haste
+enum RewardKind: String, CaseIterable, Codable {
+    case attack, hp, haste, heal
     var title: String {
         switch self {
         case .attack: return "화살과 마법이 더 날카로워진다"
         case .hp: return "든든한 밤참을 먹는다"
         case .haste: return "손놀림이 가벼워진다"
+        case .heal: return "촛불 곁에서 숨을 돌린다"
         }
     }
     var effect: String {
@@ -56,12 +58,13 @@ enum RewardKind: String, CaseIterable {
         case .attack: return "공격 +20%"
         case .hp: return "최대 체력 +20%"
         case .haste: return "공격 간격 -12%"
+        case .heal: return "전원 체력 40% 회복"
         }
     }
 }
 
 final class JourneyState: ObservableObject {
-    enum Step { case prepare, fight, reward, maintenance, doors, ended }
+    enum Step: String, Codable { case prepare, fight, reward, maintenance, doors, ended }
 
     static let totalNights = 12            // 3 zones x 4 nights. Nights 4 and 8 = zone boss, night 12 = final boss.
     static func zone(of night: Int) -> Int { (night - 1) / 4 + 1 }
@@ -73,7 +76,7 @@ final class JourneyState: ObservableObject {
     static var clearCount: Int { UserDefaults.standard.integer(forKey: clearsKey) }
     static let maxParty = 4
 
-    @Published var step = Step.prepare
+    @Published var step = Step.prepare { didSet { autosave() } }
     @Published var night = 1                       // 1...12
     @Published var party: [PartyMember] = []       // order: first two = front row, rest = back row
     @Published var buffs = Buffs()
@@ -85,17 +88,36 @@ final class JourneyState: ObservableObject {
     @Published var joining: String?                // guest waiting for a free place (party is full): pick who leaves
     @Published var cleared = false
     @Published var log: [String] = []              // short story of the journey, shown at the end
+    @Published var newWishes: [String] = []        // guests whose wish came true tonight (shown on the reward screen)
+    private(set) var fulfilled: Set<String> = []   // wishes already granted in this journey (each guest once)
 
     init() { reset() }
 
     func reset() {
         step = .prepare; night = 1; buffs = Buffs(); door = nil; doors = []; rewards = []; visitors = []
-        picking = nil; joining = nil; refused = []; cleared = false; log = []; visited = []
+        picking = nil; joining = nil; refused = []; cleared = false; log = []; visited = []; newWishes = []; fulfilled = []
         party = [PartyMember(id: "tailor", hpFrac: 1), PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "hunter", hpFrac: 1)]
     }
 
     var ids: [String] { party.map { $0.id } }
     var isLastNight: Bool { night == Self.totalNights }
+
+    // MARK: wishes (docs/10). Each guest has one wish checked by BattleScene at the end of a night. Once per journey.
+    static let wishText: [String: String] = [
+        "clockmaker": "한 밤에 동료의 손놀림을 4번 빠르게 해 준다",
+        "bard": "노래를 5중첩까지 쌓는다",
+        "cook": "한 밤에 밥을 3번 먹인다",
+        "swordsman": "사냥꾼보다 많이 쓰러뜨린다 (3마리 이상)",
+        "librarian": "먹물 표식이 찍힌 적을 4마리 쓰러뜨린다",
+        "potter": "방벽으로 피해 80 이상을 막아 낸다",
+        "courier": "한 밤에 3마리를 쓰러뜨린다",
+        "ferryman": "아무도 쓰러지지 않고 밤을 건넌다",
+        "giant": "피해를 120 이상 받고도 서 있는다",
+        "bathkeeper": "한 밤에 파티 체력 100을 회복시킨다",
+        "guide": "앞열 두 명이 모두 서 있는 채로 밤을 건넌다",
+        "rabbit": "회피를 3번 해낸다",
+        "dragon": "불붙은 적을 5마리 쓰러뜨린다",
+    ]
 
     // MARK: synergies (shown before the fight and in the maintenance screen)
     static func base(_ id: String) -> String { BattleScene.specs[id]?.base ?? id }
@@ -139,10 +161,17 @@ final class JourneyState: ObservableObject {
     }
 
     // MARK: row order
+    /// The giant never stands in the back row (it is too big to hide behind anyone).
+    private func keepGiantFront() {
+        guard let g = party.firstIndex(where: { $0.id == "giant" }), g >= 2 else { return }
+        let to = party[0].id == "innkeeper" ? 1 : 0
+        party.swapAt(g, to)
+    }
+
     func tapSlot(_ i: Int) {
         guard i < party.count else { return }
         guard let first = picking else { picking = i; return }
-        if first != i { party.swapAt(first, i) }
+        if first != i { party.swapAt(first, i); keepGiantFront() }
         picking = nil
     }
 
@@ -203,16 +232,24 @@ final class JourneyState: ObservableObject {
     func startFight() { step = .fight }
 
     /// Called by the scene when the fight ends. `hp` holds each ally's remaining fraction.
-    func fightEnded(win: Bool, hp: [String: CGFloat]) {
+    func fightEnded(win: Bool, hp: [String: CGFloat], wishes: Set<String> = []) {
         for i in party.indices { party[i].hpFrac = hp[party[i].id] ?? 0 }
-        if !win { step = .ended; cleared = false; log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
+        newWishes = []
+        if win {
+            for id in wishes where !fulfilled.contains(id) {
+                fulfilled.insert(id); newWishes.append(id)
+                if let i = party.firstIndex(where: { $0.id == id }) { party[i].grown = true }
+                log.append("\(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다")
+            }
+        }
+        if !win { Self.clearSave(); step = .ended; cleared = false; log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
         log.append("\(night)번째 밤을 넘겼다")
         if isLastNight {
-            step = .ended; cleared = true
+            Self.clearSave(); step = .ended; cleared = true
             UserDefaults.standard.set(Self.clearCount + 1, forKey: Self.clearsKey)
             return
         }
-        let count = 2 + ((door?.extraChoice ?? false) ? 1 : 0)
+        let count = min(RewardKind.allCases.count, 2 + ((door?.extraChoice ?? false) ? 1 : 0) + newWishes.count + (ids.contains("ferryman") ? 1 : 0))
         rewards = Array(RewardKind.allCases.shuffled().prefix(count))
         step = .reward
     }
@@ -222,17 +259,18 @@ final class JourneyState: ObservableObject {
         case .attack: buffs.attack *= 1.2
         case .hp: buffs.hp *= 1.2
         case .haste: buffs.haste *= 0.88
+        case .heal: for i in party.indices where party[i].hpFrac > 0 { party[i].hpFrac = min(1, party[i].hpFrac + 0.4) }
         }
         log.append("소원 보상: " + reward.effect)
         enterMaintenance()
     }
 
     private func enterMaintenance() {
-        let heal = 0.6 + (door?.healBonus ?? 0) + (Self.has("온기", ids) ? 0.2 : 0)   // was 0.4: HP carried over nights and the last night became unwinnable
+        let heal = 0.6 + (door?.healBonus ?? 0) + (Self.has("온기", ids) ? 0.2 : 0) + (ids.contains("bathkeeper") ? 0.1 : 0)   // was 0.4: HP carried over nights and the last night became unwinnable
         for i in party.indices { party[i].hpFrac = min(1, party[i].hpFrac + heal) }
         var candidates = Self.guestPool.filter { !ids.contains($0) && !refused.contains($0) }
         if night > 1 || !candidates.contains("witch") { candidates.shuffle() }   // night 1: the witch comes first
-        visitors = Array(candidates.prefix(2))
+        visitors = Array(candidates.prefix(ids.contains("guide") ? 3 : 2))
         picking = nil; joining = nil
         step = .maintenance
     }
@@ -244,6 +282,7 @@ final class JourneyState: ObservableObject {
         guard visitors.contains(id) else { return }
         if party.count < Self.maxParty {
             party.append(PartyMember(id: id, hpFrac: 1))
+            keepGiantFront()
             visitors.removeAll { $0 == id }
             log.append("\(BattleScene.specs[id]?.name ?? id)이(가) 파티에 합류했다")
         } else { joining = id; picking = nil }
@@ -253,6 +292,7 @@ final class JourneyState: ObservableObject {
         guard let id = joining, i < party.count, party[i].id != "innkeeper" else { return }
         let gone = BattleScene.specs[party[i].id]?.name ?? party[i].id
         party[i] = PartyMember(id: id, hpFrac: 1)
+        keepGiantFront()
         visitors.removeAll { $0 == id }
         joining = nil
         log.append("\(BattleScene.specs[id]?.name ?? id)이(가) \(gone) 대신 합류했다")
@@ -264,6 +304,14 @@ final class JourneyState: ObservableObject {
         refused.insert(id)
         visitors.removeAll { $0 == id }
         if joining == id { joining = nil }
+    }
+
+    /// 안내인: the first wave of a door is revealed (names of the foes).
+    func foePreview(_ d: JourneyDoor) -> String? {
+        guard ids.contains("guide") else { return nil }
+        let enc = Self.encounter(night: night + 1, door: d)
+        let names = (enc.waves.first ?? []).compactMap { BattleScene.specs[$0]?.name }
+        return names.isEmpty ? nil : "안내인: " + Array(Set(names)).sorted().joined(separator: ", ")
     }
 
     func openDoors() {
@@ -325,5 +373,36 @@ final class JourneyState: ObservableObject {
         let fresh = pool.filter { !visited.contains($0.kind) }
         if fresh.filter({ $0.kind != .rest }).count >= 2 { pool = fresh }
         return Array(pool.shuffled().prefix(3 + extra))
+    }
+
+    // MARK: save / resume (docs/13). Saved at every stop except the title card of night 1; a fight in progress restarts from its beginning.
+    private struct Save: Codable {
+        var step: Step, night: Int, party: [PartyMember], buffs: Buffs, door: JourneyDoor?, doors: [JourneyDoor], rewards: [RewardKind]
+        var visitors: [String], refused: [String], visited: [DoorKind], fulfilled: [String], newWishes: [String], log: [String]
+    }
+    private static let saveKey = "journeySave.v1"
+    static var hasSave: Bool { UserDefaults.standard.data(forKey: saveKey) != nil }
+    static func clearSave() { UserDefaults.standard.removeObject(forKey: saveKey) }
+    private var restoring = false
+
+    private func autosave() {
+        guard !restoring, step != .prepare, step != .ended else { return }
+        let s = Save(step: step, night: night, party: party, buffs: buffs, door: door, doors: doors, rewards: rewards, visitors: visitors,
+                     refused: Array(refused), visited: visited, fulfilled: Array(fulfilled), newWishes: newWishes, log: log)
+        if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: Self.saveKey) }
+    }
+
+    /// Returns false when there is no readable save (the journey then stays as it is).
+    @discardableResult
+    func resume() -> Bool {
+        guard let data = UserDefaults.standard.data(forKey: Self.saveKey), let s = try? JSONDecoder().decode(Save.self, from: data),
+              !s.party.isEmpty, s.party.allSatisfy({ BattleScene.specs[$0.id] != nil }) else { Self.clearSave(); return false }
+        restoring = true
+        night = s.night; party = s.party; buffs = s.buffs; door = s.door; doors = s.doors; rewards = s.rewards
+        visitors = s.visitors; refused = Set(s.refused); visited = s.visited; fulfilled = Set(s.fulfilled); newWishes = s.newWishes; log = s.log
+        picking = nil; joining = nil; cleared = false
+        restoring = false
+        step = s.step          // .fight restarts the night from its beginning (BattleScreen reacts to the change)
+        return true
     }
 }

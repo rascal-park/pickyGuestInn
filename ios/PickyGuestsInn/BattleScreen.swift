@@ -5,6 +5,7 @@ import SwiftUI
 /// Party is shaped only in the maintenance screen (guests join or are turned away, rows are swapped). No editing during a fight.
 struct BattleScreen: View {
     let back: () -> Void
+    var resume = false
     @StateObject private var battle = BattleScene(size: CGSize(width: 667, height: 375))
     @StateObject private var journey = JourneyState()
 
@@ -26,9 +27,10 @@ struct BattleScreen: View {
         .background(Color.black)
         .onAppear {
             InnSound.music(.camp)
-            battle.onFinish = { win, hp in
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { journey.fightEnded(win: win, hp: hp) }
+            battle.onFinish = { win, hp, wishes in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { journey.fightEnded(win: win, hp: hp, wishes: wishes) }
             }
+            if resume { journey.resume() }
             if ProcessInfo.processInfo.arguments.contains("-autostart") { journey.startFight() }
         }
         .onChange(of: journey.step) { step in
@@ -87,7 +89,11 @@ struct BattleScreen: View {
     private var reward: some View {
         card {
             Text("\(journey.night)번째 밤을 넘겼다").font(.system(size: 22, weight: .heavy))
-            Text("손님의 소원이 이루어졌습니다. 하나를 고르세요. (\(journey.rewards.count)택1)").font(.system(size: 13))
+            ForEach(journey.newWishes, id: \.self) { id in
+                Text("✓ \(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다 · " + (JourneyState.wishText[id] ?? "") + " (체력·공격 +10%)")
+                    .font(.system(size: 12, weight: .bold)).foregroundColor(paper)
+            }
+            Text("하나를 고르세요. (\(journey.rewards.count)택1)").font(.system(size: 13))
             HStack(spacing: 8) {
                 ForEach(journey.rewards, id: \.self) { r in
                     Button { journey.pick(r) } label: {
@@ -132,6 +138,7 @@ struct BattleScreen: View {
                 Text("손님 · \(spec?.name ?? id)").font(.system(size: 13, weight: .bold))
                 if let spec { Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초")
                     .font(.system(size: 10)).foregroundColor(.gray) }
+                if let w = JourneyState.wishText[id] { Text("소원 · " + w).font(.system(size: 10)).foregroundColor(paper) }
                 if gain.isEmpty { Text("새 시너지 없음").font(.system(size: 11)).foregroundColor(.gray) }
                 ForEach(gain, id: \.self) { Text("◆ " + $0).font(.system(size: 11)).foregroundColor(paper) }
             }
@@ -174,6 +181,7 @@ struct BattleScreen: View {
                             Text(d.name).font(.system(size: 13, weight: .bold))
                             Text(d.hint).font(.system(size: 10)).frame(minHeight: 42, alignment: .top)
                             Text(d.reward).font(.system(size: 10, weight: .bold)).foregroundColor(paper)
+                            if let p = journey.foePreview(d) { Text(p).font(.system(size: 9)).foregroundColor(.cyan) }
                         }
                         .multilineTextAlignment(.center).frame(width: 142)
                     }
