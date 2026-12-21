@@ -657,9 +657,11 @@ struct InnPrepareScreen: View {
                 .padding(.horizontal, 12).frame(minHeight: 49).background(Color(hex: 0x231922).opacity(0.96))
                 Rectangle().fill(rewardGold.opacity(0.35)).frame(height: 1)
                 relicStrip
-                    .padding(.horizontal, 6).padding(.vertical, 6)
-                    .overlay(Rectangle().stroke(rewardGold.opacity(0.85), lineWidth: 2).padding(2).allowsHitTesting(false))
                     .frame(maxHeight: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.3)))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(rewardGold.opacity(0.6), lineWidth: 1.5).allowsHitTesting(false))
+                    .padding(.horizontal, 8).padding(.vertical, 6)
                 Rectangle().fill(rewardGold.opacity(0.35)).frame(height: 1)
                 HStack(spacing: 8) {
                     InnButton(title: "← 손님", action: { step = 0 })
@@ -693,7 +695,8 @@ struct InnPrepareScreen: View {
             } else {
                 let n = journey.startRelics.count
                 let gap: CGFloat = 8
-                let w = n > 3 ? g.size.width * 0.29 : max(0, (g.size.width - gap * 2) / 3)
+                let inner = max(0, g.size.width - 20)
+                let w = n > 3 ? inner * 0.31 : max(0, (inner - gap * 2) / 3)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: gap) {
                         ForEach(journey.startRelics, id: \.self) { id in
@@ -701,7 +704,9 @@ struct InnPrepareScreen: View {
                                 journey.toggleStartRelic(id)
                             }
                         }
-                    }.frame(maxHeight: .infinity)
+                    }
+                    .frame(height: max(0, g.size.height - 20))
+                    .padding(10)
                 }
             }
         }
