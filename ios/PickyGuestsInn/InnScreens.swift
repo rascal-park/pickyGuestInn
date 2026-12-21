@@ -314,70 +314,108 @@ struct InnLineupScreen: View {
     }
 }
 
-// MARK: shop (Lobel the rabbit + product cards)
+// MARK: shop (Lobel the rabbit + product cards) — docs/lobel-shop/HANDOFF.md
 struct InnShopScreen: View {
     @ObservedObject var journey: JourneyState
     let leave: () -> Void
-    @State private var line = "어서 오세요. 밤이 길수록 물건은 귀해집니다."   // placeholder line until GPT's Lobel copy is wired
-    @State private var shelf: [String] = []   // 진입 시 진열 순서 고정. 구매한 칸은 "품절"로 남겨 뒤 상품이 앞당겨지지 않게 한다.
+    @State private var line = "천천히 둘러봐요."
+    @State private var shelf: [String] = []     // 진입 시 진열 순서 고정. 구매한 칸은 "품절"로 남겨 뒤 상품이 앞당겨지지 않게 한다.
+    @State private var selected: String?        // 셀 탭 = 미리보기, 하단 버튼 = 확정
+    @State private var result: String?
 
     var body: some View {
         InnScaffold(title: "로벨의 가판", gold: journey.gold, content: {
-            HStack(spacing: 12) {
-                VStack(spacing: 8) {
-                    GuestIdleSprite(id: "rabbit", height: 140)
-                    Text(line).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(4)
-                }.frame(width: 150)
-                if journey.stock.isEmpty && shelf.isEmpty {
-                    Text("모두 팔렸습니다.").font(.system(size: 14)).foregroundColor(.gray).frame(maxWidth: .infinity)
-                } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) { ForEach(shelf, id: \.self) { id in
-                            if journey.stock.contains(id) { productCard(id) } else { soldCard }
-                        } }
+            GeometryReader { geo in
+                let usable = geo.size.width - 8
+                let panelW = usable * 0.2
+                let cellW = max(115, (usable * 0.8 - 8 * 3) / 4)
+                HStack(spacing: 8) {
+                    VStack(spacing: 6) {
+                        Image("lobel_shop_portrait").resizable().scaledToFit().frame(maxWidth: min(100, panelW)).accessibilityHidden(true)
+                        Text(line).font(.system(size: 13)).foregroundColor(screenPaper).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }.frame(width: panelW)
+                    if shelf.isEmpty {
+                        Text("오늘 가져온 물건은 다 팔렸어요.").font(.system(size: 14)).foregroundColor(.gray).frame(maxWidth: .infinity)
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) { ForEach(shelf, id: \.self) { id in
+                                if journey.stock.contains(id) { productCell(id, width: cellW) } else { soldCell(width: cellW) }
+                            } }
+                        }
                     }
                 }
             }
         }, left: {
-            InnButton(title: "여관으로", action: leave)
+            InnButton(title: "여관으로", action: { line = "돌아가는 길 조심해요."; leave() })
         }, mid: {
-            Text("구매해도 상점에 머뭅니다.").font(.system(size: 12)).foregroundColor(.gray)
-        }, right: { Color.clear.frame(width: 1) })
+            Text(result ?? previewText).font(.system(size: 12)).foregroundColor(result == nil ? .gray : screenPaper).lineLimit(2).multilineTextAlignment(.center)
+        }, right: {
+            if let id = selected, journey.stock.contains(id) {
+                InnButton(title: "\(journey.price(id))G에 구매", kind: .primary, enabled: canBuy(id)) { buy(id) }
+            } else { Color.clear.frame(width: 1) }
+        })
+        .background(Image("lobel_shop_counter").resizable().scaledToFill().opacity(0.35).ignoresSafeArea())
         .onAppear { if shelf.isEmpty { shelf = journey.stock } }
         .onChange(of: journey.stock) { new in if !Set(new).isSubset(of: Set(shelf)) { shelf = new } }
     }
 
-    private var soldCard: some View {
-        Text("품절").font(.system(size: 14, weight: .bold)).foregroundColor(.gray)
-            .padding(10).frame(width: 150).frame(maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 10).fill(screenPanel.opacity(0.4)))
+    private func isFull(_ id: String) -> Bool { id.hasPrefix("g_") && journey.party.count >= journey.partyCap }
+    private func canBuy(_ id: String) -> Bool { !isFull(id) && journey.gold >= journey.price(id) }
+    private func name(_ id: String) -> String {
+        if id == "heal" { return "체력 회복" }; if id == "heal_big" { return "큰 체력 회복" }
+        if id.hasPrefix("g_") { return BattleScene.specs[String(id.dropFirst(2))]?.name ?? id }
+        return ShopData.card(id)?.name ?? ShopData.relic(id)?.name ?? id
+    }
+    private var previewText: String {
+        guard let id = selected, journey.stock.contains(id) else { return "상품을 눌러 확인하세요." }
+        return "\(name(id)) · 구매 후 \(journey.gold - journey.price(id))G"
+    }
+    private func buy(_ id: String) {
+        guard canBuy(id) else { return }
+        let n = name(id)
+        journey.buy(id)
+        selected = nil; result = "\(n) 구매 완료"; line = "잘 골랐어요."
+    }
+    private func soldCell(width: CGFloat) -> some View {
+        VStack(spacing: 6) {
+            Image("lobel_shop_sold").resizable().scaledToFit().frame(width: 62, height: 31)
+            Text("품절").font(.system(size: 13, weight: .bold)).foregroundColor(.gray)
+        }
+        .frame(width: width).frame(maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 8).fill(screenPanel.opacity(0.4)))
+        .accessibilityElement(children: .combine)
     }
 
-    private func productCard(_ id: String) -> some View {
+    private func productCell(_ id: String, width: CGFloat) -> some View {
         let c = ShopData.card(id), r = ShopData.relic(id)
         let gid = id.hasPrefix("g_") ? String(id.dropFirst(2)) : nil
-        let name = id == "heal" ? "체력 회복" : (id == "heal_big" ? "큰 체력 회복" : (gid.flatMap { BattleScene.specs[$0]?.name } ?? c?.name ?? r?.name ?? id))
         let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? ("소원 · " + (JourneyState.wishText[gid!] ?? "")) : (c?.text ?? r?.text ?? "")))
         let kind = gid != nil ? "손님" : (c != nil ? (c!.rare ? "희귀 카드" : "카드") : (r != nil ? "소품" : "회복"))
-        let full = gid != nil && journey.party.count >= journey.partyCap
-        let price = journey.price(id)
-        let ok = !full && journey.gold >= price
-        return VStack(spacing: 6) {
-            Text(kind).font(.system(size: 12, weight: .bold)).foregroundColor(c?.rare == true ? screenGold : screenPaper)
-            if let gid { GuestIdleSprite(id: gid, height: 64) }
-            Text(name).font(.system(size: 14, weight: .heavy)).multilineTextAlignment(.center)
-            Text(text).font(.system(size: 12)).foregroundColor(.gray).multilineTextAlignment(.center).lineLimit(4)
-            Spacer(minLength: 0)
-            if !ok {
-                Text(full ? "여관이 가득 찼어요" : "\(price - journey.gold)G 부족").font(.system(size: 11)).foregroundColor(.orange)
+        let full = isFull(id), price = journey.price(id), ok = canBuy(id), sel = selected == id
+        return Button { selected = id; result = nil } label: {
+            VStack(spacing: 4) {
+                Text(kind).font(.system(size: 12, weight: .bold)).foregroundColor(c?.rare == true ? screenGold : screenPaper)
+                ZStack {
+                    if let gid { GuestIdleSprite(id: gid, height: 52) }
+                    else if let img = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id) {
+                        Image(decorative: img, scale: 1).resizable().interpolation(.none).scaledToFit().padding(4)
+                    } else if id.hasPrefix("heal") {
+                        Image(systemName: "cross.fill").font(.system(size: 28)).foregroundColor(.green)
+                    }
+                }.frame(width: 56, height: 56)
+                Text(name(id)).font(.system(size: 15, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(.system(size: 13)).foregroundColor(.gray).multilineTextAlignment(.center).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Text("\(price)G").font(.system(size: 14, weight: .bold)).foregroundColor(screenGold).frame(minHeight: 32)
+                Text(full ? "여관이 가득 찼어요" : (ok ? " " : "\(price - journey.gold)G 부족")).font(.system(size: 11)).foregroundColor(.orange).lineLimit(1).minimumScaleFactor(0.8)
             }
-            Button { journey.buy(id) } label: {
-                Text(full ? "만석" : "\(price)G").font(.system(size: 14, weight: .bold)).frame(maxWidth: .infinity, minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.62, green: 0.4, blue: 0.2)))
-            }.buttonStyle(.plain).disabled(!ok).opacity(ok ? 1 : 0.4)
-        }
-        .padding(10).frame(width: 150).frame(maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
+            .padding(.horizontal, 8).padding(.vertical, 9)
+            .frame(width: width).frame(maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 8).fill(screenPanel))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(sel ? screenGold : Color.white.opacity(0.15), lineWidth: sel ? 2 : 1))
+            .overlay(alignment: .topTrailing) { if sel { Image(systemName: "checkmark.circle.fill").foregroundColor(screenGold).padding(5) } }
+        }.buttonStyle(.plain)
     }
 }
 
