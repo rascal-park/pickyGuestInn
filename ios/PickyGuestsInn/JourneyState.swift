@@ -93,6 +93,7 @@ final class JourneyState: ObservableObject {
     @Published var rewards: [RewardKind] = []      // legacy (old saves); the night-end choices live in rewardOptions
     @Published var rewardOptions: [String] = []    // night-end 3-pick: "s_<RewardKind>", card id, relic id or "heal"
     @Published var rerolled = false                // this reward screen already used its one reroll
+    private(set) var appliedTx: Set<String> = []      // transactionId: one reward/purchase/event outcome is applied once, even after retry or resume
     private(set) var rerollsUsed = 0               // paid rerolls this journey (each costs 10 more)
     @Published var visitors: [String] = []
     @Published var picking: Int?
@@ -126,7 +127,7 @@ final class JourneyState: ObservableObject {
     }
 
     func reset() {
-        step = .prepare; night = 1; buffs = Buffs(); door = nil; doors = []; rewards = []; rewardOptions = []; rerolled = false; rerollsUsed = 0; visitors = []
+        step = .prepare; night = 1; buffs = Buffs(); door = nil; doors = []; rewards = []; rewardOptions = []; rerolled = false; rerollsUsed = 0; appliedTx = []; visitors = []
         repGain = 0; newTiers = []; picking = nil; joining = nil; refused = []; cleared = false; log = []; visited = []; newWishes = []; fulfilled = []
         gold = 0; shopOpen = false; lastGain = 0; noShopStreak = 0; relics = []; ruleCards = []; stock = []; eventId = nil; eventResult = nil
         // Start: the innkeeper alone. Three random first guests wait at the door; the player takes 1 or 2 of them.
@@ -452,7 +453,7 @@ final class JourneyState: ObservableObject {
         #endif
     }
     func pickReward(_ id: String) {
-        guard rewardOptions.contains(id) else { return }
+        guard rewardOptions.contains(id), appliedTx.insert("n\(night).reward").inserted else { return }
         let before = effectiveBuffs; defer { noteDelta(before) }
         if id.hasPrefix("s_"), let k = RewardKind(rawValue: String(id.dropFirst(2))) {
             switch k {
@@ -469,6 +470,7 @@ final class JourneyState: ObservableObject {
     }
     var skipGold: Int { relics.contains("k_purse") ? ShopData.skipGoldPurse : ShopData.skipGold }
     func skipReward() {
+        guard appliedTx.insert("n\(night).reward").inserted else { return }
         gold += skipGold; log.append("보상을 넘기고 \(skipGold)골드를 챙겼다")
         rewardOptions = []
         enterMaintenance()
@@ -659,8 +661,9 @@ final class JourneyState: ObservableObject {
     private struct Save: Codable {
         var step: Step, night: Int, party: [PartyMember], buffs: Buffs, door: JourneyDoor?, doors: [JourneyDoor], rewards: [RewardKind]
         var visitors: [String], refused: [String], visited: [DoorKind], fulfilled: [String], newWishes: [String], log: [String]
-        var rewardOpts: [String]?, rerolled: Bool?, rerolls: Int?, gold: Int?, noShopStreak: Int?, shopOpen: Bool?, relics: [String]?, ruleCards: [String]?, stock: [String]?, level: Int?, joined: [String]?, eventId: String?, eventResult: String?   // optional: older saves still load
+        var rewardOpts: [String]?, rerolled: Bool?, rerolls: Int?, gold: Int?, noShopStreak: Int?, shopOpen: Bool?, relics: [String]?, ruleCards: [String]?, stock: [String]?, level: Int?, joined: [String]?, eventId: String?, eventResult: String?, schemaVersion: Int?, appliedTx: [String]?   // optional: older saves still load
     }
+    static let schemaVersion = 2          // 1 = no version field (older saves). Unknown newer versions are not loaded.
     private static let saveKey = "journeySave.v1"
     static var hasSave: Bool { UserDefaults.standard.data(forKey: saveKey) != nil }
     static func clearSave() { UserDefaults.standard.removeObject(forKey: saveKey) }
@@ -670,7 +673,7 @@ final class JourneyState: ObservableObject {
         guard !restoring, step != .prepare, step != .ended else { return }
         let s = Save(step: step, night: night, party: party, buffs: buffs, door: door, doors: doors, rewards: [], visitors: visitors,
                      refused: Array(refused), visited: visited, fulfilled: Array(fulfilled), newWishes: newWishes, log: log,
-                     rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult)
+                     rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult, schemaVersion: Self.schemaVersion, appliedTx: Array(appliedTx))
         if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: Self.saveKey) }
     }
 
@@ -678,11 +681,11 @@ final class JourneyState: ObservableObject {
     @discardableResult
     func resume() -> Bool {
         guard let data = UserDefaults.standard.data(forKey: Self.saveKey), let s = try? JSONDecoder().decode(Save.self, from: data),
-              !s.party.isEmpty, s.party.allSatisfy({ BattleScene.specs[$0.id] != nil }) else { Self.clearSave(); return false }
+              (s.schemaVersion ?? 1) <= Self.schemaVersion, !s.party.isEmpty, s.party.allSatisfy({ BattleScene.specs[$0.id] != nil }) else { Self.clearSave(); return false }
         restoring = true
         night = s.night; party = s.party; buffs = s.buffs; door = s.door; doors = s.doors; rewards = s.rewards
         visitors = s.visitors; refused = Set(s.refused); visited = s.visited; fulfilled = Set(s.fulfilled); newWishes = s.newWishes; log = s.log
-        rewardOptions = s.rewardOpts ?? []; rerollsUsed = s.rerolls ?? 0; rerolled = s.rerolled ?? false; gold = s.gold ?? 0; noShopStreak = s.noShopStreak ?? 0; shopOpen = s.shopOpen ?? false; relics = s.relics ?? []; ruleCards = s.ruleCards ?? []; stock = s.stock ?? []; level = s.level ?? 0; joinedIds = Set(s.joined ?? []); eventId = s.eventId; eventResult = s.eventResult
+        rewardOptions = s.rewardOpts ?? []; rerollsUsed = s.rerolls ?? 0; rerolled = s.rerolled ?? false; gold = s.gold ?? 0; noShopStreak = s.noShopStreak ?? 0; shopOpen = s.shopOpen ?? false; relics = s.relics ?? []; ruleCards = s.ruleCards ?? []; stock = s.stock ?? []; level = s.level ?? 0; joinedIds = Set(s.joined ?? []); eventId = s.eventId; eventResult = s.eventResult; appliedTx = Set(s.appliedTx ?? [])
         picking = nil; joining = nil; cleared = false
         restoring = false
         if s.step == .reward && rewardOptions.isEmpty { rewardOptions = makeRewardOptions() }
@@ -710,8 +713,9 @@ final class JourneyState: ObservableObject {
     }
     func buy(_ id: String) {
         let before = effectiveBuffs; defer { noteDelta(before) }
-        guard let i = stock.firstIndex(of: id), gold >= price(id) else { return }
+        guard let i = stock.firstIndex(of: id), gold >= price(id), !appliedTx.contains("z\(zone).buy.\(id)") else { return }
         if id.hasPrefix("g_") && party.count >= Self.maxParty { return }     // a full inn cannot take an introduced guest
+        appliedTx.insert("z\(zone).buy.\(id)")
         gold -= price(id)
         stock.remove(at: i)
         if id == "heal" { healAll(0.4); log.append("상점: 체력 회복") }
@@ -739,7 +743,7 @@ final class JourneyState: ObservableObject {
         return true
     }
     func chooseEvent(_ o: EventOption) {
-        guard let id = eventId, eventEnabled(o) else { return }
+        guard let id = eventId, eventEnabled(o), appliedTx.insert("n\(night).event").inserted else { return }
         gold -= o.cost
         var r = ""
         switch (id, o.id) {
