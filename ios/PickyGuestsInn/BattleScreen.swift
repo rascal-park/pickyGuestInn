@@ -72,21 +72,10 @@ struct BattleScreen: View {
 
     // MARK: HUD
     private var hud: some View {
-        VStack {
+        VStack(spacing: 6) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(journey.night)/\(JourneyState.totalNights)번째 밤 · " + battle.waveText).font(.system(size: 13, weight: .bold))
-                    if journey.ids.contains(where: { InnBond.table[$0] != nil }) {
-                        HStack(spacing: 4) {
-                            Text("◇ 인연").font(.system(size: 12, weight: .bold))
-                            ForEach(0..<4, id: \.self) { Text($0 < battle.bondCount ? "●" : "○").font(.system(size: 12)) }
-                            Text(battle.bondHalted ? "정지" : "\(battle.bondCount)/4").font(.system(size: 12))
-                        }
-                        .foregroundColor(Color(red: 1, green: 0.95, blue: 0.8)).padding(.horizontal, 8).frame(height: 24)
-                        .background(Capsule().fill(Color(red: 0.08, green: 0.1, blue: 0.22).opacity(0.85)))
-                        .accessibilityLabel("여관 인연, 공격 4회 중 \(battle.bondCount)회")
-                    }
-                    synergyChips(JourneyState.synergyProgress(for: journey.ids), lit: battle.litSynergies, compact: true)
                     if !battle.keeperText.isEmpty {
                         Text(battle.keeperText).font(.system(size: 11, weight: .semibold))
                             .foregroundColor(Color(red: 0.95, green: 0.8, blue: 0.6))
@@ -102,10 +91,63 @@ struct BattleScreen: View {
                 }
                 .buttonStyle(.bordered).tint(.gray)
             }
+            .overlay(alignment: .top) { bossBar }
             Spacer()
+            // 하단: 칩 줄(인연 + 시너지) 바로 아래에 파티 4칸. 칩 상세는 칩 위로 뜬다.
+            chipRow
             partyBar
         }
         .padding(10).foregroundColor(.white)
+    }
+
+    /// 보스 HUD: 전장 상단 중앙, 폭 = 화면 48%(최대 245pt), 이름·현재/최대·방벽 + 6pt 체력바.
+    @ViewBuilder private var bossBar: some View {
+        if let b = battle.bossHUD {
+            GeometryReader { g in
+                let w = min(245, g.size.width * 0.48)
+                VStack(spacing: 2) {
+                    HStack(spacing: 4) {
+                        Text(b.name).font(.system(size: 11, weight: .bold)).lineLimit(1)
+                        Spacer(minLength: 0)
+                        if b.shield > 0 {
+                            Text("◈ \(b.shield)").font(.system(size: 11, weight: .bold).monospacedDigit())
+                                .foregroundColor(Color(red: 0.35, green: 0.85, blue: 0.8))
+                        }
+                        Text("\(b.hp)/\(b.maxHp)").font(.system(size: 11).monospacedDigit())
+                    }
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.white.opacity(0.15))
+                        Capsule().fill(Color(red: 0.85, green: 0.3, blue: 0.25))
+                            .frame(width: w * CGFloat(b.maxHp > 0 ? min(1, max(0, Double(b.hp) / Double(b.maxHp))) : 0))
+                    }.frame(height: 6)
+                }
+                .frame(width: w)
+                .frame(maxWidth: .infinity)
+            }
+            .frame(height: 34)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("보스 \(b.name), 체력 \(b.hp) / \(b.maxHp)" + (b.shield > 0 ? ", 방벽 \(b.shield)" : ""))
+        }
+    }
+
+    private var chipRow: some View {
+        HStack(spacing: 6) {
+            if journey.ids.contains(where: { InnBond.table[$0] != nil }) {
+                HStack(spacing: 4) {
+                    Text("◇ 인연").font(.system(size: 11, weight: .bold))
+                    ForEach(0..<4, id: \.self) { Text($0 < battle.bondCount ? "●" : "○").font(.system(size: 11)) }
+                    Text(battle.bondHalted ? "정지" : "\(battle.bondCount)/4").font(.system(size: 11))
+                }
+                .foregroundColor(Color(red: 0.75, green: 0.95, blue: 0.92)).padding(.horizontal, 8).frame(height: 24)
+                .background(Capsule().fill(Color(red: 0.05, green: 0.22, blue: 0.22).opacity(0.9)))
+                .overlay(Capsule().stroke(Color(red: 0.35, green: 0.85, blue: 0.8).opacity(0.7), lineWidth: 1))
+                .accessibilityLabel("여관 인연, 공격 4회 중 \(battle.bondCount)회")
+            }
+            synergyChips(JourneyState.synergyProgress(for: journey.ids), lit: battle.litSynergies, compact: true)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: 560, alignment: .leading)
     }
 
     /// 하단 4칸: 이름·상태 / 체력·방벽 수치 / 4pt 체력 바. 바의 위치·크기는 상태와 무관하게 고정, 채움 비율만 바뀐다.
@@ -266,7 +308,7 @@ struct BattleScreen: View {
                     .gesture(DragGesture(minimumDistance: 0)
                         .onChanged { _ in if openSynergy != s.name { openSynergy = s.name } }
                         .onEnded { _ in openSynergy = nil })
-                    .overlay(alignment: .topLeading) {
+                    .overlay(alignment: .bottomLeading) {
                         if openSynergy == s.name {
                             Text(s.lit ? s.text : "\(s.missing.joined(separator: ", "))이(가) 있으면 켜집니다. " + s.text)
                                 .font(.system(size: 11)).foregroundColor(paper)
@@ -274,7 +316,7 @@ struct BattleScreen: View {
                                 .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.92)))
                                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(brass, lineWidth: 1))
                                 .fixedSize(horizontal: false, vertical: true)
-                                .offset(y: 30).allowsHitTesting(false)
+                                .offset(y: -30).allowsHitTesting(false)
                         }
                     }
                     .zIndex(openSynergy == s.name ? 1 : 0)

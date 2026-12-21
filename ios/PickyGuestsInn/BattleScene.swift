@@ -223,7 +223,14 @@ final class BattleScene: SKScene, ObservableObject {
         let k = allies.first { $0.spec.id == "innkeeper" }
         let t = k.map { $0.row == 0 ? "루미에 열쇠 · 앞열 · 공격 ×0.7 · 체력 ×1.3" : "루미에 랜턴 · 뒷열 · 공격 ×1.4 · 체력 ×0.8" } ?? ""
         if t != keeperText { keeperText = t }
+        // 보스 HUD (docs/battle-preview/HANDOFF.md): 살아 있는 보스 1체의 이름·체력·방벽.
+        let b = foes.first { $0.alive && $0.spec.base == "slime_king" }.map {
+            BossSlot(name: $0.spec.name, hp: Int($0.hp.rounded(.up)), maxHp: Int($0.maxHp.rounded()), shield: Int($0.shield.rounded(.up)))
+        }
+        if b != bossHUD { bossHUD = b }
     }
+    struct BossSlot: Equatable { var name: String, hp: Int, maxHp: Int, shield: Int }
+    @Published var bossHUD: BossSlot?
     @Published var halted = false
     /// Called once when the fight is decided: (won, remaining hp fraction per ally id).
     var onFinish: ((Bool, [String: CGFloat], Set<String>) -> Void)?
