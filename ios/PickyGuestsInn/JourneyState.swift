@@ -729,6 +729,14 @@ final class JourneyState: ObservableObject {
         let base = ShopData.card(id)?.base ?? ShopData.relic(id)?.base ?? 0
         return ShopData.price(base: base, zone: zone, ledger: relics.contains("k_ledger"))
     }
+    /// 할인 전 정가(시안의 취소선 가격). 장부 소품 할인만 뺀 값.
+    func listPrice(_ id: String) -> Int {
+        if id == "heal" { return ShopData.healItemPrice }
+        if id == "heal_big" { return ShopData.healBigPrice }
+        if id.hasPrefix("g_") { return ShopData.guestPrice(String(id.dropFirst(2)), zone: zone, ledger: false) }
+        let base = ShopData.card(id)?.base ?? ShopData.relic(id)?.base ?? 0
+        return ShopData.price(base: base, zone: zone, ledger: false)
+    }
     /// 4 slot types (docs/12): cards (2 common + 1 rare), 1 relic (not owned), heal (small and big), 1 guest introduction.
     private func makeStock() -> [String] {
         let pool = offerableCards
