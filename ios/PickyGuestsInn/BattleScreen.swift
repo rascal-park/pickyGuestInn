@@ -48,7 +48,8 @@ struct BattleScreen: View {
         .onAppear {
             InnSound.music(.camp)
             battle.onFinish = { win, hp, wishes in
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { journey.fightEnded(win: win, hp: hp, wishes: wishes) }
+                let curfew = battle.curfewWon
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if curfew { journey.gold += 25 }; journey.fightEnded(win: win, hp: hp, wishes: wishes) }
             }
             if resume { journey.resume() }
             if ProcessInfo.processInfo.arguments.contains("-autostart") { journey.startFight() }

@@ -83,6 +83,8 @@ final class JourneyState: ObservableObject {
     static let clearsKey = "clearCount"
     static var clearCount: Int { UserDefaults.standard.integer(forKey: clearsKey) }
     static let maxParty = 4
+    /// x_tight (비좁은 방): the inn only takes 3 including the innkeeper.
+    var partyCap: Int { ruleCards.contains("x_tight") ? 3 : Self.maxParty }
 
     @Published var step = Step.prepare { didSet { autosave() } }
     @Published var night = 1                       // 1...12
@@ -391,12 +393,14 @@ final class JourneyState: ObservableObject {
     // MARK: night-end reward (3-pick). Night 1: three common cards. Later: one stat boost + a mix of cards, items, cursed cards.
     var rewardCount: Int {
         let extra = ((door?.extraChoice ?? false) ? 1 : 0) + newWishes.count + (relics.contains("k_guestbook") && party.count >= Self.maxParty && newWishes.count > 0 && fulfilled.count == newWishes.count ? 1 : 0) + (ids.contains("ferryman") ? 1 : 0) + (ruleCards.contains("gc_ferryman") ? 2 : 0) + (relics.contains("k_hourglass") ? 1 : 0)
-        return min(5, 3 + extra)
+        let base = min(5, 3 + extra)
+        // x_gamble (외상 장부): the night after taking it offers one fewer choice (min 2)
+        return appliedTx.contains("gamble.n\(night - 1)") ? max(2, base - 1) : base
     }
     /// Cards that may be offered right now (docs/18 section 4): live, guest/synergy condition met, rule cards not owned twice.
     private var offerableCards: [ShopCard] {
         let names = Set(Self.synergies(for: ids).map { $0.name })
-        return ShopData.allCards.filter { ShopData.offerable($0, guests: ids, synergyNames: names, owned: ruleCards) }
+        return ShopData.allCards.filter { ShopData.offerable($0, guests: ids, synergyNames: names, owned: ruleCards) && !($0.rule == "x_tight" && party.count > 3) }
     }
     private var offerableRelics: [ShopRelic] { ShopData.allRelics.filter { ShopData.offerable($0, owned: relics) } }
     func makeRewardOptions() -> [String] {
@@ -489,6 +493,7 @@ final class JourneyState: ObservableObject {
     }
     private func applyCard(_ c: ShopCard) {
         if let r = c.rule, !ruleCards.contains(r) { ruleCards.append(r) }
+        if c.rule == "x_gamble" { gold += 80; appliedTx.insert("gamble.n\(night)") }
         buffs.attack = max(0.5, buffs.attack + c.attack - 1); buffs.hp = max(0.5, buffs.hp + c.hp - 1)
         buffs.haste = max(Self.hasteFloor, buffs.haste + c.haste - 1)
         if c.heal != 0 { healAll(c.heal) }
@@ -531,7 +536,7 @@ final class JourneyState: ObservableObject {
     /// Free place: joins at once. Full party: waits for `replace` (any guest may be replaced; the innkeeper never).
     func accept(_ id: String) {
         guard visitors.contains(id) else { return }
-        if party.count < Self.maxParty {
+        if party.count < partyCap {
             party.append(PartyMember(id: id, hpFrac: 1)); joinedIds.insert(id)
             CodexRecord.meet(id)
             keepGiantFront()
@@ -714,7 +719,7 @@ final class JourneyState: ObservableObject {
     func buy(_ id: String) {
         let before = effectiveBuffs; defer { noteDelta(before) }
         guard let i = stock.firstIndex(of: id), gold >= price(id), !appliedTx.contains("z\(zone).buy.\(id)") else { return }
-        if id.hasPrefix("g_") && party.count >= Self.maxParty { return }     // a full inn cannot take an introduced guest
+        if id.hasPrefix("g_") && party.count >= partyCap { return }     // a full inn cannot take an introduced guest
         appliedTx.insert("z\(zone).buy.\(id)")
         gold -= price(id)
         stock.remove(at: i)
@@ -738,7 +743,7 @@ final class JourneyState: ObservableObject {
     // MARK: 수상한 문 events (EventData.swift)
     func eventEnabled(_ o: EventOption) -> Bool {
         guard let id = eventId, eventResult == nil, gold >= o.cost else { return false }
-        if id == "lost" && o.id == 0 { return party.count < Self.maxParty && !Self.guestPool.filter({ !ids.contains($0) }).isEmpty }
+        if id == "lost" && o.id == 0 { return party.count < partyCap && !Self.guestPool.filter({ !ids.contains($0) }).isEmpty }
         if id == "peddler" && o.id == 0 { return !ShopData.relics.filter({ !relics.contains($0.id) }).isEmpty }
         return true
     }

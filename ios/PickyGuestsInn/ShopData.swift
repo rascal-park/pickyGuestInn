@@ -103,12 +103,12 @@ enum ShopData {
         ShopCard(id: "sc_gate", name: "철벽 반격", rare: true, base: 90, text: "거인 반격이 앞 적 전체에 40%", rule: "sc_gate", needsSynergy: "철옹성"),
         ShopCard(id: "sc_lunar", name: "달빛 걸음", rare: true, base: 90, text: "회피 성공 시 전원 간격 -10% (3초)", rule: "sc_lunar", needsSynergy: "달빛 질주"),
         // cursed (rule form): never in the shop, night 3+ rewards
-        ShopCard(id: "x_blood", name: "붉은 계약", rare: false, base: 40, text: "처치 시 파티 체력 3% 회복. 최대 체력 -12%", hp: 0.88, cursed: true, rule: "x_blood", live: false),
-        ShopCard(id: "x_hush", name: "숨죽인 밤", rare: false, base: 40, text: "첫 10초 피해 +40%, 이후 간격 +10%", cursed: true, rule: "x_hush", live: false),
-        ShopCard(id: "x_gamble", name: "외상 장부", rare: false, base: 40, text: "즉시 +80G. 다음 밤 보상 선택지 -1(최소 2)", cursed: true, rule: "x_gamble", live: false),
-        ShopCard(id: "x_lone", name: "외톨이", rare: false, base: 40, text: "파티 1명이면 공격·체력 +35%, 2명 이상이면 -10%", cursed: true, rule: "x_lone", live: false),
-        ShopCard(id: "x_tight", name: "비좁은 방", rare: false, base: 40, text: "파티 최대 3명, 전원 공격 +18%", cursed: true, rule: "x_tight", live: false),
-        ShopCard(id: "x_curfew", name: "통금", rare: false, base: 40, text: "전투 60초 제한. 안에 이기면 +25G, 넘기면 피해 +20%", cursed: true, rule: "x_curfew", live: false),
+        ShopCard(id: "x_blood", name: "붉은 계약", rare: false, base: 40, text: "처치 시 파티 체력 3% 회복. 최대 체력 -12%", hp: 0.88, cursed: true, rule: "x_blood", live: true),
+        ShopCard(id: "x_hush", name: "숨죽인 밤", rare: false, base: 40, text: "첫 10초 피해 +40%, 이후 간격 +10%", cursed: true, rule: "x_hush", live: true),
+        ShopCard(id: "x_gamble", name: "외상 장부", rare: false, base: 40, text: "즉시 +80G. 다음 밤 보상 선택지 -1(최소 2)", cursed: true, rule: "x_gamble", live: true),
+        ShopCard(id: "x_lone", name: "외톨이", rare: false, base: 40, text: "파티 1명이면 공격·체력 +35%, 2명 이상이면 -10%", cursed: true, rule: "x_lone", live: true),
+        ShopCard(id: "x_tight", name: "비좁은 방", rare: false, base: 40, text: "파티 최대 3명, 전원 공격 +18%", attack: 1.18, cursed: true, rule: "x_tight", live: true),
+        ShopCard(id: "x_curfew", name: "통금", rare: false, base: 40, text: "전투 60초 제한. 안에 이기면 +25G, 넘기면 피해 +20%", cursed: true, rule: "x_curfew", live: true),
     ]
     static let ruleRelics: [ShopRelic] = [
         ShopRelic(id: "k_chain3", name: "이어진 매듭", base: 130, text: "연쇄 상한 3단계, 3단계 피해 50%", kind: "rule", live: false),

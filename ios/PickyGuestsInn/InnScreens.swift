@@ -69,7 +69,7 @@ struct InnRecruitScreen: View {
     @State private var leaving: Int?
     @State private var confirmRefuse = false
 
-    private var full: Bool { journey.party.count >= JourneyState.maxParty }
+    private var full: Bool { journey.party.count >= journey.partyCap }
     private var cands: [String] { journey.visitors }
 
     var body: some View {
@@ -359,7 +359,7 @@ struct InnShopScreen: View {
         let name = id == "heal" ? "체력 회복" : (id == "heal_big" ? "큰 체력 회복" : (gid.flatMap { BattleScene.specs[$0]?.name } ?? c?.name ?? r?.name ?? id))
         let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? ("소원 · " + (JourneyState.wishText[gid!] ?? "")) : (c?.text ?? r?.text ?? "")))
         let kind = gid != nil ? "손님" : (c != nil ? (c!.rare ? "희귀 카드" : "카드") : (r != nil ? "소품" : "회복"))
-        let full = gid != nil && journey.party.count >= JourneyState.maxParty
+        let full = gid != nil && journey.party.count >= journey.partyCap
         let price = journey.price(id)
         let ok = !full && journey.gold >= price
         return VStack(spacing: 6) {

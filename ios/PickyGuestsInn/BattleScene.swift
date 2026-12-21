@@ -211,6 +211,7 @@ final class BattleScene: SKScene, ObservableObject {
     private var encounter = Encounter(title: "", waves: [])
     private var haste: CGFloat = 1
     private var rules: Set<String> = []          // docs/18 rule cards owned this run
+    private(set) var curfewWon = false           // x_curfew: won within 60s (+25G, read by BattleScreen)
     private var cardCookT: TimeInterval = 20
     private var waveFirst = false, bellT: TimeInterval = 30, vanT: TimeInterval = 0   // docs/21: first attack of a wave / 놋쇠 종 / 앞줄 의지 cooldown
     private var sharing = false, lamping = false                                      // recursion guards for k_thread / k_lamp
@@ -318,7 +319,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     // MARK: start
     func start(party: [PartyMember], buffs: Buffs, encounter: Encounter, rules: Set<String> = []) {
-        self.rules = rules; cardCookT = 20; bellT = 30; vanT = 0; waveFirst = false; sharing = false; lamping = false
+        self.rules = rules; curfewWon = false; cardCookT = 20; bellT = 30; vanT = 0; waveFirst = false; sharing = false; lamping = false
         world.children.filter { $0.zPosition > -5 }.forEach { $0.removeFromParent() }
         links = []; litSynergies = []; allies = []; foes = []; wave = 0; waveGap = 0; clock = 0; lastUpdate = 0; chainText = ""
         self.encounter = encounter
@@ -334,6 +335,7 @@ final class BattleScene: SKScene, ObservableObject {
             u.row = i < 2 ? 0 : 1
             u.grown = m.grown
             u.maxHp = u.spec.hp * buffs.hp * (m.grown ? 1.1 : 1) * (rules.contains("cc_vanguard") && u.row == 0 ? 0.95 : 1)
+                * (rules.contains("x_lone") ? (party.count == 1 ? 1.35 : 0.9) : 1)      // 외톨이: alone +35%, else -10%
                 * (m.id == "innkeeper" ? JourneyState.keeperHp(row: u.row) : 1)      // docs/23: front = key (tank), back = lantern (dealer)
             u.hp = u.maxHp * m.hpFrac
             u.alive = u.hp > 0
@@ -580,6 +582,7 @@ final class BattleScene: SKScene, ObservableObject {
                 if u.side == .ally {
                     if act.contains("속달") && clock < 10 { cdm *= 0.7 }
                     if clock < u.hasteUntil { cdm *= 0.8 }
+                    if rules.contains("x_hush"), clock >= 10 { cdm *= 1.1 }   // 숨죽인 밤: slower after 10s
                     if clock < u.lunarUntil { cdm *= 0.9 }   // sc_lunar 달빛 걸음
                     if act.contains("시간 왜곡") && Self.timeWarped(u.spec) { cdm *= warp }
                     if ru("courier", u) { if clock >= 20 { cdm *= 1.05 } else if clock >= 10 && act.contains("속달") { cdm *= 0.7 } }
@@ -700,7 +703,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func finish(_ win: Bool) {
         guard phase == .fight else { return }
-        if win { judgeWishes() }
+        if win { judgeWishes(); curfewWon = rules.contains("x_curfew") && clock <= 60 }
         phase = win ? .won : .lost
         banner(win ? "밤이 한 번 지났다" : "여관의 불이 꺼졌다")
         InnSound.play(win ? "victory" : "defeat"); InnHaptic.fire(win ? .win : .lose)
@@ -720,6 +723,8 @@ final class BattleScene: SKScene, ObservableObject {
         var dmg = u.spec.atk * boost * (u.side == .ally ? chorusBonus() * legacy * songBonus() * (u.grown ? 1.1 : 1) * u.nextBonus : 1)
         if u.side == .ally { u.nextBonus = 1 }
         if u.side == .ally, u.bondBurnMul > 1 { if t.burn > 0 { dmg *= u.bondBurnMul }; u.bondBurnMul = 1 }   // docs/24 사서·사냥꾼
+        if u.side == .ally, rules.contains("x_lone") { dmg *= allies.count == 1 ? 1.35 : 0.9 }
+        if u.side == .ally, rules.contains("x_hush"), clock < 10 { dmg *= 1.4 }   // 숨죽인 밤: first 10s +40%
         if u.side == .ally, u.spec.id == "innkeeper" { dmg *= JourneyState.keeperAtk(row: u.row) }   // same attack motion for key and lantern
         if u.side == .ally {
             let n = foes.filter { $0.alive }.count
@@ -886,6 +891,7 @@ final class BattleScene: SKScene, ObservableObject {
         if u.side == .ally {
             if rules.contains("cc_revenge") { amount *= 1.05; if clock >= u.revengeAt { u.revengeAt = clock + 2; u.nextBonus = min(1.6, u.nextBonus * 1.25) } }
             if u.guardUntil > clock { amount *= 0.85 }
+            if rules.contains("x_curfew"), clock > 60 { amount *= 1.2 }   // 통금: past 60s damage taken +20%
             if rules.contains("cc_vanguard"), u.row == 0, clock >= vanT, from?.side == .foe, let b = allies.filter({ $0.alive && $0.row == 1 }).randomElement() { vanT = clock + 3; b.shield += 6; pop("방벽 +6", at: b, .cyan) }
             if rules.contains("k_thread"), !sharing, let mate = partners(of: u).first(where: { $0.alive }) {          // 엉킨 실타래
                 let part = amount * 0.2; amount -= part; sharing = true; hurt(mate, part, from: nil, chain: 9); sharing = false
@@ -1058,6 +1064,7 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     private func onFoeDown(_ u: Unit, by: Unit?) {
+        if rules.contains("x_blood") { for a in allies where a.alive { restore(a, a.maxHp * 0.03, from: nil) } }   // 붉은 계약
         if u.burn > 0 { burnKills += 1 }
         if u.markUntil > clock { markedKills += 1 }
         if let k = by, k.side == .ally {
