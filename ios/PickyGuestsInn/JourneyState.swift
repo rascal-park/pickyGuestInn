@@ -109,6 +109,7 @@ final class JourneyState: ObservableObject {
     @Published var ruleCards: [String] = []        // owned rule-changing cards (docs/18); battle reads them via ruleFlags
     @Published var eventId: String?                // 수상한 문: the event room being shown (nil = none)
     @Published var eventResult: String?            // what the chosen option did (shown until the player moves on)
+    @Published var shelfOrder: [String] = []        // shop display order fixed at open; sold slots stay in place (saved)
     @Published var stock: [String] = []            // this shop's goods: card/relic ids ("heal" = 40% heal item)
     private var noShopStreak = 0                   // maintenances in a row without a shop (2 in a row -> next is certain)
     @Published var repGain = 0                     // reputation earned by this journey (end screen)
@@ -131,7 +132,7 @@ final class JourneyState: ObservableObject {
     func reset() {
         step = .prepare; night = 1; buffs = Buffs(); door = nil; doors = []; rewards = []; rewardOptions = []; rerolled = false; rerollsUsed = 0; appliedTx = []; visitors = []
         repGain = 0; newTiers = []; picking = nil; joining = nil; refused = []; cleared = false; log = []; visited = []; newWishes = []; fulfilled = []
-        gold = 0; shopOpen = false; lastGain = 0; noShopStreak = 0; relics = []; ruleCards = []; stock = []; eventId = nil; eventResult = nil
+        gold = 0; shopOpen = false; lastGain = 0; noShopStreak = 0; relics = []; ruleCards = []; stock = []; shelfOrder = []; eventId = nil; eventResult = nil
         // Start: the innkeeper alone. Three random first guests wait at the door; the player takes 1 or 2 of them.
         party = [PartyMember(id: "innkeeper", hpFrac: 1)]
         joinedIds = []
@@ -527,7 +528,7 @@ final class JourneyState: ObservableObject {
         picking = nil; joining = nil
         shopOpen = Double.random(in: 0..<1) < Self.shopChance(afterNight: night, streak: noShopStreak)
         noShopStreak = shopOpen ? 0 : noShopStreak + 1
-        if shopOpen { visitors = []; stock = makeStock() }          // shop and guests are exclusive (docs/12)
+        if shopOpen { visitors = []; stock = makeStock(); shelfOrder = stock }          // shop and guests are exclusive (docs/12)
         step = .maintenance
     }
     private var refused: Set<String> = []
@@ -666,7 +667,7 @@ final class JourneyState: ObservableObject {
     private struct Save: Codable {
         var step: Step, night: Int, party: [PartyMember], buffs: Buffs, door: JourneyDoor?, doors: [JourneyDoor], rewards: [RewardKind]
         var visitors: [String], refused: [String], visited: [DoorKind], fulfilled: [String], newWishes: [String], log: [String]
-        var rewardOpts: [String]?, rerolled: Bool?, rerolls: Int?, gold: Int?, noShopStreak: Int?, shopOpen: Bool?, relics: [String]?, ruleCards: [String]?, stock: [String]?, level: Int?, joined: [String]?, eventId: String?, eventResult: String?, schemaVersion: Int?, appliedTx: [String]?   // optional: older saves still load
+        var rewardOpts: [String]?, rerolled: Bool?, rerolls: Int?, gold: Int?, noShopStreak: Int?, shopOpen: Bool?, relics: [String]?, ruleCards: [String]?, stock: [String]?, shelfOrder: [String]?, level: Int?, joined: [String]?, eventId: String?, eventResult: String?, schemaVersion: Int?, appliedTx: [String]?   // optional: older saves still load
     }
     static let schemaVersion = 2          // 1 = no version field (older saves). Unknown newer versions are not loaded.
     private static let saveKey = "journeySave.v1"
@@ -678,7 +679,7 @@ final class JourneyState: ObservableObject {
         guard !restoring, step != .prepare, step != .ended else { return }
         let s = Save(step: step, night: night, party: party, buffs: buffs, door: door, doors: doors, rewards: [], visitors: visitors,
                      refused: Array(refused), visited: visited, fulfilled: Array(fulfilled), newWishes: newWishes, log: log,
-                     rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult, schemaVersion: Self.schemaVersion, appliedTx: Array(appliedTx))
+                     rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, shelfOrder: shelfOrder, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult, schemaVersion: Self.schemaVersion, appliedTx: Array(appliedTx))
         if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: Self.saveKey) }
     }
 
@@ -690,7 +691,7 @@ final class JourneyState: ObservableObject {
         restoring = true
         night = s.night; party = s.party; buffs = s.buffs; door = s.door; doors = s.doors; rewards = s.rewards
         visitors = s.visitors; refused = Set(s.refused); visited = s.visited; fulfilled = Set(s.fulfilled); newWishes = s.newWishes; log = s.log
-        rewardOptions = s.rewardOpts ?? []; rerollsUsed = s.rerolls ?? 0; rerolled = s.rerolled ?? false; gold = s.gold ?? 0; noShopStreak = s.noShopStreak ?? 0; shopOpen = s.shopOpen ?? false; relics = s.relics ?? []; ruleCards = s.ruleCards ?? []; stock = s.stock ?? []; level = s.level ?? 0; joinedIds = Set(s.joined ?? []); eventId = s.eventId; eventResult = s.eventResult; appliedTx = Set(s.appliedTx ?? [])
+        rewardOptions = s.rewardOpts ?? []; rerollsUsed = s.rerolls ?? 0; rerolled = s.rerolled ?? false; gold = s.gold ?? 0; noShopStreak = s.noShopStreak ?? 0; shopOpen = s.shopOpen ?? false; relics = s.relics ?? []; ruleCards = s.ruleCards ?? []; stock = s.stock ?? []; shelfOrder = s.shelfOrder ?? (s.stock ?? []); level = s.level ?? 0; joinedIds = Set(s.joined ?? []); eventId = s.eventId; eventResult = s.eventResult; appliedTx = Set(s.appliedTx ?? [])
         picking = nil; joining = nil; cleared = false
         restoring = false
         if s.step == .reward && rewardOptions.isEmpty { rewardOptions = makeRewardOptions() }

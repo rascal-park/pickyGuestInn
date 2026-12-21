@@ -356,7 +356,7 @@ struct InnShopScreen: View {
             } else { Color.clear.frame(width: 1) }
         })
         .background(Image("lobel_shop_counter").resizable().scaledToFill().opacity(0.35).ignoresSafeArea())
-        .onAppear { if shelf.isEmpty { shelf = journey.stock } }
+        .onAppear { if shelf.isEmpty { shelf = journey.shelfOrder.isEmpty ? journey.stock : journey.shelfOrder } }
         .onChange(of: journey.stock) { new in if !Set(new).isSubset(of: Set(shelf)) { shelf = new } }
     }
 
