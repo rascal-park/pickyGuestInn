@@ -18,7 +18,7 @@ struct BattleScreen: View {
     @State private var openSynergy: String?
     @State private var doorLocked = false
     @State private var showJournal = false
-    @StateObject private var keyhole = KeyholeDriver()
+    @State private var dive: DoorDiveRequest?
     @State private var showFirstRoom = false   // 첫 밤: 출발 전에 슬라임방 카드를 한 번 보여 준다
     @State private var prepareStep = 0   // 0 = 시작 손님 고르기, 1 = 첫 소품·출발
     private enum Hub { case home, shop, recruit, lineup }   // home = 아직 시작 전(허브 화면 없음)
@@ -44,8 +44,8 @@ struct BattleScreen: View {
             }
             if showFirstRoom { firstRoom }
             if showPause { pauseMenu }
-            if keyhole.active {
-                KeyholeOverlay(center: keyhole.center, closed: keyhole.closed, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+            if let dive {
+                DoorDive(request: dive) { self.dive = nil }.id(dive.id)
             }
             #if DEBUG
             if !journey.statDelta.isEmpty && journey.step != .fight {
@@ -228,8 +228,9 @@ struct BattleScreen: View {
             VStack(spacing: 10) {
                 Text("첫 번째 방").font(.system(size: 22, weight: .heavy)).foregroundColor(paper)
                 roomCard(name: "슬라임방", reward: "첫 밤 · 슬라임이 몰려온다", asset: "door_slime",
-                         border: Color(red: 0.80, green: 0.62, blue: 0.28), badge: nil, label: "슬라임방. 첫 번째 방. 누르면 입장합니다") { p in
-                    keyhole.run(from: p) { showFirstRoom = false; journey.startFight() }
+                         border: Color(red: 0.80, green: 0.62, blue: 0.28), badge: nil, label: "슬라임방. 첫 번째 방. 누르면 입장합니다") { rect in
+                    guard dive == nil else { return }
+                    dive = DoorDiveRequest(asset: "door_slime", rect: rect) { showFirstRoom = false; journey.startFight() }
                 }
             }
         }
@@ -300,20 +301,20 @@ struct BattleScreen: View {
             : d.kind == .guardian ? Color(red: 0.95, green: 0.8, blue: 0.45) : Color(red: 0.80, green: 0.62, blue: 0.28)
         return roomCard(name: d.name, reward: d.reward, asset: asset, border: border,
                         badge: isRestTemp ? "촛불방 · 임시 이미지" : nil, extra: journey.foePreview(d),
-                        label: "\(d.name). \(d.reward). \(d.hint)") { p in
-            guard !doorLocked else { return }
+                        label: "\(d.name). \(d.reward). \(d.hint)") { rect in
+            guard !doorLocked, dive == nil else { return }
             doorLocked = true
-            keyhole.run(from: p) { journey.choose(d); doorLocked = false }
+            dive = DoorDiveRequest(asset: asset, rect: rect) { journey.choose(d); doorLocked = false }
         }
     }
 
-    /// 방 카드 공통 틀. 탭하면 카드 중심(열쇠구멍 위치 근사)을 넘겨 준다.
+    /// 방 카드 공통 틀. 탭하면 문 그림의 화면 위치(카드 안쪽 6pt, 정사각형)를 넘겨 준다. 그 문의 열쇠구멍으로 들어간다.
     private func roomCard(name: String, reward: String, asset: String, border: Color, badge: String?, extra: String? = nil,
-                          label: String, tap: @escaping (CGPoint) -> Void) -> some View {
+                          label: String, tap: @escaping (CGRect) -> Void) -> some View {
         let hasArt = UIImage(named: asset) != nil
         return GeometryReader { g in
             let f = g.frame(in: .global)
-            Button { tap(CGPoint(x: f.midX, y: f.minY + f.height * 0.42)) } label: { cardBody(name, reward, asset, hasArt, border, badge, extra) }
+            Button { tap(CGRect(x: f.minX + 6, y: f.minY + 6, width: f.width - 12, height: f.width - 12)) } label: { cardBody(name, reward, asset, hasArt, border, badge, extra) }
                 .buttonStyle(.plain)
         }
         .frame(width: 160, height: extra == nil ? 214 : 230)

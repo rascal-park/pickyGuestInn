@@ -1,66 +1,113 @@
 import SwiftUI
+import UIKit
 
-/// 열쇠구멍 전환: 화면이 눌린 문의 열쇠구멍으로 조여들고(0.4초), 화면이 바뀐 뒤 다시 열린다(0.4초).
-/// 동작 줄이기: 0.2초 페이드만. 전환 중 추가 입력은 막는다. (SwiftUI만 사용, Android 포팅 시 같은 수치로 재현)
-struct KeyholeShape: Shape {
-    var center: CGPoint
-    var scale: CGFloat                       // 1 = 열쇠구멍 크기, 클수록 화면이 보인다
-    static let base: CGFloat = 36            // 열쇠구멍 높이(pt)
-    var animatableData: CGFloat { get { scale } set { scale = newValue } }
-
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.addRect(rect.insetBy(dx: -4, dy: -4))
-        let h = Self.base * scale, r = h * 0.28
-        let top = CGPoint(x: center.x, y: center.y - h * 0.15)
-        p.addEllipse(in: CGRect(x: top.x - r, y: top.y - r, width: r * 2, height: r * 2))
-        var t = Path()
-        t.move(to: CGPoint(x: center.x - r * 0.45, y: top.y))
-        t.addLine(to: CGPoint(x: center.x + r * 0.45, y: top.y))
-        t.addLine(to: CGPoint(x: center.x + r * 0.9, y: center.y + h * 0.5))
-        t.addLine(to: CGPoint(x: center.x - r * 0.9, y: center.y + h * 0.5))
-        t.closeSubpath()
-        p.addPath(t)
-        return p
-    }
+/// A tap on a room card: which door art, where it sits on screen, and what to do once the screen is black.
+struct DoorDiveRequest: Identifiable {
+    let id = UUID()
+    let asset: String
+    /// The door picture's frame in screen (global) points.
+    let rect: CGRect
+    let action: () -> Void
 }
 
-struct KeyholeOverlay: View {
-    let center: CGPoint
-    let closed: Bool                         // true = 열쇠구멍만 보이는 상태
-    let reduceMotion: Bool
+/// Door -> room, the same move as title -> game: the camera dives into the tapped door's keyhole, the view breaks into
+/// pixels and goes black, the room is switched in, then the black lifts. About 1.5 s; input is blocked throughout.
+/// Reduce Motion: a 0.2 s fade to black and back.
+struct DoorDive: View {
+    let request: DoorDiveRequest
+    let finished: () -> Void
+
+    @State private var start = Date()
+    @State private var frames: [CGImage] = []
+    @State private var acted = false
+    @State private var over = false
+
+    private static let reduce = UIAccessibility.isReduceMotionEnabled
+    private static let zoomTime = reduce ? 0.0 : 0.7
+    private static let pixelTime = reduce ? 0.0 : 0.4
+    private static let blackTime = reduce ? 0.2 : 0.12
+    private static let revealTime = reduce ? 0.2 : 0.35
+    private static let zoom: CGFloat = 18
+    private static let pixelWidths = [96, 60, 36, 22]
+
+    /// Keyhole centre in each door picture (fraction of width, height), measured from the art.
+    private static let holes: [String: CGPoint] = [
+        "door_abyss": CGPoint(x: 0.498, y: 0.539), "door_antNest": CGPoint(x: 0.500, y: 0.558),
+        "door_clocktower": CGPoint(x: 0.505, y: 0.501), "door_dawn": CGPoint(x: 0.500, y: 0.537),
+        "door_dock": CGPoint(x: 0.505, y: 0.509), "door_graveyard": CGPoint(x: 0.495, y: 0.543),
+        "door_mountain": CGPoint(x: 0.501, y: 0.530), "door_mushroom": CGPoint(x: 0.500, y: 0.512),
+        "door_mystery": CGPoint(x: 0.501, y: 0.514), "door_plains": CGPoint(x: 0.496, y: 0.506),
+        "door_slime": CGPoint(x: 0.500, y: 0.504), "door_wolfDen": CGPoint(x: 0.493, y: 0.527),
+    ]
+
+    private var hole: CGPoint { Self.holes[request.asset] ?? CGPoint(x: 0.5, y: 0.52) }
+
+    /// The part of the door that fills the screen at the end of the dive, with fewer and fewer pixels.
+    private func makeFrames(_ art: CGImage, screen: CGSize) -> [CGImage] {
+        let pointsPerPixel = request.rect.width * Self.zoom / CGFloat(art.width)
+        let cw = screen.width / pointsPerPixel, ch = screen.height / pointsPerPixel
+        let rect = CGRect(x: hole.x * CGFloat(art.width) - cw / 2, y: hole.y * CGFloat(art.height) - ch / 2, width: cw, height: ch).integral
+        guard let crop = art.cropping(to: rect) else { return [] }
+        let aspect = screen.width / max(1, screen.height)
+        return Self.pixelWidths.compactMap { w in
+            let h = max(1, Int(CGFloat(w) / aspect))
+            guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            ctx.interpolationQuality = .medium
+            ctx.draw(crop, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return ctx.makeImage()
+        }
+    }
 
     var body: some View {
-        GeometryReader { geo in
-            let full = max(geo.size.width, geo.size.height) / KeyholeShape.base * 2.2
-            if reduceMotion {
-                Color.black.opacity(closed ? 1 : 0)
-            } else {
-                KeyholeShape(center: center, scale: closed ? 1 : full)
-                    .fill(Color.black, style: FillStyle(eoFill: true))
+        GeometryReader { proxy in
+            let size = proxy.size
+            let r = request.rect
+            let kh = CGPoint(x: r.minX + hole.x * r.width, y: r.minY + hole.y * r.height)
+            let art = UIImage(named: request.asset)?.cgImage
+            let actAt = Self.zoomTime + Self.pixelTime + Self.blackTime
+            let endAt = actAt + Self.revealTime
+            TimelineView(.animation) { timeline in
+                let t = timeline.date.timeIntervalSince(start)
+                ZStack {
+                    if t < Self.zoomTime {
+                        let p = t / Self.zoomTime, e = p * p * p              // slow start, fast dive
+                        Color.black.opacity(min(1, t / 0.25))
+                        if let art {
+                            Image(decorative: art, scale: 1).interpolation(.high).resizable()
+                                .frame(width: r.width, height: r.height)
+                                .position(x: r.midX, y: r.midY)
+                                .scaleEffect(pow(Self.zoom, e), anchor: UnitPoint(x: kh.x / max(1, size.width), y: kh.y / max(1, size.height)))
+                                .offset(x: (size.width / 2 - kh.x) * e, y: (size.height / 2 - kh.y) * e)
+                        }
+                    } else if t < Self.zoomTime + Self.pixelTime, !frames.isEmpty {
+                        let step = min(frames.count - 1, Int((t - Self.zoomTime) / (Self.pixelTime / Double(frames.count))))
+                        Image(decorative: frames[max(0, step)], scale: 1).interpolation(.none).resizable()
+                            .frame(width: size.width, height: size.height)
+                            .overlay(Color.black.opacity(Double(step) / Double(frames.count)))
+                    } else if t < actAt {
+                        Color.black.opacity(Self.reduce ? min(1, t / Self.blackTime) : 1)
+                    } else {
+                        Color.black.opacity(max(0, 1 - (t - actAt) / Self.revealTime))
+                    }
+                }
+                .frame(width: size.width, height: size.height)
+                .onChange(of: t >= actAt) { now in
+                    if now && !acted { acted = true; request.action() }
+                }
+                .onChange(of: t >= endAt) { now in
+                    if now && !over { over = true; finished() }
+                }
+            }
+            .onAppear {
+                start = Date()
+                if let art, !Self.reduce { frames = makeFrames(art, screen: size) }
             }
         }
         .ignoresSafeArea()
-        .allowsHitTesting(closed || false)
-    }
-}
-
-/// 전환 진행기. `run(from:action:)`: 조이기 → action(화면 전환) → 열기.
-final class KeyholeDriver: ObservableObject {
-    @Published var active = false
-    @Published var closed = false
-    @Published var center = CGPoint(x: 333, y: 187)
-    var duration: Double { UIAccessibility.isReduceMotionEnabled ? 0.2 : 0.4 }
-
-    func run(from point: CGPoint, action: @escaping () -> Void) {
-        guard !active else { return }               // 연타: 첫 탭만
-        center = point; active = true; closed = false
-        let d = duration
-        withAnimation(.easeIn(duration: d)) { closed = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + d) {
-            action()
-            withAnimation(.easeOut(duration: d)) { self.closed = false }
-            DispatchQueue.main.asyncAfter(deadline: .now() + d) { self.active = false }
-        }
+        .contentShape(Rectangle())
+        .onTapGesture {}
+        .onAppear { InnSound.play("welcome", volume: 0.6) }
+        .accessibilityHidden(true)
     }
 }
