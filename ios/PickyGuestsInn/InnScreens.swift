@@ -273,13 +273,49 @@ struct InnLineupScreen: View {
             HStack(spacing: 8) {
                 column(slots: [2, 3], title: "뒷열 · 랜턴").frame(width: w * 4)
                 column(slots: [0, 1], title: "앞열 · 열쇠").frame(width: w * 4)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("안내").font(.system(size: 12, weight: .bold)).foregroundColor(screenPaper)
-                    Text("루미에는 고정이며 반대 열로만 이동합니다.").font(.system(size: 12))
-                    Text("손님은 열 역할이 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
-                    Spacer()
-                }.padding(8).frame(width: w * 2).background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
+                effectPanel.frame(width: w * 2)
             }
+        }
+    }
+
+    // 시너지(황동)·인연(청록) 칩: 이름만 표시, 누르고 있는 동안만 상세 오버레이 (대표님 지시). 판정은 JourneyState.activeEffects 하나만 사용.
+    // 오버레이 크기·누름 시간은 GPT 시안 확정 전 임시값.
+    @State private var pressed: JourneyState.ActiveEffect?
+
+    private var effectPanel: some View {
+        let effects = JourneyState.activeEffects(for: draft.map { $0.id })
+        let syn = effects.filter { $0.kind == .synergy }, bond = effects.filter { $0.kind == .bond }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                chipGroup("시너지", syn, color: screenGold)
+                chipGroup("인연", bond, color: Color(red: 0.3, green: 0.8, blue: 0.75))
+                Text("칩을 누르고 있으면 상세가 보입니다.").font(.system(size: 11)).foregroundColor(.gray)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(8).background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
+        .overlay(alignment: .topLeading) {
+            if let e = pressed {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(e.name).font(.system(size: 13, weight: .heavy))
+                    Text(e.members.joined(separator: " · ")).font(.system(size: 12))
+                    Text(e.detail).font(.system(size: 12)).foregroundColor(screenPaper)
+                }
+                .padding(8).frame(width: 190, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.92)))
+                .offset(x: -198, y: 0)          // 칩 왼쪽(손가락 바깥)에 띄운다
+                .allowsHitTesting(false)
+            }
+        }
+    }
+
+    @ViewBuilder private func chipGroup(_ title: String, _ list: [JourneyState.ActiveEffect], color: Color) -> some View {
+        Text(title).font(.system(size: 11, weight: .bold)).foregroundColor(screenPaper)
+        if list.isEmpty { Text("없음").font(.system(size: 11)).foregroundColor(.gray) }
+        ForEach(list) { e in
+            Text(e.name).font(.system(size: 12, weight: .bold)).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.8)
+                .padding(.horizontal, 8).padding(.vertical, 5)
+                .background(Capsule().fill(color.opacity(0.16))).overlay(Capsule().stroke(color, lineWidth: 1))
+                .gesture(DragGesture(minimumDistance: 0).onChanged { _ in pressed = e }.onEnded { _ in pressed = nil })
         }
     }
 
@@ -302,7 +338,9 @@ struct InnLineupScreen: View {
                     if let m {
                         ProgressView(value: Double(m.hpFrac)).tint(.green)
                         if keeper {
-                            Text((s < 2 ? "열쇠 · 공격 ×0.7 체력 ×1.3" : "랜턴 · 공격 ×1.4 체력 ×0.8")).font(.system(size: 11)).foregroundColor(screenGold)
+                            Text((s < 2 ? "열쇠 · 공격 ×0.7 체력 ×1.3" : "랜턴 · 공격 ×1.4 체력 ×0.8")).font(.system(size: 11)).foregroundColor(screenGold).lineLimit(1).minimumScaleFactor(0.7)
+                        } else {
+                            Text(s < 2 ? "앞열" : "뒷열").font(.system(size: 11)).foregroundColor(.gray)
                         }
                     }
                 }
