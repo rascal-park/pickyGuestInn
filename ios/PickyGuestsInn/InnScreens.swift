@@ -93,7 +93,7 @@ struct InnRecruitScreen: View {
     }
 
     private var canConfirm: Bool { picked != nil && (!full || leaving != nil) }
-    private func displayName(_ id: String) -> String { BattleScene.specs[id]?.name ?? id }
+    private func displayName(_ id: String) -> String { innDisplayName(id) }
     private var leavingName: String? {
         guard let i = leaving, i < journey.party.count else { return nil }
         return displayName(journey.party[i].id)
@@ -141,30 +141,8 @@ struct InnRecruitScreen: View {
     }
 
     private func candidateCard(_ id: String, height: CGFloat) -> some View {
-        let on = picked == id
-        return VStack(spacing: 4) {
-            Button { picked = on ? nil : id } label: {
-                VStack(spacing: 4) {
-                    GuestIdleSprite(id: id, height: min(height * 0.5, 160) * (on ? 1.075 : 1))
-                        .padding(.top, 4)
-                        .background(alignment: .bottom) { Ellipse().fill(Color(hex: 0xCB9A59).opacity(0.27)).frame(width: 110, height: 16).offset(y: -2) }
-                        .overlay(alignment: .topTrailing) { if on { Text("✓").font(.system(size: 16, weight: .heavy)).foregroundColor(screenGold) } }
-                    Text(displayName(id)).font(.system(size: 14, weight: .bold))
-                    if let r = InnCandidateInfo.role[id] { Text(r).font(.system(size: 12)).foregroundColor(screenGold).lineLimit(1) }
-                    Text(InnCandidateInfo.skill(id)).font(.system(size: 12)).foregroundColor(screenPaper)
-                        .lineLimit(2).multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            }.buttonStyle(.plain)
-            Text("상세").font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
-                .frame(minWidth: 44, minHeight: 32)
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(screenGold.opacity(0.6)))
-                .gesture(DragGesture(minimumDistance: 0).onChanged { _ in detailId = id }.onEnded { _ in detailId = nil })
-                .accessibilityLabel("\(displayName(id)) 상세 보기")
-        }
-        .frame(width: 150).frame(maxHeight: .infinity).padding(6)
-        .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.04)))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color.clear, lineWidth: 2))
+        InnCandidateCard(id: id, height: height, on: picked == id, locked: false,
+                         onTap: { picked = (picked == id) ? nil : id }, onDetail: { detailId = $0 })
     }
 
     private var replacementRow: some View {
@@ -188,19 +166,7 @@ struct InnRecruitScreen: View {
         }
     }
 
-    private func detailOverlay(_ id: String) -> some View {
-        VStack(spacing: 4) {
-            Text(displayName(id)).font(.system(size: 14, weight: .bold)).foregroundColor(screenGold)
-            if let w = JourneyState.wishText[id] { Text("소원 · " + w).font(.system(size: 12)).foregroundColor(screenPaper) }
-            if let b = InnBond.table[id] {
-                Text("◇ " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
-                Text(b.text).font(.system(size: 12)).foregroundColor(screenPaper)
-            }
-        }
-        .multilineTextAlignment(.center).padding(12).frame(maxWidth: 320)
-        .background(RoundedRectangle(cornerRadius: 10).fill(screenPanel.opacity(0.97)))
-        .allowsHitTesting(false)
-    }
+    private func detailOverlay(_ id: String) -> some View { InnCandidateDetail(id: id) }
 
     @ViewBuilder private var detail: some View {
         if let id = picked {
@@ -585,6 +551,7 @@ struct InnPrepareScreen: View {
     let back: () -> Void
     let start: () -> Void
     @State private var focus: String?
+    @State private var detailId: String?
 
     var body: some View {
         InnScaffold(title: step == 0 ? "첫 번째 밤 · 손님 2명 고르기" : "첫 번째 밤 · 소품 고르기", gold: journey.gold, barColor: Color(hex: 0x231922).opacity(0.96), background: AnyView(ZStack { Image("lobel_shop_counter").resizable().scaledToFill(); LinearGradient(colors: [Color(hex: 0x1C1515).opacity(0.78), Color(hex: 0x1C1515).opacity(0.92)], startPoint: .top, endPoint: .bottom) }.ignoresSafeArea()), content: {
@@ -616,35 +583,15 @@ struct InnPrepareScreen: View {
                 }.frame(maxHeight: .infinity)
                 synergyInfo.frame(height: 34)
             }
+            .overlay { if let d = detailId { InnCandidateDetail(id: d) } }
         }
     }
 
     private func guestCard(_ id: String, height: CGFloat) -> some View {
         let on = journey.ids.contains(id)
         let locked = !on && journey.startGuests >= JourneyState.maxStartGuests
-        let spec = BattleScene.specs[id]
-        return Button { focus = id; journey.toggleStart(id) } label: {
-            VStack(spacing: 3) {
-                GuestIdleSprite(id: id, height: min(height * 0.5, 160) * (on ? 1.075 : 1))
-                    .overlay(alignment: .topTrailing) { if on { Text("✓").font(.system(size: 16, weight: .heavy)).foregroundColor(screenGold) } }
-                Text(spec?.name ?? id).font(.system(size: 14, weight: .bold))
-                if let spec {
-                    Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초")
-                        .font(.system(size: 12)).foregroundColor(.gray).lineLimit(1).minimumScaleFactor(0.8)
-                }
-                if let r = InnCandidateInfo.role[id] { Text(r).font(.system(size: 12)).foregroundColor(screenGold).lineLimit(1) }
-                Text(InnCandidateInfo.skill(id)).font(.system(size: 12)).foregroundColor(screenPaper)
-                    .lineLimit(2).multilineTextAlignment(.center)
-                if let b = InnBond.table[id] {
-                    Text("◇ " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
-                    Text(b.text).font(.system(size: 12)).foregroundColor(screenPaper).lineLimit(2).multilineTextAlignment(.center)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(6)
-            .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.04)))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color.clear, lineWidth: 2))
-            .opacity(locked ? 0.45 : 1)
-        }.buttonStyle(.plain).disabled(locked)
+        return InnCandidateCard(id: id, height: height, on: on, locked: locked,
+                                onTap: { focus = id; journey.toggleStart(id) }, onDetail: { detailId = $0 })
     }
 
     @ViewBuilder private var synergyInfo: some View {
@@ -688,3 +635,60 @@ struct InnPrepareScreen: View {
         }
     }
 }
+
+
+// MARK: 공용 후보 카드 (영입·첫밤 손님 고르기)
+struct InnCandidateCard: View {
+    let id: String
+    let height: CGFloat
+    let on: Bool
+    let locked: Bool
+    let onTap: () -> Void
+    let onDetail: (String?) -> Void
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Button(action: onTap) {
+                VStack(spacing: 4) {
+                    GuestIdleSprite(id: id, height: min(height * 0.5, 160) * (on ? 1.075 : 1))
+                        .padding(.top, 4)
+                        .background(alignment: .bottom) { Ellipse().fill(Color(hex: 0xCB9A59).opacity(0.27)).frame(width: 110, height: 16).offset(y: -2) }
+                        .overlay(alignment: .topTrailing) { if on { Text("✓").font(.system(size: 16, weight: .heavy)).foregroundColor(screenGold) } }
+                    Text(innDisplayName(id)).font(.system(size: 14, weight: .bold))
+                    if let r = InnCandidateInfo.role[id] { Text(r).font(.system(size: 12)).foregroundColor(screenGold).lineLimit(1) }
+                    Text(InnCandidateInfo.skill(id)).font(.system(size: 12)).foregroundColor(screenPaper)
+                        .lineLimit(2).multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            }.buttonStyle(.plain).disabled(locked)
+            Text("상세").font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
+                .frame(minWidth: 44, minHeight: 32)
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(screenGold.opacity(0.6)))
+                .gesture(DragGesture(minimumDistance: 0).onChanged { _ in onDetail(id) }.onEnded { _ in onDetail(nil) })
+                .accessibilityLabel("\(innDisplayName(id)) 상세 보기")
+        }
+        .frame(width: 150).frame(maxHeight: .infinity).padding(6)
+        .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.04)))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color.clear, lineWidth: 2))
+        .opacity(locked ? 0.45 : 1)
+    }
+}
+
+struct InnCandidateDetail: View {
+    let id: String
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(innDisplayName(id)).font(.system(size: 14, weight: .bold)).foregroundColor(screenGold)
+            if let w = JourneyState.wishText[id] { Text("소원 · " + w).font(.system(size: 12)).foregroundColor(screenPaper) }
+            if let b = InnBond.table[id] {
+                Text("◇ " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
+                Text(b.text).font(.system(size: 12)).foregroundColor(screenPaper)
+            }
+        }
+        .multilineTextAlignment(.center).padding(12).frame(maxWidth: 320)
+        .background(RoundedRectangle(cornerRadius: 10).fill(screenPanel.opacity(0.97)))
+        .allowsHitTesting(false)
+    }
+}
+
+func innDisplayName(_ id: String) -> String { BattleScene.specs[id]?.name ?? id }
