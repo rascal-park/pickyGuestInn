@@ -18,6 +18,7 @@ struct BattleScreen: View {
     @State private var prepareStep = 0   // 0 = 시작 손님 고르기, 1 = 첫 소품·출발
     private enum Hub { case home, shop, recruit, lineup }
     @State private var hub: Hub = .home
+    @State private var newGuest: String?
 
     private let paper = Color(red: 0.95, green: 0.8, blue: 0.6)
 
@@ -114,8 +115,8 @@ struct BattleScreen: View {
     // MARK: maintenance
     @ViewBuilder private var maintenance: some View {
         switch hub {
-        case .recruit: InnRecruitScreen(journey: journey) { hub = .home }
-        case .lineup: InnLineupScreen(journey: journey) { hub = .home }
+        case .recruit: InnRecruitScreen(journey: journey, leave: { hub = .home }, onRecruited: { id in newGuest = id; hub = .lineup })
+        case .lineup: InnLineupScreen(journey: journey, leave: { newGuest = nil; hub = .home }, highlightId: newGuest)
         case .shop: InnShopScreen(journey: journey) { hub = .home }
         default:
             InnHubScreen(journey: journey, openShop: { hub = .shop }, openRecruit: { hub = .recruit }, openLineup: { hub = .lineup })

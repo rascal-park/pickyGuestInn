@@ -65,6 +65,8 @@ private struct InnButton: View {
 struct InnRecruitScreen: View {
     @ObservedObject var journey: JourneyState
     let leave: () -> Void
+    /// 영입 확정 직후 호출 — 완료 화면 없이 바로 배치표로 넘어간다 (recruit.html 기준).
+    let onRecruited: (String) -> Void
     @State private var picked: String?
     @State private var leaving: Int?
     @State private var confirmRefuse = false
@@ -96,9 +98,8 @@ struct InnRecruitScreen: View {
     }
     /// 만석이면 버튼에 나갈 손님 이름을 보여 줘서 잘못된 교체를 막는다 (docs/30 C-25).
     private var confirmTitle: String {
-        guard full else { return "영입" }
-        if let n = leavingName { return "\(n) 내보내고 영입" }
-        return "교체할 손님 선택"
+        guard full else { return "영입하기" }
+        return "교체하기"
     }
     private var statusText: String {
         guard let p = picked else { return cands.isEmpty ? "더 찾아온 손님이 없습니다." : "합류할 손님을 고르세요." }
@@ -110,8 +111,10 @@ struct InnRecruitScreen: View {
     private func confirm() {
         guard let id = picked else { return }
         if full, let i = leaving { journey.accept(id); journey.replace(at: i) } else if !full { journey.accept(id) }
+        // 영입은 1회에 딱 1명: 나머지 후보는 떠난다 (재방문 금지 목록에는 넣지 않음).
+        journey.visitors.removeAll()
         picked = nil; leaving = nil
-        if journey.visitors.isEmpty { leave() }
+        onRecruited(id)
     }
 
     private var bodyView: some View {
@@ -199,6 +202,9 @@ struct InnRecruitScreen: View {
 struct InnLineupScreen: View {
     @ObservedObject var journey: JourneyState
     let leave: () -> Void
+    /// 방금 영입한 손님: 해당 칸을 잠깐 강조한다.
+    var highlightId: String? = nil
+    @State private var flash = false
     @State private var box = DraftBox<[PartyMember]>([])
     @State private var from: Int?
     @State private var notice: String?
@@ -216,7 +222,13 @@ struct InnLineupScreen: View {
                 InnButton(title: "배치 저장", kind: .primary, enabled: box.isDirty) { save() }
             }
         })
-        .onAppear { box = DraftBox(journey.party); history = [] }
+        .onAppear {
+            box = DraftBox(journey.party); history = []
+            if highlightId != nil {
+                flash = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { flash = false } }
+            }
+        }
     }
 
     private var hint: String {
@@ -330,6 +342,7 @@ struct InnLineupScreen: View {
         let m: PartyMember? = s < draft.count ? draft[s] : nil
         let keeper = m?.id == "innkeeper"
         let target = from.map { canMove($0, to: s) } ?? false
+        let fresh = flash && m != nil && m?.id == highlightId
         return Button { tap(s) } label: {
             HStack(spacing: 6) {
                 if let m { GuestIdleSprite(id: m.id, height: 70) } else { Spacer().frame(width: 60) }
@@ -346,8 +359,8 @@ struct InnLineupScreen: View {
                 }
             }
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 10).fill(from == s ? screenGold.opacity(0.2) : Color.white.opacity(0.05)))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(from == s ? screenGold : (target ? Color.green.opacity(0.8) : Color.clear), lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 10).fill(from == s || fresh ? screenGold.opacity(0.2) : Color.white.opacity(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(from == s || fresh ? screenGold : (target ? Color.green.opacity(0.8) : Color.clear), lineWidth: 2))
         }.buttonStyle(.plain)
     }
 }
