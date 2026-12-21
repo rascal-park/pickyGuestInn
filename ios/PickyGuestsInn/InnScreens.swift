@@ -379,3 +379,130 @@ enum InnBond {
         "rabbit": ("깡총 응급처치", "체력 ≤50% 회피 · 그 외 회복 3%"),
     ]
 }
+
+// MARK: night 1 prepare (full screen, 2 steps)
+/// Step 0: pick 1~2 starting guests (full-body idle sprites). Step 1: pick the first relic and open the door.
+struct InnPrepareScreen: View {
+    @ObservedObject var journey: JourneyState
+    @Binding var step: Int
+    let back: () -> Void
+    let start: () -> Void
+    @State private var focus: String?
+
+    var body: some View {
+        InnScaffold(title: step == 0 ? "첫 번째 밤 · 손님 고르기" : "첫 번째 밤 · 소품 고르기", gold: journey.gold, content: {
+            if step == 0 { guestStep } else { relicStep }
+        }, left: {
+            if step == 0 { InnButton(title: "타이틀로", action: back) }
+            else { InnButton(title: "← 손님", action: { step = 0 }) }
+        }, mid: {
+            Text(statusText).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
+        }, right: {
+            if step == 0 { InnButton(title: "다음", kind: .primary, enabled: journey.startGuests >= 1) { step = 1 } }
+            else { InnButton(title: "문을 연다", kind: .primary, enabled: journey.startGuests >= 1 && journey.startChoiceDone, action: start) }
+        })
+    }
+
+    private var statusText: String {
+        if step == 0 {
+            return "여관주인과 함께할 손님을 1~2명 고르세요. 나머지는 이후 밤에 영입할 수 있습니다. (\(journey.startGuests)/\(JourneyState.maxStartGuests))"
+        }
+        return journey.startRelics.isEmpty ? "문 너머에서 슬라임이 몰려옵니다." : "첫 소품을 하나 고르세요."
+    }
+
+    // MARK: step 0
+    private var guestStep: some View {
+        GeometryReader { g in
+            HStack(spacing: 8) {
+                HStack(alignment: .bottom, spacing: 8) {
+                    ForEach(journey.visitors, id: \.self) { id in guestCard(id, height: g.size.height) }
+                }.frame(width: (g.size.width - 8) * 0.72)
+                VStack(spacing: 6) {
+                    Text("현재 파티").font(.system(size: 12, weight: .bold)).foregroundColor(screenPaper)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                        ForEach(0..<JourneyState.maxParty, id: \.self) { i in
+                            let m: PartyMember? = i < journey.party.count ? journey.party[i] : nil
+                            ZStack {
+                                if let m { GuestIdleSprite(id: m.id, height: 49) }
+                                if m?.id == "innkeeper" { Text("🔒").font(.system(size: 11)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 56)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06)))
+                        }
+                    }
+                    ScrollView { synergyInfo }
+                }
+                .padding(8).background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
+                .frame(width: (g.size.width - 8) * 0.28)
+            }
+        }
+    }
+
+    private func guestCard(_ id: String, height: CGFloat) -> some View {
+        let on = journey.ids.contains(id)
+        let locked = !on && journey.startGuests >= JourneyState.maxStartGuests
+        let spec = BattleScene.specs[id]
+        return Button { focus = id; journey.toggleStart(id) } label: {
+            VStack(spacing: 3) {
+                GuestIdleSprite(id: id, height: min(height * 0.5, 160) * (on ? 1.075 : 1))
+                    .overlay(alignment: .topTrailing) { if on { Text("✓").font(.system(size: 16, weight: .heavy)).foregroundColor(screenGold) } }
+                Text(spec?.name ?? id).font(.system(size: 14, weight: .bold))
+                if let spec {
+                    Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초")
+                        .font(.system(size: 12)).foregroundColor(.gray).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                Text(JourneyState.wishText[id].map { "소원 · " + $0 } ?? "").font(.system(size: 12)).foregroundColor(screenPaper)
+                    .lineLimit(2).multilineTextAlignment(.center)
+                if let b = InnBond.table[id] {
+                    Text("◇ " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
+                    Text(b.text).font(.system(size: 12)).foregroundColor(screenPaper).lineLimit(2).multilineTextAlignment(.center)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(6)
+            .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.04)))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color.clear, lineWidth: 2))
+            .opacity(locked ? 0.45 : 1)
+        }.buttonStyle(.plain).disabled(locked)
+    }
+
+    @ViewBuilder private var synergyInfo: some View {
+        let gains = focus.flatMap { journey.ids.contains($0) ? journey.previewGain($0) : nil } ?? []
+        VStack(alignment: .leading, spacing: 3) {
+            if gains.isEmpty { Text("손님을 탭하면 합류하고, 다시 탭하면 돌려보냅니다.").font(.system(size: 12)).foregroundColor(.gray) }
+            ForEach(gains, id: \.self) { Text("▲ " + $0).font(.system(size: 12, weight: .bold)).foregroundColor(.green) }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: step 1
+    private var relicStep: some View {
+        VStack(spacing: 10) {
+            if journey.startRelics.isEmpty {
+                Text("준비가 끝났습니다.").font(.system(size: 14)).foregroundColor(screenPaper).frame(maxHeight: .infinity)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(journey.startRelics, id: \.self) { id in
+                        let on = journey.relics.contains(id)
+                        let r = ShopData.relic(id)
+                        Button { journey.toggleStartRelic(id) } label: {
+                            VStack(spacing: 6) {
+                                Text(on ? "✓ 선택" : "소품").font(.system(size: 12, weight: .bold)).foregroundColor(on ? screenGold : screenPaper)
+                                Text(r?.name ?? id).font(.system(size: 16, weight: .heavy))
+                                Text(r?.text ?? "").font(.system(size: 14)).foregroundColor(screenPaper).multilineTextAlignment(.center)
+                            }
+                            .padding(10).frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.05)))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color.clear, lineWidth: 2))
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+            if MetaProgress.load().maxLevel > 0 {
+                HStack(spacing: 10) {
+                    InnButton(title: "−") { journey.setLevel(journey.level - 1) }
+                    Text(journey.level == 0 ? "보통의 밤" : "더 긴 밤 \(journey.level)단계 (적 +\(journey.level * 8)%)").font(.system(size: 14, weight: .bold))
+                    InnButton(title: "+") { journey.setLevel(journey.level + 1) }
+                }
+            }
+        }
+    }
+}

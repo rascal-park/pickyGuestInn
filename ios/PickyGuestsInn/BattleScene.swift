@@ -323,6 +323,7 @@ final class BattleScene: SKScene, ObservableObject {
         self.encounter = encounter
         InnSound.area = encounter.area
         setArea(encounter.area, boss: encounter.boss)
+        prewarm(party.map { $0.id } + encounter.waves.flatMap { $0 })
         damageBonus = buffs.attack; haste = buffs.haste
         song = []; songPeak = 0; clockTimer = 6; cookTimer = 12
         clockCasts = 0; meals = 0; healedTotal = 0; dodges = 0; burnKills = 0; markedKills = 0; fallen = 0; wishesMet = []
@@ -1087,11 +1088,23 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     // MARK: visuals
-    private func frames(_ u: Unit, _ pose: String) -> [SKTexture] {
-        let artId = u.spec.art.isEmpty ? u.spec.base : u.spec.art
+    private func frames(_ u: Unit, _ pose: String) -> [SKTexture] { frames(spec: u.spec, pose) }
+
+    /// Loads every pose of every unit of this fight before it starts, so no PNG is decoded in the middle of combat (wave spawn, first boss move).
+    private func prewarm(_ ids: [String]) {
+        var all: [SKTexture] = []
+        for id in Set(ids) {
+            guard let spec = Self.specs[id] else { continue }
+            for pose in spec.counts.keys { all += frames(spec: spec, pose) }
+        }
+        SKTexture.preload(all) { }
+    }
+
+    private func frames(spec: Spec, _ pose: String) -> [SKTexture] {
+        let artId = spec.art.isEmpty ? spec.base : spec.art
         let key = artId + pose
         if let t = textures[key] { return t }
-        let n = u.spec.counts[pose] ?? 1
+        let n = spec.counts[pose] ?? 1
         let list = (0..<n).compactMap { InnArt.texture("b_\(artId)_\(pose)_\($0)") }
         if MonsterArt.table[artId] != nil { list.forEach { $0.filteringMode = .linear } }   // painted art, not pixel art
         textures[key] = list
