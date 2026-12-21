@@ -69,7 +69,7 @@ struct InnRecruitScreen: View {
     let onRecruited: (String) -> Void
     @State private var picked: String?
     @State private var leaving: Int?
-    @State private var confirmRefuse = false
+    @State private var detailId: String?   // `상세`를 누르고 있는 동안만 표시
 
     private var full: Bool { journey.party.count >= journey.partyCap }
     private var cands: [String] { journey.visitors }
@@ -77,16 +77,11 @@ struct InnRecruitScreen: View {
     var body: some View {
         InnScaffold(title: "손님 영입", gold: journey.gold, content: { bodyView }, left: {
             InnButton(title: "여관으로", action: leave)
-            InnButton(title: "돌려보낸다", kind: .danger, enabled: picked != nil) { confirmRefuse = true }
         }, mid: {
             Text(statusText).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
         }, right: {
             InnButton(title: confirmTitle, kind: .primary, enabled: canConfirm, action: confirm)
         })
-        .alert("정말 돌려보낼까요?", isPresented: $confirmRefuse) {
-            Button("돌려보낸다", role: .destructive) { if let p = picked { journey.refuse(p); picked = nil; leaving = nil } }
-            Button("취소", role: .cancel) {}
-        } message: { Text("돌려보낸 손님은 이번 여정에서 다시 찾아오지 않습니다.") }
         .onChange(of: picked) { _ in leaving = nil }
     }
 
@@ -103,7 +98,7 @@ struct InnRecruitScreen: View {
     }
     private var statusText: String {
         guard let p = picked else { return cands.isEmpty ? "더 찾아온 손님이 없습니다." : "합류할 손님을 고르세요." }
-        if full && leaving == nil { return "오른쪽 파티에서 떠날 손님을 고르세요." }
+        if full && leaving == nil { return "아래 '교체할 손님'에서 떠날 손님을 고르세요." }
         if full, let n = leavingName { return "\(n) 대신 \(displayName(p))이(가) 합류합니다." }
         return "빈자리에 합류합니다."
     }
@@ -126,29 +121,77 @@ struct InnRecruitScreen: View {
         }
     }
 
+    /// recruit.html: 가로 스크롤 후보 한 줄 + 만석이면 `교체할 손님` 줄.
     private func candidateStage(height: CGFloat) -> some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            ForEach(cands, id: \.self) { id in
-                let on = picked == id
-                Button { picked = on ? nil : id } label: {
-                    VStack(spacing: 4) {
-                        GuestIdleSprite(id: id, height: min(height * 0.62, 190) * (on ? 1.075 : 1))
-                            .overlay(alignment: .topTrailing) { if on { Text("✓").font(.system(size: 16, weight: .heavy)).foregroundColor(screenGold) } }
-                        Text(BattleScene.specs[id]?.name ?? id).font(.system(size: 14, weight: .bold))
-                        Text(JourneyState.wishText[id].map { "소원 · " + $0 } ?? "").font(.system(size: 12)).foregroundColor(screenPaper).lineLimit(2)
-                            .multilineTextAlignment(.center)
-                        if let b = InnBond.table[id] {
-                            Text("◇ " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
-                            Text(b.text).font(.system(size: 12)).foregroundColor(screenPaper).lineLimit(2).multilineTextAlignment(.center)
+        VStack(spacing: 6) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .bottom, spacing: 8) {
+                    ForEach(cands, id: \.self) { id in candidateCard(id, height: height) }
+                    if cands.isEmpty { Text("더 찾아온 손님이 없습니다.").font(.system(size: 13)).foregroundColor(.gray).frame(maxWidth: .infinity) }
+                }.padding(.horizontal, 2)
+            }
+            if full && picked != nil { replacementRow }
+        }
+        .overlay { if let d = detailId { detailOverlay(d) } }
+    }
+
+    private func candidateCard(_ id: String, height: CGFloat) -> some View {
+        let on = picked == id
+        return VStack(spacing: 4) {
+            Button { picked = on ? nil : id } label: {
+                VStack(spacing: 4) {
+                    GuestIdleSprite(id: id, height: min(height * 0.5, 160) * (on ? 1.075 : 1))
+                        .overlay(alignment: .topTrailing) { if on { Text("✓").font(.system(size: 16, weight: .heavy)).foregroundColor(screenGold) } }
+                    Text(displayName(id)).font(.system(size: 14, weight: .bold))
+                    Text(JourneyState.wishText[id].map { "소원 · " + $0 } ?? "").font(.system(size: 12)).foregroundColor(screenPaper)
+                        .lineLimit(2).multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            }.buttonStyle(.plain)
+            Text("상세").font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
+                .frame(minWidth: 44, minHeight: 32)
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(screenGold.opacity(0.6)))
+                .gesture(DragGesture(minimumDistance: 0).onChanged { _ in detailId = id }.onEnded { _ in detailId = nil })
+                .accessibilityLabel("\(displayName(id)) 상세 보기")
+        }
+        .frame(width: 150).frame(maxHeight: .infinity).padding(6)
+        .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.04)))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color.clear, lineWidth: 2))
+    }
+
+    private var replacementRow: some View {
+        HStack(spacing: 6) {
+            Text("교체할 손님").font(.system(size: 13, weight: .bold)).foregroundColor(screenPaper)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 5) {
+                    ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in
+                        if m.id != "innkeeper" {
+                            Button { leaving = (leaving == i) ? nil : i } label: {
+                                Text(displayName(m.id)).font(.system(size: 13, weight: .bold))
+                                    .foregroundColor(leaving == i ? screenGold : screenPaper)
+                                    .padding(.horizontal, 10).frame(minHeight: 36)
+                                    .background(RoundedRectangle(cornerRadius: 6).fill(leaving == i ? Color(red: 0.29, green: 0.19, blue: 0.15) : Color.white.opacity(0.08)))
+                                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(leaving == i ? screenGold : Color.clear, lineWidth: 1.5))
+                            }.buttonStyle(.plain)
                         }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(6)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.04)))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color.clear, lineWidth: 2))
-                }.buttonStyle(.plain)
+                }
             }
-            if cands.isEmpty { Text("더 찾아온 손님이 없습니다.").font(.system(size: 13)).foregroundColor(.gray).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
+    }
+
+    private func detailOverlay(_ id: String) -> some View {
+        VStack(spacing: 4) {
+            Text(displayName(id)).font(.system(size: 14, weight: .bold)).foregroundColor(screenGold)
+            if let w = JourneyState.wishText[id] { Text("소원 · " + w).font(.system(size: 12)).foregroundColor(screenPaper) }
+            if let b = InnBond.table[id] {
+                Text("◇ " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
+                Text(b.text).font(.system(size: 12)).foregroundColor(screenPaper)
+            }
+        }
+        .multilineTextAlignment(.center).padding(12).frame(maxWidth: 320)
+        .background(RoundedRectangle(cornerRadius: 10).fill(screenPanel.opacity(0.97)))
+        .allowsHitTesting(false)
     }
 
     private var sidePanel: some View {
@@ -167,7 +210,7 @@ struct InnRecruitScreen: View {
         let locked = m?.id == "innkeeper"
         let isLeaving = leaving == i
         let open = m == nil && picked != nil
-        return Button { if let m, !locked, picked != nil, full { leaving = isLeaving ? nil : i; _ = m } } label: {
+        return Button { } label: {
             ZStack {
                 if let m { GuestIdleSprite(id: m.id, height: 49) } else { Text(open ? "＋" : "").font(.system(size: 20)).foregroundColor(screenGold) }
                 if locked { Text("🔒").font(.system(size: 11)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
