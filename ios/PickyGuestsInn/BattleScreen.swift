@@ -21,6 +21,8 @@ struct BattleScreen: View {
     @State private var hub: Hub = .home
     @State private var newGuest: String?
 
+    /// HUD 패널 배경 투명도(0=완전 투명). 글자·체력바는 불투명 유지, 캐릭터가 비쳐 보이게 낮춘다.
+    private static let hudAlpha: Double = 0.38
     private let paper = Color(red: 0.95, green: 0.8, blue: 0.6)
 
     var body: some View {
@@ -104,7 +106,7 @@ struct BattleScreen: View {
             chipRow
             partyBar
         }
-        .padding(10).foregroundColor(.white)
+        .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 0).foregroundColor(.white)
     }
 
     /// 보스 HUD: 전장 상단 중앙, 폭 = 화면 48%(최대 245pt), 이름·현재/최대·방벽 + 6pt 체력바.
@@ -147,14 +149,14 @@ struct BattleScreen: View {
                     Text(battle.bondHalted ? "정지" : "\(battle.bondCount)/4").font(.system(size: 11))
                 }
                 .foregroundColor(Color(red: 0.75, green: 0.95, blue: 0.92)).padding(.horizontal, 8).frame(height: 24)
-                .background(Capsule().fill(Color(red: 0.05, green: 0.22, blue: 0.22).opacity(0.9)))
+                .background(Capsule().fill(Color(red: 0.05, green: 0.22, blue: 0.22).opacity(Self.hudAlpha + 0.1)))
                 .overlay(Capsule().stroke(Color(red: 0.35, green: 0.85, blue: 0.8).opacity(0.7), lineWidth: 1))
                 .accessibilityLabel("여관 인연, 공격 4회 중 \(battle.bondCount)회")
             }
             synergyChips(JourneyState.synergyProgress(for: journey.ids), lit: battle.litSynergies, compact: true)
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: 560, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// 하단 4칸: 이름·상태 / 체력·방벽 수치 / 4pt 체력 바. 바의 위치·크기는 상태와 무관하게 고정, 채움 비율만 바뀐다.
@@ -197,10 +199,11 @@ struct BattleScreen: View {
                 }
             }
         }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.12, green: 0.08, blue: 0.05).opacity(0.85)))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.80, green: 0.62, blue: 0.28).opacity(0.7), lineWidth: 1))
-        .frame(maxWidth: 560)
+        .padding(.horizontal, 8).padding(.vertical, 5)
+        .shadow(color: .black.opacity(0.8), radius: 1.5)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.12, green: 0.08, blue: 0.05).opacity(Self.hudAlpha)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.80, green: 0.62, blue: 0.28).opacity(0.45), lineWidth: 1))
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: night 1 prepare (full screen: InnPrepareScreen in InnScreens.swift)
