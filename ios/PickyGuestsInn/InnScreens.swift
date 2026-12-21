@@ -82,7 +82,7 @@ struct InnRecruitScreen: View {
     private var cands: [String] { journey.visitors }
 
     var body: some View {
-        InnScaffold(title: "손님 영입", gold: journey.gold, content: { bodyView }, left: {
+        InnScaffold(title: "손님 영입", gold: journey.gold, barColor: Color(hex: 0x231922).opacity(0.96), background: AnyView(ZStack { Image("lobel_shop_counter").resizable().scaledToFill(); LinearGradient(colors: [Color(hex: 0x1C1515).opacity(0.78), Color(hex: 0x1C1515).opacity(0.92)], startPoint: .top, endPoint: .bottom) }.ignoresSafeArea()), content: { bodyView }, left: {
             InnButton(title: leaveTitle, action: leave)
         }, mid: {
             Text(statusText).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
@@ -121,10 +121,7 @@ struct InnRecruitScreen: View {
 
     private var bodyView: some View {
         GeometryReader { g in
-            HStack(spacing: 8) {
-                candidateStage(height: g.size.height).frame(width: (g.size.width - 8) * 0.7)
-                sidePanel.frame(width: (g.size.width - 8) * 0.3)
-            }
+            candidateStage(height: g.size.height)
         }
     }
 
@@ -138,6 +135,7 @@ struct InnRecruitScreen: View {
                 }.padding(.horizontal, 2)
             }
             if full && picked != nil { replacementRow }
+            if picked != nil { detail.padding(.horizontal, 6).frame(maxWidth: .infinity, alignment: .leading) }
         }
         .overlay { if let d = detailId { detailOverlay(d) } }
     }
@@ -148,9 +146,12 @@ struct InnRecruitScreen: View {
             Button { picked = on ? nil : id } label: {
                 VStack(spacing: 4) {
                     GuestIdleSprite(id: id, height: min(height * 0.5, 160) * (on ? 1.075 : 1))
+                        .padding(.top, 4)
+                        .background(alignment: .bottom) { Ellipse().fill(Color(hex: 0xCB9A59).opacity(0.27)).frame(width: 110, height: 16).offset(y: -2) }
                         .overlay(alignment: .topTrailing) { if on { Text("✓").font(.system(size: 16, weight: .heavy)).foregroundColor(screenGold) } }
                     Text(displayName(id)).font(.system(size: 14, weight: .bold))
-                    Text(JourneyState.wishText[id].map { "소원 · " + $0 } ?? "").font(.system(size: 12)).foregroundColor(screenPaper)
+                    if let r = InnCandidateInfo.role[id] { Text(r).font(.system(size: 12)).foregroundColor(screenGold).lineLimit(1) }
+                    Text(InnCandidateInfo.skill(id)).font(.system(size: 12)).foregroundColor(screenPaper)
                         .lineLimit(2).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -201,34 +202,6 @@ struct InnRecruitScreen: View {
         .allowsHitTesting(false)
     }
 
-    private var sidePanel: some View {
-        VStack(spacing: 6) {
-            Text("현재 파티").font(.system(size: 12, weight: .bold)).foregroundColor(screenPaper)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                ForEach(0..<JourneyState.maxParty, id: \.self) { i in partyCell(i) }
-            }
-            ScrollView { detail }
-        }
-        .padding(8).background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
-    }
-
-    private func partyCell(_ i: Int) -> some View {
-        let m: PartyMember? = i < journey.party.count ? journey.party[i] : nil
-        let locked = m?.id == "innkeeper"
-        let isLeaving = leaving == i
-        let open = m == nil && picked != nil
-        return Button { } label: {
-            ZStack {
-                if let m { GuestIdleSprite(id: m.id, height: 49) } else { Text(open ? "＋" : "").font(.system(size: 20)).foregroundColor(screenGold) }
-                if locked { Text("🔒").font(.system(size: 11)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
-                if isLeaving { Text("↩").font(.system(size: 14, weight: .heavy)).foregroundColor(.red).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
-            }
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06)))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(isLeaving ? Color.red : (open ? screenGold : Color.clear), lineWidth: 2))
-        }.buttonStyle(.plain)
-    }
-
     @ViewBuilder private var detail: some View {
         if let id = picked {
             let d: (gain: [String], lose: [String]) = (full && leaving != nil) ? journey.previewReplace(id, leaving: leaving!)
@@ -244,6 +217,17 @@ struct InnRecruitScreen: View {
         } else {
             Text("후보를 탭하면 합류 효과가 보입니다.").font(.system(size: 12)).foregroundColor(.gray)
         }
+    }
+}
+
+/// 영입 후보 카드의 역할·대표 스킬 (docs/selection-preview/preview.js `guests` 기준; 시안에 없는 손님은 전투 스킬명으로 대체).
+enum InnCandidateInfo {
+    static let role: [String: String] = ["giant": "방어 · 앞열 전용", "hunter": "원거리 공격", "bathkeeper": "회복 지원",
+                                         "witch": "범위 마법", "tailor": "방벽 지원", "swordsman": "근접 공격"]
+    private static let skillText: [String: String] = ["giant": "받는 피해 감소", "hunter": "세 번째 화살로 점화", "bathkeeper": "밤 시작 시 파티 회복",
+                                                      "witch": "불붙은 적 폭발", "tailor": "동료에게 방벽 부여", "swordsman": "처치 후 다음 공격 강화"]
+    static func skill(_ id: String) -> String {
+        skillText[id] ?? Guest(rawValue: id == "hunter" ? "hunt" : id)?.skillName ?? ""
     }
 }
 
