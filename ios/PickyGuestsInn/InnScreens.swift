@@ -608,21 +608,26 @@ struct InnPrepareScreen: View {
             if journey.startRelics.isEmpty {
                 Text("준비가 끝났습니다.").font(.system(size: 14)).foregroundColor(screenPaper).frame(maxHeight: .infinity)
             } else {
-                HStack(spacing: 8) {
-                    ForEach(journey.startRelics, id: \.self) { id in
-                        let on = journey.relics.contains(id)
-                        let r = ShopData.relic(id)
-                        Button { journey.toggleStartRelic(id) } label: {
-                            VStack(spacing: 6) {
-                                Text(on ? "✓ 선택" : "소품").font(.system(size: 12, weight: .bold)).foregroundColor(on ? screenGold : screenPaper)
-                                Text(r?.name ?? id).font(.system(size: 16, weight: .heavy))
-                                Text(r?.text ?? "").font(.system(size: 14)).foregroundColor(screenPaper).multilineTextAlignment(.center)
-                            }
-                            .padding(10).frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.05)))
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color.clear, lineWidth: 2))
-                        }.buttonStyle(.plain)
-                    }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(journey.startRelics, id: \.self) { id in
+                            let on = journey.relics.contains(id)
+                            let r = ShopData.relic(id)
+                            Button { journey.toggleStartRelic(id) } label: {
+                                VStack(spacing: 6) {
+                                    Text(on ? "✓ 선택" : "소품").font(.system(size: 12, weight: .bold)).foregroundColor(on ? screenGold : screenPaper)
+                                    if let img = PixelArt.cgImage("relic_" + id) {
+                                        Image(decorative: img, scale: 1).interpolation(.none).resizable().scaledToFit().frame(height: 56)
+                                    }
+                                    Text(r?.name ?? id).font(.system(size: 16, weight: .heavy))
+                                    Text(r?.text ?? "").font(.system(size: 14)).foregroundColor(screenPaper).multilineTextAlignment(.center)
+                                }
+                                .padding(12).frame(width: 190).frame(maxHeight: .infinity)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.05)))
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color(hex: 0x8D6440), lineWidth: on ? 2 : 1))
+                            }.buttonStyle(.plain)
+                        }
+                    }.padding(.horizontal, 12)
                 }
             }
             if MetaProgress.load().maxLevel > 0 {
