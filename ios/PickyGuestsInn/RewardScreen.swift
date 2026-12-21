@@ -7,6 +7,7 @@ import UIKit
 struct RewardScreen: View {
     @ObservedObject var journey: JourneyState
     @State private var picked: String?
+    @State private var scrollX: CGFloat = 0
 
     private let paper = Color(red: 0.96, green: 0.91, blue: 0.84)
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
@@ -59,10 +60,7 @@ struct RewardScreen: View {
                 .ignoresSafeArea()
             VStack(spacing: 6) {
                 header
-                HStack(spacing: 8) {
-                    ForEach(journey.rewardOptions, id: \.self) { cardView($0) }
-                }
-                .frame(maxHeight: .infinity)
+                optionStrip.frame(maxHeight: .infinity)
                 partyRow
                 Text(previewText).font(.system(size: 15)).foregroundColor(paper)
                     .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
@@ -72,6 +70,51 @@ struct RewardScreen: View {
             .padding(.horizontal, 14).padding(.vertical, 8)
         }
         .foregroundColor(paper)
+    }
+
+    // MARK: option strip (가로 스크롤 한 줄 · +N장 · 선택 유지)
+
+    private struct ScrollXKey: PreferenceKey {
+        static var defaultValue: CGFloat = 0
+        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+    }
+
+    private var optionStrip: some View {
+        GeometryReader { geo in
+            let ids = journey.rewardOptions
+            let gap: CGFloat = 8
+            let expanded = ids.count > 3
+            let w = expanded ? geo.size.width * 0.29 : (geo.size.width - gap * 2) / 3
+            let hidden = ids.indices.filter { CGFloat($0) * (w + gap) + w > scrollX + geo.size.width + 2 }
+            let allRelics = !ids.isEmpty && ids.allSatisfy { ShopData.relic($0) != nil }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: gap) {
+                        ForEach(ids, id: \.self) { id in
+                            cardView(id).frame(width: w, height: geo.size.height).id(id)
+                        }
+                    }
+                    .background(GeometryReader { g in
+                        Color.clear.preference(key: ScrollXKey.self, value: -g.frame(in: .named("rewardStrip")).minX)
+                    })
+                }
+                .coordinateSpace(name: "rewardStrip")
+                .onPreferenceChange(ScrollXKey.self) { scrollX = max(0, $0) }
+                .overlay(alignment: .trailing) {
+                    if let first = hidden.first {
+                        Button { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(ids[first], anchor: .leading) } } label: {
+                            Text("+\(hidden.count)\(allRelics ? "개" : "장") →").font(.system(size: 14, weight: .bold))
+                                .padding(.horizontal, 10).frame(minHeight: 44)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.7)))
+                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(gold, lineWidth: 1))
+                                .foregroundColor(Color(hex: 0xFFE4AC))
+                        }
+                        .padding(.trailing, 4)
+                        .accessibilityLabel("가려진 후보 \(hidden.count)개 보기")
+                    }
+                }
+            }
+        }
     }
 
     // MARK: header / footer
