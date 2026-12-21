@@ -25,7 +25,7 @@ final class BattleScene: SKScene, ObservableObject {
     // MARK: data (docs/02_BATTLE_RULES.md)
     private static let coreSpecs: [String: Spec] = [
         "innkeeper": Spec(id: "innkeeper", name: "여관주인", hp: 120, atk: 8, cooldown: 1.2, range: 150, speed: 70, height: 96,
-                          frame: CGSize(width: 293, height: 289), anchorY: 0.986, counts: ["idle": 2, "walk": 4, "attack": 4, "hit": 2, "down": 4], ranged: true),
+                          frame: CGSize(width: 293, height: 289), anchorY: 0.986, counts: ["idle": 2, "walk": 4, "attack": 4, "attack_key": 4, "attack_lantern": 4, "hit": 2, "down": 4], ranged: true),
         "hunter": Spec(id: "hunter", name: "사냥꾼", hp: 80, atk: 14, cooldown: 1.0, range: 280, speed: 70, height: 100,
                        frame: CGSize(width: 305, height: 292), anchorY: 0.983, counts: ["idle": 2, "walk": 4, "attack": 4, "hit": 2, "down": 4], ranged: true),
         "tailor": Spec(id: "tailor", name: "재단사", hp: 95, atk: 6, cooldown: 1.4, range: 60, speed: 80, height: 92,
@@ -600,10 +600,10 @@ final class BattleScene: SKScene, ObservableObject {
                 if u.side == .foe, u.spec.id != "wolf_alpha", foes.contains(where: { $0.alive && $0.spec.id == "wolf_alpha" && clock < $0.howlUntil }) { cdm *= 0.77 }
                 u.cd = u.spec.cooldown * cdm
                 u.busy = u.spec.ranged ? 0.34 : 0.42
-                setPose(u, "attack")
+                setPose(u, Self.attackPose(u))
                 u.pending = (target, clock + (u.spec.ranged ? 0.17 : 0.2))
                 if !u.spec.ranged { lunge(u, to: target) }
-            } else if u.pose != "attack", Self.basicPoses.contains(u.pose) { setPose(u, "idle") }
+            } else if !u.pose.hasPrefix("attack"), Self.basicPoses.contains(u.pose) { setPose(u, "idle") }
             animate(u)
         }
         if rules.contains("k_bell") {                                           // 놋쇠 종: every 30s all foes stunned 1s
@@ -718,7 +718,8 @@ final class BattleScene: SKScene, ObservableObject {
         var t = target
         if !t.alive, let n = (u.side == .ally ? foes : allies).first(where: { $0.alive }) { t = n }
         u.attacks += 1
-        InnSound.strikeSound(u.spec.id, base: u.spec.base, ally: u.side == .ally)
+        if u.side == .ally, u.spec.id == "innkeeper" { InnSound.play(u.row == 0 ? "atk_innkeeper_key" : "atk_innkeeper_lantern", volume: 0.7) }
+        else { InnSound.strikeSound(u.spec.id, base: u.spec.base, ally: u.side == .ally) }
         let boost = u.side == .ally ? damageBonus : encounter.foeAtk * (u.spec.base == "slime_king" ? encounter.bossAtk : 1) * (u.elite != nil ? 1.3 : 1)
         var dmg = u.spec.atk * boost * (u.side == .ally ? chorusBonus() * legacy * songBonus() * (u.grown ? 1.1 : 1) * u.nextBonus : 1)
         if u.side == .ally { u.nextBonus = 1 }
@@ -783,6 +784,7 @@ final class BattleScene: SKScene, ObservableObject {
             fly(UIColor(red: 1, green: 0.85, blue: 0.4, alpha: 1)) { [weak self] in
                 guard let self, t.alive else { return }
                 self.hurt(t, dmg, from: u, chain: 0)
+                self.keeperHitFx(row: u.row, at: t)
             }
             bondCount = u.attacks % 4; bondHalted = false
             if u.attacks % 4 == 0 { fireBonds(keeper: u, target: t) }      // docs/24: every 4th innkeeper attack
@@ -973,6 +975,21 @@ final class BattleScene: SKScene, ObservableObject {
         }
     }
 
+    /// Lumière's key/lantern impact (assets/fx/fx_keeper_*: 6 equal cuts on one row, 0.35s). Skipped under "동작 줄이기" is handled by the caller's `act`.
+    private func keeperHitFx(row: Int, at t: Unit) {
+        let name = row == 0 ? "fx_keeper_key_hit" : "fx_keeper_lantern_hit"
+        guard let sheet = InnArt.image(name)?.cgImage else { return }
+        let w = sheet.width / 6
+        let cuts = (0..<6).compactMap { InnArt.texture(name, crop: CGRect(x: $0 * w, y: 0, width: w, height: sheet.height)) }
+        guard let first = cuts.first else { return }
+        let size = row == 0 ? CGSize(width: 48, height: 48) : CGSize(width: 56, height: 56)
+        let s = SKSpriteNode(texture: first, size: size)
+        s.position = CGPoint(x: t.x, y: t.node.position.y + t.spec.top * 0.45)
+        s.zPosition = t.node.zPosition + 0.5
+        world.addChild(s)
+        s.run(.sequence([.animate(with: cuts, timePerFrame: 0.35 / 6, resize: false, restore: false), .removeFromParent()]))
+    }
+
     // MARK: synergy fx (assets/fx/synergy.md: 6 cuts of 128px, 75ms each, drawn behind HP bars)
     private func synFx(_ id: String, at u: Unit) {
         guard act.count > 0, let sheet = InnArt.image("fx_synergy_" + id)?.cgImage else { return }
@@ -1139,7 +1156,12 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     /// Boss-only move clips (summon, breath, charge, phase2 ...). Plays once over the idle pose; silently skipped if the sheet has none.
-    private static let basicPoses: Set<String> = ["idle", "walk", "attack", "hit", "down"]
+    private static let basicPoses: Set<String> = ["idle", "walk", "attack", "attack_key", "attack_lantern", "hit", "down"]
+    /// Lumière attacks with the key in the front row and the lantern in the back row (docs/23); everyone else uses `attack`.
+    private static func attackPose(_ u: Unit) -> String {
+        guard u.side == .ally, u.spec.id == "innkeeper" else { return "attack" }
+        return u.row == 0 ? "attack_key" : "attack_lantern"
+    }
     private func playMove(_ u: Unit, _ pose: String) {
         guard u.alive, u.pose != "down", !frames(u, pose).isEmpty else { return }
         u.pose = pose; u.poseTime = 0
@@ -1165,11 +1187,12 @@ final class BattleScene: SKScene, ObservableObject {
             if u.poseTime > Double(list.count) / 8 + 0.3 { u.pose = "idle" }
             return
         }
-        let fps: Double = u.pose == "attack" ? 12 : (u.pose == "down" ? 7 : (u.pose == "hit" ? 10 : 5))
+        let isAttack = u.pose.hasPrefix("attack")
+        let fps: Double = isAttack ? 12 : (u.pose == "down" ? 7 : (u.pose == "hit" ? 10 : 5))
         var i = Int(u.poseTime * fps)
-        i = (u.pose == "down" || u.pose == "attack" || u.pose == "hit") ? min(i, list.count - 1) : i % list.count
+        i = (u.pose == "down" || isAttack || u.pose == "hit") ? min(i, list.count - 1) : i % list.count
         u.sprite.texture = list[i]
-        if u.pose == "attack" && u.poseTime > 0.34 { u.pose = "idle" }
+        if isAttack && u.poseTime > 0.34 { u.pose = "idle" }
         if u.pose == "hit" && u.poseTime > 0.2 { u.pose = "idle" }
     }
 
