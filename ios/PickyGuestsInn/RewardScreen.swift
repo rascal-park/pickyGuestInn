@@ -336,3 +336,63 @@ extension Color {
         self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 }
+
+/// 첫밤 소품 단계용 카드. 카드 화면(RewardScreen)의 희귀 카드와 같은 틀·색·선택 표시를 쓴다.
+struct RelicChoiceCard: View {
+    let id: String
+    let selected: Bool
+    let anySelected: Bool
+    let onTap: () -> Void
+    @State private var showDetail = false
+
+    private let rim = Color(hex: 0xC8A269), base = Color(hex: 0x152A2B), glow = Color(hex: 0x35524A)
+    private let paper = Color(red: 0.96, green: 0.91, blue: 0.84)
+    private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
+
+    private var frame: Image? {
+        guard let cg = PixelArt.cgImage("frame_rare") else { return nil }
+        let ui = UIImage(cgImage: cg, scale: 3, orientation: .up)
+            .resizableImage(withCapInsets: UIEdgeInsets(top: 10, left: 10, bottom: 10, right: 10), resizingMode: .stretch)
+        return Image(uiImage: ui)
+    }
+
+    var body: some View {
+        let r = ShopData.relic(id)
+        Button(action: onTap) {
+            VStack(spacing: 4) {
+                HStack {
+                    Text("소품").font(.system(size: 12, weight: .heavy)).foregroundColor(rim)
+                    Spacer()
+                    if selected { Text("✓").font(.system(size: 14, weight: .heavy)).foregroundColor(gold) }
+                }
+                if let img = PixelArt.cgImage("relic_" + id) {
+                    Image(decorative: img, scale: 1).interpolation(.high).resizable().scaledToFit().frame(width: 64, height: 64)
+                }
+                Text(r?.name ?? id).font(.system(size: 17, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
+                Text(r?.text ?? "").font(.system(size: 15, weight: .semibold)).foregroundColor(paper)
+                    .lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                Spacer(minLength: 0)
+                Rectangle().fill(rim.opacity(0.5)).frame(height: 1)
+                Color.clear.frame(height: 40)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .frame(width: 190).frame(maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 7).fill(RadialGradient(colors: [glow, base], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 190)))
+            .overlay(frame.map { $0.resizable(capInsets: EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10), resizingMode: .stretch).allowsHitTesting(false) })
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(gold, lineWidth: selected ? 3 : 0))
+            .scaleEffect(selected ? 1.02 : 1)
+            .opacity(!anySelected || selected ? 1 : 0.78)
+            .animation(.easeOut(duration: 0.12), value: selected)
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .bottom) {
+            Button { showDetail = true } label: {
+                Text("상세 ↗").font(.system(size: 14)).frame(maxWidth: .infinity, minHeight: 40)
+            }
+            .buttonStyle(.plain).padding(.horizontal, 10).padding(.bottom, 8)
+            .accessibilityLabel("\(r?.name ?? id) 상세 보기")
+        }
+        .alert(r?.name ?? id, isPresented: $showDetail) { Button("닫기", role: .cancel) {} } message: { Text(r?.text ?? "") }
+        .accessibilityLabel("소품 \(r?.name ?? id). \(r?.text ?? "")" + (selected ? " 선택됨" : ""))
+    }
+}

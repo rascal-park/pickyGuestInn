@@ -611,21 +611,10 @@ struct InnPrepareScreen: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(journey.startRelics, id: \.self) { id in
-                            let on = journey.relics.contains(id)
-                            let r = ShopData.relic(id)
-                            Button { journey.toggleStartRelic(id) } label: {
-                                VStack(spacing: 6) {
-                                    Text(on ? "✓ 선택" : "소품").font(.system(size: 12, weight: .bold)).foregroundColor(on ? screenGold : screenPaper)
-                                    if let img = PixelArt.cgImage("relic_" + id) {
-                                        Image(decorative: img, scale: 1).interpolation(.none).resizable().scaledToFit().frame(height: 56)
-                                    }
-                                    Text(r?.name ?? id).font(.system(size: 16, weight: .heavy))
-                                    Text(r?.text ?? "").font(.system(size: 14)).foregroundColor(screenPaper).multilineTextAlignment(.center)
-                                }
-                                .padding(12).frame(width: 190).frame(maxHeight: .infinity)
-                                .background(RoundedRectangle(cornerRadius: 10).fill(on ? screenGold.opacity(0.14) : Color.white.opacity(0.05)))
-                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? screenGold : Color(hex: 0x8D6440), lineWidth: on ? 2 : 1))
-                            }.buttonStyle(.plain)
+                            RelicChoiceCard(id: id, selected: journey.relics.contains(id),
+                                            anySelected: journey.startRelics.contains { journey.relics.contains($0) }) {
+                                journey.toggleStartRelic(id)
+                            }
                         }
                     }.padding(.horizontal, 12)
                 }
