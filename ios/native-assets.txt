@@ -1384,3 +1384,10 @@ fx_keeper_lantern_bolt.png assets/fx/fx_keeper_lantern_bolt@3x.png
 fx_keeper_lantern_hit.png assets/fx/fx_keeper_lantern_hit@3x.png
 sfx_atk_innkeeper_key.wav assets/audio/sfx_atk_innkeeper_key.wav
 sfx_atk_innkeeper_lantern.wav assets/audio/sfx_atk_innkeeper_lantern.wav
+fx_tailor_thread.png assets/fx/fx_tailor_thread@3x.png
+fx_tailor_ward.png assets/fx/fx_tailor_ward@3x.png
+fx_tailor_ward_break.png assets/fx/fx_tailor_ward_break@3x.png
+fx_dragon_breath.png assets/fx/fx_dragon_breath@3x.png
+fx_dragon_embers.png assets/fx/fx_dragon_embers@3x.png
+b_tailor_ward_2.png assets/characters/tailor/cuts/ward_2.png
+b_dragon_breath_2.png assets/characters/dragon/cuts/breath_2.png

@@ -163,6 +163,8 @@ final class BattleScene: SKScene, ObservableObject {
         var bondBurnMul: CGFloat = 1         // docs/24: 인연 — next attack multiplier that only applies to a burning target
         var nextBonus: CGFloat = 1           // 검사: next attack +30% after a kill
         var pose = "", poseTime: TimeInterval = 0
+        var special = false              // this attack plays the skill cut (tailor ward / dragon breath, frame 2)
+        var embers: SKSpriteNode?        // dragon burn marker kept until the burn ends
         var shadow: SKShapeNode?
         var x: CGFloat { get { node.position.x } set { node.position.x = newValue } }
         init(_ spec: Spec, _ side: Side, x: CGFloat, y: CGFloat) {
@@ -565,6 +567,8 @@ final class BattleScene: SKScene, ObservableObject {
                 u.burn -= dt; u.burnTick -= dt
                 if u.burnTick <= 0 { u.burnTick = 1; hurt(u, 3, from: nil, chain: 9, color: .orange) }
             }
+            if u.burn <= 0, let e = u.embers { e.removeFromParent(); u.embers = nil }
+            else if let e = u.embers { e.position = CGPoint(x: u.x, y: u.node.position.y) }
             u.poseTime += dt
             if u.side == .foe { eliteAbility(u, dt); bossAbility(u, dt) }
             if u.busy > 0 { u.busy -= dt }
@@ -600,7 +604,9 @@ final class BattleScene: SKScene, ObservableObject {
                 if u.side == .foe, u.spec.id != "wolf_alpha", foes.contains(where: { $0.alive && $0.spec.id == "wolf_alpha" && clock < $0.howlUntil }) { cdm *= 0.77 }
                 u.cd = u.spec.cooldown * cdm
                 u.busy = u.spec.ranged ? 0.34 : 0.42
+                u.special = u.side == .ally && ((u.spec.id == "tailor" || u.spec.id == "dragon") && (u.attacks + 1) % 3 == 0)
                 setPose(u, Self.attackPose(u))
+                if u.side == .ally, u.spec.id == "innkeeper" { keeperStartFx(u) }
                 u.pending = (target, clock + (u.spec.ranged ? 0.17 : 0.2))
                 if !u.spec.ranged { lunge(u, to: target) }
             } else if !u.pose.hasPrefix("attack"), Self.basicPoses.contains(u.pose) { setPose(u, "idle") }
@@ -750,17 +756,28 @@ final class BattleScene: SKScene, ObservableObject {
         if u.spec.id == "librarian", t.alive { t.markUntil = clock + 4; pop("먹물", at: t, .systemIndigo); InnSound.skillSound("librarian") }
         if u.spec.id == "dragon", u.attacks % 3 == 0 {      // 용: every 3rd attack is a wide flame
             blast(at: t.node.position, radius: 150, dmg: dmg * 1.2, by: u, chain: 0)
-            for f in foes where f.alive && dist(f.node.position, t.node.position) <= 150 { f.burn = ru("dragon", u) ? 5 : 3; f.burnTick = 1 }
+            for f in foes where f.alive && dist(f.node.position, t.node.position) <= 150 { f.burn = ru("dragon", u) ? 5 : 3; f.burnTick = 1; dragonEmbers(on: f) }
+            dragonBreathFx(u)
             pop("불꽃!", at: u, .orange); dmg = 0; InnSound.skillSound("dragon")
         }
         if dmg == 0 { InnSound.play("tick", volume: 0.3); return }
         let from = CGPoint(x: u.x + (u.side == .ally ? 24 : -24), y: u.node.position.y + u.spec.top * 0.55 * u.node.xScale)
         let fly = { (color: UIColor, done: @escaping () -> Void) in
-            let p = SKShapeNode(circleOfRadius: u.spec.base == "witch" ? 6 : 4)
-            p.fillColor = color; p.strokeColor = .clear; p.position = from; p.zPosition = 500
-            self.world.addChild(p)
             let to = CGPoint(x: t.x + (t.side == .foe ? -14 : 14), y: t.node.position.y + t.spec.top * 0.5)
-            let time = max(0.08, TimeInterval(hypot(to.x - from.x, to.y - from.y) / 520))
+            let p: SKNode
+            var start = from
+            if u.side == .ally, u.spec.id == "innkeeper", u.row != 0, let b = self.lanternBolt() {
+                start = self.keeperPoint(u, x: 251, y: 132)
+                b.zRotation = atan2(to.y - start.y, to.x - start.x)
+                p = b
+            } else {
+                let dot = SKShapeNode(circleOfRadius: u.spec.base == "witch" ? 6 : 4)
+                dot.fillColor = color; dot.strokeColor = .clear
+                p = dot
+            }
+            p.position = start; p.zPosition = 500
+            self.world.addChild(p)
+            let time = max(0.08, TimeInterval(hypot(to.x - start.x, to.y - start.y) / 520))
             p.run(.sequence([.move(to: to, duration: time), .removeFromParent()]), completion: done)
         }
         switch u.spec.base {
@@ -799,7 +816,7 @@ final class BattleScene: SKScene, ObservableObject {
             if u.attacks % 3 == 0, let ally = allies.filter({ $0.alive }).min(by: { $0.hp / $0.maxHp < $1.hp / $1.maxHp }) {
                 let two = ru("tailor", u)
                 let targets = two ? Array(allies.filter { $0.alive }.sorted { $0.hp / $0.maxHp < $1.hp / $1.maxHp }.prefix(2)) : [ally]
-                for a in targets { let v: CGFloat = two ? 11 : 18; a.shield += v; pop("방벽 +\(Int(v))", at: a, .cyan) }
+                for a in targets { let v: CGFloat = two ? 11 : 18; a.shield += v; pop("방벽 +\(Int(v))", at: a, .cyan); tailorWardFx(from: u, to: a) }
                 InnSound.skillSound("tailor")
             }
         case "slime_mage":
@@ -975,19 +992,88 @@ final class BattleScene: SKScene, ObservableObject {
         }
     }
 
-    /// Lumière's key/lantern impact (assets/fx/fx_keeper_*: 6 equal cuts on one row, 0.35s). Skipped under "동작 줄이기" is handled by the caller's `act`.
+    // MARK: character skill fx (docs/battle-preview/CHARACTER_FX_HANDOFF.md: 6 equal cuts on one row)
+    private var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
+
+    private func sheetCuts(_ name: String) -> [SKTexture] {
+        guard let sheet = InnArt.image(name)?.cgImage else { return [] }
+        let w = sheet.width / 6
+        return (0..<6).compactMap { InnArt.texture(name, crop: CGRect(x: $0 * w, y: 0, width: w, height: sheet.height)) }
+    }
+
+    /// One-shot sheet. "동작 줄이기": the 2nd cut is held and faded instead of animating.
+    @discardableResult
+    private func sheetFx(_ name: String, size: CGSize, at p: CGPoint, z: CGFloat, duration: TimeInterval, anchor: CGPoint = CGPoint(x: 0.5, y: 0.5), rotation: CGFloat = 0) -> SKSpriteNode? {
+        let cuts = sheetCuts(name)
+        guard cuts.count == 6 else { return nil }
+        let s = SKSpriteNode(texture: cuts[reduceMotion ? 2 : 0], size: size)
+        s.anchorPoint = anchor; s.position = p; s.zPosition = z; s.zRotation = rotation
+        world.addChild(s)
+        if reduceMotion { s.run(.sequence([.wait(forDuration: duration * 0.6), .fadeOut(withDuration: duration * 0.4), .removeFromParent()])) }
+        else { s.run(.sequence([.animate(with: cuts, timePerFrame: duration / 6, resize: false, restore: false), .removeFromParent()])) }
+        return s
+    }
+
+    /// Point on a unit's body from a cut pixel (origin top-left, foot anchor from the handoff table), scaled to the on-screen sprite.
+    private func cutPoint(_ u: Unit, cutX: CGFloat, cutY: CGFloat, footX: CGFloat, footY: CGFloat) -> CGPoint {
+        let s = u.spec.height / u.spec.frame.height
+        return CGPoint(x: u.x + (cutX - footX) * s, y: u.node.position.y + (footY - cutY) * s)
+    }
+    private func keeperPoint(_ u: Unit, x: CGFloat, y: CGFloat) -> CGPoint { cutPoint(u, cutX: x, cutY: y, footX: 146.5, footY: 285) }
+
+    /// Lumière: key sweep follows the upward swing, lantern gathers light at the wick.
+    private func keeperStartFx(_ u: Unit) {
+        if u.row == 0 {
+            sheetFx("fx_keeper_key_sweep", size: CGSize(width: 96, height: 80), at: keeperPoint(u, x: 245, y: 90), z: u.node.zPosition + 0.5, duration: 0.18)
+        } else {
+            sheetFx("fx_keeper_lantern_charge", size: CGSize(width: 48, height: 48), at: keeperPoint(u, x: 72, y: 123), z: u.node.zPosition + 0.5, duration: 0.15)
+        }
+    }
+
+    /// Looping lantern bolt; the wick head (39,12) of the 48x24 cell sits on the flight path.
+    private func lanternBolt() -> SKSpriteNode? {
+        let cuts = sheetCuts("fx_keeper_lantern_bolt")
+        guard cuts.count == 6 else { return nil }
+        let s = SKSpriteNode(texture: cuts[reduceMotion ? 2 : 0], size: CGSize(width: 48, height: 24))
+        s.anchorPoint = CGPoint(x: 39.0 / 48.0, y: 0.5)
+        if !reduceMotion { s.run(.repeatForever(.animate(with: cuts, timePerFrame: 0.05, resize: false, restore: false))) }
+        return s
+    }
+
+    /// Lumière's key/lantern impact (0.35s).
     private func keeperHitFx(row: Int, at t: Unit) {
         let name = row == 0 ? "fx_keeper_key_hit" : "fx_keeper_lantern_hit"
-        guard let sheet = InnArt.image(name)?.cgImage else { return }
-        let w = sheet.width / 6
-        let cuts = (0..<6).compactMap { InnArt.texture(name, crop: CGRect(x: $0 * w, y: 0, width: w, height: sheet.height)) }
-        guard let first = cuts.first else { return }
         let size = row == 0 ? CGSize(width: 48, height: 48) : CGSize(width: 56, height: 56)
-        let s = SKSpriteNode(texture: first, size: size)
-        s.position = CGPoint(x: t.x, y: t.node.position.y + t.spec.top * 0.45)
-        s.zPosition = t.node.zPosition + 0.5
+        sheetFx(name, size: size, at: CGPoint(x: t.x, y: t.node.position.y + t.spec.top * 0.45), z: t.node.zPosition + 0.5, duration: 0.35)
+    }
+
+    /// Tailor: thread from the needle tip to the ward receiver, then the stitched ring at its feet (0.14s / 0.59s).
+    private func tailorWardFx(from u: Unit, to a: Unit) {
+        let tip = cutPoint(u, cutX: 311, cutY: 100, footX: 177, footY: 280)
+        let end = CGPoint(x: a.x, y: a.node.position.y + a.spec.top * 0.3)
+        let len = max(24, hypot(end.x - tip.x, end.y - tip.y))
+        sheetFx("fx_tailor_thread", size: CGSize(width: len, height: 32), at: tip, z: a.node.zPosition + 0.5, duration: 0.14,
+                anchor: CGPoint(x: 0, y: 0.5), rotation: atan2(end.y - tip.y, end.x - tip.x))
+        sheetFx("fx_tailor_ward", size: CGSize(width: 80, height: 32), at: CGPoint(x: a.x, y: a.node.position.y + 4), z: a.node.zPosition - 0.5, duration: 0.59)
+    }
+
+    /// Dragon: low flame from the mouth (0.35s) anchored at (0.03, 0.66) from the top.
+    private func dragonBreathFx(_ u: Unit) {
+        let mouth = cutPoint(u, cutX: 229, cutY: 145, footX: 235.5, footY: 461)
+        sheetFx("fx_dragon_breath", size: CGSize(width: 160, height: 48), at: mouth, z: u.node.zPosition + 0.5, duration: 0.35, anchor: CGPoint(x: 0.03, y: 0.34))
+    }
+
+    /// Embers stay on a burning foe until the burn ends (2nd cut held under 동작 줄이기).
+    private func dragonEmbers(on f: Unit) {
+        f.embers?.removeFromParent(); f.embers = nil
+        let cuts = sheetCuts("fx_dragon_embers")
+        guard cuts.count == 6 else { return }
+        let s = SKSpriteNode(texture: cuts[reduceMotion ? 2 : 0], size: CGSize(width: 48, height: 40))
+        s.anchorPoint = CGPoint(x: 0.5, y: 0.22)
+        s.position = CGPoint(x: f.x, y: f.node.position.y); s.zPosition = f.node.zPosition + 0.5
         world.addChild(s)
-        s.run(.sequence([.animate(with: cuts, timePerFrame: 0.35 / 6, resize: false, restore: false), .removeFromParent()]))
+        if !reduceMotion { s.run(.repeatForever(.animate(with: cuts, timePerFrame: 0.27 / 6, resize: false, restore: false))) }
+        f.embers = s
     }
 
     // MARK: synergy fx (assets/fx/synergy.md: 6 cuts of 128px, 75ms each, drawn behind HP bars)
@@ -1037,6 +1123,9 @@ final class BattleScene: SKScene, ObservableObject {
 
     // MARK: synergy helpers
     private func shieldBroke(_ u: Unit) {
+        if u.spec.id == "tailor" || allies.contains(where: { $0.alive && $0.spec.id == "tailor" }) {
+            sheetFx("fx_tailor_ward_break", size: CGSize(width: 48, height: 48), at: CGPoint(x: u.x, y: u.node.position.y + u.spec.top * 0.4), z: u.node.zPosition + 0.5, duration: 0.20)
+        }
         if rules.contains("k_shield") { for f in foes where f.alive && dist(f.node.position, u.node.position) <= 220 { f.busy = max(f.busy, 0.5) }; pop("방패 못", at: u, .yellow) }
         if ru("potter", u), !u.wrath { u.wrath = true; pop("공격 +20%", at: u, .orange) }
         if syn.needle { needleBurst(from: u); synFx("needle", at: u) }
@@ -1122,6 +1211,7 @@ final class BattleScene: SKScene, ObservableObject {
     private func die(_ u: Unit, by: Unit? = nil) {
         if u.spec.id == "dawn_guardian" { for a in allies where a.sealedBy === u { a.busy = 0; a.sealedBy = nil } }   // 보스가 쓰러지면 봉인 해제
         u.alive = false; u.pending = nil; if u.spec.id == "innkeeper" { bondHalted = true }
+        u.embers?.removeFromParent(); u.embers = nil
         if u.side == .foe { onFoeDown(u, by: by) } else { onAllyDown(u) }
         u.bar.size.width = 0
         setPose(u, "down")
@@ -1192,7 +1282,8 @@ final class BattleScene: SKScene, ObservableObject {
         var i = Int(u.poseTime * fps)
         i = (u.pose == "down" || isAttack || u.pose == "hit") ? min(i, list.count - 1) : i % list.count
         u.sprite.texture = list[i]
-        if isAttack && u.poseTime > 0.34 { u.pose = "idle" }
+        if isAttack, u.special, i == 2, let alt = InnArt.texture(u.spec.id == "tailor" ? "b_tailor_ward_2" : "b_dragon_breath_2") { u.sprite.texture = alt }
+        if isAttack && u.poseTime > 0.34 { u.pose = "idle"; u.special = false }
         if u.pose == "hit" && u.poseTime > 0.2 { u.pose = "idle" }
     }
 
