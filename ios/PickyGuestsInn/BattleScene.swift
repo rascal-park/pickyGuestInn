@@ -207,6 +207,23 @@ final class BattleScene: SKScene, ObservableObject {
     @Published var bondCount = 0                       // docs/25: 0...3 shown as n/4 (4th attack fires and resets)
     @Published var bondHalted = false                  // innkeeper down → 인연 정지
     @Published var speedMultiplier: CGFloat = 1
+    /// docs/battle-preview/HANDOFF.md 하단 4칸 파티 HUD. Same numbers as the sprite bars; refreshed from update().
+    struct PartySlot: Equatable, Identifiable {
+        let id: Int
+        var name: String, row: Int, hp: Int, maxHp: Int, shield: Int, alive: Bool, sealed: Bool
+    }
+    @Published var partyHUD: [PartySlot] = []
+    @Published var keeperText = ""                     // 루미에 열쇠/랜턴 배율 한 줄 (상시)
+    private func refreshHUD() {
+        let slots = allies.enumerated().map { i, u in
+            PartySlot(id: i, name: u.spec.name, row: u.row, hp: Int(u.hp.rounded(.up)), maxHp: Int(u.maxHp.rounded()),
+                      shield: Int(u.shield.rounded(.up)), alive: u.alive, sealed: u.alive && u.sealedBy != nil)
+        }
+        if slots != partyHUD { partyHUD = slots }
+        let k = allies.first { $0.spec.id == "innkeeper" }
+        let t = k.map { $0.row == 0 ? "루미에 열쇠 · 앞열 · 공격 ×0.7 · 체력 ×1.3" : "루미에 랜턴 · 뒷열 · 공격 ×1.4 · 체력 ×0.8" } ?? ""
+        if t != keeperText { keeperText = t }
+    }
     @Published var halted = false
     /// Called once when the fight is decided: (won, remaining hp fraction per ally id).
     var onFinish: ((Bool, [String: CGFloat], Set<String>) -> Void)?
@@ -354,6 +371,7 @@ final class BattleScene: SKScene, ObservableObject {
         if act.contains("시간 왜곡") { for u in allies where Self.timeWarped(u.spec) { u.cd *= warp } }
         synergyText = JourneyState.synergies(for: party.map { $0.id }).map { $0.name + " · " + $0.text }
         bondCount = 0; bondHalted = false
+        defer { refreshHUD() }
         for a in allies where a.alive && a.spec.id == "bathkeeper" {       // 목욕탕지기: everyone is warmed at the start of the night
             let anyHurt = allies.contains { $0.alive && $0.hp < $0.maxHp }
             for o in allies where o.alive {
@@ -565,6 +583,7 @@ final class BattleScene: SKScene, ObservableObject {
         dt = min(dt, 0.05) * Double(speedMultiplier)
         clock += dt
         step(dt)
+        refreshHUD()
     }
 
     private func step(_ dt: TimeInterval) {

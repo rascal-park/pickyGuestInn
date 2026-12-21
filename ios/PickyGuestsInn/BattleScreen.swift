@@ -87,6 +87,10 @@ struct BattleScreen: View {
                         .accessibilityLabel("여관 인연, 공격 4회 중 \(battle.bondCount)회")
                     }
                     synergyChips(JourneyState.synergyProgress(for: journey.ids), lit: battle.litSynergies, compact: true)
+                    if !battle.keeperText.isEmpty {
+                        Text(battle.keeperText).font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(Color(red: 0.95, green: 0.8, blue: 0.6))
+                    }
                     if !battle.chainText.isEmpty {
                         Text(battle.chainText).font(.system(size: 16, weight: .heavy)).foregroundColor(.orange)
                     }
@@ -99,8 +103,55 @@ struct BattleScreen: View {
                 .buttonStyle(.bordered).tint(.gray)
             }
             Spacer()
+            partyBar
         }
         .padding(10).foregroundColor(.white)
+    }
+
+    /// 하단 4칸: 이름·상태 / 체력·방벽 수치 / 4pt 체력 바. 바의 위치·크기는 상태와 무관하게 고정, 채움 비율만 바뀐다.
+    private var partyBar: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<4, id: \.self) { i in
+                if i < battle.partyHUD.count {
+                    let m = battle.partyHUD[i]
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(m.name + " · " + (m.row == 0 ? "앞열" : "뒷열")).font(.system(size: 11, weight: .bold)).lineLimit(1)
+                            Spacer(minLength: 0)
+                            Text(!m.alive ? "전투 불능" : (m.sealed ? "봉인" : "")).font(.system(size: 10, weight: .bold)).foregroundColor(.orange)
+                        }
+                        HStack(spacing: 4) {
+                            Text("\(m.hp)/\(m.maxHp)").font(.system(size: 11).monospacedDigit())
+                            Spacer(minLength: 0)
+                            if m.shield > 0 {
+                                Text("◈ \(m.shield)").font(.system(size: 11, weight: .bold).monospacedDigit())
+                                    .foregroundColor(Color(red: 0.35, green: 0.85, blue: 0.8))
+                            }
+                        }
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.white.opacity(0.15))
+                                Capsule().fill(m.alive ? Color(red: 0.45, green: 0.8, blue: 0.4) : Color.gray)
+                                    .frame(width: g.size.width * CGFloat(m.maxHp > 0 ? min(1, max(0, Double(m.hp) / Double(m.maxHp))) : 0))
+                            }
+                        }.frame(height: 4)
+                    }
+                    .opacity(m.alive ? 1 : 0.6)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(m.name), \(m.row == 0 ? "앞열" : "뒷열"), 체력 \(m.hp) / \(m.maxHp)" + (m.shield > 0 ? ", 방벽 \(m.shield)" : "") + (m.alive ? "" : ", 전투 불능"))
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("빈자리").font(.system(size: 11)).foregroundColor(.gray)
+                        Text(" ").font(.system(size: 11))
+                        Capsule().fill(Color.white.opacity(0.08)).frame(height: 4)
+                    }
+                }
+            }
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.12, green: 0.08, blue: 0.05).opacity(0.85)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.80, green: 0.62, blue: 0.28).opacity(0.7), lineWidth: 1))
+        .frame(maxWidth: 560)
     }
 
     // MARK: night 1 prepare (full screen: InnPrepareScreen in InnScreens.swift)
