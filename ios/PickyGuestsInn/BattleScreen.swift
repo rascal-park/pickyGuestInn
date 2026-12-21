@@ -356,7 +356,17 @@ struct BattleScreen: View {
         let brass = Color(red: 0.80, green: 0.62, blue: 0.28)
         return ZStack {
             Color.black.opacity(0.7).ignoresSafeArea()
-            ScrollView {
+            ViewThatFits(in: .vertical) {
+                pausePanelBody(brass: brass)
+                ScrollView { pausePanelBody(brass: brass) }
+            }
+            .frame(width: 300).frame(maxHeight: 340).foregroundColor(.white)
+            .background(RoundedRectangle(cornerRadius: 10).fill(wood))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(brass, lineWidth: 1))
+        }
+    }
+
+    private func pausePanelBody(brass: Color) -> some View {
                 VStack(spacing: 10) {
                     Text(confirmQuit ? "여정을 포기할까요?" : showSettings ? "설정" : "일시정지").font(.system(size: 22, weight: .heavy))
                     if confirmQuit {
@@ -387,11 +397,6 @@ struct BattleScreen: View {
                     }
                 }
                 .padding(20)
-            }
-            .frame(width: 300).frame(maxHeight: 340).foregroundColor(.white)
-            .background(RoundedRectangle(cornerRadius: 10).fill(wood))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(brass, lineWidth: 1))
-        }
     }
 
     private func openPause() { if !battle.halted { battle.togglePause() }; confirmQuit = false; showSettings = false; showPause = true }
