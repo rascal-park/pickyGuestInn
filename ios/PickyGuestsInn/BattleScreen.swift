@@ -16,6 +16,7 @@ struct BattleScreen: View {
     @AppStorage(InnHaptic.key) private var hapticOn = true
     @AppStorage(InnSound.sfxVolumeKey) private var sfxVol = 0.55
     @State private var openSynergy: String?
+    @State private var doorLocked = false
     @State private var prepareStep = 0   // 0 = 시작 손님 고르기, 1 = 첫 소품·출발
     private enum Hub { case home, shop, recruit, lineup }   // home = 아직 시작 전(허브 화면 없음)
     @State private var hub: Hub = .home
@@ -261,22 +262,43 @@ struct BattleScreen: View {
         card {
             Text(journey.night == 1 ? "첫 번째 분기" : "문을 고르세요").font(.system(size: 22, weight: .heavy))
             Text("\(journey.night + 1)번째 밤으로 이어지는 문입니다. 무엇이 기다리는지 보고 고르세요.").font(.system(size: 12))
-            HStack(spacing: 8) {
-                ForEach(journey.doors) { d in
-                    Button { journey.choose(d) } label: {
-                        VStack(spacing: 5) {
-                            Text("🚪").font(.system(size: 26))
-                            Text(d.name).font(.system(size: 13, weight: .bold))
-                            Text(d.hint).font(.system(size: 10)).frame(minHeight: 42, alignment: .top)
-                            Text(d.reward).font(.system(size: 10, weight: .bold)).foregroundColor(paper)
-                            if let p = journey.foePreview(d) { Text(p).font(.system(size: 9)).foregroundColor(.cyan) }
-                        }
-                        .multilineTextAlignment(.center).frame(width: 142)
-                    }
-                }
+            HStack(spacing: 10) {
+                ForEach(journey.doors) { d in doorCard(d) }
             }
-            .buttonStyle(.borderedProminent).tint(Color(red: 0.25, green: 0.18, blue: 0.3))
         }
+    }
+
+    /// 방 카드 (docs/room-card-preview/HANDOFF.md): 문 원화 전체(문틀~문턱) + 방 이름 16pt + 보상 12pt.
+    /// 일반 = 황동, 정예 = 붉은 테두리, 문지기 = 밝은 황동. 첫 탭만 받고 다음 화면까지 추가 입력을 막는다.
+    private func doorCard(_ d: JourneyDoor) -> some View {
+        let art = d.bossOf ?? d.kind
+        let asset = "door_\(art.rawValue)"
+        let hasArt = UIImage(named: asset) != nil
+        let border: Color = d.elite != nil ? Color(red: 0.75, green: 0.2, blue: 0.18)
+            : d.kind == .guardian ? Color(red: 0.95, green: 0.8, blue: 0.45) : Color(red: 0.80, green: 0.62, blue: 0.28)
+        return Button {
+            guard !doorLocked else { return }
+            doorLocked = true
+            journey.choose(d)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { doorLocked = false }
+        } label: {
+            VStack(spacing: 4) {
+                Group {
+                    if hasArt { Image(asset).resizable().aspectRatio(1, contentMode: .fit) }
+                    else { Text("🕯️").font(.system(size: 56)).frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit).background(Color.black.opacity(0.3)) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                Text(d.name).font(.system(size: 16, weight: .bold)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.7)
+                Text(d.reward).font(.system(size: 12)).foregroundColor(paper.opacity(0.85)).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let p = journey.foePreview(d) { Text(p).font(.system(size: 11)).foregroundColor(.cyan) }
+            }
+            .padding(6).frame(width: 160)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.35)))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(border, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(d.name). \(d.reward). \(d.hint)")
     }
 
     // MARK: end of run
