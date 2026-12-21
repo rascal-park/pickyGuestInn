@@ -17,11 +17,12 @@ private let plum = Color(red: 0.10, green: 0.08, blue: 0.15)
 private let gold = Color(red: 0.95, green: 0.80, blue: 0.60)
 
 struct InnRoot: View {
-    private enum Page { case title, battle, guestbook, bestiary, settings }
+    private enum Page { case title, battle, guestbook, bestiary, settings, testMenu, testStage }
 
     @State private var page = ProcessInfo.processInfo.arguments.contains("-battle") ? Page.battle : Page.title
     @State private var diving = false
     @State private var resuming = false
+    @State private var testStage = TestStage.firstGuests
     @AppStorage("inn.reduceMotion") private var reduceMotion = false
     @AppStorage(InnSound.musicKey) private var musicOn = true
     @AppStorage(InnSound.effectsKey) private var effectsOn = true
@@ -34,11 +35,23 @@ struct InnRoot: View {
         ZStack {
             innNight.ignoresSafeArea()
             switch page {
-            case .title: title
+            case .title:
+                title.overlay(alignment: .topTrailing) {
+                    if TestMode.available {
+                        Button("테스트") { page = .testMenu }.buttonStyle(WoodButtonStyle()).frame(width: 84)
+                            .padding(.top, 12).padding(.trailing, 12)
+                            .accessibilityIdentifier("title.test")
+                    }
+                }
             case .battle: BattleScreen(back: { page = .title }, resume: resuming)
             case .guestbook: GuestbookScreen(back: { page = .title })
             case .bestiary: BestiaryScreen(back: { page = .title })
             case .settings: settings
+            case .testMenu:
+                TestMenuScreen(back: { page = .title }, open: { testStage = $0; TestMode.on = true; page = .testStage })
+            case .testStage:
+                BattleScreen(back: closeTest, test: testStage)
+                TestExitTab(action: closeTest)
             }
         }
         .overlay {
@@ -47,13 +60,15 @@ struct InnRoot: View {
         .statusBarHidden()
         .onAppear { InnSound.music(.title) }
         .onChange(of: page) { next in
-            if next != .battle { InnSound.music(.title) }
+            if next != .battle && next != .testStage { InnSound.music(.title) }
         }
         .onChange(of: musicOn) { _ in InnSound.refreshMusic() }
         .onChange(of: scenePhase) { phase in
             if phase == .active { InnSound.resumeMusic() }
         }
     }
+
+    private func closeTest() { page = .testMenu; TestMode.on = false }
 
     private var title: some View {
         GeometryReader { proxy in

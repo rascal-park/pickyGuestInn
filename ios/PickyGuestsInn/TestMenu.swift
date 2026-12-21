@@ -1,0 +1,143 @@
+import SwiftUI
+
+/// 임시 테스트 메뉴 (docs/30 C-45의 앞 단계). 타이틀의 "테스트" 버튼 → 화면 목록 → 고른 화면으로 바로 이동.
+/// Shown only when the build defines INN_TEST (Debug configuration of the Xcode project); Release builds never show it.
+/// Nothing done here reaches the player's save, reputation, clear count or codex.
+enum TestMode {
+    #if INN_TEST
+    static let available = true
+    #else
+    static let available = false
+    #endif
+    /// True while a test screen is open. JourneyState copies it at init, CodexRecord reads it before writing.
+    static var on = false
+}
+
+enum TestStage: Hashable {
+    case firstGuests, firstRelic, firstRoom
+    case firstNight(boss: Bool)
+    case fight(DoorKind), elite(String), boss(DoorKind)
+    case rewardThree, rewardFive, rewardRelics
+    case recruitFree, recruitFull, lineup
+    case shop, shopPoor
+    case doors, doorsFour, doorBoss
+    case event(String)
+    case endCleared, endDefeated, endForfeited
+
+    /// Skip the ordinary waves so that the boss or the elite stands on the field at once.
+    var lastWaveOnly: Bool {
+        switch self {
+        case .boss, .elite, .firstNight(boss: true): return true
+        default: return false
+        }
+    }
+
+    struct Item: Identifiable {
+        let name: String, stage: TestStage
+        var id: TestStage { stage }
+    }
+    struct Section: Identifiable {
+        let name: String, items: [Item]
+        var id: String { name }
+    }
+
+    private static let rooms: [DoorKind] = [.graveyard, .antNest, .wolfDen, .mushroom, .plains, .mountain, .dock, .clocktower, .abyss]
+    private static func roomName(_ k: DoorKind) -> String { JourneyState.doorTable[k]?.name ?? k.rawValue }
+
+    // Built apart from `sections` to keep each expression small for the type checker.
+    private static let fights: [Item] = rooms.map { Item(name: roomName($0), stage: .fight($0)) }
+    private static let elites: [Item] = JourneyState.eliteAbilities.map { Item(name: "정예 · " + $0.name, stage: .elite($0.id)) }
+    private static let bosses: [Item] = rooms.map { Item(name: roomName($0) + " 보스", stage: .boss($0)) }
+    private static let events: [Item] = EventData.events.map { Item(name: $0.name, stage: .event($0.id)) }
+    private static let slime: [Item] = [Item(name: "슬라임방 (첫 밤)", stage: .firstNight(boss: false))]
+    private static let slimeKing: [Item] = [Item(name: "슬라임킹", stage: .firstNight(boss: true))]
+    private static let finale: [Item] = [Item(name: "새벽 문 (최종)", stage: .boss(.dawn))]
+
+    static let sections: [Section] = [
+        Section(name: "출발", items: [
+            Item(name: "첫 손님 고르기", stage: .firstGuests),
+            Item(name: "첫 소품", stage: .firstRelic),
+            Item(name: "첫 번째 방", stage: .firstRoom),
+        ]),
+        Section(name: "카드·소품 보상", items: [
+            Item(name: "보상 3장", stage: .rewardThree),
+            Item(name: "보상 5장 (스크롤)", stage: .rewardFive),
+            Item(name: "소품 3개 (정예)", stage: .rewardRelics),
+        ]),
+        Section(name: "영입·배치·상점", items: [
+            Item(name: "영입 (빈자리)", stage: .recruitFree),
+            Item(name: "영입 (만석 교체)", stage: .recruitFull),
+            Item(name: "배치", stage: .lineup),
+            Item(name: "상점", stage: .shop),
+            Item(name: "상점 (돈 부족·만석)", stage: .shopPoor),
+        ]),
+        Section(name: "문 선택", items: [
+            Item(name: "문 3개", stage: .doors),
+            Item(name: "문 4개 (길잡이)", stage: .doorsFour),
+            Item(name: "문지기 문", stage: .doorBoss),
+        ]),
+        Section(name: "여정 결과", items: [
+            Item(name: "클리어", stage: .endCleared),
+            Item(name: "패배", stage: .endDefeated),
+            Item(name: "포기", stage: .endForfeited),
+        ]),
+        Section(name: "전투", items: slime + fights),
+        Section(name: "전투 · 정예", items: elites),
+        Section(name: "전투 · 보스", items: slimeKing + bosses + finale),
+        Section(name: "수상한 문 (이벤트)", items: events),
+    ]
+}
+
+struct TestMenuScreen: View {
+    let back: () -> Void
+    let open: (TestStage) -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                Text("테스트").nightText(20, bold: true)
+                Text("여기서 한 일은 저장·평판·방명록에 남지 않습니다.").nightText(11).opacity(0.7)
+                Spacer(minLength: 0)
+                Button("타이틀로", action: back).buttonStyle(WoodButtonStyle()).frame(width: 110)
+                    .accessibilityIdentifier("test.back")
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(TestStage.sections) { section in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(section.name).nightText(14, bold: true)
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
+                                ForEach(section.items) { item in
+                                    Button(item.name) { open(item.stage) }.buttonStyle(WoodButtonStyle())
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.bottom, 16)
+            }
+        }
+        .padding(.horizontal, 16).padding(.top, 10)
+    }
+}
+
+/// Small tab on the left edge of every test screen: back to the test menu at any moment.
+struct TestExitTab: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text("목록").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+                .frame(width: 34, height: 44)
+                .background(Color(red: 0.55, green: 0.15, blue: 0.45).opacity(0.85))
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("테스트 목록으로")
+        .accessibilityIdentifier("test.menu")
+        .padding(.leading, 2).padding(.bottom, 58)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .ignoresSafeArea()
+    }
+}

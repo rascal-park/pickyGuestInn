@@ -135,6 +135,7 @@ enum CodexRecord {
     static func farewell(_ id: String) { add(id, to: farewellKey) }
 
     private static func add(_ id: String, to key: String) {
+        if TestMode.on { return }
         var list = store.stringArray(forKey: key) ?? []
         if !list.contains(id) { list.append(id); store.set(list, forKey: key) }
     }

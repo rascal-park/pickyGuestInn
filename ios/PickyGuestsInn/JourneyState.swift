@@ -86,6 +86,8 @@ final class JourneyState: ObservableObject {
     /// x_tight (비좁은 방): the inn only takes 3 including the innkeeper.
     var partyCap: Int { ruleCards.contains("x_tight") ? 3 : Self.maxParty }
 
+    /// Opened from the test menu: nothing is written to the save, reputation or clear count.
+    private let sandbox = TestMode.on
     @Published var step = Step.prepare { didSet { autosave() } }
     @Published var night = 1                       // 1...12
     @Published var party: [PartyMember] = []       // order: first two = front row, rest = back row
@@ -128,7 +130,7 @@ final class JourneyState: ObservableObject {
 
     /// Player gives up the run from the pause menu: same result as a defeat on this night (save cleared, meta recorded).
     func forfeit() {
-        Self.clearSave(); step = .ended; cleared = false; endKind = .forfeited; endNight = night
+        dropSave(); step = .ended; cleared = false; endKind = .forfeited; endNight = night
         recordMeta(won: max(0, night - 1))
         log.append("\(night)번째 밤에 여정을 포기했다")
     }
@@ -152,7 +154,8 @@ final class JourneyState: ObservableObject {
     func setLevel(_ l: Int) {
         let meta = MetaProgress.load()
         level = max(0, min(l, meta.maxLevel))
-        var m = meta; m.level = level; m.save()
+        var m = meta; m.level = level
+        if !sandbox { m.save() }
     }
     static let maxStartGuests = 2
     var startGuests: Int { party.count - 1 }
@@ -385,7 +388,7 @@ final class JourneyState: ObservableObject {
                 log.append("\(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다")
             }
         }
-        if !win { Self.clearSave(); step = .ended; cleared = false; endKind = .defeated; endNight = night; recordMeta(won: night - 1); log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
+        if !win { dropSave(); step = .ended; cleared = false; endKind = .defeated; endNight = night; recordMeta(won: night - 1); log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
         log.append("\(night)번째 밤을 넘겼다")
         lastGain = Self.goldGain(night: night, wishes: newWishes.count)
         if door?.elite != nil { lastGain = Int((Double(lastGain) * 1.5).rounded()) }   // red door: gold +50%
@@ -394,8 +397,8 @@ final class JourneyState: ObservableObject {
         if ruleCards.contains("cc_purse") { lastGain = Int((Double(lastGain) * 0.9).rounded()) }
         gold += lastGain
         if isLastNight {
-            Self.clearSave(); step = .ended; cleared = true; endKind = .cleared; endNight = night; recordMeta(won: night)
-            UserDefaults.standard.set(Self.clearCount + 1, forKey: Self.clearsKey)
+            dropSave(); step = .ended; cleared = true; endKind = .cleared; endNight = night; recordMeta(won: night)
+            if !sandbox { UserDefaults.standard.set(Self.clearCount + 1, forKey: Self.clearsKey) }
             return
         }
         rewards = []; rerolled = false
@@ -408,7 +411,7 @@ final class JourneyState: ObservableObject {
         let before = m.reputation
         newTiers = m.record(nightsWon: won, wishes: fulfilled.count, cleared: cleared, joined: Array(joinedIds))
         repGain = m.reputation - before
-        m.save()
+        if !sandbox { m.save() }
     }
 
     /// docs/12: win 8 + night x 2, wish +10 each, zone boss +40 (night 12 ends the journey before this is shown).
@@ -698,10 +701,11 @@ final class JourneyState: ObservableObject {
     private static let saveKey = "journeySave.v1"
     static var hasSave: Bool { UserDefaults.standard.data(forKey: saveKey) != nil }
     static func clearSave() { UserDefaults.standard.removeObject(forKey: saveKey) }
+    private func dropSave() { if !sandbox { Self.clearSave() } }
     private var restoring = false
 
     private func autosave() {
-        guard !restoring, step != .prepare, step != .ended else { return }
+        guard !sandbox, !restoring, step != .prepare, step != .ended else { return }
         let s = Save(step: step, night: night, party: party, buffs: buffs, door: door, doors: doors, rewards: [], visitors: visitors,
                      refused: Array(refused), visited: visited, fulfilled: Array(fulfilled), newWishes: newWishes, log: log,
                      rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, shelfOrder: shelfOrder, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult, schemaVersion: Self.schemaVersion, appliedTx: Array(appliedTx))
@@ -820,4 +824,125 @@ final class JourneyState: ObservableObject {
     func finishEvent() { eventId = nil; eventResult = nil; openDoors() }
 
     private func autosaveNow() { let s = step; step = s }   // re-triggers didSet autosave
+}
+
+// MARK: test menu (TestMenu.swift). Lives here because it fills private state.
+extension JourneyState {
+    /// Puts the journey right in front of one screen. `step` is set last: BattleScreen reacts to it.
+    func loadTest(_ stage: TestStage) {
+        reset()
+        gold = 300
+        testParty(4)
+        switch stage {
+        case .firstGuests:
+            reset()
+        case .firstRelic, .firstRoom:
+            reset()
+            for id in Array(visitors.prefix(Self.maxStartGuests)) { toggleStart(id) }
+            startRelics = Array(ShopData.relics.shuffled().prefix(3).map { $0.id })
+            if stage == .firstRoom { relics = Array(startRelics.prefix(1)) }
+        case .firstNight:
+            testParty(3)
+            step = .fight
+        case .fight(let kind):
+            testNight((Self.firstZone(kind) - 1) * 4 + 2)
+            door = Self.doorTable[kind]
+            visited = [kind]
+            step = .fight
+        case .elite(let ability):
+            testNight(3)
+            door = Self.redDoor(.wolfDen, ability: ability)
+            visited = [.wolfDen]
+            step = .fight
+        case .boss(let kind):
+            testNight(kind == .dawn ? Self.totalNights : [4, 8, 11][Self.firstZone(kind) - 1])
+            visited = [kind]
+            door = drawDoors(night: night).first
+            step = .fight
+        case .rewardThree:
+            testReward(["s_" + RewardKind.attack.rawValue, testCard { !$0.rare && !$0.cursed && $0.needsGuest == nil && $0.needsSynergy == nil }, testRelics(1).first])
+        case .rewardFive:
+            testReward([testCard { !$0.rare && !$0.cursed && $0.needsGuest == nil && $0.needsSynergy == nil },
+                        testCard { $0.rare && !$0.cursed && $0.needsGuest == nil && $0.needsSynergy == nil },
+                        testCard { $0.needsGuest != nil }, testCard { $0.cursed }, testRelics(1).first])
+        case .rewardRelics:
+            testReward(testRelics(3))
+        case .recruitFree, .recruitFull:
+            testNight(2)
+            if stage == .recruitFree { testParty(3) }
+            visitors = Array(Self.guestPool.filter { !ids.contains($0) }.shuffled().prefix(3))
+            step = .maintenance
+        case .lineup:
+            testNight(2)
+            step = .maintenance
+        case .shop, .shopPoor:
+            testNight(4)
+            if stage == .shop { testParty(3) } else { gold = 10 }
+            for i in party.indices { party[i].hpFrac = 0.5 }
+            shopOpen = true
+            stock = makeStock(); shelfOrder = stock
+            step = .maintenance
+        case .doors:
+            testNight(2)
+            doors = [Self.doorTable[.graveyard], Self.redDoor(.wolfDen, ability: "barrier"), Self.doorTable[.rest]].compactMap { $0 }
+            step = .doors
+        case .doorsFour:
+            testNight(2)
+            doors = [Self.doorTable[.antNest], Self.doorTable[.mushroom], Self.redDoor(.wolfDen, ability: "rage"), Self.doorTable[.mystery]].compactMap { $0 }
+            step = .doors
+        case .doorBoss:
+            testNight(3)
+            visited = [.graveyard]
+            doors = drawDoors(night: 4)
+            step = .doors
+        case .event(let id):
+            testNight(3)
+            testParty(3)
+            for i in party.indices { party[i].hpFrac = 0.6 }
+            eventId = id
+            step = .event
+        case .endCleared: testEnd(.cleared, night: Self.totalNights)
+        case .endDefeated: testEnd(.defeated, night: 7)
+        case .endForfeited: testEnd(.forfeited, night: 5)
+        }
+    }
+
+    private static func firstZone(_ kind: DoorKind) -> Int { doorTable[kind]?.zones.lowerBound ?? 1 }
+
+    private static func redDoor(_ kind: DoorKind, ability: String) -> JourneyDoor? {
+        guard var d = doorTable[kind] else { return nil }
+        d.elite = ability
+        d.name = "붉은 문 · " + d.name
+        d.reward = "정예 · \(eliteAbilities.first { $0.id == ability }?.name ?? "") · 소품 3택1 · 골드 +50%"
+        return d
+    }
+
+    private func testParty(_ count: Int) {
+        party = ["innkeeper", "swordsman", "hunter", "witch"].prefix(count).map { PartyMember(id: $0, hpFrac: 1) }
+    }
+
+    /// Later nights get roughly the strength a run would have by then (not balance data).
+    private func testNight(_ n: Int) {
+        night = n
+        buffs.attack = 1 + 0.12 * CGFloat(n - 1)
+        buffs.hp = 1 + 0.10 * CGFloat(n - 1)
+    }
+
+    private func testCard(_ match: (ShopCard) -> Bool) -> String? { offerableCards.filter(match).randomElement()?.id }
+    private func testRelics(_ count: Int) -> [String] { Array(offerableRelics.shuffled().prefix(count).map { $0.id }) }
+
+    private func testReward(_ options: [String?]) {
+        testNight(3)
+        door = Self.doorTable[.graveyard]
+        lastGain = Self.goldGain(night: night, wishes: 0)
+        rewardOptions = options.compactMap { $0 }
+        step = .reward
+    }
+
+    private func testEnd(_ kind: EndKind, night n: Int) {
+        night = n; endNight = n; endKind = kind; cleared = kind == .cleared
+        log = (1..<n).map { "\($0)번째 밤을 넘겼다" }
+        repGain = MetaProgress.score(nightsWon: kind == .cleared ? n : n - 1, wishes: 0, cleared: cleared)
+        step = .ended
+    }
 }

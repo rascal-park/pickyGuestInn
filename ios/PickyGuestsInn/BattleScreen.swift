@@ -6,6 +6,8 @@ import SwiftUI
 struct BattleScreen: View {
     let back: () -> Void
     var resume = false
+    var test: TestStage? = nil          // opened from the test menu (TestMenu.swift)
+    @State private var skipWaves = false // test menu: only the last wave of the first fight
     @StateObject private var battle = BattleScene(size: CGSize(width: 667, height: 375))
     @StateObject private var journey = JourneyState()
     @State private var showPause = false
@@ -64,13 +66,15 @@ struct BattleScreen: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if curfew { journey.gold += 25 }; journey.fightEnded(win: win, hp: hp, wishes: wishes) }
             }
             if resume { journey.resume() }
+            if let test { openTest(test) }
             if ProcessInfo.processInfo.arguments.contains("-autostart") { journey.startFight() }
         }
         .onChange(of: journey.step) { step in
             if step != .maintenance { hub = .home; newGuest = nil }
             if step == .fight {
-                battle.start(party: journey.party, buffs: journey.effectiveBuffs,
-                             encounter: JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level), rules: Set(journey.ruleCards + journey.relics))
+                var encounter = JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level)
+                if skipWaves { skipWaves = false; encounter.waves = Array(encounter.waves.suffix(1)) }
+                battle.start(party: journey.party, buffs: journey.effectiveBuffs, encounter: encounter, rules: Set(journey.ruleCards + journey.relics))
                 InnSound.music(.battle)
             } else {
                 InnSound.music(.camp)
@@ -79,6 +83,19 @@ struct BattleScreen: View {
         .onChange(of: battle.waveText) { text in
             if journey.step == .fight && battle.phase == .fight { InnSound.music(text.contains("보스") ? .boss : .battle) }
         }
+    }
+
+    private func openTest(_ stage: TestStage) {
+        skipWaves = stage.lastWaveOnly
+        switch stage {
+        case .firstRelic: prepareStep = 1
+        case .firstRoom: prepareStep = 1; showFirstRoom = true
+        case .recruitFree, .recruitFull: hub = .recruit
+        case .lineup: hub = .lineup
+        case .shop, .shopPoor: hub = .shop
+        default: break
+        }
+        journey.loadTest(stage)
     }
 
     // MARK: HUD
