@@ -578,7 +578,7 @@ enum InnBond {
 }
 
 // MARK: night 1 prepare (full screen, 2 steps)
-/// Step 0: pick 1~2 starting guests (full-body idle sprites). Step 1: pick the first relic and open the door.
+/// Step 0: pick exactly 2 starting guests (full-body idle sprites). Step 1: pick the first relic and open the door.
 struct InnPrepareScreen: View {
     @ObservedObject var journey: JourneyState
     @Binding var step: Int
@@ -587,7 +587,7 @@ struct InnPrepareScreen: View {
     @State private var focus: String?
 
     var body: some View {
-        InnScaffold(title: step == 0 ? "첫 번째 밤 · 손님 2명 고르기" : "첫 번째 밤 · 소품 고르기", gold: journey.gold, content: {
+        InnScaffold(title: step == 0 ? "첫 번째 밤 · 손님 2명 고르기" : "첫 번째 밤 · 소품 고르기", gold: journey.gold, barColor: Color(hex: 0x231922).opacity(0.96), background: AnyView(ZStack { Image("lobel_shop_counter").resizable().scaledToFill(); LinearGradient(colors: [Color(hex: 0x1C1515).opacity(0.78), Color(hex: 0x1C1515).opacity(0.92)], startPoint: .top, endPoint: .bottom) }.ignoresSafeArea()), content: {
             if step == 0 { guestStep } else { relicStep }
         }, left: {
             if step == 0 { InnButton(title: "타이틀로", action: back) }
@@ -632,7 +632,8 @@ struct InnPrepareScreen: View {
                     Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초")
                         .font(.system(size: 12)).foregroundColor(.gray).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                Text(JourneyState.wishText[id].map { "소원 · " + $0 } ?? "").font(.system(size: 12)).foregroundColor(screenPaper)
+                if let r = InnCandidateInfo.role[id] { Text(r).font(.system(size: 12)).foregroundColor(screenGold).lineLimit(1) }
+                Text(InnCandidateInfo.skill(id)).font(.system(size: 12)).foregroundColor(screenPaper)
                     .lineLimit(2).multilineTextAlignment(.center)
                 if let b = InnBond.table[id] {
                     Text("◇ " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
