@@ -73,6 +73,7 @@ struct InnRecruitScreen: View {
     let leave: () -> Void
     /// 영입 확정 직후 호출 — 완료 화면 없이 바로 배치표로 넘어간다 (recruit.html 기준).
     let onRecruited: (String) -> Void
+    var leaveTitle = "영입 건너뛰기"
     @State private var picked: String?
     @State private var leaving: Int?
     @State private var detailId: String?   // `상세`를 누르고 있는 동안만 표시
@@ -82,7 +83,7 @@ struct InnRecruitScreen: View {
 
     var body: some View {
         InnScaffold(title: "손님 영입", gold: journey.gold, content: { bodyView }, left: {
-            InnButton(title: "여관으로", action: leave)
+            InnButton(title: leaveTitle, action: leave)
         }, mid: {
             Text(statusText).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
         }, right: {
@@ -253,6 +254,7 @@ struct InnLineupScreen: View {
     let leave: () -> Void
     /// 방금 영입한 손님: 해당 칸을 잠깐 강조한다.
     var highlightId: String? = nil
+    var nextTitle = "다음"
     @State private var flash = false
     @State private var box = DraftBox<[PartyMember]>([])
     @State private var from: Int?
@@ -262,7 +264,7 @@ struct InnLineupScreen: View {
 
     var body: some View {
         InnScaffold(title: "배치", gold: journey.gold, content: { bodyView }, left: {
-            InnButton(title: "여관으로", action: leave)
+            InnButton(title: nextTitle) { if box.isDirty { save() }; leave() }
         }, mid: {
             Text(notice ?? hint).font(.system(size: 12)).foregroundColor(notice == nil ? screenPaper : screenGold).multilineTextAlignment(.center).lineLimit(2)
         }, right: {
@@ -452,7 +454,7 @@ struct InnShopScreen: View {
                 }
             }
         }, left: {
-            InnButton(title: "여관으로", action: { line = "돌아가는 길 조심해요."; leave() })
+            InnButton(title: "다음 밤", action: { line = "돌아가는 길 조심해요."; leave() })
         }, mid: {
             Text(result ?? previewText).font(.system(size: 13)).foregroundColor(Color(hex: 0xF3DECA)).lineLimit(2).multilineTextAlignment(.center)
         }, right: {

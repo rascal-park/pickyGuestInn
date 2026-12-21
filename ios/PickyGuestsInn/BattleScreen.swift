@@ -16,7 +16,7 @@ struct BattleScreen: View {
     @AppStorage(InnSound.sfxVolumeKey) private var sfxVol = 0.55
     @State private var openSynergy: String?
     @State private var prepareStep = 0   // 0 = 시작 손님 고르기, 1 = 첫 소품·출발
-    private enum Hub { case home, shop, recruit, lineup }
+    private enum Hub { case home, shop, recruit, lineup }   // home = 아직 시작 전(허브 화면 없음)
     @State private var hub: Hub = .home
     @State private var newGuest: String?
 
@@ -56,6 +56,7 @@ struct BattleScreen: View {
             if ProcessInfo.processInfo.arguments.contains("-autostart") { journey.startFight() }
         }
         .onChange(of: journey.step) { step in
+            if step != .maintenance { hub = .home; newGuest = nil }
             if step == .fight {
                 battle.start(party: journey.party, buffs: journey.effectiveBuffs,
                              encounter: JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level), rules: Set(journey.ruleCards + journey.relics))
@@ -113,15 +114,20 @@ struct BattleScreen: View {
     private var reward: some View { RewardScreen(journey: journey) }
 
     // MARK: maintenance
+    /// 밤 사이 강제 흐름: 영입(손님이 있을 때) → 배치 → 상점(열렸을 때) → 다음 밤. 허브 화면은 없다.
     @ViewBuilder private var maintenance: some View {
         switch hub {
-        case .recruit: InnRecruitScreen(journey: journey, leave: { hub = .home }, onRecruited: { id in newGuest = id; hub = .lineup })
-        case .lineup: InnLineupScreen(journey: journey, leave: { newGuest = nil; hub = .home }, highlightId: newGuest)
-        case .shop: InnShopScreen(journey: journey) { hub = .home }
+        case .recruit: InnRecruitScreen(journey: journey, leave: { hub = .lineup }, onRecruited: { id in newGuest = id; hub = .lineup })
+        case .lineup: InnLineupScreen(journey: journey, leave: { newGuest = nil; afterLineup() }, highlightId: newGuest,
+                                      nextTitle: journey.shopOpen ? "상점으로" : "다음 밤")
+        case .shop: InnShopScreen(journey: journey) { journey.openDoors() }
         default:
-            InnHubScreen(journey: journey, openShop: { hub = .shop }, openRecruit: { hub = .recruit }, openLineup: { hub = .lineup })
-                .onChange(of: journey.step) { _ in hub = .home }
+            Color.clear.onAppear { hub = journey.visitors.isEmpty ? .lineup : .recruit }
         }
+    }
+
+    private func afterLineup() {
+        if journey.shopOpen { hub = .shop } else { journey.openDoors() }
     }
 
     // MARK: 수상한 문 event
