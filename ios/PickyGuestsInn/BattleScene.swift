@@ -156,6 +156,7 @@ final class BattleScene: SKScene, ObservableObject {
         var wrath = false
         var focusTarget: Unit?, focusN = 0                 // cc_focus
         var gritUsed = false, ticketUsed = false           // cc_grit / k_ticket: once per night
+        var lunarUntil: TimeInterval = 0, tableAt: TimeInterval = 0   // sc_lunar / sc_table
         var guardUntil: TimeInterval = 0, revengeAt: TimeInterval = 0   // cc_aftercare / cc_revenge
         var relayReady = false, firstDone = false          // cc_relay / k_solo (foe's first attack)
         var kills = 0, taken: CGFloat = 0, soaked: CGFloat = 0, grown = false
@@ -579,6 +580,7 @@ final class BattleScene: SKScene, ObservableObject {
                 if u.side == .ally {
                     if act.contains("속달") && clock < 10 { cdm *= 0.7 }
                     if clock < u.hasteUntil { cdm *= 0.8 }
+                    if clock < u.lunarUntil { cdm *= 0.9 }   // sc_lunar 달빛 걸음
                     if act.contains("시간 왜곡") && Self.timeWarped(u.spec) { cdm *= warp }
                     if ru("courier", u) { if clock >= 20 { cdm *= 1.05 } else if clock >= 10 && act.contains("속달") { cdm *= 0.7 } }
                     if ru("giant", u) { cdm *= 1.08 }
@@ -869,6 +871,9 @@ final class BattleScene: SKScene, ObservableObject {
             hurt(f, 10, from: nil, chain: chain, color: .orange)
             if chain < 2 { f.burn = 3; f.burnTick = 1; explode(f, chain: chain + 1) }
         }
+        if rules.contains("sc_fire"), let n = foes.filter({ $0.alive && $0 !== source && $0.burn <= 0 }).min(by: { dist($0.node.position, source.node.position) < dist($1.node.position, source.node.position) }) {
+            n.burn = 3; n.burnTick = 1; pop("옮겨붙음", at: n, .orange)   // 옮겨붙는 불
+        }
         run(.sequence([.wait(forDuration: 1.2), .run { [weak self] in self?.chainText = "" }]), withKey: "chainText")
     }
 
@@ -900,6 +905,10 @@ final class BattleScene: SKScene, ObservableObject {
         }
         if u.side == .ally, act.contains("철옹성"), u.spec.id == "giant", let atk = from, atk.alive, atk.side == .foe {
             pop("반격", at: u, .yellow); InnSound.skillSound("giant"); hurt(atk, 6, from: nil, chain: 9, color: .yellow)
+            if rules.contains("sc_gate") {                              // 철벽 반격: 앞줄 적 전체에 거인 공격의 40%
+                let live = foes.filter { $0.alive && $0 !== atk }
+                for f in (live.filter { $0.row == 0 }) { hurt(f, u.spec.atk * 0.4, from: nil, chain: 9, color: .yellow) }
+            }
         }
         pop("\(Int(amount.rounded()))", at: u, color)
         if u.side == .ally { InnSound.hurtSound(u.spec.id) } else { InnSound.play("hit_foe", volume: 0.2) }
@@ -946,7 +955,9 @@ final class BattleScene: SKScene, ObservableObject {
     private func needleBurst(from u: Unit, name: String = "바늘!", dmg: CGFloat = 9, color: UIColor = .cyan) {
         pop(name, at: u, color)
         addChorus()
-        for f in foes.filter({ $0.alive }).sorted(by: { dist($0.node.position, u.node.position) < dist($1.node.position, u.node.position) }).prefix(2) {
+        let wide = rules.contains("sc_needle") && name == "바늘!"   // 세 갈래 바늘: 3명, 피해 -25%
+        let dmg = wide ? dmg * 0.75 : dmg
+        for f in foes.filter({ $0.alive }).sorted(by: { dist($0.node.position, u.node.position) < dist($1.node.position, u.node.position) }).prefix(wide ? 3 : 2) {
             let n = SKShapeNode(rectOf: CGSize(width: 10, height: 2))
             n.fillColor = color; n.strokeColor = .clear; n.position = CGPoint(x: u.x, y: u.node.position.y + 40); n.zPosition = 500
             world.addChild(n)
@@ -1007,7 +1018,13 @@ final class BattleScene: SKScene, ObservableObject {
         if ru("potter", u), !u.wrath { u.wrath = true; pop("공격 +20%", at: u, .orange) }
         if syn.needle { needleBurst(from: u); synFx("needle", at: u) }
         if act.contains("파편") { synFx("shard", at: u); needleBurst(from: u, name: "파편!", dmg: 8, color: UIColor(red: 0.85, green: 0.6, blue: 0.4, alpha: 1)) }
-        if act.contains("든든한 밥상") { synFx("meal", at: u); u.hp = min(u.maxHp, u.hp + u.maxHp * 0.08); pop("+밥상", at: u, .green) }
+        if act.contains("든든한 밥상") {
+            let big = rules.contains("sc_table")                       // 넉넉한 밥상: 12%, 같은 동료 15초 쿨다운
+            if !big || clock >= u.tableAt {
+                if big { u.tableAt = clock + 15 }
+                synFx("meal", at: u); u.hp = min(u.maxHp, u.hp + u.maxHp * (big ? 0.12 : 0.08)); pop("+밥상", at: u, .green)
+            }
+        }
     }
 
     private func chorusBonus() -> CGFloat {
@@ -1019,7 +1036,9 @@ final class BattleScene: SKScene, ObservableObject {
         guard act.contains("후렴") else { return }
         chorus = chorus.filter { $0 > clock }
         let n = act.contains("태엽 노래") ? 2 : 1, cap = act.contains("태엽 노래") ? 4 : 3
-        for _ in 0..<n where chorus.count < cap { chorus.append(clock + 6) }
+        var added = false
+        for _ in 0..<n where chorus.count < cap { chorus.append(clock + 6); added = true }
+        if added, rules.contains("sc_chorus") { for a in allies where a.alive { a.shield += 4 } }   // 합창의 막
         if let bard = allies.first(where: { $0.spec.id == "bard" && $0.alive }) { synFx(act.contains("태엽 노래") ? "chime" : "chorus", at: bard); pop("후렴 ×\(chorus.count)", at: bard, .systemPink); InnSound.skillSound("bard") }
     }
 
@@ -1032,6 +1051,7 @@ final class BattleScene: SKScene, ObservableObject {
         guard dodged else { return false }
         pop("회피", at: u, .white); if act.contains("달빛 질주") { synFx("dash", at: u) }
         if u.spec.id == "rabbit" { dodges += 1; InnSound.skillSound("rabbit") }
+        if rules.contains("sc_lunar") { for a in allies where a.alive { a.lunarUntil = max(a.lunarUntil, clock + 3) } }   // 달빛 걸음
         if act.contains("달빛 질주"), attacker.alive { hurt(attacker, 8, from: nil, chain: 9, color: .white) }
         if act.contains("달의 온천") { synFx("spring", at: u); u.hp = min(u.maxHp, u.hp + u.maxHp * 0.05); pop("+온천", at: u, .green) }
         return true

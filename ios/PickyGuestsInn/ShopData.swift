@@ -96,12 +96,12 @@ enum ShopData {
         ShopCard(id: "gc_bathkeeper", name: "끓는 욕조", rare: true, base: 85, text: "밤 시작 회복 10→15%. 정비 회복 +10%p 제거", rule: "gc_bathkeeper", needsGuest: "bathkeeper"),
         ShopCard(id: "gc_guide", name: "먼 등불", rare: true, base: 80, text: "문 선택 시 정예 여부도 공개. 안내인 체력 -15%", rule: "gc_guide", needsGuest: "guide", live: false),
         // synergy cards: only while that synergy is active
-        ShopCard(id: "sc_fire", name: "옮겨붙는 불", rare: true, base: 90, text: "폭발이 불붙은 적 주변 1명에게 불을 옮김", rule: "sc_fire", needsSynergy: "불꽃 사냥", live: false),
-        ShopCard(id: "sc_needle", name: "세 갈래 바늘", rare: true, base: 90, text: "바늘이 3명을 찌름, 피해 -25%", rule: "sc_needle", needsSynergy: "바늘 방벽", live: false),
-        ShopCard(id: "sc_chorus", name: "합창의 막", rare: true, base: 90, text: "후렴이 쌓일 때 전원 방벽 +4", rule: "sc_chorus", needsSynergy: "후렴", live: false),
-        ShopCard(id: "sc_table", name: "넉넉한 밥상", rare: true, base: 90, text: "방벽 깨질 때 회복 12%, 같은 동료 15초 쿨다운", rule: "sc_table", needsSynergy: "든든한 밥상", live: false),
-        ShopCard(id: "sc_gate", name: "철벽 반격", rare: true, base: 90, text: "거인 반격이 앞 적 전체에 40%", rule: "sc_gate", needsSynergy: "철옹성", live: false),
-        ShopCard(id: "sc_lunar", name: "달빛 걸음", rare: true, base: 90, text: "회피 성공 시 전원 간격 -10% (3초)", rule: "sc_lunar", needsSynergy: "달빛 질주", live: false),
+        ShopCard(id: "sc_fire", name: "옮겨붙는 불", rare: true, base: 90, text: "폭발이 불붙은 적 주변 1명에게 불을 옮김", rule: "sc_fire", needsSynergy: "불꽃 사냥"),
+        ShopCard(id: "sc_needle", name: "세 갈래 바늘", rare: true, base: 90, text: "바늘이 3명을 찌름, 피해 -25%", rule: "sc_needle", needsSynergy: "바늘 방벽"),
+        ShopCard(id: "sc_chorus", name: "합창의 막", rare: true, base: 90, text: "후렴이 쌓일 때 전원 방벽 +4", rule: "sc_chorus", needsSynergy: "후렴"),
+        ShopCard(id: "sc_table", name: "넉넉한 밥상", rare: true, base: 90, text: "방벽 깨질 때 회복 12%, 같은 동료 15초 쿨다운", rule: "sc_table", needsSynergy: "든든한 밥상"),
+        ShopCard(id: "sc_gate", name: "철벽 반격", rare: true, base: 90, text: "거인 반격이 앞 적 전체에 40%", rule: "sc_gate", needsSynergy: "철옹성"),
+        ShopCard(id: "sc_lunar", name: "달빛 걸음", rare: true, base: 90, text: "회피 성공 시 전원 간격 -10% (3초)", rule: "sc_lunar", needsSynergy: "달빛 질주"),
         // cursed (rule form): never in the shop, night 3+ rewards
         ShopCard(id: "x_blood", name: "붉은 계약", rare: false, base: 40, text: "처치 시 파티 체력 3% 회복. 최대 체력 -12%", hp: 0.88, cursed: true, rule: "x_blood", live: false),
         ShopCard(id: "x_hush", name: "숨죽인 밤", rare: false, base: 40, text: "첫 10초 피해 +40%, 이후 간격 +10%", cursed: true, rule: "x_hush", live: false),
