@@ -587,7 +587,7 @@ struct InnPrepareScreen: View {
     @State private var focus: String?
 
     var body: some View {
-        InnScaffold(title: step == 0 ? "첫 번째 밤 · 손님 고르기" : "첫 번째 밤 · 소품 고르기", gold: journey.gold, content: {
+        InnScaffold(title: step == 0 ? "첫 번째 밤 · 손님 2명 고르기" : "첫 번째 밤 · 소품 고르기", gold: journey.gold, content: {
             if step == 0 { guestStep } else { relicStep }
         }, left: {
             if step == 0 { InnButton(title: "타이틀로", action: back) }
@@ -595,14 +595,14 @@ struct InnPrepareScreen: View {
         }, mid: {
             Text(statusText).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
         }, right: {
-            if step == 0 { InnButton(title: "다음", kind: .primary, enabled: journey.startGuests >= 1) { step = 1 } }
-            else { InnButton(title: "문을 연다", kind: .primary, enabled: journey.startGuests >= 1 && journey.startChoiceDone, action: start) }
+            if step == 0 { InnButton(title: journey.startGuests >= JourneyState.maxStartGuests ? "다음" : "\(journey.startGuests)/\(JourneyState.maxStartGuests) 선택", kind: .primary, enabled: journey.startGuests == JourneyState.maxStartGuests) { step = 1 } }
+            else { InnButton(title: "문을 연다", kind: .primary, enabled: journey.startGuests == JourneyState.maxStartGuests && journey.startChoiceDone, action: start) }
         })
     }
 
     private var statusText: String {
         if step == 0 {
-            return "여관주인과 함께할 손님을 1~2명 고르세요. 나머지는 이후 밤에 영입할 수 있습니다. (\(journey.startGuests)/\(JourneyState.maxStartGuests))"
+            return "여관주인과 함께할 손님을 2명 고르세요. 나머지는 이후 밤에 영입할 수 있습니다. (\(journey.startGuests)/\(JourneyState.maxStartGuests))"
         }
         return journey.startRelics.isEmpty ? "문 너머에서 슬라임이 몰려옵니다." : "첫 소품을 하나 고르세요."
     }
@@ -610,27 +610,11 @@ struct InnPrepareScreen: View {
     // MARK: step 0
     private var guestStep: some View {
         GeometryReader { g in
-            HStack(spacing: 8) {
+            VStack(spacing: 6) {
                 HStack(alignment: .bottom, spacing: 8) {
                     ForEach(journey.visitors, id: \.self) { id in guestCard(id, height: g.size.height) }
-                }.frame(width: (g.size.width - 8) * 0.72)
-                VStack(spacing: 6) {
-                    Text("현재 파티").font(.system(size: 12, weight: .bold)).foregroundColor(screenPaper)
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                        ForEach(0..<JourneyState.maxParty, id: \.self) { i in
-                            let m: PartyMember? = i < journey.party.count ? journey.party[i] : nil
-                            ZStack {
-                                if let m { GuestIdleSprite(id: m.id, height: 49) }
-                                if m?.id == "innkeeper" { Text("🔒").font(.system(size: 11)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                            .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06)))
-                        }
-                    }
-                    ScrollView { synergyInfo }
-                }
-                .padding(8).background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
-                .frame(width: (g.size.width - 8) * 0.28)
+                }.frame(maxHeight: .infinity)
+                synergyInfo.frame(height: 34)
             }
         }
     }
