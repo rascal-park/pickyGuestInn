@@ -82,7 +82,7 @@ struct InnRecruitScreen: View {
     private var cands: [String] { journey.visitors }
 
     var body: some View {
-        InnScaffold(title: "손님 영입", gold: journey.gold, barColor: Color(hex: 0x231922).opacity(0.96), background: AnyView(ZStack { Image("lobel_shop_counter").resizable().scaledToFill(); LinearGradient(colors: [Color(hex: 0x1C1515).opacity(0.78), Color(hex: 0x1C1515).opacity(0.92)], startPoint: .top, endPoint: .bottom) }.ignoresSafeArea()), content: { bodyView }, left: {
+        InnScaffold(title: "손님 영입", gold: journey.gold, subtitle: "여관 방명록", barColor: Color(hex: 0x231922).opacity(0.96), background: AnyView(ZStack { Color(hex: 0x1C1515); RadialGradient(colors: [Color(hex: 0x62402E).opacity(0.33), .clear], center: UnitPoint(x: 0.65, y: 0), startRadius: 0, endRadius: 520) }.ignoresSafeArea()), content: { bodyView }, left: {
             InnButton(title: leaveTitle, action: leave)
         }, mid: {
             Text(statusText).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
@@ -188,12 +188,28 @@ struct InnRecruitScreen: View {
 
 /// 영입 후보 카드의 역할·대표 스킬 (docs/selection-preview/preview.js `guests` 기준; 시안에 없는 손님은 전투 스킬명으로 대체).
 enum InnCandidateInfo {
-    static let role: [String: String] = ["giant": "방어 · 앞열 전용", "hunter": "원거리 공격", "bathkeeper": "회복 지원",
-                                         "witch": "범위 마법", "tailor": "방벽 지원", "swordsman": "근접 공격"]
-    private static let skillText: [String: String] = ["giant": "받는 피해 감소", "hunter": "세 번째 화살로 점화", "bathkeeper": "밤 시작 시 파티 회복",
-                                                      "witch": "불붙은 적 폭발", "tailor": "동료에게 방벽 부여", "swordsman": "처치 후 다음 공격 강화"]
+    /// preview.js `guests` 16명 전원 (hunter = Guest.hunt).
+    private static let table: [String: (role: String, skill: String)] = [
+        "giant": ("방어 · 앞열 전용", "받는 피해 감소"),
+        "hunter": ("원거리 공격", "마녀와 함께라면 화살로 점화"),
+        "bathkeeper": ("회복 지원", "밤 시작 시 파티 회복"),
+        "witch": ("범위 마법", "표적 주변에 마법 피해"),
+        "tailor": ("방벽 지원", "동료에게 방벽 부여"),
+        "swordsman": ("근접 공격", "처치 후 다음 공격 강화"),
+        "clockmaker": ("가속 지원", "동료 한 명의 공격 가속"),
+        "bard": ("공격 지원", "공격할 때마다 아군 공격 강화"),
+        "cook": ("회복 지원", "가장 다친 동료에게 식사"),
+        "librarian": ("표식 지원", "표식이 찍힌 적은 피해 증가"),
+        "potter": ("방어", "적 무리마다 자신에게 방벽"),
+        "courier": ("빠른 공격", "처치 후 다음 공격이 빨라짐"),
+        "ferryman": ("공격 · 인연 강화", "루미에 인연으로 다음 공격 강화"),
+        "guide": ("인연 회복", "루미에 인연으로 아군 회복"),
+        "rabbit": ("회피", "적이 쓰러지면 회피 준비"),
+        "dragon": ("범위 화염", "세 번째 공격으로 범위 화상"),
+    ]
+    static let role: [String: String] = table.mapValues { $0.role }
     static func skill(_ id: String) -> String {
-        skillText[id] ?? Guest(rawValue: id == "hunter" ? "hunt" : id)?.skillName ?? ""
+        table[id]?.skill ?? Guest(rawValue: id == "hunter" ? "hunt" : id)?.skillName ?? ""
     }
 }
 
