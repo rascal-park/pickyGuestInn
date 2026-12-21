@@ -238,6 +238,27 @@ final class JourneyState: ObservableObject {
         return all.filter { $0.lit } + all.filter { !$0.lit }
     }
 
+    /// One chip in the always-visible "active effects" strip (formation, recruit, battle share this).
+    struct ActiveEffect: Identifiable {
+        enum Kind { case synergy, bond }
+        let kind: Kind, name: String, detail: String, members: [String]   // members = display names of the guests involved
+        var id: String { (kind == .synergy ? "s:" : "b:") + name }
+    }
+
+    /// Single source for the on-screen chips: only effects that are active now (lit synergies, bonds of guests in the party).
+    /// Bonds need the innkeeper alive-in-party (docs/24); every other guest in the party contributes its own bond.
+    static func activeEffects(for rawIds: [String]) -> [ActiveEffect] {
+        let ids = rawIds.map(kin)
+        let name = { (k: String) in BattleScene.specs[k]?.name ?? k }
+        let syn = synergyTable.filter { s in s.needs.allSatisfy(ids.contains) }
+            .map { ActiveEffect(kind: .synergy, name: $0.name, detail: $0.text, members: $0.needs.map(name)) }
+        guard ids.contains("innkeeper") else { return syn }
+        let bonds = ids.filter { $0 != "innkeeper" }.compactMap { k in
+            InnBond.table[k].map { ActiveEffect(kind: .bond, name: $0.name, detail: $0.text, members: [name(k)]) }
+        }
+        return syn + bonds
+    }
+
     /// Replacement preview: synergies gained (▲) and lost (▼) if `id` joins and the member at `leaving` leaves.
     func previewReplace(_ id: String, leaving index: Int) -> (gain: [String], lose: [String]) {
         var next = ids; next.remove(at: index); next.append(id)
