@@ -11,6 +11,7 @@
 | [05_IOS_BUILD.md](05_IOS_BUILD.md) | iPhone 실행, TestFlight, 빌드 확인 순서 | 개발 |
 | [06_PROTOTYPE_PLAN.md](06_PROTOTYPE_PLAN.md) | 프로토타입 범위, 순서, 원칙 | 개발 |
 | [07_GPT_REQUESTS.md](07_GPT_REQUESTS.md) | GPT 디자인 요청서(배경·이펙트·UI 규격, 수락 기준) | GPT, 대표 |
+| [30_RELEASE_PLAN.md](30_RELEASE_PLAN.md) | **출시 총괄 계획**: 역할, 출시 품질 기준, 단계별 작업과 통과 기준 | 전원 |
 | [08_ASSET_LAYOUT.md](08_ASSET_LAYOUT.md) | **폴더 구조와 Claude·GPT 공유 규칙** (덮어쓰기, 담당 구분) | 전원 |
 
 - 지난 기획·아트 기록은 git 이력에 있다.
