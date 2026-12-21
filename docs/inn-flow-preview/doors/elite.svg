@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 152">
+  <defs>
+    <linearGradient id="wood" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#663a38"/>
+      <stop offset="1" stop-color="#2f1d22"/>
+    </linearGradient>
+    <clipPath id="panel"><path d="M15 142V39l12-12h66l12 12v103z"/></clipPath>
+  </defs>
+  <ellipse cx="60" cy="144" rx="54" ry="6" fill="#0c0a11" opacity=".74"/>
+  <path d="M15 142V39l12-12h66l12 12v103z" fill="url(#wood)" stroke="#1d171b" stroke-width="9"/>
+  <g clip-path="url(#panel)" fill="none">
+    <path d="M35 19l-1 124M49 21l2 124M67 16l-1 126M88 19l-2 124" stroke="#20191e" stroke-width="2" opacity=".55"/>
+    <path d="M40 29l-1 40m4 23-1 34M56 22l2 21m-1 38 2 43m16-93-3 15m22 27-1 62" stroke="#e3b890" opacity=".18"/>
+  </g>
+  <path d="M15 142V39l12-12h66l12 12v103z" fill="none" stroke="#ae9378" stroke-width="3"/>
+  <path d="M21 140h78" stroke="#d5aa72" stroke-width="2" opacity=".45"/>
+  <path d="M43 55Q36 51 38 41q5 7 14 9h16q9-2 14-9 2 10-5 14l-4 4v14l-13 8-13-8V59z" fill="#d9a498" stroke="#3d2326" stroke-width="3"/><path d="m51 62 6 3m12-3-6 3" stroke="#392226" stroke-width="3"/><path d="M24 49l19-17m34 0 19 17M24 126l16-16m41 0 15 16" stroke="#9a6359" stroke-width="5"/>
+  <g transform="translate(86 108)">
+    <rect x="-13" y="-18" width="26" height="36" rx="5" fill="#b58a54" stroke="#f1c78b" stroke-width="1.5"/>
+    <path d="M0-15L9-9V0L4 5L7 14H-7L-4 5L-9 0V-9Z" fill="#17131a"/>
+  </g>
+</svg>

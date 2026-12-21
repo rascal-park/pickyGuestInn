@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="224" viewBox="0 0 160 224">
+  <defs>
+    <linearGradient id="leather" x2="0%" y2="100%">
+      <stop stop-color="#31232b"/>
+      <stop offset="1" stop-color="#1d1722"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#leather)" stroke="#996b4b" d="M9 1h142l8 8v206l-8 8H9l-8-8V9z"/>
+  <path fill="none" stroke="#5c4039" d="M11 5h138l6 6v202l-6 6H11l-6-6V11z"/>
+  <path fill="none" stroke="#c09362" d="M6 17v-6l5-5h9m120 0h9l5 5v6M6 207v6l5 5h9m120 0h9l5-5v-6"/>
+</svg>

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inn the Night | 배치표</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #100d0e; color: #f8ead6; }
+* { box-sizing: border-box; }
+body { margin: 20px; }
+main { display: grid; gap: 14px; justify-items: start; }
+h1, p, h2 { margin: 0; }
+.preview-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.preview-controls button { background: #302520; border: 1px solid #816343; padding: 7px 12px; border-radius: 6px; min-height: 44px; }
+.device { width: var(--width); height: var(--height); padding: 8px max(12px,var(--inset)) max(7px,var(--bottom)); display: grid; grid-template-rows: auto minmax(0,1fr) auto; border-radius: 15px; background: radial-gradient(ellipse at 76% -70%,#735032,transparent 75%), #1c1515; color: #faead2; box-shadow: inset 0 0 0 1px #60442f; font-size: 13px; overflow: hidden; }
+.large .device { font-size: 20.8px; }
+.device header { display: grid; gap: 3px; padding: 2px 0 7px; }
+.device h1 { font-size: 1.45em; font-family: "Apple SD Gothic Neo",system-ui,sans-serif; letter-spacing: -.035em; }
+.status { color: #e4cbb0; line-height: 1.35; min-height: 1.35em; word-break: keep-all; overflow-wrap: anywhere; }
+.status[data-tone="error"] { color: #ffb494; }
+.workspace { display: grid; grid-template-columns: minmax(0, 2.35fr) minmax(0, 1fr); min-height: 0; gap: 8px; }
+.board { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; align-content: start; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px; }
+.column { padding: 7px; background: #282122; border: 1px solid #684d43; border-radius: 10px; display: grid; gap: 6px; grid-template-rows: subgrid; grid-row: span 3; }
+.front { background: #33241b; border-color: #8d6440; }
+.column-title { padding: 2px 3px 4px; }
+.column-title h2 { font-size: 1.12em; line-height: 1.2; }
+.keeper-role { grid-column: 1 / -1; color: #f4d49e; font-size: .82em; line-height: 1.35; }
+.keeper-role span span { white-space: nowrap; }
+.effects { min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 9px; border: 1px solid #684d43; border-radius: 10px; background: #282122; scrollbar-width: thin; }
+.effects section + section { margin-top: 12px; padding-top: 10px; border-top: 1px solid #684d43; }
+.effects h2 { font-size: 1em; margin-bottom: 6px; }
+.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.large .chips { grid-template-columns: minmax(0, 1fr); }
+.chips button { min-width: 0; min-height: 44px; padding: 4px; border: 1px solid #ac8254; border-radius: 8px; background: #392b24; color: #f6dfbf; overflow-wrap: anywhere; word-break: keep-all; line-height: 1.2; }
+.chips.bond button { border-color: #7e9b91; border-radius: 22px; background: #263831; color: #e1f1e7; }
+.chips button[data-index] { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.effects p { color: #e4cbb0; font-size: .91em; }
+.device { position: relative; }
+.effect-preview { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 8px max(12px,var(--inset)) max(7px,var(--bottom)); background: #100d0ebd; pointer-events: none; }
+.effect-preview[hidden] { display: none; }
+.effect-dialog { width: min(440px, calc(100vw - 32px)); max-height: min(300px, calc(100dvh - 32px)); padding: 14px; border: 1px solid #8d6440; border-radius: 12px; background: #282122; color: #faead2; }
+.effect-preview .effect-dialog { width: min(440px, 100%); max-height: 100%; overflow: hidden; }
+.effect-dialog::backdrop { background: #100d0ebd; }
+.effect-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.effect-dialog h2 { font-size: 1.14em; }
+.effect-dialog article { margin-top: 8px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.effect-dialog p { margin-top: 4px; }
+.effect-dialog .participants { color: #e4cbb0; }
+.effect-dialog button { flex: none; min-width: 44px; min-height: 44px; padding: 4px 9px; border: 1px solid #8d6440; border-radius: 7px; background: #392b24; }
+.slot { display: grid; grid-template-columns: 54px minmax(0,1fr); align-items: center; gap: 8px; min-height: 71px; text-align: left; padding: 6px; border: 1px solid #705547; border-radius: 7px; background: #191515; min-width: 0; }
+.slot img { display: block; width: 54px; height: 54px; object-fit: contain; object-position: center bottom; background: radial-gradient(ellipse at 50% 88%, #624634, transparent 68%); }
+.slot[data-state="selected"] { border-color: #f2c573; box-shadow: inset 0 0 0 1px #f2c573; background: #3b2919; }
+.slot[data-state="target"] { border-color: #a9d7a8; box-shadow: inset 0 0 0 1px #a9d7a8; background: #212b22; }
+.slot[data-state="blocked"] { border-color: #705547; background: #211b1b; }
+.slot[data-empty="true"] { border-style: dashed; }
+.slot strong { display: block; font-size: 1.04em; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.slot-copy { min-width: 0; display: grid; gap: 3px; }
+.tag { color: #d5bc9f; font-size: .86em; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.selected-tag { color: #f6ce88; } .target-tag { color: #bce5b8; }
+.hp { display: block; height: 4px; width: min(100%, 98px); background: #57443a; border-radius: 2px; overflow: hidden; }
+.hp i { height: 100%; display: block; background: #a6c69a; }
+.empty-mark { font-size: 1.3em; color: #af8d71; text-align: center; }
+footer { display: flex; gap: 6px; justify-content: flex-end; padding-top: 7px; }
+footer button { min-width: 44px; min-height: 44px; border: 1px solid #8f7056; padding: 5px 11px; border-radius: 7px; background: #392b24; font-weight: 650; }
+footer button:first-child { margin-right: auto; }
+footer .save { color: #221509; background: #e7b568; border-color: #f1c983; }
+footer button:disabled { color: #bba593; background: #2b2220; border-color: #665147; cursor: default; }
+button:focus-visible { outline: 2px solid #fff2d4; outline-offset: -3px; }
+figure { margin: 0; max-width: calc(100vw - 40px); overflow: auto; }
+figcaption { padding: 0 0 6px; color: #e0c7ad; font-size: 13px; }
+</style>
+<main>
+<div class="preview-controls">
+<button id="scale" aria-pressed="false">글자 160%</button>
+<button id="fixture" aria-pressed="false">빈 자리 · 긴 이름</button>
+<button id="reset">시안 초기화</button>
+</div>
+<figure><figcaption>iPhone SE 가로 · 667 × 375</figcaption><section class="device" data-device="compact" style="--width:667px;--height:375px;--inset:12px;--bottom:7px"></section></figure>
+<figure><figcaption>노치 iPhone 가로 · 844 × 390</figcaption><section class="device" data-device="wide" style="--width:844px;--height:390px;--inset:47px;--bottom:21px"></section></figure>
+</main>
+<script>
+const guest = {
+  innkeeper: { name: '루미에', hp: 92 }, giant: { name: '거인', hp: 85, role: '방어 · 앞열 전용' },
+  bathkeeper: { name: '목욕탕지기', hp: 67, role: '회복 지원' }, tailor: { name: '재단사', hp: 100, role: '방벽 지원' }
+};
+const columns = [
+  { slots: [2,3], name: '뒷열', role: '랜턴', icon: 'lantern', attack: '1.4', hp: '0.8' },
+  { slots: [0,1], name: '앞열', role: '열쇠', icon: 'key', attack: '0.7', hp: '1.3' }
+];
+const needle = {
+  name: '바늘 방벽',
+  needs: ['innkeeper','tailor'],
+  effect: '재단사의 방벽이 깨지면 바늘이 튀어 적 2명을 찔러요.'
+};
+const bonds = [
+  { name: '바늘 방벽', needs: ['innkeeper','tailor'], effect: '루미에와 재단사가 각자 최대 체력의 8%만큼 방벽을 얻어요.' },
+  { name: '든든한 등', needs: ['innkeeper','giant'], effect: '루미에와 거인이 각자 최대 체력의 8%만큼 방벽을 얻고, 적 1명을 0.5초 동안 기절시켜요.' },
+  { name: '온탕의 온기', needs: ['innkeeper','bathkeeper'], effect: '루미에와 목욕탕지기가 각자 최대 체력의 8%만큼 방벽을 얻고, 체력 비율이 가장 낮은 아군이 최대 체력의 3%를 회복해요.' }
+];
+let fixture = false;
+const boards = [...document.querySelectorAll('.device')].map(element => ({ element }));
+function reset(board) {
+  const compact = board.element.dataset.device === 'compact';
+  board.saved = fixture ? ['innkeeper','giant','bathkeeper'] :
+    compact ? ['innkeeper','giant','bathkeeper','tailor'] : ['giant','tailor','innkeeper','bathkeeper'];
+  board.draft = [...board.saved];
+  board.history = [];
+  board.selected = !fixture && !compact ? 2 : null;
+  board.expandedEffects = {};
+  board.notice = '';
+  board.error = false;
+  render(board);
+}
+function restriction(board, index) {
+  const source = board.selected;
+  const moving = board.draft[source];
+  const other = board.draft[index];
+  if (!other) return '손님을 영입하면 빈 자리가 채워져요.';
+  if ((moving === 'giant' && index >= 2) || (other === 'giant' && source >= 2))
+    return '거인은 앞열에만 설 수 있어요.';
+  if ((moving === 'innkeeper' || other === 'innkeeper') && (source < 2) === (index < 2))
+    return '루미에는 반대 열로만 옮길 수 있어요.';
+  return '';
+}
+function activeEffects(board, kind) {
+  return (kind === 'bond' ? bonds : [needle]).filter(effect => effect.needs.every(id => board.draft.includes(id)));
+}
+function effectLabel(kind) {
+  return kind === 'bond' ? '인연' : '시너지';
+}
+function renderEffects(board, kind) {
+  const label = effectLabel(kind);
+  const effects = activeEffects(board, kind);
+  const capacity = document.body.classList.contains('large') ? 2 : 4;
+  const expanded = board.expandedEffects?.[kind];
+  const visible = !expanded && effects.length > capacity ? capacity - 1 : effects.length;
+  const extra = effects.length - visible;
+  return `<section><h2>${label}</h2>${effects.length ? `<div class="chips ${kind}">
+    ${effects.slice(0, visible).map((effect,index) => `<button data-effect="${kind}" data-index="${index}" aria-haspopup="dialog" aria-label="${label} ${effect.name}">${effect.name}</button>`).join('')}
+    ${extra || expanded ? `<button data-effect="${kind}" aria-expanded="${Boolean(expanded)}" aria-label="${label} ${expanded ? '목록 접기' : extra + '개 더 보기'}">${expanded ? '접기' : '+' + extra}</button>` : ''}
+    </div>` : `<p>${kind === 'bond' ? '적용되는 인연이 없어요.' : '적용되는 시너지가 없어요.'}</p>`}</section>`;
+}
+function effectContent(board, button, titleId, closeButton = '') {
+  const { effect: kind, index } = button.dataset;
+  const item = activeEffects(board, kind)[index];
+  return `<header><h2 id="${titleId}">${effectLabel(kind)} · ${item.name}</h2>${closeButton}</header>
+    ${kind === 'bond' ? '<p>루미에가 4번 공격할 때마다 발동해요.</p>' : ''}
+    <article><p class="participants">${item.needs.map(id => guest[id].name).join(' · ')}</p>
+    <p>${item.effect}</p></article>`;
+}
+function openEffectAccessibly(board, button) {
+  const dialog = board.element.querySelector('dialog');
+  dialog.innerHTML = effectContent(board, button, `${dialog.id}-title`, '<form method="dialog"><button autofocus>닫기</button></form>');
+  dialog.addEventListener('close', () => button.focus({ preventScroll: true }), { once: true });
+  dialog.showModal();
+}
+function dismissEffect(board, pointerId = board.effectPointer) {
+  if (board.effectPointer === undefined || board.effectPointer !== pointerId) return;
+  board.effectPointer = undefined;
+  board.element.querySelector('.effect-preview').hidden = true;
+}
+function render(board) {
+  dismissEffect(board);
+  const scroll = board.element.querySelector('.board')?.scrollTop ?? 0;
+  const effectScroll = board.element.querySelector('.effects')?.scrollTop ?? 0;
+  const dialogId = `effects-${board.element.dataset.device}`;
+  const dirty = board.draft.some((id,index) => id !== board.saved[index]);
+  const notice = board.notice || (board.selected === null ?
+    '자리를 옮길 손님이나 루미에를 선택하세요.' : '교대할 칸을 선택하세요.');
+  board.element.innerHTML = `<header><h1>배치표</h1><p class="status" role="status" data-tone="${board.error ? 'error' : ''}">${notice}</p></header>
+  <div class="workspace"><div class="board" aria-label="2×2 진형">${columns.map(column => `
+    <section class="column ${column.icon === 'key' ? 'front' : ''}">
+      <div class="column-title"><h2>${column.name}</h2></div>
+      ${column.slots.map(index => renderSlot(board,index,column)).join('')}
+    </section>`).join('')}</div><aside class="effects" aria-label="이 배치에 적용되는 효과">${renderEffects(board, 'synergy')}${renderEffects(board, 'bond')}</aside></div>
+  <footer><button data-action="leave">여관으로</button><button data-action="undo" ${board.history.length ? '' : 'disabled'}>되돌리기</button>
+    <button class="save" data-action="save" ${dirty ? '' : 'disabled'}>배치 저장</button></footer>
+  <div class="effect-preview" hidden aria-hidden="true"><div class="effect-dialog"></div></div>
+  <dialog id="${dialogId}" class="effect-dialog" aria-labelledby="${dialogId}-title"></dialog>`;
+  board.element.querySelector('.board').scrollTop = scroll;
+  board.element.querySelector('.effects').scrollTop = effectScroll;
+}
+function renderSlot(board,index,column) {
+  const id = board.draft[index];
+  const member = guest[id];
+  const name = fixture && id === 'bathkeeper' ? '새벽 온천의 마지막 등불을 지키는 목욕탕지기' : member?.name ?? '빈 자리';
+  const selected = board.selected === index;
+  const active = board.selected !== null && !selected;
+  const state = selected ? 'selected' : active ? (restriction(board,index) ? 'blocked' : 'target') : 'default';
+  const tag = selected ? '✓ 선택됨' : state === 'target' ? '↔ 교대 가능' : !member ? '손님 영입 시 채워짐' :
+    state === 'blocked' ? '이동 불가' : '';
+  const keeper = id === 'innkeeper';
+  const role = keeper ? `${column.role} · 공격 ×${column.attack} · 체력 ×${column.hp}` : member?.role;
+  const art = member ? `<img alt="" src="../../assets/characters/${id}/cuts/idle_0.png">` : '<span class="empty-mark" aria-hidden="true">◇</span>';
+  return `<button class="slot" data-slot="${index}" data-state="${state}" data-empty="${!member}"
+    aria-pressed="${selected}" aria-label="${column.name} ${name}${role ? ', ' + role : ''}${tag ? ', ' + tag : ''}${member ? ', 체력 ' + member.hp + '%' : ''}">
+    ${art}<span class="slot-copy"><strong>${name}</strong>${role && !keeper ? `<span class="tag">${role}</span>` : ''}${tag ? `<span class="tag ${state}-tag">${tag}</span>` : ''}
+    ${member ? `<span class="hp"><i style="width:${member.hp}%"></i></span>` : ''}</span>
+    ${keeper ? `<span class="keeper-role"><span>${column.role} · <span>공격 ×${column.attack}</span> <span>체력 ×${column.hp}</span></span></span>` : ''}</button>`;
+}
+function tap(board,index) {
+  const source = board.selected;
+  if (source === null) {
+    if (board.draft[index]) board.selected = index;
+    else board.notice = '손님을 영입하면 빈 자리가 채워져요.';
+    return;
+  }
+  board.selected = null;
+  if (source === index) return;
+  board.selected = source;
+  const reason = restriction(board,index);
+  board.selected = null;
+  if (reason) {
+    board.notice = reason;
+    board.error = true;
+    return;
+  }
+  board.history.push([...board.draft]);
+  [board.draft[source],board.draft[index]] = [board.draft[index],board.draft[source]];
+  board.notice = '자리를 바꿨어요. 저장하면 배치가 적용돼요.';
+}
+boards.forEach(board => {
+  reset(board);
+  board.element.addEventListener('pointerdown', event => {
+    const button = event.target.closest('button[data-index]');
+    if (!button || !event.isPrimary || event.button !== 0 || board.effectPointer !== undefined) return;
+    button.setPointerCapture(event.pointerId);
+    board.effectPointer = event.pointerId;
+    const preview = board.element.querySelector('.effect-preview');
+    preview.firstElementChild.innerHTML = effectContent(board, button, `${board.element.dataset.device}-preview-title`);
+    preview.hidden = false;
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    board.element.addEventListener(type, event => dismissEffect(board, event.pointerId));
+  }
+  board.element.addEventListener('contextmenu', event => {
+    if (event.target.closest('button[data-index]')) event.preventDefault();
+  });
+  board.element.addEventListener('click',event => {
+    const button = event.target.closest('button');
+    if (!button || button.closest('dialog') || board.effectPointer !== undefined) return;
+    const {slot,action} = button.dataset;
+    const restoreFocus = document.activeElement === button;
+    const kind = button.dataset.effect;
+    if (kind) {
+      if (button.dataset.index !== undefined) {
+        if (event.detail === 0) openEffectAccessibly(board, button);
+      } else {
+        board.expandedEffects[kind] = !board.expandedEffects[kind];
+        render(board);
+        if (restoreFocus) board.element.querySelector(`[data-effect="${kind}"][aria-expanded]`)?.focus({preventScroll:true});
+      }
+      return;
+    }
+    board.notice = '';
+    board.error = false;
+    if (slot !== undefined) tap(board,Number(slot));
+    if (action) board.selected = null;
+    if (action === 'undo') {
+      board.draft = board.history.pop();
+      board.notice = '직전 배치로 돌아갔어요.';
+    }
+    if (action === 'save') {
+      board.saved = [...board.draft];
+      board.history = [];
+      board.notice = '배치를 저장했어요.';
+    }
+    if (action === 'leave') {
+      board.draft = [...board.saved];
+      board.history = [];
+      board.notice = '여관에 다녀왔어요. 저장한 배치입니다.';
+    }
+    render(board);
+    if (restoreFocus) {
+      const next = board.element.querySelector(slot !== undefined ? `[data-slot="${slot}"]` : `[data-action="${action}"]`);
+      (next.disabled ? board.element.querySelector('[data-action="leave"]') : next).focus({preventScroll:true});
+    }
+  });
+});
+window.addEventListener('blur', () => boards.forEach(board => dismissEffect(board)));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) boards.forEach(board => dismissEffect(board));
+});
+document.querySelector('#scale').onclick = event => {
+  event.currentTarget.setAttribute('aria-pressed',document.body.classList.toggle('large'));
+  boards.forEach(render);
+};
+document.querySelector('#fixture').onclick = event => {
+  fixture = !fixture;
+  event.currentTarget.setAttribute('aria-pressed',fixture);
+  boards.forEach(reset);
+};
+document.querySelector('#reset').onclick = () => boards.forEach(reset);
+</script>
+</html>

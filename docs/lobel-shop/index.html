@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로벨의 가판 · 가로 화면 디자인</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 24px; background: #151115; color: #f6ebd9; font: 15px/1.4 system-ui, sans-serif; }
+  .review-header { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  h1 { margin: 0; font-size: 22px; }
+  h2 { margin: 0 0 8px; font-size: 13px; color: #ddc5ad; }
+  #large-type { min-height: 44px; padding: 0 12px; font: inherit; cursor: pointer; }
+  main { display: grid; gap: 20px; }
+  .review { min-width: 0; overflow-x: auto; }
+  .shop {
+    --text-scale: 1;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: var(--width);
+    height: var(--height);
+    padding: 0 calc(var(--side) + 12px) var(--bottom);
+    border-radius: 12px;
+    background: #211723 url('../../assets/ui/lobel-shop/lobel_shop_counter.png') center / cover;
+    font-size: calc(13px * var(--text-scale));
+    line-height: 1.25;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  .large-type .shop { --text-scale: 1.6; }
+  .top, .footer { background: #231922f5; }
+  .top {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px;
+    min-height: 48px; padding: 6px 12px; border-bottom: 1px solid #805d49;
+  }
+  .top h3 { font-size: 1.46em; margin: 0; }
+  .discount { color: #f0c381; }
+  .balance { margin-inline-start: auto; color: #ffdfa3; font-size: 1.23em; }
+  .money { white-space: nowrap; }
+  .content { min-height: 0; overflow: auto; padding: 8px 0; }
+  .display {
+    display: grid; grid-template-columns: minmax(108px, 1fr) minmax(0, 4fr);
+    min-height: 100%; gap: 8px;
+  }
+  .merchant {
+    display: flex; align-items: center; flex-direction: column; justify-content: center;
+    gap: 8px; padding: 10px; min-width: 0; background: #211824f2;
+    border: 1px solid #74513f; border-radius: 8px; text-align: center;
+  }
+  .merchant img {
+    display: block; width: min(100%, 100px); height: auto;
+    aspect-ratio: 6 / 7; object-fit: contain;
+    border: 1px solid #a67756; border-radius: 45% 45% 7px 7px;
+  }
+  .merchant b { color: #f6d29b; font-size: 1.15em; }
+  .merchant p { margin: 0; color: #f0ddca; }
+  .shelf {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto auto auto minmax(min-content, 1fr) auto auto;
+    gap: 3px 8px; min-width: 0;
+  }
+  .product {
+    grid-row: 1 / -1;
+    display: grid; grid-template-rows: subgrid;
+    align-items: center; justify-items: center; text-align: center;
+    min-width: 0; padding: 9px 8px;
+    border: 1px solid #90674f; border-radius: 8px;
+    background: linear-gradient(165deg, #34242d, #211823 68%);
+    box-shadow: inset 0 0 0 2px #392834;
+  }
+  @supports not (grid-template-rows: subgrid) {
+    .shelf { grid-template-rows: auto; }
+    .product { grid-row: 1; grid-template-rows: auto auto auto minmax(min-content, 1fr) auto auto; }
+  }
+  .product.selected { border: 2px solid #e7b878; padding: 8px 7px; background: linear-gradient(165deg, #49312f, #2b2029 68%); }
+  .kind { color: #e6bd96; font-size: .92em; }
+  .selected .kind::before { content: '✓ '; color: #ffe1ae; }
+  .icon-slot {
+    display: grid; place-items: center;
+    width: min(56px, 100%); height: 56px; padding: 4px;
+    border: 1px solid #6d4f42; border-radius: 9px; background: #201720;
+  }
+  .icon-slot img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .heal-icon { font-size: 28px; color: #b4d69d; }
+  .product h4 { margin: 0; font-size: 1.15em; }
+  .product p { align-self: start; margin: 0; color: #e1cdbb; }
+  .price {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 5px;
+    width: 100%; min-height: 32px; padding: 4px; border-radius: 5px;
+    background: #63402f; color: #ffe6b8; box-shadow: inset 0 0 0 1px #9b6f49;
+  }
+  .price del { color: #ecd1b7; font-size: .92em; }
+  .short .price { background: #3d3036; color: #eddbd1; box-shadow: inset 0 0 0 1px #735955; }
+  .reason { align-self: start; min-height: 1.25em; color: #ffcc9d; }
+  .sold { grid-template-rows: 1fr; }
+  .sold-sign { display: grid; justify-items: center; gap: 6px; color: #f6dfcb; }
+  .sold-sign img { width: 62px; max-width: 100%; height: auto; }
+  .footer {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center; gap: 5px 8px; min-height: 52px; padding: 4px 6px;
+    border-top: 1px solid #805d49;
+  }
+  .footer p { text-align: center; margin: 0; color: #f3deca; }
+  .return, .buy { display: grid; place-items: center; min-height: 44px; padding: 4px 10px; border-radius: 6px; font-weight: 700; }
+  .return { border: 1px solid #92684f; }
+  .buy { background: #e0ae6b; color: #271724; }
+  .large-type .shelf { grid-template-columns: repeat(4, minmax(115px, 1fr)); }
+  .large-type .merchant img { width: min(100%, 74px); }
+  .large-type .icon-slot { width: 44px; height: 44px; }
+  .large-type .footer { grid-template-columns: 1fr 1fr; }
+  .large-type .footer p { grid-column: 1 / -1; grid-row: 1; }
+  .large-type .return { justify-self: start; }
+  .large-type .buy { justify-self: end; }
+</style>
+</head>
+<body>
+<div class="review-header">
+  <h1>로벨의 가판</h1>
+  <button id="large-type" type="button" aria-pressed="false">큰 글자·긴 문구</button>
+</div>
+<main id="comparison" aria-label="화면 비율 비교"></main>
+<template id="shop">
+  <section class="shop">
+    <header class="top">
+      <h3>로벨의 가판</h3>
+      <span class="discount">상점 문 할인 10%</span>
+      <strong class="balance">보유 <span class="money">65G</span></strong>
+    </header>
+    <div class="content" tabindex="0" aria-label="상품 진열">
+      <div class="display">
+        <div class="merchant">
+          <img src="../../assets/ui/lobel-shop/lobel_shop_portrait.png" alt="">
+          <b>로벨</b>
+          <p>천천히 둘러봐요.</p>
+        </div>
+        <div class="shelf">
+          <article class="product selected" aria-label="날 선 칼날, 선택됨">
+            <span class="kind">일반 카드</span>
+            <div class="icon-slot"><img src="../../assets/ui/native/card_c_blade.png" alt=""></div>
+            <h4>날 선 칼날</h4>
+            <p>공격 +8%</p>
+            <div class="price"><del class="money">30G</del><strong class="money">27G</strong></div>
+            <span class="reason"></span>
+          </article>
+          <article class="product sold">
+            <strong class="sold-sign"><img src="../../assets/ui/lobel-shop/lobel_shop_sold.svg" alt=""><span>품절</span></strong>
+          </article>
+          <article class="product short">
+            <span class="kind">소품</span>
+            <div class="icon-slot"><img class="sample-icon" src="../../assets/ui/native/relic_k_lamp.png" alt=""></div>
+            <h4 class="sample-name">짝 등잔</h4>
+            <p class="sample-effect">시너지 짝도 회복량의 절반을 회복</p>
+            <div class="price"><del class="money sample-base">110G</del><strong class="money sample-price">99G</strong></div>
+            <span class="reason"><strong class="money sample-shortage">34G</strong> 부족</span>
+          </article>
+          <article class="product">
+            <span class="kind">회복</span>
+            <div class="icon-slot"><span class="heal-icon" aria-hidden="true">✚</span></div>
+            <h4>체력 회복</h4>
+            <p>전원 체력 40% 회복</p>
+            <div class="price"><del class="money">25G</del><strong class="money">23G</strong></div>
+            <span class="reason"></span>
+          </article>
+        </div>
+      </div>
+    </div>
+    <footer class="footer">
+      <span class="return">여관으로</span>
+      <p>날 선 칼날 · 구매 후 <strong class="money">38G</strong></p>
+      <span class="buy"><span><span class="money">27G</span>에 구매</span></span>
+    </footer>
+  </section>
+</template>
+<script>
+  const frames = [
+    { title: '16:9 · 667 × 375pt', width: 667, height: 375, side: 0, bottom: 0 },
+    { title: '노치 iPhone · 844 × 390pt', width: 844, height: 390, side: 59, bottom: 21 },
+  ];
+  const template = document.querySelector('#shop');
+  for (const frame of frames) {
+    const review = document.createElement('section');
+    review.className = 'review';
+    const title = document.createElement('h2');
+    title.textContent = frame.title;
+    const shop = template.content.firstElementChild.cloneNode(true);
+    for (const name of ['width', 'height', 'side', 'bottom']) {
+      shop.style.setProperty('--' + name, frame[name] + 'px');
+    }
+    review.append(title, shop);
+    document.querySelector('#comparison').append(review);
+  }
+  const toggle = document.querySelector('#large-type');
+  toggle.addEventListener('click', () => {
+    const large = document.body.classList.toggle('large-type');
+    toggle.setAttribute('aria-pressed', String(large));
+    for (const shop of document.querySelectorAll('.shop')) {
+      shop.querySelector('.sample-icon').src = '../../assets/ui/native/' +
+        (large ? 'relic_k_sole.png' : 'relic_k_lamp.png');
+      shop.querySelector('.sample-name').textContent = large ? '두꺼운 신발창' : '짝 등잔';
+      shop.querySelector('.sample-effect').textContent = large ?
+        '정비 중 열 변경 1회 추가. 첫 파도에 전원 방벽 +8' : '시너지 짝도 회복량의 절반을 회복';
+      shop.querySelector('.sample-base').textContent = large ? '1,500G' : '110G';
+      shop.querySelector('.sample-price').textContent = large ? '1,350G' : '99G';
+      shop.querySelector('.sample-shortage').textContent = large ? '1,285G' : '34G';
+      shop.querySelector('.content').scrollTop = 0;
+    }
+  });
+</script>
+</body>
+</html>

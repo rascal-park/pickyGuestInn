@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전투 연출 에셋 · 1차</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#251a18; color:#f5e3cc; font:16px/1.55 system-ui,sans-serif; max-width:920px; margin:auto; padding:24px; }
+  a { color:#f1c28c; }
+  h1 { font-size:1.55rem; margin:0 0 6px; }
+  h2 { margin:0 0 8px; font-size:1.22rem; }
+  section { margin-top:16px; padding:14px; border:1px solid #68503f; border-radius:10px; background:#352623; }
+  .cuts { display:flex; flex-wrap:wrap; gap:8px; align-items:end; margin:10px 0; }
+  .cuts img { height:84px; width:auto; object-fit:contain; }
+  figure { margin:10px 0; }
+  figcaption { font-size:.86rem; color:#e1c9b0; }
+  figure img { display:block; max-width:100%; height:auto; margin:3px 0; }
+  audio { height:34px; max-width:100%; }
+</style>
+</head>
+<body>
+<h1>전투 연출 에셋 · 1차</h1>
+<a href="skills.html">확정 연출 시안</a>
+<div id="assets"></div>
+<script>
+const root = '../../assets/';
+const packages = [
+  ['루미에 · 열쇠', 'innkeeper', 'attack_key', [0,1,2,3], 'sfx_atk_innkeeper_key', [
+    ['황동 휘두르기','keeper_key_sweep',96], ['열쇠 타격','keeper_key_hit',48]
+  ]],
+  ['루미에 · 랜턴', 'innkeeper', 'attack_lantern', [0,1,2,3], 'sfx_atk_innkeeper_lantern', [
+    ['심지 모으기','keeper_lantern_charge',48], ['투사체','keeper_lantern_bolt',48], ['꽃잎 타격','keeper_lantern_hit',56]
+  ]],
+  ['재단사 · 방벽', 'tailor', 'ward', [2], 'sfx_skill_tailor', [
+    ['청록 실','tailor_thread',96], ['바느질 방벽','tailor_ward',80], ['매듭 풀림','tailor_ward_break',48]
+  ]],
+  ['용 · 화염', 'dragon', 'breath', [2], 'sfx_skill_dragon', [
+    ['불길','dragon_breath',160], ['타격과 잔불','dragon_embers',48]
+  ]],
+];
+const assets = document.querySelector('#assets');
+for (const [title, character, motion, frames, sound, sheets] of packages) {
+  const section = document.createElement('section');
+  section.innerHTML = '<h2></h2><div class="cuts"></div><audio controls preload="none"></audio>';
+  section.querySelector('h2').textContent = title;
+  for (const frame of frames) {
+    const img = document.createElement('img');
+    img.src = root + 'characters/' + character + '/cuts/' + motion + '_' + frame + '.png';
+    img.alt = '동작 ' + (frame + 1) + '번 컷';
+    section.querySelector('.cuts').append(img);
+  }
+  section.querySelector('audio').src = root + 'audio/' + sound + '.wav';
+  section.querySelector('audio').setAttribute('aria-label', title + ' 효과음');
+  for (const [label, name, width] of sheets) {
+    const figure = document.createElement('figure');
+    const caption = document.createElement('figcaption');
+    const image = document.createElement('img');
+    caption.textContent = label;
+    image.src = root + 'fx/fx_' + name + '@2x.png';
+    image.width = width * 6;
+    image.alt = label + '의 6컷 시트';
+    figure.append(caption,image);
+    section.append(figure);
+  }
+  assets.append(section);
+}
+</script>
+</body>
+</html>

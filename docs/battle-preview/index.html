@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inn the Night · 전투 화면 시안</title>
+<style>
+:root { color-scheme:dark; font-family:system-ui,sans-serif; background:#100d0e; color:#faead2 }
+* { box-sizing:border-box }
+body { margin:16px }
+h1,h2,p,figure { margin:0 }
+h1 { font-size:19px }
+.tools { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:10px 0 }
+button,select,input { font:inherit }
+button,select { min-height:44px; color:inherit; background:#30231d; border:1px solid #967451; border-radius:7px; padding:4px 10px }
+button,select { cursor:pointer }
+button:focus-visible,select:focus-visible,input:focus-visible { outline:2px solid #ffe7a9; outline-offset:-3px }
+button[aria-pressed=true],.primary { color:#241709; background:#eab977; border-color:#f8ce94; font-weight:750 }
+figure { overflow:auto; max-width:100%; margin-bottom:12px }
+figcaption { font-size:13px; margin-bottom:5px }
+.device { position:relative; isolation:isolate; width:var(--width); height:var(--height); overflow:hidden; border-radius:13px; background:#282021; font-size:12px; container-type:inline-size }
+.device.large { font-size:19.2px }
+.battle { position:absolute; inset:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; padding:7px var(--side) var(--bottom); background:linear-gradient(#0c0908c9,transparent 42%,transparent 57%,#0c0908f5),var(--bg) center/cover }
+header,.top,.party,.vitals,.boss-line { display:flex; align-items:center; gap:6px }
+header { justify-content:space-between; align-items:flex-start }
+.night { font-weight:800; background:#1a1213e8; border-radius:6px; padding:5px 8px; line-height:1.2 }
+.night small { display:block; color:#efd3ad; font-size:.83em; margin-top:2px }
+.top button { display:grid; place-items:center; width:44px; min-height:44px; padding:0; border:0; background:transparent }
+.top button span { display:grid; place-items:center; width:28px; height:28px; border:1px solid #967451; border-radius:6px; background:#251b18ed }
+.top [data-action=speed] span { width:36px }
+.field { position:relative; min-height:0 }
+.boss { position:absolute; top:0; left:50%; transform:translateX(-50%); width:min(245px,48%); padding:5px 8px; z-index:2; background:#1a1213ee; border:1px solid #886342; border-radius:6px; text-align:center; line-height:1.15 }
+.boss-line { justify-content:space-between; flex-wrap:wrap; margin-bottom:3px }
+.boss small { font-size:.81em }
+.track { position:relative; height:6px; background:#423432; border-radius:3px; overflow:hidden }
+.fill { display:block; height:100%; width:var(--value); background:#a2d19c }
+.enemy .fill { background:#ed8a84 }
+.tick { position:absolute; width:2px; background:#fcdfaa; height:100%; top:0 }
+.unit { position:absolute; z-index:1; left:var(--x); bottom:var(--y); transform:translateX(-50%); width:var(--unit,105px); text-align:center }
+.unit img { display:block; width:100%; height:var(--sprite,96px); object-fit:contain; object-position:center bottom; filter:drop-shadow(0 4px 5px #090607) }
+.unit.boss-sprite { --unit:190px; --sprite:137px }
+.large .unit { --sprite:77px }
+.large .unit.boss-sprite { --sprite:108px }
+.unit .track { width:46px; height:5px; margin:0 auto 2px; outline:1px solid #1a1111; z-index:1 }
+.unit .ward-mark { display:block; position:absolute; left:calc(50% + 27px); top:-6px; color:#9ee8f5; text-shadow:0 1px 4px black,0 0 4px black; font-size:.9em }
+.unit.down img { opacity:.5; filter:grayscale(1) }
+.bottom { position:relative; z-index:3 }
+.effects { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:4px }
+.chip { border:1px solid #a17848; border-radius:4px; background:#281c16ee; padding:1px 5px; font-size:.87em; line-height:1.15 }
+.bond { border-color:#679f97; background:#152d2bed; color:#b7ebe4 }
+.party { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px }
+.member { min-width:0; display:grid; grid-template-rows:1.2em 1.1em 4px; gap:2px; background:#1f1716f5; border:1px solid #805e44; border-radius:5px; padding:2px 5px 3px; line-height:1.15 }
+.member-title,.vitals { display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0; white-space:nowrap }
+.member-title strong { overflow:hidden; text-overflow:ellipsis }
+.member .track { width:100%; height:4px }
+.vitals { font-size:.9em; font-variant-numeric:tabular-nums }
+.ward { color:#a7ecfa; white-space:nowrap }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.status { color:#fbd598; font-size:.85em }
+.member.down { border-color:#827c7a; color:#ddd1cc }
+dialog { position:absolute; inset:0; margin:auto; height:fit-content; max-height:calc(100% - var(--bottom) - 14px); width:min(360px,calc(100% - var(--side) * 2)); overflow:auto; color:inherit; background:#241a18; border:1px solid #aa8258; border-radius:11px; padding:13px; font-size:inherit }
+.device:has(dialog[open])::after { content:""; position:absolute; inset:0; z-index:4; background:#0c0808b8 }
+dialog { z-index:5 }
+dialog h2 { font-size:1.24em; margin-bottom:6px }
+dialog p { margin-bottom:8px; line-height:1.35; word-break:keep-all }
+dialog button { width:100%; margin-top:4px }
+dialog[data-page=pause] { width:min(300px,calc(100% - var(--side) * 2)); padding:15px 18px 8px; background:radial-gradient(ellipse at top,#54372566,transparent 70%),linear-gradient(155deg,#34241e,#211715); box-shadow:inset 0 0 0 3px #201512,inset 0 0 0 4px #8b643b55,0 12px 36px #090605bf }
+dialog[data-page=pause] h2 { text-align:center; color:#ffe4b9; font-size:1.45em; margin-bottom:3px }
+.pause-night { text-align:center; color:#d3b395 }
+.pause-rule { height:1px; margin:10px 0 5px; border:0; background:linear-gradient(90deg,transparent,#a6794c,transparent) }
+.pause-actions { display:flex; gap:16px }
+.pause-actions button,.pause-footer button { width:auto; min-width:44px; margin:0; padding:0; border:0; background:transparent }
+.pause-actions button span { display:grid; place-items:center; min-height:32px; padding:3px 10px; background:transparent; border:1px solid #967451; border-radius:6px }
+.pause-actions .primary { flex:1; color:#241709 }
+.pause-actions .primary span { background:linear-gradient(#f2c786,#dda35d); border-color:#f8ce94 }
+.pause-footer { display:flex; justify-content:flex-end; margin-top:8px; border-top:1px solid #654738 }
+.pause-footer button { padding:0 6px; color:#f4ad9b }
+dialog label { display:flex; justify-content:space-between; gap:8px; align-items:center; min-height:44px }
+dialog input[type=checkbox] { width:22px; height:22px; accent-color:#eab977 }
+dialog input[type=range] { width:42%; accent-color:#eab977 }
+.danger { border-color:#e28477; background:#642e2a }
+[hidden] { display:none!important }
+</style>
+</head>
+<body>
+<h1>전투 화면 시안</h1>
+<div class="tools">
+  <label for="scene">전투 상황</label>
+  <select id="scene">
+    <option value="normal">첫째 밤 · 일반 전투</option>
+    <option value="ward">방벽 · 피격 전</option>
+    <option value="broken">방벽 파괴 · 피격 후</option>
+    <option value="boss" selected>열두째 밤 · 보스전</option>
+    <option value="down">루미에 전투 불능 · 인연 정지</option>
+  </select>
+  <button id="large" aria-pressed="false">글자 160%</button>
+</div>
+<figure><figcaption>iPhone SE 가로 · 667 × 375</figcaption><section class="device" style="--width:667px;--height:375px;--side:12px;--bottom:9px"></section></figure>
+<figure><figcaption>노치 iPhone 가로 · 844 × 390</figcaption><section class="device" style="--width:844px;--height:390px;--side:59px;--bottom:21px"></section></figure>
+<script>
+const assets = '../../assets/';
+const scenePicker = document.querySelector('#scene');
+const devices = [...document.querySelectorAll('.device')];
+const scenes = {
+  normal: { night:1, wave:'슬라임 방', bg:'slime', foe:'slime', foeName:'슬라임', party:[['innkeeper','루미에',92,100,0],['hunter','사냥꾼',78,82,0]] },
+  ward: { night:4, wave:'방 보스', bg:'slime', foe:'slime_king', foeName:'슬라임 왕', boss:[154,200,25], party:[['innkeeper','루미에',72,100,24],['tailor','재단사',85,85,0]] },
+  broken: { night:4, wave:'방 보스', bg:'slime', foe:'slime_king', foeName:'슬라임 왕', boss:[154,200,25], party:[['innkeeper','루미에',64,100,0,'방벽 파괴'],['tailor','재단사',85,85,0]] },
+  boss: { night:12, wave:'보스전', bg:'dawn', foe:'dawn_guardian', foeName:'새벽 문 수호자', boss:[264,480,0], party:[['innkeeper','루미에',72,100,24],['tailor','재단사',18,90,0],['hunter','사냥꾼',61,82,0],['swordsman','검객',82,105,0,'봉인']] },
+  down: { night:12, wave:'보스전', bg:'dawn', foe:'dawn_guardian', foeName:'새벽 문 수호자', boss:[132,480,0], party:[['innkeeper','루미에',0,100,0,'전투 불능'],['tailor','재단사',18,90,0],['hunter','사냥꾼',61,82,0],['swordsman','검객',82,105,0]] }
+};
+const slots = [[44,12],[18,27],[11,0],[33,33]];
+function track(value, max, label, markers = '') {
+  return `<div class="track" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${value}"><i class="fill" style="--value:${100 * value / max}%"></i>${markers}</div>`;
+}
+function ward(value, compact = false) {
+  return value > 0 ? `<span class="ward"><span aria-hidden="true">⬟</span> <span${compact ? ' class="sr-only"' : ''}>방벽 </span>${value}</span>` : '';
+}
+function render() {
+  const kind = scenePicker.value;
+  const scene = scenes[kind];
+  const marks = scene.foe === 'dawn_guardian' ? '<i class="tick" style="left:33%" title="33%"></i><i class="tick" style="left:66%" title="66%"></i>' : '<i class="tick" style="left:50%" title="50%"></i>';
+  const boss = scene.boss ? `<div class="boss enemy"><div class="boss-line"><strong>${scene.foeName}</strong><small>${scene.boss[0]} / ${scene.boss[1]} ${ward(scene.boss[2])}</small></div>${track(scene.boss[0],scene.boss[1],scene.foeName+' 체력',marks)}</div>` : '';
+  devices.forEach(device => {
+    device.innerHTML = `<div class="battle" style="--bg:url('${assets}backgrounds/battle_${scene.bg}.png')">
+      <header><div class="night">${scene.night} / 12번째 밤<small>${scene.wave}</small></div><div class="top"><button data-action="speed" aria-label="배속 1배"><span aria-hidden="true">×1</span></button><button data-action="pause" aria-label="일시정지"><span aria-hidden="true">Ⅱ</span></button></div></header>
+      <div class="field">${boss}
+        ${scene.party.map(([id,name,hp,max,shield], i) => `<div class="unit ${hp === 0 ? 'down' : ''}" aria-hidden="true" style="--x:${slots[i][0]}%;--y:${slots[i][1]}%;">${hp > 0 ? track(hp,max,name+' 체력') : ''}${shield > 0 ? '<span class="ward-mark">⬟</span>' : ''}<img alt="" src="${assets}characters/${id}/cuts/${hp === 0 ? 'down' : 'idle'}_0.png"></div>`).join('')}
+        <div class="unit enemy ${scene.boss ? 'boss-sprite' : ''}" style="--x:78%;--y:7%" aria-hidden="true">${scene.boss ? '' : track(28,42,'슬라임 체력')}<img alt="" src="${assets}monsters/${scene.foe}/cuts/idle_0.png"></div>
+      </div>
+      <div class="bottom"><div class="effects"><span class="chip bond">${kind === 'down' ? '◇ 인연 정지' : '◇ 인연 ●●○○ 2/4'}</span>${scene.party.some(([id]) => id === 'tailor') ? '<span class="chip">✓ 바늘 방벽</span>' : ''}${scene.party.length === 4 ? '<span class="chip">✓ 쌍검 사냥</span>' : ''}</div>
+        <div class="party">${scene.party.map(([,name,hp,max,shield,status]) => `<div class="member ${hp === 0 ? 'down' : ''}">
+          <div class="member-title"><strong>${name}</strong>${status ? `<span class="status">${status}</span>` : ''}</div>
+          <div class="vitals"><span>${hp} / ${max}</span>${ward(shield, true)}</div>
+          ${track(hp,max,name+' 체력')}
+        </div>`).join('')}</div>
+      </div>
+    </div><dialog aria-label="전투 일시정지"><h2></h2>
+      <section data-page="pause">
+        <p class="pause-night">${scene.night}번째 밤</p>
+        <hr class="pause-rule">
+        <div class="pause-actions"><button class="primary" data-action="resume"><span>계속하기</span></button><button data-action="settings"><span>설정</span></button></div>
+        <div class="pause-footer"><button data-action="confirm">전투 나가기</button></div>
+      </section>
+      <section data-page="settings" hidden><label>배경 음악 <input type="checkbox" checked></label><label>효과음 <input type="checkbox" data-effects checked></label><label>효과음 크기 <input type="range" min="10" max="100" value="55"></label><label>진동 <input type="checkbox" checked></label><button class="primary" data-action="menu">일시정지 메뉴로</button></section>
+      <section data-page="confirm" hidden><p>이번 여정은 종료되며 이어할 수 없습니다. 이전에 얻은 평판은 유지됩니다. 포기하면 여정 결산으로 이동합니다.</p><button class="primary" data-action="menu">돌아가기</button><button class="danger" data-action="end">여정 포기</button></section>
+      <section data-page="end" hidden><p>${scene.night}번째 밤에 여정을 포기했습니다.</p><button class="primary" data-action="title">타이틀로</button></section>
+      <section data-page="title" hidden><button class="primary" data-action="restart">전투 시안 다시 보기</button></section>
+    </dialog>`;
+    const dialog = device.querySelector('dialog');
+    const titles = {pause:'일시정지',settings:'설정',confirm:'여정을 포기할까요?',end:'여정 결산',title:'Inn the Night'};
+    function page(name) {
+      dialog.dataset.page = name;
+      dialog.querySelector('h2').textContent = titles[name];
+      dialog.setAttribute('aria-label',titles[name]);
+      dialog.querySelectorAll('section').forEach(section => { section.hidden = section.dataset.page !== name; });
+      if (!dialog.open) {
+        dialog.show();
+        device.querySelector('.battle').inert = true;
+      }
+      dialog.querySelector('section:not([hidden]) button').focus();
+    }
+    function resume() {
+      dialog.close();
+      device.querySelector('.battle').inert = false;
+      device.querySelector('[data-action="pause"]').focus();
+    }
+    dialog.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (dialog.dataset.page === 'pause') resume();
+      if (['settings','confirm'].includes(dialog.dataset.page)) page('pause');
+    });
+    device.querySelector('[data-effects]').addEventListener('change', event => {
+      dialog.querySelector('[type="range"]').disabled = !event.target.checked;
+    });
+    device.onclick = event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const action = button.dataset.action;
+      const pages = {pause:'pause',menu:'pause',settings:'settings',confirm:'confirm',end:'end',title:'title'};
+      if (pages[action]) page(pages[action]);
+      if (action === 'resume') resume();
+      if (action === 'restart') {
+        device.querySelector('[data-action="speed"] span').textContent = '×1';
+        device.querySelector('[data-action="speed"]').setAttribute('aria-label','배속 1배');
+        resume();
+      }
+      if (action === 'speed') {
+        const label = button.querySelector('span');
+        const speed = label.textContent === '×1' ? 2 : 1;
+        label.textContent = '×'+speed;
+        button.setAttribute('aria-label','배속 '+speed+'배');
+      }
+    };
+  });
+}
+scenePicker.addEventListener('change',render);
+document.querySelector('#large').addEventListener('click',event => {
+  const enabled = event.target.getAttribute('aria-pressed') === 'false';
+  event.target.setAttribute('aria-pressed',enabled);
+  devices.forEach(device => device.classList.toggle('large',enabled));
+});
+render();
+</script>
+</body>
+</html>

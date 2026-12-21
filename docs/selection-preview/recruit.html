@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>손님 영입 · Inn the Night</title>
+<link rel="stylesheet" href="preview.css">
+<script src="preview.js" defer></script>
+</head>
+<body data-page="recruit">
+<main class="review">
+  <header class="review-bar">
+    <nav aria-label="시안"><a href="rewards.html">카드·소품</a><a href="recruit.html" aria-current="page">손님 영입</a></nav>
+    <label>상황 <select id="fixture"><option value="vacancy">빈자리 합류</option><option value="full">만석 교체</option></select></label>
+    <label>후보 <select id="candidate-set"><option value="classic">마녀 · 재단사 · 검사</option><option value="support">시계공 · 음유시인 · 요리사</option><option value="marks">사서 · 도공 · 배달부</option><option value="bonds">뱃사공 · 안내인 · 토끼</option><option value="flame">용 · 마녀 · 재단사</option></select></label>
+    <label>화면 <select id="device"><option value="notch">노치 iPhone · 844 × 390</option><option value="compact">iPhone SE · 667 × 375</option></select></label>
+    <button id="large" aria-pressed="false">글자 160%</button><button id="reset">초기화</button>
+  </header>
+  <section class="device" aria-labelledby="screen-title">
+    <header class="game-bar"><div><p class="context">여관 방명록</p><h1 id="screen-title">손님 영입</h1></div><strong id="occupancy" class="badge"></strong></header>
+    <div id="recruit-area" class="recruit-area">
+      <section class="guest-panel" aria-label="새 손님">
+        <div id="guests" class="guest-grid" aria-label="영입 후보"></div>
+      </section>
+      <section id="replacement" class="replacement" aria-labelledby="replacement-title" hidden>
+        <h2 id="replacement-title">교체할 손님</h2><div id="outgoing" class="replacement-list"></div>
+      </section>
+    </div>
+    <section id="inn-return" class="inn-return" hidden aria-labelledby="inn-return-title">
+      <h2 id="inn-return-title" tabindex="-1">여관으로 돌아왔어요</h2>
+    </section>
+    <div id="arrangement" class="arrangement" hidden>
+      <section class="board-panel" aria-labelledby="board-heading">
+        <header class="panel-title"><h2 id="board-heading" tabindex="-1">현재 편성</h2></header>
+        <div id="board" class="board"></div>
+        <div id="effects" class="effects"></div>
+      </section>
+    </div>
+    <footer class="game-footer">
+      <div class="footer-tools"><button id="back" class="quiet">돌아가기</button><button id="undo" class="quiet" hidden>되돌리기</button></div>
+      <p id="status" class="status" role="status"></p>
+      <button id="confirm" class="primary" disabled>영입하기</button>
+    </footer>
+    <div id="hold" class="hold" hidden><div class="hold-panel"></div></div>
+    <dialog id="detail" aria-labelledby="detail-title"></dialog>
+  </section>
+</main>
+</body>
+</html>
