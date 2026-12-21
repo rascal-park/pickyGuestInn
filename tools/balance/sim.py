@@ -451,7 +451,29 @@ def _chunk(args):
         out.append((cleared, tr))
     return out, {k: list(v) for k, v in SEEN.items()}
 
+def first_night(runs=100):
+    """--first-night [runs]: night-1 win rate for every 2-guest pair (innkeeper + 2). Mirrors the 'exactly 2 guests' rule."""
+    import itertools
+    random.seed(11)
+    rows = []
+    for a, b in itertools.combinations(GUEST_POOL, 2):
+        w = 0
+        for _ in range(runs):
+            party = [dict(id="innkeeper", frac=1.0, grown=False), dict(id=a, frac=1.0, grown=False), dict(id=b, frac=1.0, grown=False)]
+            waves, hm, am = encounter(1, "first")
+            won, _, _ = fight(party, dict(atk=1.0, hp=1.0, haste=1.0), hm, am, waves, syn_attack=1.0, night=1)
+            w += won
+        rows.append((w / runs, a, b))
+    rows.sort()
+    print(f"night 1, innkeeper + 2 guests, {runs} runs per pair, {len(rows)} pairs")
+    for lo, hi, name in [(0, .5, "<50%"), (.5, .8, "50-79%"), (.8, .95, "80-94%"), (.95, 1.01, ">=95%")]:
+        print(f"  {name}: {sum(1 for r in rows if lo <= r[0] < hi)}")
+    print("worst 12:", ", ".join(f"{a}+{b} {r:.0%}" for r, a, b in rows[:12]))
+
 def main():
+    if "--first-night" in sys.argv:
+        i = sys.argv.index("--first-night")
+        return first_night(int(sys.argv[i + 1]) if len(sys.argv) > i + 1 and sys.argv[i + 1].isdigit() else 100)
     """usage: sim.py [runs=400] [--policy casual] [--jobs N]. Runs are split across CPU cores (fixed seeds -> reproducible for a given jobs count)."""
     import multiprocessing as mp, os
     runs = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 400
