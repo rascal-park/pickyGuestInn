@@ -162,6 +162,8 @@ final class BattleScene: SKScene, ObservableObject {
         var guardUntil: TimeInterval = 0, revengeAt: TimeInterval = 0   // cc_aftercare / cc_revenge
         var relayReady = false, firstDone = false          // cc_relay / k_solo (foe's first attack)
         var kills = 0, taken: CGFloat = 0, soaked: CGFloat = 0, grown = false
+        var shieldBrokeUntil: TimeInterval = 0   // HUD 상태 자리에 `방벽 파괴`를 잠깐 보이는 시각
+        weak var bondFocus: Unit?            // 뱃사공 인연: 다음 공격은 루미에와 같은 적
         var bondBurnMul: CGFloat = 1         // docs/24: 인연 — next attack multiplier that only applies to a burning target
         var nextBonus: CGFloat = 1           // 검사: next attack +30% after a kill
         var pose = "", poseTime: TimeInterval = 0
@@ -212,14 +214,14 @@ final class BattleScene: SKScene, ObservableObject {
     /// docs/battle-preview/HANDOFF.md 하단 4칸 파티 HUD. Same numbers as the sprite bars; refreshed from update().
     struct PartySlot: Equatable, Identifiable {
         let id: Int
-        var name: String, row: Int, hp: Int, maxHp: Int, shield: Int, alive: Bool, sealed: Bool
+        var name: String, row: Int, hp: Int, maxHp: Int, shield: Int, alive: Bool, sealed: Bool, broke: Bool = false
     }
     @Published var partyHUD: [PartySlot] = []
     @Published var keeperText = ""                     // 루미에 열쇠/랜턴 배율 한 줄 (상시)
     private func refreshHUD() {
         let slots = allies.enumerated().map { i, u in
             PartySlot(id: i, name: u.spec.name, row: u.row, hp: Int(u.hp.rounded(.up)), maxHp: Int(u.maxHp.rounded()),
-                      shield: Int(u.shield.rounded(.up)), alive: u.alive, sealed: u.alive && u.sealedBy != nil)
+                      shield: Int(u.shield.rounded(.up)), alive: u.alive, sealed: u.alive && u.sealedBy != nil, broke: u.alive && clock < u.shieldBrokeUntil)
         }
         if slots != partyHUD { partyHUD = slots }
         let k = allies.first { $0.spec.id == "innkeeper" }
@@ -301,6 +303,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     /// Front row is hit first; inside the row the nearest on screen.
     private func pickTarget(for u: Unit) -> Unit? {
+        if u.side == .ally, let f = u.bondFocus, f.alive { return f }
         let list = (u.side == .ally ? foes : allies).filter { $0.alive }
         let front = list.filter { $0.row == 0 }
         return (front.isEmpty ? list : front).min { dist($0.node.position, u.node.position) < dist($1.node.position, u.node.position) }
@@ -766,7 +769,7 @@ final class BattleScene: SKScene, ObservableObject {
         let boost = u.side == .ally ? damageBonus : encounter.foeAtk * (u.spec.isBoss ? encounter.bossAtk : 1) * (u.elite != nil ? 1.3 : 1)
         var dmg = u.spec.atk * boost * (u.side == .ally ? chorusBonus() * legacy * songBonus() * (u.grown ? 1.1 : 1) * u.nextBonus : 1)
         let empowered = u.side == .ally && u.nextBonus > 1
-        if u.side == .ally { u.nextBonus = 1 }
+        if u.side == .ally { u.nextBonus = 1; u.bondFocus = nil }
         if u.side == .ally, u.bondBurnMul > 1 { if t.burn > 0 { dmg *= u.bondBurnMul }; u.bondBurnMul = 1 }   // docs/24 사서·사냥꾼
         if u.side == .ally, rules.contains("x_lone") { dmg *= allies.count == 1 ? 1.35 : 0.9 }
         if u.side == .ally, rules.contains("x_hush"), clock < 10 { dmg *= 1.4 }   // 숨죽인 밤: first 10s +40%
@@ -902,7 +905,7 @@ final class BattleScene: SKScene, ObservableObject {
             case "witch":       g.nextBonus *= 1.5
             case "librarian":   g.bondBurnMul = 1.5
             case "dragon":      g.nextBonus *= 1.5; for f in foes where f.alive && f.burn > 0 { f.burn += 1 }
-            case "ferryman":    g.nextBonus *= 1.5
+            case "ferryman":    g.nextBonus *= 1.5; g.bondFocus = t
             case "cook":        for a in team { heal(a, 0.03) }; g.cd = max(0, g.cd - 0.3)
             case "bard":        for a in team { heal(a, 0.03) }; addSong()
             case "clockmaker": for a in team { heal(a, 0.03) }; for f in foes where f.alive { f.busy = max(f.busy, 0.3) }
@@ -1214,6 +1217,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     // MARK: synergy helpers
     private func shieldBroke(_ u: Unit) {
+        u.shieldBrokeUntil = clock + 1.2
         if u.spec.id == "tailor" || allies.contains(where: { $0.alive && $0.spec.id == "tailor" }) {
             sheetFx("fx_tailor_ward_break", size: CGSize(width: 48, height: 48), at: CGPoint(x: u.x, y: u.node.position.y + u.spec.top * 0.4), z: u.node.zPosition + 0.5, duration: 0.20)
         }

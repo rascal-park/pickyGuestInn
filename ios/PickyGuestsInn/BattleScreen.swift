@@ -177,7 +177,7 @@ struct BattleScreen: View {
                         HStack(spacing: 4) {
                             Text(m.name + " · " + (m.row == 0 ? "앞열" : "뒷열")).font(.system(size: 11, weight: .bold)).lineLimit(1)
                             Spacer(minLength: 0)
-                            Text(!m.alive ? "전투 불능" : (m.sealed ? "봉인" : "")).font(.system(size: 10, weight: .bold)).foregroundColor(.orange)
+                            Text(!m.alive ? "전투 불능" : (m.sealed ? "봉인" : (m.broke ? "방벽 파괴" : ""))).font(.system(size: 10, weight: .bold)).foregroundColor(.orange)
                         }
                         HStack(spacing: 4) {
                             Text("\(m.hp)/\(m.maxHp)").font(.system(size: 11).monospacedDigit())
