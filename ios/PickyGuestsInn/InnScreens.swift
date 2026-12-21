@@ -375,6 +375,12 @@ struct InnShopScreen: View {
     @State private var shelf: [String] = []     // 진입 시 진열 순서 고정. 구매한 칸은 "품절"로 남겨 뒤 상품이 앞당겨지지 않게 한다.
     @State private var selected: String?        // 셀 탭 = 미리보기, 하단 버튼 = 확정
     @State private var result: String?
+    @ScaledMetric(relativeTo: .body) private var k: CGFloat = 1   // 큰 글자 설정(Dynamic Type) 배율 — HANDOFF 160% 기준
+
+    /// 수치+조사(예: 20%를)가 줄바꿈으로 갈라지지 않게 묶는다.
+    private func glue(_ s: String) -> String {
+        s.replacingOccurrences(of: "([0-9]+[%G]?)(?=[가-힣])", with: "$1\u{2060}", options: .regularExpression)
+    }
 
     var body: some View {
         InnScaffold(title: "로벨의 가판", gold: journey.gold, subtitle: journey.relics.contains("k_ledger") ? "상점 문 할인 10%" : nil, balancePrefix: "보유", barColor: Color(hex: 0x231922).opacity(0.96), background: AnyView(Image("lobel_shop_counter").resizable().scaledToFill().ignoresSafeArea()), content: {
@@ -386,20 +392,22 @@ struct InnShopScreen: View {
                     VStack(spacing: 8) {
                         Spacer(minLength: 0)
                         Image("lobel_shop_portrait").resizable().scaledToFit().frame(maxWidth: min(100, panelW)).accessibilityHidden(true)
-                        Text("로벨").font(.system(size: 15, weight: .bold)).foregroundColor(Color(hex: 0xF6D29B))
-                        Text(line).font(.system(size: 13)).foregroundColor(Color(hex: 0xF0DDCA)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        Text("로벨").font(.system(size: 15 * k, weight: .bold)).foregroundColor(Color(hex: 0xF6D29B))
+                        Text(line).font(.system(size: 13 * k)).foregroundColor(Color(hex: 0xF0DDCA)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
                     .padding(10).frame(width: panelW).frame(maxHeight: .infinity)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x211824).opacity(0.95)))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x74513F), lineWidth: 1))
                     if shelf.isEmpty {
-                        Text("오늘 가져온 물건은 다 팔렸어요.").font(.system(size: 14)).foregroundColor(.gray).frame(maxWidth: .infinity)
+                        Text("오늘 가져온 물건은 다 팔렸어요.").font(.system(size: 14 * k)).foregroundColor(.gray).frame(maxWidth: .infinity)
                     } else {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) { ForEach(shelf, id: \.self) { id in
-                                if journey.stock.contains(id) { productCell(id, width: cellW) } else { soldCell(width: cellW) }
-                            } }
+                        ScrollView(.vertical, showsIndicators: false) {      // 큰 글자에서는 본문만 스크롤, 상·하단 바는 고정
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) { ForEach(shelf, id: \.self) { id in
+                                    if journey.stock.contains(id) { productCell(id, width: cellW) } else { soldCell(width: cellW) }
+                                } }.frame(minHeight: geo.size.height)
+                            }
                         }
                     }
                 }
@@ -407,7 +415,7 @@ struct InnShopScreen: View {
         }, left: {
             InnButton(title: "다음 밤", action: { line = "돌아가는 길 조심해요."; leave() })
         }, mid: {
-            Text(result ?? previewText).font(.system(size: 13)).foregroundColor(Color(hex: 0xF3DECA)).lineLimit(2).multilineTextAlignment(.center)
+            Text(result ?? previewText).font(.system(size: 13 * k)).foregroundColor(Color(hex: 0xF3DECA)).lineLimit(2).multilineTextAlignment(.center)
         }, right: {
             if let id = selected, journey.stock.contains(id) {
                 InnButton(title: "\(journey.price(id))G에 구매", kind: .primary, enabled: canBuy(id)) { buy(id) }
@@ -437,7 +445,7 @@ struct InnShopScreen: View {
     private func soldCell(width: CGFloat) -> some View {
         VStack(spacing: 6) {
             Image("lobel_shop_sold").resizable().scaledToFit().frame(width: 62)
-            Text("품절").font(.system(size: 13, weight: .bold)).foregroundColor(Color(hex: 0xF6DFCB))
+            Text("품절").font(.system(size: 13 * k, weight: .bold)).foregroundColor(Color(hex: 0xF6DFCB))
         }
         .frame(width: width).frame(maxHeight: .infinity)
         .background(productBackground(selected: false))
@@ -456,29 +464,29 @@ struct InnShopScreen: View {
         let full = isFull(id), price = journey.price(id), list = journey.listPrice(id), ok = canBuy(id), sel = selected == id
         return Button { selected = id; result = nil } label: {
             VStack(spacing: 4) {
-                Text((sel ? "✓ " : "") + kind).font(.system(size: 12)).foregroundColor(Color(hex: 0xE6BD96))
+                Text((sel ? "✓ " : "") + kind).font(.system(size: 12 * k)).foregroundColor(Color(hex: 0xE6BD96))
                 ZStack {
                     if let gid { GuestIdleSprite(id: gid, height: 52) }
                     else if let img = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id) {
                         Image(decorative: img, scale: 1).resizable().interpolation(.none).scaledToFit().padding(4)
                     } else if id.hasPrefix("heal") {
-                        Text("✚").font(.system(size: 28)).foregroundColor(Color(hex: 0xB4D69D))
+                        Text("✚").font(.system(size: 28 * k)).foregroundColor(Color(hex: 0xB4D69D))
                     }
-                }.frame(width: 56, height: 56)
+                }.frame(width: k > 1.3 ? 44 : 56, height: k > 1.3 ? 44 : 56)
                 .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: 0x201720)))
                 .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(hex: 0x6D4F42), lineWidth: 1))
-                Text(name(id)).font(.system(size: 15, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                Text(text).font(.system(size: 13)).foregroundColor(Color(hex: 0xE1CDBB)).multilineTextAlignment(.center).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                Text(name(id)).font(.system(size: 15 * k, weight: .heavy)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Text(glue(text)).font(.system(size: 13 * k)).foregroundColor(Color(hex: 0xE1CDBB)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 HStack(spacing: 5) {
-                    if list > price { Text("\(list)G").font(.system(size: 12)).strikethrough().foregroundColor(Color(hex: 0xECD1B7)) }
-                    Text("\(price)G").font(.system(size: 13, weight: .bold))
+                    if list > price { Text("\(list)G").font(.system(size: 12 * k)).strikethrough().foregroundColor(Color(hex: 0xECD1B7)) }
+                    Text("\(price)G").font(.system(size: 13 * k, weight: .bold))
                 }
                 .foregroundColor(ok ? Color(hex: 0xFFE6B8) : Color(hex: 0xEDDBD1))
                 .frame(maxWidth: .infinity, minHeight: 32)
                 .background(RoundedRectangle(cornerRadius: 5).fill(ok ? Color(hex: 0x63402F) : Color(hex: 0x3D3036)))
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(ok ? Color(hex: 0x9B6F49) : Color(hex: 0x735955), lineWidth: 1))
-                Text(full ? "여관이 가득 찼어요" : (ok ? " " : "\(price - journey.gold)G 부족")).font(.system(size: 13)).foregroundColor(Color(hex: 0xFFCC9D)).lineLimit(2).minimumScaleFactor(0.8)
+                Text(full ? "여관이 가득 찼어요" : (ok ? " " : "\(price - journey.gold)G 부족")).font(.system(size: 13 * k)).foregroundColor(Color(hex: 0xFFCC9D)).lineLimit(2).minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 8).padding(.vertical, 9)
             .frame(width: width).frame(maxHeight: .infinity)
