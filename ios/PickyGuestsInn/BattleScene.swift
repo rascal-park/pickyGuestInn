@@ -355,7 +355,13 @@ final class BattleScene: SKScene, ObservableObject {
         synergyText = JourneyState.synergies(for: party.map { $0.id }).map { $0.name + " · " + $0.text }
         bondCount = 0; bondHalted = false
         for a in allies where a.alive && a.spec.id == "bathkeeper" {       // 목욕탕지기: everyone is warmed at the start of the night
-            for o in allies where o.alive { restore(o, o.maxHp * (rules.contains("gc_bathkeeper") ? 0.15 : 0.1), from: a) }
+            let anyHurt = allies.contains { $0.alive && $0.hp < $0.maxHp }
+            for o in allies where o.alive {
+                let hurtBefore = o.hp < o.maxHp
+                restore(o, o.maxHp * (rules.contains("gc_bathkeeper") ? 0.15 : 0.1), from: a)
+                if hurtBefore { footFx("fx_bathkeeper_steam", CGSize(width: 48, height: 48), on: o) }
+            }
+            if !anyHurt { bodyFx("fx_bathkeeper_steam", CGSize(width: 48, height: 48), on: a, yFrac: 0.9) }
             pop("따뜻한 물", at: a, .systemTeal); InnSound.skillSound("bathkeeper")
         }
         if act.contains("속달") {                                                  // 속달: show on the pair while the first 10s last
@@ -403,7 +409,7 @@ final class BattleScene: SKScene, ObservableObject {
         }
         if act.contains("시간 왜곡"), let m = allies.first(where: { $0.alive && Self.timeWarped($0.spec) }) { synFx("warp", at: m) }
         for a in allies where a.alive {
-            if a.spec.id == "potter" { a.shield = max(a.shield, 25); pop("방벽 25", at: a, .cyan); InnSound.skillSound("potter") }
+            if a.spec.id == "potter" { a.shield = max(a.shield, 25); pop("방벽 25", at: a, .cyan); InnSound.skillSound("potter"); footFx("fx_potter_clay", CGSize(width: 56, height: 32), on: a) }
             if act.contains("철옹성") && a.row == 0 { a.shield += 15; synFx("bastion", at: a); pop("방벽 +15", at: a, .cyan) }
             a.dodgeReady = act.contains("달빛 질주") && a.row == 0
         }
@@ -681,19 +687,19 @@ final class BattleScene: SKScene, ObservableObject {
         if let c = allies.first(where: { $0.spec.id == "clockmaker" && $0.alive }) {      // 시계공: every 8s an ally acts faster for 4s
             clockTimer -= dt
             if clockTimer <= 0, let t = allies.filter({ $0.alive && $0 !== c }).max(by: { $0.cd < $1.cd }) {
-                clockTimer = 8; t.hasteUntil = clock + 4; clockCasts += 1; pop("째깍", at: t, .yellow); InnSound.skillSound("clockmaker")
+                clockTimer = 8; t.hasteUntil = clock + 4; clockCasts += 1; pop("째깍", at: t, .yellow); footFx("fx_clockmaker_gear", CGSize(width: 56, height: 32), on: t); InnSound.skillSound("clockmaker")
             } else if clockTimer <= 0 { clockTimer = 2 }
         }
         if rules.contains("gc_cook"), allies.contains(where: { $0.spec.id == "cook" && $0.alive }) {   // 큰 솥: every 20s all allies +6%
             cardCookT -= dt
-            if cardCookT <= 0 { cardCookT = 20; for a in allies where a.alive { restore(a, a.maxHp * 0.06, from: nil) }; InnSound.skillSound("cook") }
+            if cardCookT <= 0 { cardCookT = 20; for a in allies where a.alive { if a.hp < a.maxHp { bodyFx("fx_cook_meal", CGSize(width: 48, height: 48), on: a, yFrac: 0.9) }; restore(a, a.maxHp * 0.06, from: nil) }; InnSound.skillSound("cook") }
         }
         if let c = allies.first(where: { $0.spec.id == "cook" && $0.alive }) {             // 요리사: every 12s the weakest ally eats
             cookTimer -= dt
             if cookTimer <= 0 {
                 cookTimer = 12
                 if let t = allies.filter({ $0.alive && $0.hp < $0.maxHp }).min(by: { $0.hp / $0.maxHp < $1.hp / $1.maxHp }) {
-                    restore(t, t.maxHp * 0.12, from: c); meals += 1; InnSound.skillSound("cook")
+                    restore(t, t.maxHp * 0.12, from: c); meals += 1; InnSound.skillSound("cook"); bodyFx("fx_cook_meal", CGSize(width: 48, height: 48), on: t, yFrac: 0.9)
                 } else { cookTimer = 3 }
             }
         }
@@ -702,7 +708,10 @@ final class BattleScene: SKScene, ObservableObject {
     private func addSong() {        // 음유시인: each of her attacks adds a "노래" stack (+4% ally attack, max 5, 8s)
         song = song.filter { $0 > clock }
         let bardCard = rules.contains("gc_bard")
-        if song.count < (bardCard ? 8 : 5) { song.append(clock + (bardCard ? 5 : 8)) }
+        if song.count < (bardCard ? 8 : 5) {
+            song.append(clock + (bardCard ? 5 : 8))
+            if let b = allies.first(where: { $0.spec.id == "bard" && $0.alive }) { bodyFx("fx_bard_note", CGSize(width: 48, height: 48), on: b, yFrac: 0.6) }
+        }
         songPeak = max(songPeak, song.count)
     }
     private func songBonus() -> CGFloat { 1 + 0.04 * CGFloat(song.filter { $0 > clock }.count) }
@@ -728,6 +737,7 @@ final class BattleScene: SKScene, ObservableObject {
         else { InnSound.strikeSound(u.spec.id, base: u.spec.base, ally: u.side == .ally) }
         let boost = u.side == .ally ? damageBonus : encounter.foeAtk * (u.spec.base == "slime_king" ? encounter.bossAtk : 1) * (u.elite != nil ? 1.3 : 1)
         var dmg = u.spec.atk * boost * (u.side == .ally ? chorusBonus() * legacy * songBonus() * (u.grown ? 1.1 : 1) * u.nextBonus : 1)
+        let empowered = u.side == .ally && u.nextBonus > 1
         if u.side == .ally { u.nextBonus = 1 }
         if u.side == .ally, u.bondBurnMul > 1 { if t.burn > 0 { dmg *= u.bondBurnMul }; u.bondBurnMul = 1 }   // docs/24 사서·사냥꾼
         if u.side == .ally, rules.contains("x_lone") { dmg *= allies.count == 1 ? 1.35 : 0.9 }
@@ -750,10 +760,10 @@ final class BattleScene: SKScene, ObservableObject {
             if ru("rabbit", u), u.hp <= u.maxHp * 0.5 { dmg *= 0.85 }
             if ru("librarian", u) { dmg *= t.burn > 0 ? 1.4 : 0.85 }
             if ru("potter", u), u.wrath { dmg *= 1.2 }
-            if ru("giant", u), u.attacks % 4 == 0 { for f in foes where f.alive { f.busy = max(f.busy, 0.5) }; pop("쿵!", at: u, .yellow); shake(3) }
+            if ru("giant", u), u.attacks % 4 == 0 { for f in foes where f.alive { f.busy = max(f.busy, 0.5) }; pop("쿵!", at: u, .yellow); shake(3); for f in foes where f.alive { footFx("fx_giant_stone", CGSize(width: 48, height: 40), on: f) } }
         }
         if u.side == .ally, u.spec.id == "bard" { addSong() }
-        if u.spec.id == "librarian", t.alive { t.markUntil = clock + 4; pop("먹물", at: t, .systemIndigo); InnSound.skillSound("librarian") }
+        if u.spec.id == "librarian", t.alive { t.markUntil = clock + 4; pop("먹물", at: t, .systemIndigo); bodyFx("fx_librarian_bookmark", CGSize(width: 32, height: 40), on: t, yFrac: 0.95); InnSound.skillSound("librarian") }
         if u.spec.id == "dragon", u.attacks % 3 == 0 {      // 용: every 3rd attack is a wide flame
             blast(at: t.node.position, radius: 150, dmg: dmg * 1.2, by: u, chain: 0)
             for f in foes where f.alive && dist(f.node.position, t.node.position) <= 150 { f.burn = ru("dragon", u) ? 5 : 3; f.burnTick = 1; dragonEmbers(on: f) }
@@ -769,6 +779,11 @@ final class BattleScene: SKScene, ObservableObject {
             if u.side == .ally, u.spec.id == "innkeeper", u.row != 0, let b = self.lanternBolt() {
                 start = self.keeperPoint(u, x: 251, y: 132)
                 b.zRotation = atan2(to.y - start.y, to.x - start.x)
+                p = b
+            } else if u.side == .ally, u.spec.id == "hunter", let b = self.loopSprite("fx_hunter_arrow", size: CGSize(width: 48, height: 24), anchor: CGPoint(x: 46.0 / 48.0, y: 1 - 13.0 / 24.0)) {
+                b.zRotation = atan2(to.y - start.y, to.x - start.x)
+                p = b
+            } else if u.side == .ally, u.spec.id == "witch", let b = self.loopSprite("fx_witch_rune", size: CGSize(width: 32, height: 32), anchor: CGPoint(x: 0.5, y: 0.5)) {
                 p = b
             } else {
                 let dot = SKShapeNode(circleOfRadius: u.spec.base == "witch" ? 6 : 4)
@@ -786,7 +801,7 @@ final class BattleScene: SKScene, ObservableObject {
             fly(ignite ? .orange : UIColor(red: 0.95, green: 0.9, blue: 0.7, alpha: 1)) { [weak self] in
                 guard let self, t.alive else { return }
                 self.hurt(t, dmg, from: u, chain: 0)
-                if ignite { t.burn = 3; t.burnTick = 1; self.pop("불붙음", at: t, .orange); InnSound.skillSound("hunter") }
+                if ignite { t.burn = 3; t.burnTick = 1; self.pop("불붙음", at: t, .orange); InnSound.skillSound("hunter"); self.footFx("fx_hunter_ignite", CGSize(width: 40, height: 40), on: t) }
             }
         case "witch":
             fly(UIColor(red: 0.7, green: 0.5, blue: 1, alpha: 1)) { [weak self] in
@@ -834,6 +849,10 @@ final class BattleScene: SKScene, ObservableObject {
         default:
             hurt(t, dmg, from: u, chain: 0)
         }
+        if empowered {
+            if u.spec.id == "swordsman" { bodyFx("fx_swordsman_edge", CGSize(width: 56, height: 48), on: t) }
+            if u.spec.id == "ferryman" { footFx("fx_ferryman_ripple", CGSize(width: 64, height: 32), on: t) }
+        }
         InnSound.play("tick", volume: 0.3)
     }
 
@@ -864,7 +883,7 @@ final class BattleScene: SKScene, ObservableObject {
             case "rabbit":      if g.hp <= g.maxHp * 0.5 { g.dodgeReady = true } else { heal(g, 0.03) }
             default: break
             }
-            pop("인연", at: g, .systemYellow)
+            pop("인연", at: g, .systemYellow); bondMotif(g)
         }
         if !guests.isEmpty { InnSound.skillSound("innkeeper") }
     }
@@ -876,7 +895,11 @@ final class BattleScene: SKScene, ObservableObject {
         ring.position = CGPoint(x: p.x, y: p.y + 30); ring.zPosition = 400; world.addChild(ring)
         ring.run(.sequence([.group([.fadeOut(withDuration: 0.3), .scale(to: 1.3, duration: 0.3)]), .removeFromParent()]))
         var n = 0
-        for f in foes where f.alive && dist(f.node.position, p) <= radius { n += 1; hurt(f, dmg, from: by, chain: chain) }
+        for f in foes where f.alive && dist(f.node.position, p) <= radius {
+            n += 1
+            if by?.spec.id == "witch" { footFx("fx_witch_rift", CGSize(width: 56, height: 56), on: f, duration: 0.32) }
+            hurt(f, dmg, from: by, chain: chain)
+        }
         return n
     }
 
@@ -917,7 +940,7 @@ final class BattleScene: SKScene, ObservableObject {
             }
         }
         if u.side == .foe, u.markUntil > clock { amount *= 1.25 }         // 사서: marked foes
-        if u.side == .ally, u.spec.id == "giant" { amount *= 0.85 }       // 거인: takes 15% less
+        if u.side == .ally, u.spec.id == "giant" { amount *= 0.85; if gated("giant", 0.4) { bodyFx("fx_giant_stone", CGSize(width: 48, height: 40), on: u, yFrac: 0.4, duration: 0.2) } }       // 거인: takes 15% less
         var left = amount
         if u.shield > 0 {
             let soak = min(u.shield, left); u.shield -= soak; left -= soak; u.soaked += soak
@@ -1030,14 +1053,54 @@ final class BattleScene: SKScene, ObservableObject {
         }
     }
 
-    /// Looping lantern bolt; the wick head (39,12) of the 48x24 cell sits on the flight path.
-    private func lanternBolt() -> SKSpriteNode? {
-        let cuts = sheetCuts("fx_keeper_lantern_bolt")
+    /// Looping projectile sheet; `anchor` is the head of the cell (reduce motion holds the 2nd cut).
+    private func loopSprite(_ name: String, size: CGSize, anchor: CGPoint) -> SKSpriteNode? {
+        let cuts = sheetCuts(name)
         guard cuts.count == 6 else { return nil }
-        let s = SKSpriteNode(texture: cuts[reduceMotion ? 2 : 0], size: CGSize(width: 48, height: 24))
-        s.anchorPoint = CGPoint(x: 39.0 / 48.0, y: 0.5)
+        let s = SKSpriteNode(texture: cuts[reduceMotion ? 2 : 0], size: size)
+        s.anchorPoint = anchor
         if !reduceMotion { s.run(.repeatForever(.animate(with: cuts, timePerFrame: 0.05, resize: false, restore: false))) }
         return s
+    }
+
+    /// Looping lantern bolt; the wick head (39,12) of the 48x24 cell sits on the flight path.
+    private func lanternBolt() -> SKSpriteNode? {
+        loopSprite("fx_keeper_lantern_bolt", size: CGSize(width: 48, height: 24), anchor: CGPoint(x: 39.0 / 48.0, y: 0.5))
+    }
+
+    /// Guest sheets (assets/fx 2–5차). Body marks sit at `yFrac` of the unit's height, foot marks use the cell's 70% line on the feet.
+    private var fxGate: [String: TimeInterval] = [:]
+    private func gated(_ key: String, _ every: TimeInterval) -> Bool {
+        if let t = fxGate[key], clock < t { return false }
+        fxGate[key] = clock + every; return true
+    }
+    private func bodyFx(_ name: String, _ size: CGSize, on u: Unit, yFrac: CGFloat = 0.5, duration: TimeInterval = 0.32) {
+        sheetFx(name, size: size, at: CGPoint(x: u.x, y: u.node.position.y + u.spec.top * yFrac), z: u.node.zPosition + 0.5, duration: duration)
+    }
+    private func footFx(_ name: String, _ size: CGSize, on u: Unit, duration: TimeInterval = 0.32) {
+        sheetFx(name, size: size, at: CGPoint(x: u.x, y: u.node.position.y), z: u.node.zPosition - 0.5, duration: duration, anchor: CGPoint(x: 0.5, y: 0.3))
+    }
+
+    /// docs/24 bond motif: the guest's own mark when its bond actually fired.
+    private func bondMotif(_ g: Unit) {
+        switch g.spec.id {
+        case "tailor": footFx("fx_tailor_ward", CGSize(width: 80, height: 32), on: g, duration: 0.59)
+        case "giant": bodyFx("fx_giant_stone", CGSize(width: 48, height: 40), on: g, yFrac: 0.4)
+        case "potter": footFx("fx_potter_clay", CGSize(width: 56, height: 32), on: g)
+        case "swordsman": bodyFx("fx_swordsman_edge", CGSize(width: 56, height: 48), on: g)
+        case "bathkeeper": footFx("fx_bathkeeper_steam", CGSize(width: 48, height: 48), on: g)
+        case "hunter": bodyFx("fx_hunter_ignite", CGSize(width: 40, height: 40), on: g, yFrac: 0.4)
+        case "witch": bodyFx("fx_witch_rune", CGSize(width: 32, height: 32), on: g, yFrac: 0.6)
+        case "librarian": bodyFx("fx_librarian_bookmark", CGSize(width: 32, height: 40), on: g, yFrac: 0.9)
+        case "ferryman": footFx("fx_ferryman_ripple", CGSize(width: 64, height: 32), on: g)
+        case "cook": bodyFx("fx_cook_meal", CGSize(width: 48, height: 48), on: g, yFrac: 0.9)
+        case "bard": bodyFx("fx_bard_note", CGSize(width: 48, height: 48), on: g, yFrac: 0.6)
+        case "clockmaker": footFx("fx_clockmaker_gear", CGSize(width: 56, height: 32), on: g)
+        case "guide": footFx("fx_guide_waymark", CGSize(width: 48, height: 32), on: g)
+        case "courier": bodyFx("fx_courier_seal", CGSize(width: 48, height: 32), on: g)
+        case "rabbit": footFx("fx_rabbit_step", CGSize(width: 48, height: 40), on: g)
+        default: break
+        }
     }
 
     /// Lumière's key/lantern impact (0.35s).
@@ -1127,7 +1190,7 @@ final class BattleScene: SKScene, ObservableObject {
             sheetFx("fx_tailor_ward_break", size: CGSize(width: 48, height: 48), at: CGPoint(x: u.x, y: u.node.position.y + u.spec.top * 0.4), z: u.node.zPosition + 0.5, duration: 0.20)
         }
         if rules.contains("k_shield") { for f in foes where f.alive && dist(f.node.position, u.node.position) <= 220 { f.busy = max(f.busy, 0.5) }; pop("방패 못", at: u, .yellow) }
-        if ru("potter", u), !u.wrath { u.wrath = true; pop("공격 +20%", at: u, .orange) }
+        if ru("potter", u), !u.wrath { u.wrath = true; pop("공격 +20%", at: u, .orange); footFx("fx_potter_clay", CGSize(width: 56, height: 32), on: u) }
         if syn.needle { needleBurst(from: u); synFx("needle", at: u) }
         if act.contains("파편") { synFx("shard", at: u); needleBurst(from: u, name: "파편!", dmg: 8, color: UIColor(red: 0.85, green: 0.6, blue: 0.4, alpha: 1)) }
         if act.contains("든든한 밥상") {
@@ -1162,7 +1225,7 @@ final class BattleScene: SKScene, ObservableObject {
         else if act.contains("달의 온천") && u.spec.id == "rabbit" && Int.random(in: 0..<100) < 15 { dodged = true }
         guard dodged else { return false }
         pop("회피", at: u, .white); if act.contains("달빛 질주") { synFx("dash", at: u) }
-        if u.spec.id == "rabbit" { dodges += 1; InnSound.skillSound("rabbit") }
+        if u.spec.id == "rabbit" { dodges += 1; InnSound.skillSound("rabbit"); footFx("fx_rabbit_step", CGSize(width: 48, height: 40), on: u) }
         if rules.contains("sc_lunar") { for a in allies where a.alive { a.lunarUntil = max(a.lunarUntil, clock + 3) } }   // 달빛 걸음
         if act.contains("달빛 질주"), attacker.alive { hurt(attacker, 8, from: nil, chain: 9, color: .white) }
         if act.contains("달의 온천") { synFx("spring", at: u); u.hp = min(u.maxHp, u.hp + u.maxHp * 0.05); pop("+온천", at: u, .green) }
@@ -1176,8 +1239,8 @@ final class BattleScene: SKScene, ObservableObject {
         if let k = by, k.side == .ally {
             k.kills += 1
             if rules.contains("cc_relay"), let near = allies.filter({ $0.alive }).min(by: { dist($0.node.position, k.node.position) < dist($1.node.position, k.node.position) }) { near.relayReady = true; pop("이어달리기", at: near, .yellow) }
-            if k.spec.id == "swordsman" { k.nextBonus = rules.contains("gc_swordsman") ? 1.45 : 1.3; pop(rules.contains("gc_swordsman") ? "다음 +45%" : "다음 +30%", at: k, .yellow); InnSound.skillSound("swordsman") }
-            if k.spec.id == "courier" { k.cd = max(0, k.cd - 0.4); InnSound.skillSound("courier") }
+            if k.spec.id == "swordsman" { bodyFx("fx_swordsman_edge", CGSize(width: 56, height: 48), on: k); k.nextBonus = rules.contains("gc_swordsman") ? 1.45 : 1.3; pop(rules.contains("gc_swordsman") ? "다음 +45%" : "다음 +30%", at: k, .yellow); InnSound.skillSound("swordsman") }
+            if k.spec.id == "courier" { k.cd = max(0, k.cd - 0.4); InnSound.skillSound("courier"); bodyFx("fx_courier_seal", CGSize(width: 48, height: 32), on: k) }
         }
         if Int.random(in: 0..<100) < 30, let r = allies.first(where: { $0.alive && $0.spec.id == "rabbit" }), !r.dodgeReady {
             r.dodgeReady = true; synFx("beacon", at: r); pop("깡충", at: r, .white)
