@@ -8,6 +8,9 @@ struct RewardScreen: View {
     @ObservedObject var journey: JourneyState
     @State private var picked: String?
     @State private var scrollX: CGFloat = 0
+    @State private var stripWidth: CGFloat = 0
+    @State private var jumpTo: String?
+    @State private var detailId: String?
 
     private let paper = Color(red: 0.96, green: 0.91, blue: 0.84)
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
@@ -54,22 +57,64 @@ struct RewardScreen: View {
         return Image(uiImage: ui)
     }
 
+    private let stripGap: CGFloat = 8
+
+    private var cardWidth: CGFloat {
+        let n = journey.rewardOptions.count
+        return n > 3 ? stripWidth * 0.29 : max(0, (stripWidth - stripGap * 2) / 3)
+    }
+
+    /// 목록 오른쪽 경계보다 2pt 넘게 가려진 후보 (일부만 보여도 포함).
+    private var hiddenIndices: [Int] {
+        guard stripWidth > 0 else { return [] }
+        let w = cardWidth
+        return journey.rewardOptions.indices.filter { CGFloat($0) * (w + stripGap) + w > scrollX + stripWidth + 2 }
+    }
+
+    private var allRelics: Bool {
+        let ids = journey.rewardOptions
+        return !ids.isEmpty && ids.allSatisfy { ShopData.relic($0) != nil }
+    }
+
     var body: some View {
         ZStack {
-            RadialGradient(colors: [Color(hex: 0x252333), Color(hex: 0x121520)], center: .top, startRadius: 0, endRadius: 700)
+            Color(hex: 0x120F14).ignoresSafeArea()
+            Image("lobel_shop_counter").resizable().scaledToFill().ignoresSafeArea()
+            LinearGradient(stops: [.init(color: Color(hex: 0x241620).opacity(0.26), location: 0), .init(color: Color(hex: 0x191618).opacity(0.68), location: 1)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
-            VStack(spacing: 6) {
+            VStack(spacing: 0) {
                 header
+                Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
                 optionStrip.frame(maxHeight: .infinity)
-                partyRow
-                Text(previewText).font(.system(size: 15)).foregroundColor(paper)
-                    .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-                    .lineLimit(2).minimumScaleFactor(0.85)
+                    .padding(.horizontal, 6).padding(.vertical, 6)
+                    .overlay(Rectangle().stroke(gold.opacity(0.85), lineWidth: 2).padding(.horizontal, 2).padding(.vertical, 2).allowsHitTesting(false))
+                Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
                 footer
             }
-            .padding(.horizontal, 14).padding(.vertical, 8)
+            if let id = detailId { detailOverlay(id) }
         }
         .foregroundColor(paper)
+    }
+
+    private func detailOverlay(_ id: String) -> some View {
+        let info = JourneyState.rewardInfo(id)
+        return ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea().onTapGesture { detailId = nil }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(info.name).font(.system(size: 19, weight: .heavy))
+                ForEach(Array(info.text.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
+                    Text(line).font(.system(size: 16)).fixedSize(horizontal: false, vertical: true)
+                }
+                Button { detailId = nil } label: {
+                    Text("닫기").font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity, minHeight: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x30262A)))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x856D56), lineWidth: 1))
+                }.buttonStyle(.plain)
+            }
+            .padding(18).frame(maxWidth: 360)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x231922)))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(gold, lineWidth: 1))
+        }
     }
 
     // MARK: option strip (가로 스크롤 한 줄 · +N장 · 선택 유지)
@@ -82,14 +127,10 @@ struct RewardScreen: View {
     private var optionStrip: some View {
         GeometryReader { geo in
             let ids = journey.rewardOptions
-            let gap: CGFloat = 8
-            let expanded = ids.count > 3
-            let w = expanded ? geo.size.width * 0.29 : (geo.size.width - gap * 2) / 3
-            let hidden = ids.indices.filter { CGFloat($0) * (w + gap) + w > scrollX + geo.size.width + 2 }
-            let allRelics = !ids.isEmpty && ids.allSatisfy { ShopData.relic($0) != nil }
+            let w = ids.count > 3 ? geo.size.width * 0.29 : max(0, (geo.size.width - stripGap * 2) / 3)
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: gap) {
+                    HStack(spacing: stripGap) {
                         ForEach(ids, id: \.self) { id in
                             cardView(id).frame(width: w, height: geo.size.height).id(id)
                         }
@@ -100,38 +141,49 @@ struct RewardScreen: View {
                 }
                 .coordinateSpace(name: "rewardStrip")
                 .onPreferenceChange(ScrollXKey.self) { scrollX = max(0, $0) }
-                .overlay(alignment: .trailing) {
-                    if let first = hidden.first {
-                        Button { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(ids[first], anchor: .leading) } } label: {
-                            Text("+\(hidden.count)\(allRelics ? "개" : "장") →").font(.system(size: 14, weight: .bold))
-                                .padding(.horizontal, 10).frame(minHeight: 44)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.7)))
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(gold, lineWidth: 1))
-                                .foregroundColor(Color(hex: 0xFFE4AC))
-                        }
-                        .padding(.trailing, 4)
-                        .accessibilityLabel("가려진 후보 \(hidden.count)개 보기")
-                    }
+                .onChange(of: jumpTo) { id in
+                    guard let id else { return }
+                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id, anchor: .leading) }
+                    jumpTo = nil
                 }
             }
+            .onAppear { stripWidth = geo.size.width }
+            .onChange(of: geo.size.width) { stripWidth = $0 }
         }
     }
 
     // MARK: header / footer
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        let hidden = hiddenIndices
+        return HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(journey.night)번째 밤을 넘겼다").font(.system(size: 20, weight: .heavy))
+                Text("\(journey.night)번째 밤 · 전투 보상").font(.system(size: 12)).opacity(0.8)
+                Text(allRelics ? "소품 선택" : "카드 선택").font(.system(size: 20, weight: .heavy))
                 ForEach(journey.newWishes, id: \.self) { id in
                     Text("✓ \(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다 · \(JourneyState.wishText[id] ?? "")")
-                        .font(.system(size: 13, weight: .bold)).foregroundColor(gold).lineLimit(1).minimumScaleFactor(0.8)
+                        .font(.system(size: 12, weight: .bold)).foregroundColor(gold).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             Spacer()
-            Text(journey.night == 1 ? "첫 밤의 선물 · 1장 고르기" : "\(journey.rewardOptions.count)택1").font(.system(size: 13)).opacity(0.8)
+            if let first = hidden.first {
+                Button { jumpTo = journey.rewardOptions[first] } label: {
+                    Text("+\(hidden.count)\(allRelics ? "개" : "장") →").font(.system(size: 14, weight: .bold))
+                        .padding(.horizontal, 12).frame(minHeight: 44)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x30262A)))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x856D56), lineWidth: 1))
+                        .foregroundColor(Color(hex: 0xFFE4AC))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("가려진 후보 \(hidden.count)개 보기")
+            }
             Text("보유 \(journey.gold)G").font(.system(size: 15, weight: .bold)).foregroundColor(gold)
+                .padding(.horizontal, 12).frame(minHeight: 44)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.25)))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x856D56), lineWidth: 1))
         }
+        .padding(.horizontal, 16).padding(.vertical, 6).frame(minHeight: 49)
+        .background(Color(hex: 0x231922).opacity(0.96))
     }
 
     private var footer: some View {
@@ -139,17 +191,21 @@ struct RewardScreen: View {
             action("넘기기 (+\(journey.skipGold)G)", enabled: true) { picked = nil; journey.skipReward() }
             action("다시 뽑기 (\(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G"))", enabled: journey.canReroll) { picked = nil; journey.rerollReward() }
             if !journey.relics.isEmpty { relicChips }
-            Spacer(minLength: 0)
+            Spacer(minLength: 4)
+            Text(previewText).font(.system(size: 13)).foregroundColor(paper).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+            Spacer(minLength: 4)
             Button {
                 if let id = picked { picked = nil; journey.pickReward(id) }
             } label: {
-                Text(picked == nil ? "카드를 먼저 고르세요" : "이걸로 받기").font(.system(size: 16, weight: .bold))
+                Text(picked == nil ? (allRelics ? "소품을 먼저 고르세요" : "카드를 먼저 고르세요") : "\(JourneyState.rewardInfo(picked!).name) 선택").font(.system(size: 16, weight: .bold))
                     .padding(.horizontal, 18).frame(minHeight: 44)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0xE6BD78)))
                     .foregroundColor(Color(hex: 0x292019))
             }
             .disabled(picked == nil).opacity(picked == nil ? 0.55 : 1)
         }
+        .padding(.horizontal, 10).padding(.vertical, 6).frame(minHeight: 54)
+        .background(Color(hex: 0x231922).opacity(0.96))
     }
 
     private func action(_ title: String, enabled: Bool, _ run: @escaping () -> Void) -> some View {
@@ -202,10 +258,11 @@ struct RewardScreen: View {
     }
 
     private var previewText: String {
-        guard let id = picked else { return "카드를 눌러 효과와 적용 대상을 확인하세요." }
+        guard let id = picked else { return allRelics ? "소품을 눌러 효과를 확인하세요." : "카드를 눌러 효과를 확인하세요." }
         let info = JourneyState.rewardInfo(id)
-        if let g = ShopData.card(id)?.needsGuest { return "적용 대상: \(BattleScene.specs[g]?.name ?? g) · \(info.name)" }
-        return "적용 대상: 파티 전체 · \(info.name)"
+        let first = info.text.components(separatedBy: "\n").first ?? ""
+        if let g = ShopData.card(id)?.needsGuest { return "\(info.name) · \(BattleScene.specs[g]?.name ?? g) · \(first)" }
+        return "\(info.name) · \(first)"
     }
 
     // MARK: card
@@ -242,15 +299,16 @@ struct RewardScreen: View {
                     }
                 }
                 Text(info.name).font(.system(size: 17, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
-                            Text(line).font(.system(size: i > 0 && k == .curse ? 14 : 16))
-                                .foregroundColor(i > 0 && k == .curse ? Color(hex: 0xFFC1C6) : paper)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                VStack(spacing: 2) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
+                        Text(line).font(.system(size: i > 0 && k == .curse ? 14 : 15, weight: .semibold))
+                            .foregroundColor(i > 0 && k == .curse ? Color(hex: 0xFFC1C6) : paper)
+                            .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                    }
                 }
+                Spacer(minLength: 0)
+                Rectangle().fill(p.rim.opacity(0.5)).frame(height: 1)
+                Color.clear.frame(height: 40)
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -262,6 +320,13 @@ struct RewardScreen: View {
             .animation(.easeOut(duration: 0.12), value: picked)
         }
         .buttonStyle(.plain)
+        .overlay(alignment: .bottom) {
+            Button { detailId = id } label: {
+                Text("상세 ↗").font(.system(size: 14)).frame(maxWidth: .infinity, minHeight: 40)
+            }
+            .buttonStyle(.plain).padding(.horizontal, 10).padding(.bottom, 8)
+            .accessibilityLabel("\(info.name) 상세 보기")
+        }
         .accessibilityLabel("\(label) \(info.name). \(info.text)" + (isPicked ? " 선택됨" : ""))
     }
 }
