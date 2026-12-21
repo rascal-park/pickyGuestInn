@@ -247,7 +247,7 @@ struct InnLineupScreen: View {
     private var draft: [PartyMember] { box.shown }
 
     var body: some View {
-        InnScaffold(title: "배치", gold: journey.gold, content: { bodyView }, left: {
+        InnScaffold(title: "배치", gold: journey.gold, barColor: Color(hex: 0x231922).opacity(0.96), background: AnyView(ZStack { Image("lobel_shop_counter").resizable().scaledToFill(); LinearGradient(colors: [Color(hex: 0x1C1515).opacity(0.78), Color(hex: 0x1C1515).opacity(0.92)], startPoint: .top, endPoint: .bottom) }.ignoresSafeArea()), content: { bodyView }, left: {
             InnButton(title: nextTitle) { if box.isDirty { save() }; leave() }
         }, mid: {
             Text(notice ?? hint).font(.system(size: 12)).foregroundColor(notice == nil ? screenPaper : screenGold).multilineTextAlignment(.center).lineLimit(2)
@@ -347,9 +347,10 @@ struct InnLineupScreen: View {
                     Text(e.members.joined(separator: " · ")).font(.system(size: 12))
                     Text(e.detail).font(.system(size: 12)).foregroundColor(screenPaper)
                 }
-                .padding(8).frame(width: 190, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.92)))
-                .offset(x: -198, y: 0)          // 칩 왼쪽(손가락 바깥)에 띄운다
+                .padding(14).frame(width: 220, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x282122)))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: 0x8D6440), lineWidth: 1))
+                .offset(x: -228, y: 0)         // 칩 왼쪽(손가락 바깥)에 띄운다
                 .allowsHitTesting(false)
             }
         }
