@@ -20,6 +20,8 @@ final class BattleScene: SKScene, ObservableObject {
         var body: CGFloat = 0        // visible height when the cut is larger than the creature (monster sheets are 512px squares)
         var top: CGFloat { body > 0 ? body : height }   // head line: bars, shadow, projectiles, popups
         var art = ""                 // sprite key when it differs from `base` (new guests have their own sheets but behave as themselves)
+        /// 보스 판별 한 곳: 슬라임킹 + 방 보스 10종(= 모두 `of: slime_king`)과 id가 같을 때만 true. 소환 졸개·정예는 false.
+        var isBoss: Bool { base == "slime_king" }
     }
 
     // MARK: data (docs/02_BATTLE_RULES.md)
@@ -224,7 +226,7 @@ final class BattleScene: SKScene, ObservableObject {
         let t = k.map { $0.row == 0 ? "루미에 열쇠 · 앞열 · 공격 ×0.7 · 체력 ×1.3" : "루미에 랜턴 · 뒷열 · 공격 ×1.4 · 체력 ×0.8" } ?? ""
         if t != keeperText { keeperText = t }
         // 보스 HUD (docs/battle-preview/HANDOFF.md): 살아 있는 보스 1체의 이름·체력·방벽.
-        let b = foes.first { $0.alive && $0.spec.base == "slime_king" }.map {
+        let b = foes.first { $0.alive && $0.spec.isBoss }.map {
             BossSlot(name: $0.spec.name, hp: Int($0.hp.rounded(.up)), maxHp: Int($0.maxHp.rounded()), shield: Int($0.shield.rounded(.up)))
         }
         if b != bossHUD { bossHUD = b }
@@ -407,9 +409,9 @@ final class BattleScene: SKScene, ObservableObject {
     private func spawnWave() {
         guard wave < encounter.waves.count else { return }
         let ids = encounter.waves[wave]
-        let boss = ids.first.flatMap { Self.specs[$0]?.base } == "slime_king"
+        let boss = ids.first.flatMap { Self.specs[$0]?.isBoss } == true
         InnSound.music(boss ? .boss : .battle)
-        let battles = encounter.waves.filter { Self.specs[$0.first ?? ""]?.base != "slime_king" }.count
+        let battles = encounter.waves.filter { Self.specs[$0.first ?? ""]?.isBoss != true }.count
         waveText = boss ? encounter.title + " · 보스 " + (Self.specs[ids.first ?? ""]?.name ?? "") : encounter.title + " · \(wave + 1)/\(battles) 파도"
         for a in allies where a.alive { a.wrath = false; if rules.contains("gc_potter"), a.row == 0 { a.shield += 25 } }
         waveFirst = true
@@ -469,7 +471,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     /// Room-boss moves (docs/16 table). Phase 2 hooks live in `enterPhase2`.
     private func bossAbility(_ u: Unit, _ dt: TimeInterval) {
-        guard u.alive, u.spec.base == "slime_king", u.elite == nil, u.immuneUntil <= clock else { return }
+        guard u.alive, u.spec.isBoss, u.elite == nil, u.immuneUntil <= clock else { return }
         switch u.spec.id {
         case "wolf_alpha":      // 새끼 늑대 소환(12초), 2페이즈 8초
             u.bossT -= dt
@@ -761,7 +763,7 @@ final class BattleScene: SKScene, ObservableObject {
         u.attacks += 1
         if u.side == .ally, u.spec.id == "innkeeper" { InnSound.play(u.row == 0 ? "atk_innkeeper_key" : "atk_innkeeper_lantern", volume: 0.7) }
         else { InnSound.strikeSound(u.spec.id, base: u.spec.base, ally: u.side == .ally) }
-        let boost = u.side == .ally ? damageBonus : encounter.foeAtk * (u.spec.base == "slime_king" ? encounter.bossAtk : 1) * (u.elite != nil ? 1.3 : 1)
+        let boost = u.side == .ally ? damageBonus : encounter.foeAtk * (u.spec.isBoss ? encounter.bossAtk : 1) * (u.elite != nil ? 1.3 : 1)
         var dmg = u.spec.atk * boost * (u.side == .ally ? chorusBonus() * legacy * songBonus() * (u.grown ? 1.1 : 1) * u.nextBonus : 1)
         let empowered = u.side == .ally && u.nextBonus > 1
         if u.side == .ally { u.nextBonus = 1 }
@@ -993,7 +995,7 @@ final class BattleScene: SKScene, ObservableObject {
             if !u.phase2, u.hp <= u.maxHp * 0.66 { enterPhase2(u) }
             else if u.phase2, !u.phase3, u.hp <= u.maxHp * 0.33 { enterPhase3(u) }
         }
-        else if u.side == .foe, u.spec.base == "slime_king", !u.phase2, u.hp <= u.maxHp * 0.5 { enterPhase2(u) }
+        else if u.side == .foe, u.spec.isBoss, !u.phase2, u.hp <= u.maxHp * 0.5 { enterPhase2(u) }
         else if u.busy <= 0 { u.busy = 0.18; setPose(u, "hit") }
     }
 
@@ -1306,7 +1308,7 @@ final class BattleScene: SKScene, ObservableObject {
         setPose(u, "down")
         u.node.zPosition = 0
         if u.side == .foe { InnSound.play("poof", volume: 0.4) }
-        if u.spec.base == "slime_king" { shake(8) }
+        if u.spec.isBoss { shake(8) }
         u.node.run(.sequence([.wait(forDuration: 1.1), .fadeOut(withDuration: 0.5), .removeFromParent()]))
     }
 

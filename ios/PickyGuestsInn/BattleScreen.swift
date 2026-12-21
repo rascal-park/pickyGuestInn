@@ -320,13 +320,20 @@ struct BattleScreen: View {
                         .onEnded { _ in openSynergy = nil })
                     .overlay(alignment: .bottomLeading) {
                         if openSynergy == s.name {
-                            Text(s.lit ? s.text : "\(s.missing.joined(separator: ", "))이(가) 있으면 켜집니다. " + s.text)
-                                .font(.system(size: 11)).foregroundColor(paper)
-                                .padding(8).frame(width: 190, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.92)))
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(brass, lineWidth: 1))
-                                .fixedSize(horizontal: false, vertical: true)
-                                .offset(y: -30).allowsHitTesting(false)
+                            // 화면 가장자리 보정: 칩의 전역 좌표로 패널(190pt)이 좌우 8pt 안쪽에 머물도록 x를 민다.
+                            GeometryReader { g in
+                                let minX = g.frame(in: .global).minX
+                                let w = UIScreen.main.bounds.width
+                                let dx = max(8 - minX, min(0, w - 8 - 190 - minX))
+                                Text(s.lit ? s.text : "\(s.missing.joined(separator: ", "))이(가) 있으면 켜집니다. " + s.text)
+                                    .font(.system(size: 11)).foregroundColor(paper)
+                                    .padding(8).frame(width: 190, alignment: .leading)
+                                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.92)))
+                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(brass, lineWidth: 1))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .offset(x: dx, y: -30).allowsHitTesting(false)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                            }
                         }
                     }
                     .zIndex(openSynergy == s.name ? 1 : 0)
