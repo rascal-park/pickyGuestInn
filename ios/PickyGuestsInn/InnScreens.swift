@@ -561,18 +561,27 @@ struct InnPrepareScreen: View {
     @State private var focus: String?
     @State private var detailId: String?
 
+    private var recruitBackground: AnyView {
+        AnyView(ZStack {
+            Color(hex: 0x1C1515)
+            RadialGradient(colors: [Color(hex: 0x62402E).opacity(0.33), .clear], center: UnitPoint(x: 0.65, y: 0), startRadius: 0, endRadius: 520)
+        }.ignoresSafeArea())
+    }
+
     var body: some View {
-        InnScaffold(title: step == 0 ? "첫 번째 밤 · 손님 2명 고르기" : "첫 번째 밤 · 소품 고르기", gold: journey.gold, barColor: Color(hex: 0x231922).opacity(0.96), background: AnyView(ZStack { Image("lobel_shop_counter").resizable().scaledToFill(); LinearGradient(colors: [Color(hex: 0x1C1515).opacity(0.78), Color(hex: 0x1C1515).opacity(0.92)], startPoint: .top, endPoint: .bottom) }.ignoresSafeArea()), content: {
-            if step == 0 { guestStep } else { relicStep }
-        }, left: {
-            if step == 0 { InnButton(title: "타이틀로", action: back) }
-            else { InnButton(title: "← 손님", action: { step = 0 }) }
-        }, mid: {
-            Text(statusText).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
-        }, right: {
-            if step == 0 { InnButton(title: journey.startGuests >= JourneyState.maxStartGuests ? "다음" : "\(journey.startGuests)/\(JourneyState.maxStartGuests) 선택", kind: .primary, enabled: journey.startGuests == JourneyState.maxStartGuests) { step = 1 } }
-            else { InnButton(title: "문을 연다", kind: .primary, enabled: journey.startGuests == JourneyState.maxStartGuests && journey.startChoiceDone, action: start) }
-        })
+        if step == 0 {
+            InnScaffold(title: "첫 번째 밤 · 손님 2명 고르기", gold: journey.gold, barColor: Color(hex: 0x231922).opacity(0.96), background: recruitBackground, content: {
+                guestStep
+            }, left: {
+                InnButton(title: "타이틀로", action: back)
+            }, mid: {
+                Text(statusText).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
+            }, right: {
+                InnButton(title: journey.startGuests >= JourneyState.maxStartGuests ? "다음" : "\(journey.startGuests)/\(JourneyState.maxStartGuests) 선택", kind: .primary, enabled: journey.startGuests == JourneyState.maxStartGuests) { step = 1 }
+            })
+        } else {
+            relicScreen
+        }
     }
 
     private var statusText: String {
@@ -610,28 +619,73 @@ struct InnPrepareScreen: View {
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: step 1
-    private var relicStep: some View {
-        VStack(spacing: 10) {
+    // MARK: step 1 — docs/selection-preview/rewards.html 구조 (RewardScreen과 같은 배경·틀)
+    private let rewardGold = Color(red: 0.96, green: 0.81, blue: 0.51)
+    private var pickedRelic: String? { journey.startRelics.first { journey.relics.contains($0) } }
+
+    private var relicScreen: some View {
+        ZStack {
+            Color(hex: 0x120F14).ignoresSafeArea()
+            Image("lobel_shop_counter").resizable().scaledToFill().ignoresSafeArea()
+            LinearGradient(stops: [.init(color: Color(hex: 0x241620).opacity(0.26), location: 0), .init(color: Color(hex: 0x191618).opacity(0.68), location: 1)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("첫 번째 밤 · 출발 준비").font(.system(size: 12)).foregroundColor(Color(hex: 0xEBC6A2))
+                        Text("소품 선택").font(.system(size: 18, weight: .heavy))
+                    }
+                    Spacer()
+                    Text("보유 \(journey.gold)G").font(.system(size: 14, weight: .bold)).foregroundColor(Color(hex: 0xFFDFA3))
+                }
+                .padding(.horizontal, 12).frame(minHeight: 49).background(Color(hex: 0x231922).opacity(0.96))
+                Rectangle().fill(rewardGold.opacity(0.35)).frame(height: 1)
+                relicStrip
+                    .padding(.horizontal, 6).padding(.vertical, 6)
+                    .overlay(Rectangle().stroke(rewardGold.opacity(0.85), lineWidth: 2).padding(2).allowsHitTesting(false))
+                    .frame(maxHeight: .infinity)
+                Rectangle().fill(rewardGold.opacity(0.35)).frame(height: 1)
+                HStack(spacing: 8) {
+                    InnButton(title: "← 손님", action: { step = 0 })
+                    if MetaProgress.load().maxLevel > 0 {
+                        InnButton(title: "−") { journey.setLevel(journey.level - 1) }
+                        Text(journey.level == 0 ? "보통의 밤" : "더 긴 밤 \(journey.level)단계").font(.system(size: 12, weight: .bold))
+                        InnButton(title: "+") { journey.setLevel(journey.level + 1) }
+                    }
+                    Spacer(minLength: 4)
+                    Text(relicStatus).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
+                    Spacer(minLength: 4)
+                    InnButton(title: pickedRelic.flatMap { ShopData.relic($0)?.name }.map { "\($0) 장착" } ?? "문을 연다", kind: .primary,
+                              enabled: journey.startGuests == JourneyState.maxStartGuests && journey.startChoiceDone, action: start)
+                }
+                .padding(.horizontal, 10).frame(minHeight: 54).background(Color(hex: 0x231922).opacity(0.96))
+            }
+        }
+        .foregroundColor(Color(red: 0.96, green: 0.91, blue: 0.84))
+    }
+
+    private var relicStatus: String {
+        guard !journey.startRelics.isEmpty else { return "문 너머에서 슬라임이 몰려옵니다." }
+        if let id = pickedRelic, let r = ShopData.relic(id) { return "\(r.name) · \(r.text)" }
+        return "\(journey.startRelics.count)개 중 하나를 골라 주세요."
+    }
+
+    private var relicStrip: some View {
+        GeometryReader { g in
             if journey.startRelics.isEmpty {
-                Text("준비가 끝났습니다.").font(.system(size: 14)).foregroundColor(screenPaper).frame(maxHeight: .infinity)
+                Text("준비가 끝났습니다.").font(.system(size: 14)).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
+                let n = journey.startRelics.count
+                let gap: CGFloat = 8
+                let w = n > 3 ? g.size.width * 0.29 : max(0, (g.size.width - gap * 2) / 3)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: gap) {
                         ForEach(journey.startRelics, id: \.self) { id in
-                            RelicChoiceCard(id: id, selected: journey.relics.contains(id),
-                                            anySelected: journey.startRelics.contains { journey.relics.contains($0) }) {
+                            RelicChoiceCard(id: id, width: w, selected: journey.relics.contains(id), anySelected: pickedRelic != nil) {
                                 journey.toggleStartRelic(id)
                             }
                         }
-                    }.padding(.horizontal, 12)
-                }
-            }
-            if MetaProgress.load().maxLevel > 0 {
-                HStack(spacing: 10) {
-                    InnButton(title: "−") { journey.setLevel(journey.level - 1) }
-                    Text(journey.level == 0 ? "보통의 밤" : "더 긴 밤 \(journey.level)단계 (적 +\(journey.level * 8)%)").font(.system(size: 14, weight: .bold))
-                    InnButton(title: "+") { journey.setLevel(journey.level + 1) }
+                    }.frame(maxHeight: .infinity)
                 }
             }
         }

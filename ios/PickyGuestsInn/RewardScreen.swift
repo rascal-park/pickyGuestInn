@@ -337,15 +337,16 @@ extension Color {
     }
 }
 
-/// 첫밤 소품 단계용 카드. 카드 화면(RewardScreen)의 희귀 카드와 같은 틀·색·선택 표시를 쓴다.
+/// 첫밤 소품 단계용 카드. docs/selection-preview/rewards.html 의 `.offer` 구조:
+/// 선택 영역(종류·아이콘·이름·효과) + 분리된 `상세 ↗` 영역. 폭은 목록 폭에서 받는다.
 struct RelicChoiceCard: View {
     let id: String
+    let width: CGFloat
     let selected: Bool
     let anySelected: Bool
     let onTap: () -> Void
     @State private var showDetail = false
 
-    private let rim = Color(hex: 0xC8A269), base = Color(hex: 0x152A2B), glow = Color(hex: 0x35524A)
     private let paper = Color(red: 0.96, green: 0.91, blue: 0.84)
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
 
@@ -358,41 +359,46 @@ struct RelicChoiceCard: View {
 
     var body: some View {
         let r = ShopData.relic(id)
-        Button(action: onTap) {
-            VStack(spacing: 4) {
-                HStack {
-                    Text("소품").font(.system(size: 12, weight: .heavy)).foregroundColor(rim)
-                    Spacer()
-                    if selected { Text("✓").font(.system(size: 14, weight: .heavy)).foregroundColor(gold) }
+        let tint: [Color] = selected ? [Color(hex: 0x50362E), Color(hex: 0x2B2029)] : [Color(hex: 0x313C34), Color(hex: 0x211D26)]
+        VStack(spacing: 0) {
+            Button(action: onTap) {
+                VStack(spacing: 4) {
+                    Text((selected ? "✓ " : "") + "소품").font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(selected ? Color(hex: 0xFFDDA0) : Color(hex: 0xEBC6A2))
+                    ZStack {
+                        if let img = PixelArt.cgImage("relic_" + id) {
+                            Image(decorative: img, scale: 1).interpolation(.none).resizable().scaledToFit().padding(4)
+                        }
+                    }
+                    .frame(width: 66, height: 66)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(RadialGradient(colors: [Color(hex: 0x594033), Color(hex: 0x221920)], center: UnitPoint(x: 0.5, y: 0.65), startRadius: 0, endRadius: 46)))
+                    .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(hex: 0x84604B), lineWidth: 1))
+                    Text(r?.name ?? id).font(.system(size: 17, weight: .bold)).multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(r?.text ?? "").font(.system(size: 14, weight: .bold)).foregroundColor(Color(hex: 0xFFF0D9))
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
-                if let img = PixelArt.cgImage("relic_" + id) {
-                    Image(decorative: img, scale: 1).interpolation(.high).resizable().scaledToFit().frame(width: 64, height: 64)
-                }
-                Text(r?.name ?? id).font(.system(size: 17, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
-                Text(r?.text ?? "").font(.system(size: 15, weight: .semibold)).foregroundColor(paper)
-                    .lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
-                Spacer(minLength: 0)
-                Rectangle().fill(rim.opacity(0.5)).frame(height: 1)
-                Color.clear.frame(height: 40)
+                .padding(.horizontal, 10).padding(.top, 9).padding(.bottom, 6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .frame(width: 190).frame(maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 7).fill(RadialGradient(colors: [glow, base], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 190)))
-            .overlay(frame.map { $0.resizable(capInsets: EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10), resizingMode: .stretch).allowsHitTesting(false) })
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(gold, lineWidth: selected ? 3 : 0))
-            .scaleEffect(selected ? 1.02 : 1)
-            .opacity(!anySelected || selected ? 1 : 0.78)
-            .animation(.easeOut(duration: 0.12), value: selected)
-        }
-        .buttonStyle(.plain)
-        .overlay(alignment: .bottom) {
+            .buttonStyle(.plain)
+            Rectangle().fill(Color(hex: 0x6B4B44)).frame(height: 1).padding(.horizontal, 7)
             Button { showDetail = true } label: {
-                Text("상세 ↗").font(.system(size: 14)).frame(maxWidth: .infinity, minHeight: 40)
+                Text("상세 ↗").font(.system(size: 14)).foregroundColor(Color(hex: 0xDBC3AE))
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .buttonStyle(.plain).padding(.horizontal, 10).padding(.bottom, 8)
+            .buttonStyle(.plain)
             .accessibilityLabel("\(r?.name ?? id) 상세 보기")
         }
+        .frame(width: width).frame(maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: tint, startPoint: .topLeading, endPoint: .bottomTrailing)))
+        .overlay(frame.map { $0.resizable(capInsets: EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10), resizingMode: .stretch).allowsHitTesting(false) })
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(gold, lineWidth: selected ? 2 : 0).allowsHitTesting(false))
+        .opacity(!anySelected || selected ? 1 : 0.85)
+        .animation(.easeOut(duration: 0.12), value: selected)
         .alert(r?.name ?? id, isPresented: $showDetail) { Button("닫기", role: .cancel) {} } message: { Text(r?.text ?? "") }
-        .accessibilityLabel("소품 \(r?.name ?? id). \(r?.text ?? "")" + (selected ? " 선택됨" : ""))
+        .accessibilityElement(children: .contain)
     }
 }
