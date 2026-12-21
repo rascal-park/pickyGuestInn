@@ -17,6 +17,7 @@ struct BattleScreen: View {
     @AppStorage(InnSound.sfxVolumeKey) private var sfxVol = 0.55
     @State private var openSynergy: String?
     @State private var doorLocked = false
+    @State private var showJournal = false
     @StateObject private var keyhole = KeyholeDriver()
     @State private var showFirstRoom = false   // 첫 밤: 출발 전에 슬라임방 카드를 한 번 보여 준다
     @State private var prepareStep = 0   // 0 = 시작 손님 고르기, 1 = 첫 소품·출발
@@ -342,22 +343,123 @@ struct BattleScreen: View {
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(border, lineWidth: 1.5))
     }
 
-    // MARK: end of run
+    // MARK: end of run (docs/journey-summary-preview)
     private var ended: some View {
-        card {
-            Text(journey.cleared ? "문틈으로 아침빛이 스며든다." : "여관의 불이 꺼졌다").font(.system(size: 22, weight: .heavy))
-            Text(journey.cleared ? "여관의 밤이 한 뼘 짧아졌다. (\(JourneyState.clearCount)번째 아침)" : "\(journey.night)번째 밤에서 파티가 쓰러졌습니다.").font(.system(size: 13))
-            let meta = MetaProgress.load()
-            Text("여관 평판 +\(journey.repGain)  (합계 \(meta.reputation)" + (meta.nextTier.map { " / 다음 \($0)" } ?? "") + ")")
-                .font(.system(size: 12, weight: .semibold)).foregroundColor(.orange)
-            if !journey.newTiers.isEmpty { Text("평판 단계 \(meta.tier) 도달!").font(.system(size: 12)).foregroundColor(.yellow) }
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(Array(journey.log.enumerated()), id: \.offset) { Text("· " + $0.element).font(.system(size: 11)).foregroundColor(.gray) }
+        let kind = journey.endKind
+        let meta = MetaProgress.load()
+        let accent: Color = kind == .cleared ? Color(red: 0.95, green: 0.80, blue: 0.53) : kind == .defeated ? Color(red: 0.91, green: 0.68, blue: 0.63) : Color(red: 0.77, green: 0.80, blue: 0.75)
+        let label = kind == .cleared ? "클리어" : kind == .defeated ? "패배" : "포기"
+        let title = kind == .cleared ? "새벽이 밝았습니다" : kind == .defeated ? "등불이 꺼졌습니다" : "등불을 거두었습니다"
+        let sub = kind == .cleared ? "새벽 문 수호자를 쓰러뜨렸습니다. (\(JourneyState.clearCount)번째 아침)"
+            : kind == .defeated ? "\(journey.endNight)번째 밤 · 파티가 쓰러졌습니다." : "\(journey.endNight)번째 밤 · 여정을 포기했습니다."
+        let beaten = journey.nightsBeaten
+        let brass = Color(red: 0.62, green: 0.47, blue: 0.29)
+        let cream = Color(red: 0.96, green: 0.90, blue: 0.82)
+        return GeometryReader { g in
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.08, green: 0.05, blue: 0.04), Color(red: 0.08, green: 0.05, blue: 0.04).opacity(0.94)], startPoint: .leading, endPoint: .trailing).ignoresSafeArea()
+                VStack(spacing: 9) {
+                    Text("여정 결산").font(.system(size: 15, weight: .bold)).foregroundColor(Color(red: 0.89, green: 0.78, blue: 0.62))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .overlay(Rectangle().fill(brass.opacity(0.4)).frame(height: 1), alignment: .bottom).accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 12) {
+                        endScene(kind: kind, label: label, title: title, sub: sub, accent: accent)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text("넘긴 밤").font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                                    Spacer()
+                                    (Text("\(beaten)").font(.system(size: 25, weight: .bold)) + Text(" / 12").font(.system(size: 14)).foregroundColor(Color(red: 0.87, green: 0.78, blue: 0.64)))
+                                        .foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60)).monospacedDigit()
+                                }
+                                HStack(spacing: 8) {
+                                    ForEach(0..<3, id: \.self) { zone in
+                                        HStack(spacing: 3) {
+                                            ForEach(1...4, id: \.self) { i in
+                                                RoundedRectangle(cornerRadius: 2).fill(zone * 4 + i <= beaten ? Color(red: 0.88, green: 0.68, blue: 0.40) : Color(red: 0.12, green: 0.08, blue: 0.06))
+                                                    .frame(height: 7).overlay(RoundedRectangle(cornerRadius: 2).stroke(Color(red: 0.58, green: 0.45, blue: 0.30), lineWidth: 1))
+                                            }
+                                        }
+                                    }
+                                }.accessibilityHidden(true)
+                                Rectangle().fill(Color(red: 0.82, green: 0.66, blue: 0.46).opacity(0.32)).frame(height: 1).padding(.top, 4)
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text("획득 평판").font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                                    Spacer()
+                                    Text("+\(journey.repGain)").font(.system(size: 25, weight: .bold)).monospacedDigit().foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
+                                }
+                                Text("누적 \(meta.reputation)" + (meta.nextTier.map { " · 다음 단계 \($0)" } ?? "")).font(.system(size: 12)).foregroundColor(Color(red: 0.92, green: 0.83, blue: 0.71))
+                                if let t = journey.newTiers.max() { Text("평판 \(t)단계 도달").font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60)) }
+                            }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.24, green: 0.16, blue: 0.11)))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(brass.opacity(0.6), lineWidth: 1))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    HStack(spacing: 8) {
+                        Button("여정 기록") { showJournal = true }
+                            .font(.system(size: 14, weight: .bold)).foregroundColor(cream).underline().frame(minWidth: 44, minHeight: 44)
+                        Spacer()
+                        Button("타이틀로") { back() }
+                            .font(.system(size: 14, weight: .bold)).foregroundColor(cream).padding(.horizontal, 12).frame(minHeight: 44)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.18, green: 0.13, blue: 0.09)))
+                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(brass, lineWidth: 1))
+                        Button("새 여정") { journey.reset() }
+                            .font(.system(size: 14, weight: .bold)).foregroundColor(Color(red: 0.12, green: 0.08, blue: 0.04)).padding(.horizontal, 14).frame(minHeight: 44)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(accent))
+                    }
+                }
+                .padding(.horizontal, max(14, g.safeAreaInsets.leading, g.safeAreaInsets.trailing)).padding(.top, 12).padding(.bottom, max(10, g.safeAreaInsets.bottom))
+                if showJournal { journalPanel(cream: cream, brass: brass) }
             }
-            HStack {
-                Button("새 여정") { journey.reset() }.buttonStyle(.borderedProminent).tint(.brown)
-                Button(journey.cleared ? "아침을 맞으러 타이틀로" : "타이틀로") { back() }.buttonStyle(.bordered).tint(.gray)
+        }
+    }
+
+    private func endScene(kind: JourneyState.EndKind, label: String, title: String, sub: String, accent: Color) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            Color(red: 0.13, green: 0.09, blue: 0.06)
+            GeometryReader { g in
+                if kind == .forfeited, let art = PixelArt.cgImage("title_v5") {
+                    Image(decorative: art, scale: 1).interpolation(.none).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height).clipped().saturation(0.68).brightness(-0.18)
+                } else {
+                    Image(kind == .cleared ? "door_dawn" : "door_abyss").resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height).clipped().saturation(kind == .defeated ? 0.68 : 1)
+                }
             }
+            LinearGradient(colors: [Color(red: 0.09, green: 0.06, blue: 0.03).opacity(0), Color(red: 0.09, green: 0.06, blue: 0.04).opacity(0.47), Color(red: 0.09, green: 0.06, blue: 0.04).opacity(0.98)], startPoint: UnitPoint(x: 0.5, y: 0.24), endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(label).font(.system(size: 12, weight: .bold)).foregroundColor(accent)
+                Text(title).font(.system(size: 29, weight: .bold, design: .serif)).foregroundColor(Color(red: 0.96, green: 0.90, blue: 0.82)).minimumScaleFactor(0.6).lineLimit(2)
+                Text(sub).font(.system(size: 13)).foregroundColor(Color(red: 0.93, green: 0.86, blue: 0.76))
+            }.padding(15).shadow(color: .black.opacity(0.8), radius: 2, y: 2)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.62, green: 0.47, blue: 0.29).opacity(0.6), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func journalPanel(cream: Color, brass: Color) -> some View {
+        ZStack {
+            Color.black.opacity(0.72).ignoresSafeArea().onTapGesture { showJournal = false }
+            VStack(spacing: 8) {
+                HStack {
+                    Text("여정 기록").font(.system(size: 16, weight: .bold)).foregroundColor(cream).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button("닫기") { showJournal = false }.font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                        .padding(.horizontal, 12).frame(minHeight: 44)
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(brass, lineWidth: 1))
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(Array(journey.log.enumerated()), id: \.offset) { Text($0.element).font(.system(size: 13)).foregroundColor(cream).frame(maxWidth: .infinity, alignment: .leading) }
+                    }
+                }
+            }
+            .padding(14).frame(maxWidth: 420, maxHeight: 300)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.15, green: 0.10, blue: 0.07)))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(brass, lineWidth: 1))
         }
     }
 

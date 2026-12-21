@@ -101,6 +101,10 @@ final class JourneyState: ObservableObject {
     @Published var picking: Int?
     @Published var joining: String?                // guest waiting for a free place (party is full): pick who leaves
     @Published var cleared = false
+    enum EndKind { case cleared, defeated, forfeited }
+    @Published var endKind: EndKind = .defeated     // why the journey ended (summary screen)
+    @Published var endNight = 1                     // night on which it ended
+    var nightsBeaten: Int { endKind == .cleared ? endNight : max(0, endNight - 1) }
     @Published var log: [String] = []              // short story of the journey, shown at the end
     @Published var gold = 0                        // docs/12: earned per night, spent in the shop
     @Published var shopOpen = false                // this maintenance offers the shop instead of guests
@@ -124,14 +128,14 @@ final class JourneyState: ObservableObject {
 
     /// Player gives up the run from the pause menu: same result as a defeat on this night (save cleared, meta recorded).
     func forfeit() {
-        Self.clearSave(); step = .ended; cleared = false
+        Self.clearSave(); step = .ended; cleared = false; endKind = .forfeited; endNight = night
         recordMeta(won: max(0, night - 1))
         log.append("\(night)번째 밤에 여정을 포기했다")
     }
 
     func reset() {
         step = .prepare; night = 1; buffs = Buffs(); door = nil; doors = []; rewards = []; rewardOptions = []; rerolled = false; rerollsUsed = 0; appliedTx = []; visitors = []
-        repGain = 0; newTiers = []; picking = nil; joining = nil; refused = []; cleared = false; log = []; visited = []; newWishes = []; fulfilled = []
+        repGain = 0; newTiers = []; picking = nil; joining = nil; refused = []; cleared = false; endKind = .defeated; endNight = 1; log = []; visited = []; newWishes = []; fulfilled = []
         gold = 0; shopOpen = false; lastGain = 0; noShopStreak = 0; relics = []; ruleCards = []; stock = []; shelfOrder = []; eventId = nil; eventResult = nil
         // Start: the innkeeper alone. Three random first guests wait at the door; the player takes 1 or 2 of them.
         party = [PartyMember(id: "innkeeper", hpFrac: 1)]
@@ -381,7 +385,7 @@ final class JourneyState: ObservableObject {
                 log.append("\(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다")
             }
         }
-        if !win { Self.clearSave(); step = .ended; cleared = false; recordMeta(won: night - 1); log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
+        if !win { Self.clearSave(); step = .ended; cleared = false; endKind = .defeated; endNight = night; recordMeta(won: night - 1); log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
         log.append("\(night)번째 밤을 넘겼다")
         lastGain = Self.goldGain(night: night, wishes: newWishes.count)
         if door?.elite != nil { lastGain = Int((Double(lastGain) * 1.5).rounded()) }   // red door: gold +50%
@@ -390,7 +394,7 @@ final class JourneyState: ObservableObject {
         if ruleCards.contains("cc_purse") { lastGain = Int((Double(lastGain) * 0.9).rounded()) }
         gold += lastGain
         if isLastNight {
-            Self.clearSave(); step = .ended; cleared = true; recordMeta(won: night)
+            Self.clearSave(); step = .ended; cleared = true; endKind = .cleared; endNight = night; recordMeta(won: night)
             UserDefaults.standard.set(Self.clearCount + 1, forKey: Self.clearsKey)
             return
         }
