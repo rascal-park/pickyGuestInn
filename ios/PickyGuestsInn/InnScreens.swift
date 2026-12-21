@@ -79,7 +79,7 @@ struct InnRecruitScreen: View {
         }, mid: {
             Text(statusText).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
         }, right: {
-            InnButton(title: full ? "교체 확정" : "영입", kind: .primary, enabled: canConfirm, action: confirm)
+            InnButton(title: confirmTitle, kind: .primary, enabled: canConfirm, action: confirm)
         })
         .alert("정말 돌려보낼까요?", isPresented: $confirmRefuse) {
             Button("돌려보낸다", role: .destructive) { if let p = picked { journey.refuse(p); picked = nil; leaving = nil } }
@@ -89,10 +89,22 @@ struct InnRecruitScreen: View {
     }
 
     private var canConfirm: Bool { picked != nil && (!full || leaving != nil) }
+    private func displayName(_ id: String) -> String { BattleScene.specs[id]?.name ?? id }
+    private var leavingName: String? {
+        guard let i = leaving, i < journey.party.count else { return nil }
+        return displayName(journey.party[i].id)
+    }
+    /// 만석이면 버튼에 나갈 손님 이름을 보여 줘서 잘못된 교체를 막는다 (docs/30 C-25).
+    private var confirmTitle: String {
+        guard full else { return "영입" }
+        if let n = leavingName { return "\(n) 내보내고 영입" }
+        return "교체할 손님 선택"
+    }
     private var statusText: String {
-        guard picked != nil else { return cands.isEmpty ? "더 찾아온 손님이 없습니다." : "합류할 손님을 고르세요." }
+        guard let p = picked else { return cands.isEmpty ? "더 찾아온 손님이 없습니다." : "합류할 손님을 고르세요." }
         if full && leaving == nil { return "오른쪽 파티에서 떠날 손님을 고르세요." }
-        return full ? "선택한 손님이 교체됩니다." : "빈자리에 합류합니다."
+        if full, let n = leavingName { return "\(n) 대신 \(displayName(p))이(가) 합류합니다." }
+        return "빈자리에 합류합니다."
     }
 
     private func confirm() {
@@ -187,23 +199,38 @@ struct InnRecruitScreen: View {
 struct InnLineupScreen: View {
     @ObservedObject var journey: JourneyState
     let leave: () -> Void
-    @State private var draft: [PartyMember] = []
+    @State private var box = DraftBox<[PartyMember]>([])
     @State private var from: Int?
+    @State private var notice: String?
+    @State private var history: [[PartyMember]] = []   // 되돌리기용 (저장 전까지만 유지)
+    private var draft: [PartyMember] { box.shown }
 
     var body: some View {
         InnScaffold(title: "배치", gold: journey.gold, content: { bodyView }, left: {
             InnButton(title: "여관으로", action: leave)
         }, mid: {
-            Text(hint).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
+            Text(notice ?? hint).font(.system(size: 12)).foregroundColor(notice == nil ? screenPaper : screenGold).multilineTextAlignment(.center).lineLimit(2)
         }, right: {
-            InnButton(title: "배치 저장", kind: .primary, enabled: draft.map(\.id) != journey.party.map(\.id)) { save() }
+            HStack(spacing: 8) {
+                InnButton(title: "되돌리기", enabled: !history.isEmpty) { undo() }
+                InnButton(title: "배치 저장", kind: .primary, enabled: box.isDirty) { save() }
+            }
         })
-        .onAppear { draft = journey.party }
+        .onAppear { box = DraftBox(journey.party); history = [] }
     }
 
     private var hint: String {
         guard let f = from else { return "자리를 옮길 캐릭터를 탭하세요." }
         return "\(BattleScene.specs[draft[f].id]?.name ?? "")을(를) 옮길 칸을 탭하세요."
+    }
+
+    /// 막힌 이유를 알려 준다 (조용히 무시하지 않음).
+    private func blockReason(_ a: Int, _ b: Int) -> String {
+        let ida = draft[a].id, idb = b < draft.count ? draft[b].id : ""
+        if b >= draft.count { return "빈 자리는 영입으로 채워집니다. 손님을 영입하면 사용할 수 있어요." }
+        if ida == "innkeeper" || idb == "innkeeper" { return "루미에는 반대 열로만 옮길 수 있어요." }
+        if ida == "giant" || idb == "giant" { return "거인은 뒷열에 설 수 없어요." }
+        return "그 자리로는 옮길 수 없어요."
     }
 
     /// The innkeeper only crosses to the other row; the giant never stands in the back row.
@@ -217,13 +244,28 @@ struct InnLineupScreen: View {
     }
 
     private func tap(_ i: Int) {
-        guard i < draft.count else { return }
-        guard let f = from else { from = i; return }
-        if canMove(f, to: i) { draft.swapAt(f, i) }
+        notice = nil
+        guard let f = from else {
+            if i < draft.count { from = i } else { notice = "빈 자리입니다. 옮길 캐릭터를 먼저 탭하세요." }
+            return
+        }
+        if f == i { from = nil; return }              // 같은 칸을 다시 탭하면 선택 해제
+        if i < draft.count, draft[i].id != draft[f].id, canMove(f, to: i) {
+            history.append(box.shown)
+            box.edit { $0.swapAt(f, i) }
+        } else {
+            notice = blockReason(f, i)
+        }
         from = nil
     }
 
-    private func save() { journey.party = draft; from = nil }
+    private func undo() {
+        guard let last = history.popLast() else { return }
+        box.edit { $0 = last }
+        from = nil; notice = nil
+    }
+
+    private func save() { if box.commit() { journey.party = box.committed }; history = []; from = nil; notice = nil }
 
     private var bodyView: some View {
         GeometryReader { g in
@@ -277,6 +319,7 @@ struct InnShopScreen: View {
     @ObservedObject var journey: JourneyState
     let leave: () -> Void
     @State private var line = "어서 오세요. 밤이 길수록 물건은 귀해집니다."   // placeholder line until GPT's Lobel copy is wired
+    @State private var shelf: [String] = []   // 진입 시 진열 순서 고정. 구매한 칸은 "품절"로 남겨 뒤 상품이 앞당겨지지 않게 한다.
 
     var body: some View {
         InnScaffold(title: "로벨의 가판", gold: journey.gold, content: {
@@ -285,11 +328,13 @@ struct InnShopScreen: View {
                     GuestIdleSprite(id: "rabbit", height: 140)
                     Text(line).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(4)
                 }.frame(width: 150)
-                if journey.stock.isEmpty {
+                if journey.stock.isEmpty && shelf.isEmpty {
                     Text("모두 팔렸습니다.").font(.system(size: 14)).foregroundColor(.gray).frame(maxWidth: .infinity)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) { ForEach(journey.stock, id: \.self) { productCard($0) } }
+                        HStack(spacing: 10) { ForEach(shelf, id: \.self) { id in
+                            if journey.stock.contains(id) { productCard(id) } else { soldCard }
+                        } }
                     }
                 }
             }
@@ -298,6 +343,14 @@ struct InnShopScreen: View {
         }, mid: {
             Text("구매해도 상점에 머뭅니다.").font(.system(size: 12)).foregroundColor(.gray)
         }, right: { Color.clear.frame(width: 1) })
+        .onAppear { if shelf.isEmpty { shelf = journey.stock } }
+        .onChange(of: journey.stock) { new in if !Set(new).isSubset(of: Set(shelf)) { shelf = new } }
+    }
+
+    private var soldCard: some View {
+        Text("품절").font(.system(size: 14, weight: .bold)).foregroundColor(.gray)
+            .padding(10).frame(width: 150).frame(maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 10).fill(screenPanel.opacity(0.4)))
     }
 
     private func productCard(_ id: String) -> some View {
@@ -315,6 +368,9 @@ struct InnShopScreen: View {
             Text(name).font(.system(size: 14, weight: .heavy)).multilineTextAlignment(.center)
             Text(text).font(.system(size: 12)).foregroundColor(.gray).multilineTextAlignment(.center).lineLimit(4)
             Spacer(minLength: 0)
+            if !ok {
+                Text(full ? "여관이 가득 찼어요" : "\(price - journey.gold)G 부족").font(.system(size: 11)).foregroundColor(.orange)
+            }
             Button { journey.buy(id) } label: {
                 Text(full ? "만석" : "\(price)G").font(.system(size: 14, weight: .bold)).frame(maxWidth: .infinity, minHeight: 44)
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.62, green: 0.4, blue: 0.2)))
