@@ -196,30 +196,37 @@ struct BattleScreen: View {
     }
 
     // MARK: parts
-    /// Chips: bright = on, dim = "name 1/2". Tap one for its effect and what is missing.
+    /// Chips: name only. Active = brass, inactive = dim. Press and hold shows the overlay; release hides it.
     private func synergyChips(_ list: [JourneyState.SynProgress], lit fired: Set<String> = [], compact: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 4) {
-                ForEach(list) { s in
-                    let flash = fired.contains(s.name)
-                    let c = Color(hue: s.hue, saturation: 0.55, brightness: 0.95)
-                    Button { openSynergy = openSynergy == s.name ? nil : s.name } label: {
-                        HStack(spacing: 3) {
-                            Circle().fill(c).frame(width: 7, height: 7)
-                            Text(s.name + (s.lit ? " ✔" : " \(s.have)/\(s.need)")).font(.system(size: compact ? 11 : 12, weight: s.lit ? .heavy : .regular))
+        let brass = Color(red: 0.80, green: 0.62, blue: 0.28)
+        return HStack(spacing: 4) {
+            ForEach(list) { s in
+                let flash = fired.contains(s.name)
+                Text(s.name)
+                    .font(.system(size: compact ? 11 : 12, weight: s.lit ? .heavy : .regular))
+                    .foregroundColor(s.lit ? Color(red: 0.12, green: 0.08, blue: 0.04) : .white)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Capsule().fill(s.lit ? brass.opacity(flash ? 1 : 0.9) : Color.white.opacity(0.08)))
+                    .overlay(Capsule().stroke(s.lit ? brass : Color.gray.opacity(0.4), lineWidth: 1))
+                    .opacity(s.lit ? 1 : 0.6)
+                    .scaleEffect(flash ? 1.12 : 1)
+                    .animation(.easeOut(duration: 0.25), value: flash)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { _ in if openSynergy != s.name { openSynergy = s.name } }
+                        .onEnded { _ in openSynergy = nil })
+                    .overlay(alignment: .topLeading) {
+                        if openSynergy == s.name {
+                            Text(s.lit ? s.text : "\(s.missing.joined(separator: ", "))이(가) 있으면 켜집니다. " + s.text)
+                                .font(.system(size: 11)).foregroundColor(paper)
+                                .padding(8).frame(width: 190, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.92)))
+                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(brass, lineWidth: 1))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .offset(y: 30).allowsHitTesting(false)
                         }
-                        .padding(.horizontal, 6).padding(.vertical, 3)
-                        .background(Capsule().fill(s.lit ? c.opacity(flash ? 0.7 : 0.35) : Color.white.opacity(0.08)))
-                        .overlay(Capsule().stroke(s.lit ? c : Color.gray.opacity(0.4), lineWidth: 1))
-                        .opacity(s.lit ? 1 : 0.55)
-                        .scaleEffect(flash ? 1.12 : 1)
-                        .animation(.easeOut(duration: 0.25), value: flash)
-                    }.buttonStyle(.plain).foregroundColor(.white)
-                }
-            }
-            if let s = list.first(where: { $0.name == openSynergy }) {
-                Text(s.lit ? s.text : "\(s.missing.joined(separator: ", "))이(가) 있으면 켜집니다. " + s.text)
-                    .font(.system(size: 10)).foregroundColor(paper).frame(maxWidth: 330, alignment: .leading)
+                    }
+                    .zIndex(openSynergy == s.name ? 1 : 0)
             }
         }
     }
