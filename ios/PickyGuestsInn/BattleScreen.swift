@@ -17,6 +17,8 @@ struct BattleScreen: View {
     @AppStorage(InnSound.sfxVolumeKey) private var sfxVol = 0.55
     @State private var openSynergy: String?
     @State private var doorLocked = false
+    @StateObject private var keyhole = KeyholeDriver()
+    @State private var showFirstRoom = false   // 첫 밤: 출발 전에 슬라임방 카드를 한 번 보여 준다
     @State private var prepareStep = 0   // 0 = 시작 손님 고르기, 1 = 첫 소품·출발
     private enum Hub { case home, shop, recruit, lineup }   // home = 아직 시작 전(허브 화면 없음)
     @State private var hub: Hub = .home
@@ -39,7 +41,11 @@ struct BattleScreen: View {
             case .ended: ended
             case .fight: EmptyView()
             }
+            if showFirstRoom { firstRoom }
             if showPause { pauseMenu }
+            if keyhole.active {
+                KeyholeOverlay(center: keyhole.center, closed: keyhole.closed, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+            }
             #if DEBUG
             if !journey.statDelta.isEmpty && journey.step != .fight {
                 VStack { Spacer()
@@ -210,7 +216,21 @@ struct BattleScreen: View {
     // MARK: night 1 prepare (full screen: InnPrepareScreen in InnScreens.swift)
     private var prepare: some View {
         InnPrepareScreen(journey: journey, step: $prepareStep, back: back) {
-            journey.visitors = []; journey.startFight()
+            journey.visitors = []; showFirstRoom = true
+        }
+    }
+
+    /// 첫 방 진입: 슬라임방 카드 1장. 누르면 열쇠구멍 전환 후 첫 밤 전투가 시작된다.
+    private var firstRoom: some View {
+        ZStack {
+            Color.black.opacity(0.78).ignoresSafeArea()
+            VStack(spacing: 10) {
+                Text("첫 번째 방").font(.system(size: 22, weight: .heavy)).foregroundColor(paper)
+                roomCard(name: "슬라임방", reward: "첫 밤 · 슬라임이 몰려온다", asset: "door_slime",
+                         border: Color(red: 0.80, green: 0.62, blue: 0.28), badge: nil, label: "슬라임방. 첫 번째 방. 누르면 입장합니다") { p in
+                    keyhole.run(from: p) { showFirstRoom = false; journey.startFight() }
+                }
+            }
         }
     }
 
@@ -272,33 +292,54 @@ struct BattleScreen: View {
     /// 일반 = 황동, 정예 = 붉은 테두리, 문지기 = 밝은 황동. 첫 탭만 받고 다음 화면까지 추가 입력을 막는다.
     private func doorCard(_ d: JourneyDoor) -> some View {
         let art = d.bossOf ?? d.kind
-        let asset = "door_\(art.rawValue)"
-        let hasArt = UIImage(named: asset) != nil
+        // 촛불방은 원화 제작 전까지 슬라임방 원화를 임시로 쓴다 (배지로 명시). 원화가 오면 이 한 줄만 바꾼다.
+        let isRestTemp = d.kind == .rest
+        let asset = isRestTemp ? "door_slime" : "door_\(art.rawValue)"
         let border: Color = d.elite != nil ? Color(red: 0.75, green: 0.2, blue: 0.18)
             : d.kind == .guardian ? Color(red: 0.95, green: 0.8, blue: 0.45) : Color(red: 0.80, green: 0.62, blue: 0.28)
-        return Button {
+        return roomCard(name: d.name, reward: d.reward, asset: asset, border: border,
+                        badge: isRestTemp ? "촛불방 · 임시 이미지" : nil, extra: journey.foePreview(d),
+                        label: "\(d.name). \(d.reward). \(d.hint)") { p in
             guard !doorLocked else { return }
             doorLocked = true
-            journey.choose(d)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { doorLocked = false }
-        } label: {
-            VStack(spacing: 4) {
-                Group {
-                    if hasArt { Image(asset).resizable().aspectRatio(1, contentMode: .fit) }
-                    else { Text("🕯️").font(.system(size: 56)).frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit).background(Color.black.opacity(0.3)) }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                Text(d.name).font(.system(size: 16, weight: .bold)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.7)
-                Text(d.reward).font(.system(size: 12)).foregroundColor(paper.opacity(0.85)).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let p = journey.foePreview(d) { Text(p).font(.system(size: 11)).foregroundColor(.cyan) }
-            }
-            .padding(6).frame(width: 160)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.35)))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(border, lineWidth: 1.5))
+            keyhole.run(from: p) { journey.choose(d); doorLocked = false }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(d.name). \(d.reward). \(d.hint)")
+    }
+
+    /// 방 카드 공통 틀. 탭하면 카드 중심(열쇠구멍 위치 근사)을 넘겨 준다.
+    private func roomCard(name: String, reward: String, asset: String, border: Color, badge: String?, extra: String? = nil,
+                          label: String, tap: @escaping (CGPoint) -> Void) -> some View {
+        let hasArt = UIImage(named: asset) != nil
+        return GeometryReader { g in
+            let f = g.frame(in: .global)
+            Button { tap(CGPoint(x: f.midX, y: f.minY + f.height * 0.42)) } label: { cardBody(name, reward, asset, hasArt, border, badge, extra) }
+                .buttonStyle(.plain)
+        }
+        .frame(width: 160, height: extra == nil ? 214 : 230)
+        .accessibilityLabel(label)
+    }
+
+    private func cardBody(_ name: String, _ reward: String, _ asset: String, _ hasArt: Bool, _ border: Color, _ badge: String?, _ extra: String?) -> some View {
+        VStack(spacing: 4) {
+            Group {
+                if hasArt { Image(asset).resizable().aspectRatio(1, contentMode: .fit) }
+                else { Color.black.opacity(0.3).aspectRatio(1, contentMode: .fit) }
+            }
+            .overlay(alignment: .top) {
+                if let badge {
+                    Text(badge).font(.system(size: 11, weight: .bold)).foregroundColor(paper)
+                        .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(Color.black.opacity(0.7))).padding(.top, 4)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            Text(name).font(.system(size: 16, weight: .bold)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.7)
+            Text(reward).font(.system(size: 12)).foregroundColor(paper.opacity(0.85)).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if let extra { Text(extra).font(.system(size: 11)).foregroundColor(.cyan) }
+        }
+        .padding(6).frame(width: 160)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.35)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(border, lineWidth: 1.5))
     }
 
     // MARK: end of run
