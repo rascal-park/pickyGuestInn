@@ -10,6 +10,7 @@ struct BattleScreen: View {
     @StateObject private var journey = JourneyState()
     @State private var showPause = false
     @State private var confirmQuit = false
+    @State private var showSettings = false
     @AppStorage(InnSound.musicKey) private var musicOn = true
     @AppStorage(InnSound.effectsKey) private var effectsOn = true
     @AppStorage(InnHaptic.key) private var hapticOn = true
@@ -86,10 +87,16 @@ struct BattleScreen: View {
                 }
                 Spacer()
                 HStack(spacing: 8) {
-                    Button("Ⅱ") { openPause() }
-                    Button(battle.speedMultiplier == 1 ? "1x" : "2x") { battle.toggleSpeed() }
+                    Button { openPause() } label: {
+                        Text("Ⅱ").font(.system(size: 14, weight: .heavy)).frame(width: 28, height: 28)
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }.accessibilityLabel("일시정지")
+                    Button { battle.toggleSpeed() } label: {
+                        Text(battle.speedMultiplier == 1 ? "1x" : "2x").font(.system(size: 13, weight: .heavy)).frame(width: 36, height: 28)
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }.accessibilityLabel("전투 속도 \(battle.speedMultiplier == 1 ? "1배" : "2배")")
                 }
-                .buttonStyle(.bordered).tint(.gray)
+                .buttonStyle(.plain)
             }
             .overlay(alignment: .top) { bossBar }
             Spacer()
@@ -342,33 +349,50 @@ struct BattleScreen: View {
 
     // MARK: pause menu
     private var pauseMenu: some View {
-        ZStack {
+        let wood = Color(red: 0.16, green: 0.10, blue: 0.06)
+        let brass = Color(red: 0.80, green: 0.62, blue: 0.28)
+        return ZStack {
             Color.black.opacity(0.7).ignoresSafeArea()
-            VStack(spacing: 10) {
-                Text(confirmQuit ? "여정을 포기할까요?" : "일시정지").font(.system(size: 22, weight: .heavy))
-                if confirmQuit {
-                    Text("이번 여정은 여기서 끝나고 진행 상황은 사라집니다. 지금까지의 평판은 남습니다.")
-                        .font(.system(size: 12)).multilineTextAlignment(.center)
-                    Button("포기하고 타이틀로") { showPause = false; confirmQuit = false; journey.forfeit() }
-                        .buttonStyle(.borderedProminent).tint(.red)
-                    Button("돌아가기") { confirmQuit = false }.buttonStyle(.bordered).tint(.gray)
-                } else {
-                    Button("계속하기") { closePause() }.buttonStyle(.borderedProminent).tint(.brown)
-                    Toggle("배경 음악", isOn: $musicOn).toggleStyle(.switch).frame(width: 170)
-                        .onChange(of: musicOn) { _ in InnSound.refreshMusic() }
-                    Toggle("효과음", isOn: $effectsOn).toggleStyle(.switch).frame(width: 170)
-                    Slider(value: $sfxVol, in: 0.1...1).frame(width: 170).disabled(!effectsOn)
-                    Toggle("진동", isOn: $hapticOn).toggleStyle(.switch).frame(width: 170)
-                    Button("타이틀로 나가기") { confirmQuit = true }.buttonStyle(.bordered).tint(.gray)
+            ScrollView {
+                VStack(spacing: 10) {
+                    Text(confirmQuit ? "여정을 포기할까요?" : showSettings ? "설정" : "일시정지").font(.system(size: 22, weight: .heavy))
+                    if confirmQuit {
+                        Text("이번 여정은 종료되며 이어할 수 없습니다. 이전에 얻은 평판은 유지됩니다. 포기하면 여정 결산으로 이동합니다.")
+                            .font(.system(size: 12)).multilineTextAlignment(.center)
+                        Button("돌아가기") { confirmQuit = false }.buttonStyle(.borderedProminent).tint(.brown)
+                            .frame(minHeight: 44)
+                        Button("여정 포기") { showPause = false; confirmQuit = false; journey.forfeit() }
+                            .buttonStyle(.plain).font(.system(size: 13)).foregroundColor(.gray).frame(minHeight: 44)
+                    } else if showSettings {
+                        Toggle("배경 음악", isOn: $musicOn).toggleStyle(.switch)
+                            .onChange(of: musicOn) { _ in InnSound.refreshMusic() }
+                        Toggle("효과음", isOn: $effectsOn).toggleStyle(.switch)
+                        Slider(value: $sfxVol, in: 0.1...1).disabled(!effectsOn)
+                        Toggle("진동", isOn: $hapticOn).toggleStyle(.switch)
+                        Button("뒤로") { showSettings = false }.buttonStyle(.bordered).tint(brass).frame(minHeight: 44)
+                    } else {
+                        Text("\(journey.night)/\(JourneyState.totalNights)번째 밤").font(.system(size: 12)).foregroundColor(paper)
+                        HStack(spacing: 16) {
+                            Button("계속하기") { closePause() }.buttonStyle(.borderedProminent).tint(brass)
+                            Button("설정") { showSettings = true }.buttonStyle(.bordered).tint(brass)
+                        }.frame(minHeight: 44)
+                        Divider().background(brass.opacity(0.5))
+                        HStack { Spacer()
+                            Button("전투 나가기") { confirmQuit = true }
+                                .buttonStyle(.plain).font(.system(size: 13)).foregroundColor(.gray).frame(minHeight: 44)
+                        }
+                    }
                 }
+                .padding(20)
             }
-            .padding(20).frame(width: 300).foregroundColor(.white)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.10, green: 0.08, blue: 0.15)))
+            .frame(width: 300).frame(maxHeight: 340).foregroundColor(.white)
+            .background(RoundedRectangle(cornerRadius: 10).fill(wood))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(brass, lineWidth: 1))
         }
     }
 
-    private func openPause() { if !battle.halted { battle.togglePause() }; confirmQuit = false; showPause = true }
-    private func closePause() { if battle.halted { battle.togglePause() }; showPause = false; confirmQuit = false }
+    private func openPause() { if !battle.halted { battle.togglePause() }; confirmQuit = false; showSettings = false; showPause = true }
+    private func closePause() { if battle.halted { battle.togglePause() }; showPause = false; confirmQuit = false; showSettings = false }
 }
 
 /// Title -> game: the camera dives into the keyhole of the door, the night world behind it turns into pixels,
