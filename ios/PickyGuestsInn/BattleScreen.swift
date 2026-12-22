@@ -185,7 +185,7 @@ struct BattleScreen: View {
             Color.black.opacity(0.78).ignoresSafeArea()
             VStack(spacing: 10) {
                 Text("첫 번째 방").font(.system(size: 22, weight: .heavy)).foregroundColor(paper)
-                roomCard(name: "슬라임방", reward: "첫 밤 · 슬라임이 몰려온다", asset: "door_slime",
+                roomCard(name: "슬라임방", reward: "첫 밤 · 웅덩이가 하나 더 많다", asset: "door_slime",
                          border: Color(red: 0.80, green: 0.62, blue: 0.28), badge: nil, label: "슬라임방. 첫 번째 방. 누르면 입장합니다") { rect in
                     guard dive == nil else { return }
                     dive = DoorDiveRequest(asset: "door_slime", rect: rect) { showFirstRoom = false; journey.startFight() }
@@ -240,8 +240,8 @@ struct BattleScreen: View {
     // MARK: doors
     private var doors: some View {
         card {
-            Text(journey.night == 1 ? "첫 번째 분기" : "문을 고르세요").font(.system(size: 22, weight: .heavy))
-            Text("\(journey.night + 1)번째 밤으로 이어지는 문입니다. 무엇이 기다리는지 보고 고르세요.").font(.system(size: 12))
+            Text(journey.night == 1 ? "첫 번째 갈림길" : "어느 문을 열까요?").font(.system(size: 22, weight: .heavy))
+            Text("\(journey.night + 1)번째 밤으로 이어지는 문이에요. 한번 열면 되돌아올 수 없어요.").font(.system(size: 12))
             HStack(spacing: 10) {
                 ForEach(journey.doors) { d in doorCard(d) }
             }
@@ -307,10 +307,11 @@ struct BattleScreen: View {
         let kind = journey.endKind
         let meta = MetaProgress.load()
         let accent: Color = kind == .cleared ? Color(red: 0.95, green: 0.80, blue: 0.53) : kind == .defeated ? Color(red: 0.91, green: 0.68, blue: 0.63) : Color(red: 0.77, green: 0.80, blue: 0.75)
-        let label = kind == .cleared ? "클리어" : kind == .defeated ? "패배" : "포기"
+        let clears = JourneyState.clearCount
+        let label = kind == .cleared ? "클리어 · \(clears)번째 아침" : "\(kind == .defeated ? "패배" : "포기") · \(journey.endNight)번째 밤"
         let title = kind == .cleared ? "새벽이 밝았습니다" : kind == .defeated ? "등불이 꺼졌습니다" : "등불을 거두었습니다"
-        let sub = kind == .cleared ? "새벽 문 수호자를 쓰러뜨렸습니다. (\(JourneyState.clearCount)번째 아침)"
-            : kind == .defeated ? "\(journey.endNight)번째 밤 · 파티가 쓰러졌습니다." : "\(journey.endNight)번째 밤 · 여정을 포기했습니다."
+        let sub = kind == .cleared ? InnVoice.dawn(clears) : kind == .defeated ? InnVoice.lost(journey.endNight) : InnVoice.quit
+        let mornings: [InnVoice.Line] = kind == .cleared ? journey.party.compactMap { p in InnVoice.morning[p.id].map { InnVoice.Line(who: p.id, text: $0) } } : []
         let beaten = journey.nightsBeaten
         let brass = Color(red: 0.62, green: 0.47, blue: 0.29)
         let cream = Color(red: 0.96, green: 0.90, blue: 0.82)
@@ -355,6 +356,16 @@ struct BattleScreen: View {
                                     Text("+\(journey.repGain)").font(.system(size: 20, weight: .bold)).monospacedDigit().foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
                                 }
                                 Text("가진 등불 \(meta.lanterns)" + (meta.nextLevelPrice.map { " · 더 긴 밤 \(meta.maxLevel + 1)단계 \($0)개" } ?? "")).font(.system(size: 12)).foregroundColor(Color(red: 0.92, green: 0.83, blue: 0.71))
+                                if !mornings.isEmpty {
+                                    Rectangle().fill(Color(red: 0.82, green: 0.66, blue: 0.46).opacity(0.32)).frame(height: 1).padding(.top, 4)
+                                    Text("아침의 첫마디").font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                                    ForEach(mornings, id: \.who) { m in
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(BattleScene.specs[m.who]?.name ?? "").font(.system(size: 12, weight: .bold)).foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
+                                            Text("“\(m.text)”").font(.system(size: 13)).foregroundColor(cream).fixedSize(horizontal: false, vertical: true)
+                                        }.accessibilityElement(children: .combine)
+                                    }
+                                }
                                 if let t = journey.newTiers.max() { Text("평판 \(t)단계 도달").font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60)) }
                             }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -397,7 +408,7 @@ struct BattleScreen: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(label).font(.system(size: 12, weight: .bold)).foregroundColor(accent)
                 Text(title).font(.system(size: 29, weight: .bold, design: .serif)).foregroundColor(Color(red: 0.96, green: 0.90, blue: 0.82)).minimumScaleFactor(0.6).lineLimit(2)
-                Text(sub).font(.system(size: 13)).foregroundColor(Color(red: 0.93, green: 0.86, blue: 0.76))
+                Text(sub).font(.system(size: 13)).foregroundColor(Color(red: 0.93, green: 0.86, blue: 0.76)).fixedSize(horizontal: false, vertical: true)
             }.padding(15).shadow(color: .black.opacity(0.8), radius: 2, y: 2)
         }
         .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -511,7 +522,7 @@ struct BattleScreen: View {
                 VStack(spacing: 10) {
                     Text(confirmQuit ? "여정을 포기할까요?" : showSettings ? "설정" : "일시정지").font(.system(size: 22, weight: .heavy))
                     if confirmQuit {
-                        Text("이번 여정은 종료되며 이어할 수 없습니다. 이전에 얻은 평판은 유지됩니다. 포기하면 여정 결산으로 이동합니다.")
+                        Text("여기서 멈추면 이 여정은 이어 할 수 없어요. 얻은 평판은 그대로 남고, 여정 결산으로 갑니다.")
                             .font(.system(size: 12)).multilineTextAlignment(.center)
                         Button("돌아가기") { confirmQuit = false }.buttonStyle(.borderedProminent).tint(.brown)
                             .frame(minHeight: 44)

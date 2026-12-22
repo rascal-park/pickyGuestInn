@@ -1534,7 +1534,7 @@ final class BattleScene: SKScene, ObservableObject {
         foes.forEach { clearWarning($0) }
         if win, foes.contains(where: { $0.spec.id == "dawn_guardian" }) { line = nil; say("fall") }
         showing.values.forEach { $0.removeFromParent() }; showing = [:]; waiting = [:]      // the result does not wait for older news
-        banner(win ? "밤이 한 번 지났다" : "여관의 불이 꺼졌다")
+        banner(win ? InnVoice.nightPassed.randomElement()! : "등불이 흔들리다 꺼졌다")
         InnSound.play(win ? "victory" : "defeat"); InnHaptic.fire(win ? .win : .lose)
         var left: [String: CGFloat] = [:]
         for a in allies { left[a.spec.id] = a.alive ? max(0.05, a.hp / a.maxHp) : 0 }
