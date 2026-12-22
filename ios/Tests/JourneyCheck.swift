@@ -49,13 +49,33 @@ enum JourneyCheck {
         g.picking = 1; g.tapSlot(3)
         precondition(g.party.map(\.id) == ["innkeeper", "cook", "giant", "tailor"], "nobody is moved to the front")
 
-        // Wish progress is kept between nights and the bond opens once.
+        // docs/31 §11: 작은 소망 adds up between nights, then the 소원 opens the bond once.
         let w = JourneyState()
         w.party = [PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "hunter", hpFrac: 1)]
-        w.fightEnded(win: true, hp: [:], wishes: [], progress: ["hunter": 3])
-        precondition(w.party[1].wish == 3 && !w.party[1].grown && JourneyState.wishProgress(w.party[1]) == "3/5", "progress must be kept")
-        w.fightEnded(win: true, hp: [:], wishes: ["hunter"], progress: ["hunter": 5])
-        precondition(w.party[1].grown && w.newWishes == ["hunter"] && JourneyState.wishProgress(w.party[1]) == nil, "bond must open")
+        w.fightEnded(win: true, hp: [:], progress: ["hunter": 3])
+        precondition(w.party[1].wish == 3 && !w.party[1].hoped && JourneyState.wishProgress(w.party[1]) == "소망 3/6", "progress must be kept")
+        w.fightEnded(win: true, hp: [:], hopes: ["hunter"], progress: ["hunter": 6])
+        precondition(w.party[1].hoped && !w.party[1].grown && w.newHopes == ["hunter"] && w.newWishes.isEmpty, "소망 must not open the bond")
+        precondition(JourneyState.wishProgress(w.party[1]) == "소원 도전" && w.lastGain == JourneyState.goldGain(night: 1, wishes: 0), "소망 gives no gold")
+        w.fightEnded(win: true, hp: [:], wishes: ["hunter"])
+        precondition(w.party[1].grown && w.newWishes == ["hunter"] && w.newHopes.isEmpty && JourneyState.wishProgress(w.party[1]) == nil, "bond must open")
+        precondition(w.lastGain == JourneyState.goldGain(night: 1, wishes: 1), "소원 gives gold")
+        // Nothing opens on a lost night.
+        let lost = JourneyState()
+        lost.party = [PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "cook", hpFrac: 1, hope: true)]
+        lost.fightEnded(win: false, hp: [:], wishes: ["cook"])
+        precondition(!lost.party[1].grown && lost.newWishes.isEmpty, "a lost night opens no bond")
+        // Late guests have a smaller goal (60% from night 5, 40% from night 9, at least 1).
+        precondition([1, 4, 5, 8, 9, 12].map { SkillBook.hopeGoal("hunter", since: $0) } == [6, 6, 4, 4, 2, 2])
+        precondition(SkillBook.hopeGoal("ferryman", since: 9) == 1 && SkillBook.hopeText("witch", since: 5) == "한 폭발로 2마리 이상을 2번 맞힌다")
+        let late = JourneyState()
+        late.party = [PartyMember(id: "innkeeper", hpFrac: 1)]; late.night = 6; late.visitors = ["hunter"]
+        late.accept("hunter")
+        precondition(late.party.last?.since == 7 && late.party.last?.hopeGoal == 4, "joining night must be stored")
+        // Saves before version 3: old progress starts again, open bonds stay.
+        let moved = JourneyState.migrated([PartyMember(id: "witch", hpFrac: 1, wish: 4), PartyMember(id: "cook", hpFrac: 1, grown: true, wish: 60)], from: 2)
+        precondition(moved[0].wish == nil && !moved[0].hoped && moved[1].grown && moved[1].hoped)
+        for id in JourneyState.guestPool { precondition(!SkillBook.hopeText(id, since: 1).contains("#"), "goal missing in the text: " + id) }
 
         // A save written before wishes had progress still loads.
         let old = Data("{\"id\":\"hunter\",\"hpFrac\":1,\"grown\":false}".utf8)

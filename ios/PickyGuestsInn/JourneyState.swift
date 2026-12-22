@@ -47,7 +47,11 @@ struct PartyMember: Equatable, Codable {
     let id: String
     var hpFrac: CGFloat       // 0 = down
     var grown = false         // wish fulfilled in this journey: the bond (인연) is open
-    var wish: CGFloat? = nil  // wish progress of this journey (SkillBook.wishes goal); optional so older saves load
+    var wish: CGFloat? = nil  // 작은 소망 progress of this journey (SkillBook.hopeGoal); optional so older saves load
+    var hope: Bool? = nil     // 작은 소망 reached: stronger skill, the 소원 can come true from the next night on
+    var since: Int? = nil     // first night this guest fights in (late guests have a smaller goal)
+    var hoped: Bool { grown || hope == true }
+    var hopeGoal: CGFloat { SkillBook.hopeGoal(id, since: since ?? 1) }
 }
 
 enum RewardKind: String, CaseIterable, Codable {
@@ -122,6 +126,7 @@ final class JourneyState: ObservableObject {
     @Published var repGain = 0                     // reputation earned by this journey (end screen)
     @Published var newTiers: [Int] = []            // reputation tiers reached by this journey
     @Published var newWishes: [String] = []        // guests whose wish came true tonight (shown on the reward screen)
+    @Published var newHopes: [String] = []         // guests whose 작은 소망 came true tonight (shown on the reward screen)
     @Published var level = 0                       // docs/15 #4: longer night level of this journey
     @Published var startRelics: [String] = []      // docs/15 #2: 3 candidates (2nd journey on)
     private(set) var joinedIds: Set<String> = []   // guests who joined this journey (for regulars, docs/15 #3)
@@ -138,7 +143,7 @@ final class JourneyState: ObservableObject {
 
     func reset() {
         step = .prepare; night = 1; buffs = Buffs(); door = nil; doors = []; rewards = []; rewardOptions = []; rerolled = false; rerollsUsed = 0; appliedTx = []; visitors = []
-        repGain = 0; newTiers = []; picking = nil; joining = nil; refused = []; cleared = false; endKind = .defeated; endNight = 1; log = []; visited = []; newWishes = []; fulfilled = []
+        repGain = 0; newTiers = []; picking = nil; joining = nil; refused = []; cleared = false; endKind = .defeated; endNight = 1; log = []; visited = []; newWishes = []; newHopes = []; fulfilled = []
         gold = 0; shopOpen = false; lastGain = 0; noShopStreak = 0; relics = []; ruleCards = []; stock = []; shelfOrder = []; eventId = nil; eventResult = nil
         // Start: the innkeeper alone. Three random first guests wait at the door; the player takes 1 or 2 of them.
         party = [PartyMember(id: "innkeeper", hpFrac: 1)]
@@ -176,12 +181,11 @@ final class JourneyState: ObservableObject {
     var ids: [String] { party.map { $0.id } }
     var isLastNight: Bool { night == Self.totalNights }
 
-    // MARK: wishes (docs/31). Progress adds up over the journey; the bond opens the moment the goal is reached.
-    static let wishText: [String: String] = SkillBook.wishes.mapValues { $0.text }
-    /// "3/5" for a guest whose bond is still locked, nil when it is open or the guest has no wish.
+    // MARK: wishes (docs/31). 작은 소망 adds up over the journey, 소원 is one scene in a fight and opens the bond.
+    /// "소망 3/6", then "소원 도전". nil when the bond is open or the guest has no wish.
     static func wishProgress(_ m: PartyMember) -> String? {
-        guard !m.grown, let w = SkillBook.wishes[m.id] else { return nil }
-        return "\(Int(min(w.goal, m.wish ?? 0)))/\(Int(w.goal))"
+        guard !m.grown, SkillBook.wishes[m.id] != nil else { return nil }
+        return m.hoped ? "소원 도전" : "소망 \(Int(min(m.hopeGoal, m.wish ?? 0)))/\(Int(m.hopeGoal))"
     }
 
     // MARK: synergies (docs/31): four groups, stronger at two and at three members. `ids` is always in party order.
@@ -362,11 +366,15 @@ final class JourneyState: ObservableObject {
     func startFight() { step = .fight }
 
     /// Called by the scene when the fight ends. `hp` holds each ally's remaining fraction.
-    func fightEnded(win: Bool, hp: [String: CGFloat], wishes: Set<String> = [], progress: [String: CGFloat] = [:]) {
+    func fightEnded(win: Bool, hp: [String: CGFloat], hopes: Set<String> = [], wishes: Set<String> = [], progress: [String: CGFloat] = [:]) {
         for i in party.indices { if let p = progress[party[i].id] { party[i].wish = p } }
         for i in party.indices { party[i].hpFrac = hp[party[i].id] ?? 0 }
-        newWishes = []
+        newWishes = []; newHopes = []
         if win {
+            for i in party.indices where hopes.contains(party[i].id) && !party[i].hoped {
+                party[i].hope = true; newHopes.append(party[i].id)
+                log.append("\(BattleScene.specs[party[i].id]?.name ?? party[i].id)의 작은 소망이 이루어졌다")
+            }
             for i in party.indices where wishes.contains(party[i].id) { party[i].grown = true }      // also for a guest who left and came back
             for id in wishes where !fulfilled.contains(id) {                                          // gold and extra choice: once per guest
                 fulfilled.insert(id); newWishes.append(id)
@@ -551,7 +559,7 @@ final class JourneyState: ObservableObject {
     func accept(_ id: String) {
         guard visitors.contains(id) else { return }
         if party.count < partyCap {
-            party.append(PartyMember(id: id, hpFrac: 1)); joinedIds.insert(id)
+            party.append(PartyMember(id: id, hpFrac: 1, since: night + 1)); joinedIds.insert(id)
             CodexRecord.meet(id)
             visitors.removeAll { $0 == id }
             log.append("\(BattleScene.specs[id]?.name ?? id)이(가) 파티에 합류했다")
@@ -562,7 +570,7 @@ final class JourneyState: ObservableObject {
         guard let id = joining, i < party.count, party[i].id != "innkeeper" else { return }   // the innkeeper is mandatory and can never leave
         let gone = BattleScene.specs[party[i].id]?.name ?? party[i].id
         refused.insert(party[i].id)      // a guest who left never returns this run
-        party[i] = PartyMember(id: id, hpFrac: 1); joinedIds.insert(id)
+        party[i] = PartyMember(id: id, hpFrac: 1, since: night + 1); joinedIds.insert(id)
         CodexRecord.meet(id)
         visitors.removeAll { $0 == id }
         joining = nil
@@ -678,9 +686,9 @@ final class JourneyState: ObservableObject {
     private struct Save: Codable {
         var step: Step, night: Int, party: [PartyMember], buffs: Buffs, door: JourneyDoor?, doors: [JourneyDoor], rewards: [RewardKind]
         var visitors: [String], refused: [String], visited: [DoorKind], fulfilled: [String], newWishes: [String], log: [String]
-        var rewardOpts: [String]?, rerolled: Bool?, rerolls: Int?, gold: Int?, noShopStreak: Int?, shopOpen: Bool?, relics: [String]?, ruleCards: [String]?, stock: [String]?, shelfOrder: [String]?, level: Int?, joined: [String]?, eventId: String?, eventResult: String?, schemaVersion: Int?, appliedTx: [String]?   // optional: older saves still load
+        var rewardOpts: [String]?, rerolled: Bool?, rerolls: Int?, gold: Int?, noShopStreak: Int?, shopOpen: Bool?, relics: [String]?, ruleCards: [String]?, stock: [String]?, shelfOrder: [String]?, level: Int?, joined: [String]?, eventId: String?, eventResult: String?, schemaVersion: Int?, appliedTx: [String]?, newHopes: [String]?   // optional: older saves still load
     }
-    static let schemaVersion = 2          // 1 = no version field (older saves). Unknown newer versions are not loaded.
+    static let schemaVersion = 3          // 1 = no version field (older saves). 3 = two-step wishes. Unknown newer versions are not loaded.
     private static let saveKey = "journeySave.v1"
     static var hasSave: Bool { UserDefaults.standard.data(forKey: saveKey) != nil }
     static func clearSave() { UserDefaults.standard.removeObject(forKey: saveKey) }
@@ -691,7 +699,7 @@ final class JourneyState: ObservableObject {
         guard !sandbox, !restoring, step != .prepare, step != .ended else { return }
         let s = Save(step: step, night: night, party: party, buffs: buffs, door: door, doors: doors, rewards: [], visitors: visitors,
                      refused: Array(refused), visited: visited, fulfilled: Array(fulfilled), newWishes: newWishes, log: log,
-                     rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, shelfOrder: shelfOrder, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult, schemaVersion: Self.schemaVersion, appliedTx: Array(appliedTx))
+                     rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, shelfOrder: shelfOrder, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult, schemaVersion: Self.schemaVersion, appliedTx: Array(appliedTx), newHopes: newHopes)
         if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: Self.saveKey) }
     }
 
@@ -701,14 +709,20 @@ final class JourneyState: ObservableObject {
         guard let data = UserDefaults.standard.data(forKey: Self.saveKey), let s = try? JSONDecoder().decode(Save.self, from: data),
               (s.schemaVersion ?? 1) <= Self.schemaVersion, !s.party.isEmpty, s.party.allSatisfy({ BattleScene.specs[$0.id] != nil }) else { Self.clearSave(); return false }
         restoring = true
-        night = s.night; party = s.party; buffs = s.buffs; door = s.door; doors = s.doors; rewards = s.rewards
-        visitors = s.visitors; refused = Set(s.refused); visited = s.visited; fulfilled = Set(s.fulfilled); newWishes = s.newWishes; log = s.log
+        night = s.night; party = Self.migrated(s.party, from: s.schemaVersion ?? 1); buffs = s.buffs; door = s.door; doors = s.doors; rewards = s.rewards
+        visitors = s.visitors; refused = Set(s.refused); visited = s.visited; fulfilled = Set(s.fulfilled); newWishes = s.newWishes; newHopes = s.newHopes ?? []; log = s.log
         rewardOptions = s.rewardOpts ?? []; rerollsUsed = s.rerolls ?? 0; rerolled = s.rerolled ?? false; gold = s.gold ?? 0; noShopStreak = s.noShopStreak ?? 0; shopOpen = s.shopOpen ?? false; relics = s.relics ?? []; ruleCards = s.ruleCards ?? []; stock = s.stock ?? []; shelfOrder = s.shelfOrder ?? (s.stock ?? []); level = s.level ?? 0; joinedIds = Set(s.joined ?? []); eventId = s.eventId; eventResult = s.eventResult; appliedTx = Set(s.appliedTx ?? [])
         picking = nil; joining = nil; cleared = false
         restoring = false
         if s.step == .reward && rewardOptions.isEmpty { rewardOptions = makeRewardOptions() }
         step = (s.step == .event && s.eventId == nil) ? .doors : s.step          // .fight restarts the night from its beginning (BattleScreen reacts to the change)
         return true
+    }
+
+    /// Before version 3 the progress counted another goal (for example kills): it starts again. Open bonds stay open.
+    static func migrated(_ party: [PartyMember], from version: Int) -> [PartyMember] {
+        guard version < 3 else { return party }
+        return party.map { var m = $0; m.wish = nil; return m }
     }
 
     // MARK: shop (docs/12)
@@ -824,10 +838,10 @@ extension JourneyState {
             for id in Array(visitors.prefix(Self.maxStartGuests)) { toggleStart(id) }
             startRelics = Array(ShopData.relics.shuffled().prefix(3).map { $0.id })
             if stage == .firstRoom { relics = Array(startRelics.prefix(1)) }
-        case .skills(let ids, let bond):
-            testNight(5)
-            party = ids.map { PartyMember(id: $0, hpFrac: 1, grown: bond) }
-            door = Self.doorTable[.wolfDen]
+        case .skills(let ids, let bond, let hope):
+            testNight(hope && ids.contains("hunter") ? 4 : 5)          // 사냥꾼's 소원 needs a boss, 안내인's an elite
+            party = ids.map { PartyMember(id: $0, hpFrac: 1, grown: bond, hope: hope) }
+            door = hope && ids.contains("guide") ? Self.redDoor(.wolfDen, ability: "rage") : Self.doorTable[.wolfDen]
             visited = [.wolfDen]
             step = .fight
         case .firstNight:

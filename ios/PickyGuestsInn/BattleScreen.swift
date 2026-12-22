@@ -62,9 +62,9 @@ struct BattleScreen: View {
         .background(Color.black)
         .onAppear {
             InnSound.music(.camp)
-            battle.onFinish = { win, hp, wishes, progress in
+            battle.onFinish = { win, hp, hopes, wishes, progress in
                 let curfew = battle.curfewWon
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if curfew { journey.gold += 25 }; journey.fightEnded(win: win, hp: hp, wishes: wishes, progress: progress) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if curfew { journey.gold += 25 }; journey.fightEnded(win: win, hp: hp, hopes: hopes, wishes: wishes, progress: progress) }
             }
             if resume { journey.resume() }
             if let test { openTest(test) }
@@ -231,7 +231,7 @@ struct BattleScreen: View {
         } else if m.grown {
             Text("인연").font(.system(size: 10, weight: .bold)).foregroundColor(Color(red: 0.96, green: 0.81, blue: 0.51))
         } else if !m.wish.isEmpty {
-            Text("소원 " + m.wish).font(.system(size: 10).monospacedDigit()).foregroundColor(paper.opacity(0.75))
+            Text(m.wish).font(.system(size: 10).monospacedDigit()).foregroundColor(paper.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 

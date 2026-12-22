@@ -6,7 +6,7 @@
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
 const MODE = isMainThread ? process.argv[2] || 'design' : workerData.mode, RUNS = isMainThread ? (parseInt(process.argv[3], 10) || 14) : workerData.runs;
 let seed = isMainThread ? 7 : workerData.seed; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-const W = 844, SLOT = [[238, 175], [218, 100], [135, 205], [118, 128]];
+const W = 844, SLOT = [[238, 175], [218, 100], [135, 205], [118, 128], [176, 152], [60, 170]];   // 5th and 6th: only for tools/balance/journey.js (the app has 4)
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.6);
 const G = ['hunter','witch','tailor','clockmaker','bard','cook','swordsman','librarian','potter','courier','ferryman','giant','bathkeeper','guide','rabbit','dragon'];
 const NAME = { innkeeper:'루미에', hunter:'사냥꾼', witch:'마녀', tailor:'재단사', clockmaker:'시계공', bard:'음유시인', cook:'요리사', swordsman:'검사', librarian:'사서', potter:'도공', courier:'배달부', ferryman:'뱃사공', giant:'거인', bathkeeper:'목욕탕지기', guide:'안내인', rabbit:'토끼', dragon:'용' };
@@ -44,18 +44,20 @@ function fight(party, enc, hard, opt = {}) {
   }
   const N = NEW.num, KEEP = cur ? [[1.3, .7], [.8, 1.4]] : N.keeper;
   let lit = null, fallen = 0, revived = false, clock = 0, song = [], chor = [], legacy = 1, clockT = 6, cookT = 12, casts = 0, first = 0;
-  const dealt = {}, castBy = {};
-  const mk = (id, ally, st, i, hx, ax) => ({ id, ally, row: i < 2 ? 0 : 1, x: ally ? SLOT[i % 4][0] : W - SLOT[i % 4][0], y: SLOT[i % 4][1], hpM: st[0] * hx, hp: st[0] * hx, atk: st[1] * ax, cdb: st[2], rg: st[3],
+  const dealt = {}, castBy = {}, M = { witch: [], bossBy: '', last: '', burn2: 0, burn3: 0, marks: 0, breaks: 0, taken: 0, win4: 99, song: 0, rescue: 0, low: 1, skillHits: 0, backHits: 0, lit: 0, given: 0, giantHits: 0, bossShots: 0, waveEnds: [] };   // M: what journey.js needs for 소망·소원
+  const lastCast = {}; let songers = new Set(), b2 = 0, b3 = 0; const hopes = new Set(opt.hopes || []), up = id => hopes.has(id) ? (bd(id) ? N.wishUp : N.hopeUp) : 1;
+  const mk = (id, ally, st, i, hx, ax) => ({ id, ally, row: i < 2 ? 0 : 1, x: ally ? SLOT[i % 6][0] : W - SLOT[i % 6][0], y: SLOT[i % 6][1], hpM: st[0] * hx, hp: st[0] * hx, atk: st[1] * ax, cdb: st[2], rg: st[3],
     cd: .2 + rnd() * .6, busy: ally ? 0 : 1, pend: null, on: true, sh: 0, burn: 0, bt: 0, n: 0, nb: 1, haste: 0, mark: 0, mul: 1, dodge: 0, mana: 0, cost: 0, hitAt: -9, guard: 0, buff: 0, bm: 1, regen: 0, taunt: 0, kill: 1, dmgT: 0 });
   const A = party.map((id, i) => {
     const st = cur ? CUR[id] : NEW.guests[id].stats;
     const r = i < 2 ? 0 : 1, k = id === 'innkeeper';
     const u = mk(id, true, st, i, hpB * (k ? KEEP[r][0] : 1), (k ? KEEP[r][1] : 1));
     if (!cur) { u.cost = k ? NEW.guests[id].mana[r] : NEW.guests[id].mana; u.mana = N.start + (T.step >= 2 ? N.stepStart : 0); }
+    if (opt.hp0 && opt.hp0[id] != null) u.hp = u.hpM * opt.hp0[id];
     return u; });
   const alive = L => L.filter(u => u.on); let F = [], wave = 0, gap = 0;
   const low = (n = 1) => alive(A).sort((a, b) => a.hp / a.hpM - b.hp / b.hpM).slice(0, n);
-  const heal = (u, v, src) => { if (!u.on) return; v *= (cur && S.warmth ? 1.25 : 1) * (T.warm >= 2 ? N.warmHeal : 1); const o = u.hp + v - u.hpM; u.hp = Math.min(u.hpM, u.hp + v);
+  const heal = (u, v, src) => { if (!u.on) return; v *= (cur && S.warmth ? 1.25 : 1) * (T.warm >= 2 ? N.warmHeal : 1); const o = u.hp + v - u.hpM; u.hp = Math.min(u.hpM, u.hp + v); if (src === 'bathkeeper' && u.wasLow && u.hp >= u.hpM * .6) { u.wasLow = false; M.rescue++; }
     if (src) wish(src, Math.min(v, v - Math.max(0, o))); if (T.warm >= 3 && o > 0) u.sh = Math.max(u.sh, Math.min(u.hpM * N.warmWall, u.sh + o)); };
   const wall = (u, v) => { u.sh += v * (T.wall >= 2 ? N.wallUp : 1); };
   const ignite = (f, t) => { f.burn = Math.max(f.burn, t + (T.ember >= 2 ? N.emberTime : 0)); if (f.bt <= 0) f.bt = 1; };
@@ -66,19 +68,21 @@ function fight(party, enc, hard, opt = {}) {
   function hurt(u, v, src) {
     if (!u.on) return;
     if (u.ally && src && (u.dodge > 0 || (S.spring && u.id === 'rabbit' && rnd() < .15))) { if (u.id === 'rabbit') { wish('rabbit'); } if (u.dodge > 0) u.dodge--; if (S.dash) hurt(src, 8, null); if (S.spring) heal(u, u.hpM * .05); return; }
+    if (u.ally && src && u.id === 'rabbit') M.taken++; if (!u.ally && src && src.casting) { M.skillHits += src.id === 'hunter' ? 1 : 0; if (src.id === 'hunter' && u.id === 'king') M.bossShots++; M.backHits += src.id === 'hunter' && u.row ? 1 : 0; }
     if (!u.ally && u.mark > clock) v *= cur ? 1.25 : N.mark;
     if (cur && u.id === 'giant') v *= .85;
     if (!cur && u.guard > clock) v *= N.guard;
     if (u.ally && src && !cur && clock - u.hitAt >= .5) { u.hitAt = clock; gain(u, N.hit); }
     const v0 = v;
     if (u.sh > 0) { const s = Math.min(u.sh, v); u.sh -= s; v -= s; if (u.ally) { wish('tailor', s); if (u.id === 'potter') wish('potter', s); }
-      if (u.sh <= 0 && u.ally) { if (u.id === 'potter' && bd('potter')) gain(u, N.bondPotter);
+      if (u.sh <= 0 && u.ally) { if (u.id === 'potter') M.breaks++; if (u.id === 'potter' && bd('potter')) gain(u, N.bondPotter);
         const nd = (n, d) => near(u, alive(F)).slice(0, n).forEach(f => hurt(f, d, null));
         if (S.needle) { nd(2, 9); addCh(); } if (S.shard) { nd(2, 8); addCh(); } if (S.meal) heal(u, u.hpM * .08);
         if (T.wall >= 3) nd(2, N.shard * atkB); } }
     if (lit && src === lit && !u.ally) ignite(u, 1); if (u.id === 'giant') wish('giant', v); u.hp -= v; if (src && src.ally) dealt[src.id] = (dealt[src.id] || 0) + v0;
     if (S.bastion && u.id === 'giant' && src && src.on) hurt(src, 6, null);
-    if (u.hp <= 0) { u.on = false; u.pend = null;
+    if (u.ally) { const q = u.hp / u.hpM; if (q < M.low) M.low = q; if (q < .5) u.wasLow = true; if (u.id === 'giant' && src) M.giantHits++; }
+    if (u.hp <= 0) { u.on = false; u.pend = null; if (!u.ally) { M.last = src ? src.id : ''; if (u.id === 'king') M.bossBy = M.last; if (!alive(F).length) M.waveEnds.push(M.last); }
       if (!u.ally) {
         if (cur) { if (rnd() < .3) { const r = A.find(a => a.on && a.id === 'rabbit'); if (r) r.dodge = 1; } if (src && src.id === 'swordsman') src.nb = 1.3; if (src && src.id === 'courier') src.cd = Math.max(0, src.cd - .4);
           if (S.blades) { const h = A.find(a => a.on && a.id === 'hunter'), f = h && near(h, alive(F))[0]; if (f) hurt(f, h.atk * .6 * atkB, null); }
@@ -98,16 +102,18 @@ function fight(party, enc, hard, opt = {}) {
       case 'courier': g.haste = Math.max(g.haste, clock + 4); k.cd = Math.max(0, k.cd - .2); break; case 'rabbit': if (g.hp <= g.hpM * .5) g.dodge = 1; else h(g,.03); } }
   const pick = u => { const L = alive(u.ally ? F : A); if (!L.length) return null; if (!u.ally) { const t = L.find(a => a.taunt > clock); if (t) return t; } else { const m = L.filter(f => f.focus > clock)[0]; if (m) return m; }
     const fr = L.filter(x => !x.row); return near(u, fr.length ? fr : L)[0]; };
-  const pow = u => u.atk * atkB * legacy * (u.buff > clock ? N.song : 1);
+  const pow = u => u.atk * atkB * legacy * (u.buff > clock ? (N.song - 1) * up('bard') + 1 : 1);
   function cast(u, t) {      // docs/31 skills. k = values of design.json
-    casts++; castBy[u.id] = (castBy[u.id] || 0) + 1; u.casting = true; wish('cast_' + u.id); if (!first) first = clock;
-    if (T.ember >= 2 && (u.id === 'innkeeper' || NEW.guests[u.id].theme === 'ember')) lit = u; const k = NEW.guests[u.id].k, p = pow(u), al = alive(A), fo = alive(F), hitAll = (L, m, b) => L.forEach(f => { hurt(f, p * m, u); if (b) ignite(f, b); });
+    casts++; castBy[u.id] = (castBy[u.id] || 0) + 1; u.casting = true; wish('cast_' + u.id); if (!first) first = clock; lastCast[u.id] = clock;
+    if (party.length > 3 && party.every(x => lastCast[x] != null)) M.win4 = Math.min(M.win4, clock - Math.min(...party.map(x => lastCast[x])));
+    if (u.id === 'bard') songers = new Set(); else if (u.buff > clock) { songers.add(u.id); M.song = Math.max(M.song, songers.size); }
+    if (T.ember >= 2 && (u.id === 'innkeeper' || NEW.guests[u.id].theme === 'ember')) lit = u; const k = NEW.guests[u.id].k.map((x, i) => u.id === 'swordsman' && i ? x : x * up(u.id)), p = pow(u), al = alive(A), fo = alive(F), hitAll = (L, m, b) => L.forEach(f => { hurt(f, p * m, u); if (b) ignite(f, b); });
     switch (u.id) {
       case 'innkeeper': if (!u.row) { wall(u, u.hpM * k[0]); u.taunt = clock + 4; al.forEach(a => a !== u && wall(a, a.hpM * k[1])); } else { hitAll(fo, k[2], 0); al.forEach(a => { if (a !== u) a.nb = Math.max(a.nb, k[3]); }); } break;
       case 'hunter': hurt(t, p * k[0], u); ignite(t, 4); if (bd('hunter')) { const b = near(t, alive(F).filter(f => f !== t))[0]; if (b) { hurt(b, p * k[0] * N.bondHunter, u); ignite(b, 4); } } break;
-      case 'witch': hitAll(fo.filter(f => dist(f, t) <= N.blast), k[0], 0); fo.forEach(f => { if (f.burn > 0) hurt(f, p * k[1], u); }); wish('witch', fo.filter(f => dist(f, t) <= N.blast).length); if (bd('witch')) hitAll(alive(F).filter(f => dist(f, t) <= N.blast), k[0] * N.bondWitch, 0); break;
-      case 'dragon': hitAll(fo, k[0] * (bd('dragon') ? N.bondDragon : 1), bd('dragon') ? 99 : 4); break;
-      case 'librarian': { const b = fo.slice().sort((a, c) => c.hp - a.hp)[0]; if (b) { hurt(b, p * k[0], u); b.mark = clock + 6; if (bd('librarian')) { const c = fo.filter(f => f !== b && f.on).sort((x, y) => y.hp - x.hp)[0]; if (c) { hurt(c, p * k[0] * N.bondBook, u); c.mark = clock + 6; } } } break; }
+      case 'witch': hitAll(fo.filter(f => dist(f, t) <= N.blast), k[0], 0); fo.forEach(f => { if (f.burn > 0) hurt(f, p * k[1], u); }); { const c = fo.filter(f => dist(f, t) <= N.blast).length; wish('witch', c); M.witch.push([c, fo.length]); } if (bd('witch')) hitAll(alive(F).filter(f => dist(f, t) <= N.blast), k[0] * N.bondWitch, 0); break;
+      case 'dragon': M.lit += fo.length; hitAll(fo, k[0] * (bd('dragon') ? N.bondDragon : 1), bd('dragon') ? 99 : 4); break;
+      case 'librarian': { const b = fo.slice().sort((a, c) => c.hp - a.hp)[0]; if (b) { hurt(b, p * k[0], u); b.mark = clock + 6; if (!b.booked) { b.booked = true; M.marks++; } if (bd('librarian')) { const c = fo.filter(f => f !== b && f.on).sort((x, y) => y.hp - x.hp)[0]; if (c) { hurt(c, p * k[0] * N.bondBook, u); c.mark = clock + 6; } } } break; }
       case 'swordsman': { const b = fo.slice().sort((a, c) => a.hp - c.hp)[0]; if (b) { hurt(b, p * k[0], u); if (!b.on) gain(u, u.cost * k[1]); if (bd('swordsman')) { const c = alive(F).sort((x, y) => x.hp - y.hp)[0]; if (c) { hurt(c, p * k[0] * N.bondSword, u); if (!c.on && b.on) gain(u, u.cost * k[1]); } } } break; }
       case 'courier': for (let i = 0; i < (bd('courier') ? 5 : 3); i++) { const f = near(u, alive(F))[0]; if (f) hurt(f, p * k[0], u); } u.haste = clock + 4; break;
       case 'ferryman': near(u, fo).slice(0, bd('ferryman') ? 9 : 2).forEach(f => { hurt(f, p * k[0], u); if (bd('ferryman')) f.busy = Math.max(f.busy, N.bondFerry); }); (bd('ferryman') ? al : low()).forEach(a => heal(a, a.hpM * k[1])); break;
@@ -118,7 +124,7 @@ function fight(party, enc, hard, opt = {}) {
       case 'cook': al.forEach(a => heal(a, a.hpM * k[0], 'cook')); low().forEach(a => heal(a, a.hpM * k[1], 'cook')); break;
       case 'bathkeeper': al.forEach(a => { a.regen = bd('bathkeeper') ? N.bondBath : 4; a.rv = a.hpM * k[0]; a.guard = clock + 4; }); break;
       case 'bard': al.forEach(a => a.buff = clock + 6); break;
-      case 'clockmaker': al.forEach(a => a !== u && gain(a, k[0])); if (bd('clockmaker')) { const q = al.find(a => a.id === 'innkeeper'); if (q) gain(q, N.bondClock); } fo.forEach(f => f.busy = Math.max(f.busy, k[1])); break;
+      case 'clockmaker': M.given += k[0] * (al.length - 1); al.forEach(a => a !== u && gain(a, k[0])); if (bd('clockmaker')) { const q = al.find(a => a.id === 'innkeeper'); if (q) gain(q, N.bondClock); } fo.forEach(f => f.busy = Math.max(f.busy, k[1])); break;
       case 'guide': { const b = fo.slice().sort((a, c) => c.atk / c.cdb - a.atk / a.cdb)[0]; if (b) { b.focus = clock + 5; b.mark = clock + 5; hurt(b, p * k[1], u); } low().forEach(a => heal(a, a.hpM * k[0])); break; }
     }
     lit = null; u.casting = false; if (T.step >= 3) al.forEach(a => a !== u && gain(a, N.stepCast)); }
@@ -140,7 +146,7 @@ function fight(party, enc, hard, opt = {}) {
     for (const a of alive(A)) { if (cur && a.id === 'potter') a.sh = Math.max(a.sh, 25); if (S.bastion && !a.row) a.sh += 15; if (S.dash && !a.row) a.dodge = 1; if (T.wall >= 2) wall(a, a.hpM * N.wallWave); if (T.warm >= 2) heal(a, a.hpM * N.warmWave); } }
   if (cur && has('bathkeeper')) A.forEach(a => a.hp = Math.min(a.hpM, a.hp * 1)); spawn();
   const dt = .05, lim = 240;
-  while (clock < lim) { clock += dt;
+  while (clock < lim) { clock += dt; { let c = 0; for (const f of F) if (f.on && f.burn > 0) c++; b2 = c >= 2 ? b2 + dt : 0; b3 = c >= 3 ? b3 + dt : 0; if (b2 > M.burn2) M.burn2 = b2; if (b3 > M.burn3) M.burn3 = b3; }
     for (const u of A.concat(F)) { if (!u.on) continue;
       if (u.burn > 0) { u.burn -= dt; u.bt -= dt; if (u.bt <= 0) { u.bt = 1; hurt(u, cur ? 3 : N.burn * atkB * (T.ember >= 3 ? N.emberDmg3 : T.ember >= 2 ? N.emberDmg : 1), null); } }
       if (u.regen > 0) { u.regen -= dt; heal(u, u.rv * dt, 'bathkeeper'); }
@@ -155,7 +161,7 @@ function fight(party, enc, hard, opt = {}) {
     if (!alive(F).length && (gap += dt) > 1) { gap = 0; if (++wave >= enc.w.length) break; spawn(); }
     if (!cur && !revived && bd('cook') && fallen && A.some(a => a.on && a.id === 'cook')) { const d = A.find(a => !a.on); if (d) { revived = true; d.on = true; d.hp = d.hpM * N.bondCook; d.burn = 0; d.busy = .5; } }
     if (!alive(A).length) break; }
-  return { tally, fallen, win: alive(A).length > 0 && wave >= enc.w.length, t: clock, casts, first, dealt, castBy, T, S }; }
+  return { tally, fallen, win: alive(A).length > 0 && wave >= enc.w.length, t: clock, casts, first, dealt, castBy, T, S, M, shields: alive(A).filter(a => a.sh > 0).length, end: Object.fromEntries(A.map(a => [a.id, a.on ? a.hp / a.hpM : 0])) }; }
 
 const lineup = (g, front) => { const s = g.slice().sort((a, b) => (TANK[b] || 0) - (TANK[a] || 0)); return front ? ['innkeeper', ...s] : [...s.slice(0, 2), 'innkeeper', ...s.slice(2)]; };
 const trios = []; for (let a = 0; a < 16; a++) for (let b = a + 1; b < 16; b++) for (let c = b + 1; c < 16; c++) trios.push([G[a], G[b], G[c]]);
@@ -191,10 +197,10 @@ function report(m) {
   console.log('전투 길이 ' + mean(T).toFixed(0) + '초, 스킬 ' + mean(C).toFixed(1) + '회, 첫 스킬 ' + (F1.length ? mean(F1).toFixed(1) : '-') + '초');
   const rk = m.best.map((v, i) => [v, trios[i]]).sort((a, b) => b[0] - a[0]), nm = r => r[1].map(x => NAME[x]).join('+') + ' ' + idx(r[0]).toFixed(0);
   console.log('최강  ' + rk.slice(0, 5).map(nm).join(' | ')); console.log('최약  ' + rk.slice(-5).map(nm).join(' | ')); }
-module.exports = { measure, spread, report, G, NAME, NEW, ENC, trios, idx, mean };
+module.exports = { measure, spread, report, G, NAME, NEW, ENC, trios, idx, mean, fight, lineup, power };
 const useDesign = d => { Object.assign(NEW, d); };
 module.exports.useDesign = useDesign;
-if (!isMainThread) parentPort.postMessage(job(workerData.list, workerData.opts));
+if (!isMainThread && !workerData.journey) parentPort.postMessage(job(workerData.list, workerData.opts));
 else if (require.main === module) (async () => { if (process.argv.includes('--bonds')) { const [b, w] = await Promise.all([spread(NEW, { job: 'bond' }), spread(NEW, { job: 'wish' })]);
     for (const g of G) { const v = [], q = []; trios.forEach((t, i) => { const j = t.indexOf(g); if (j < 0) return; v.push(b[i][j]); q.push(...(w[i][g] || [])); }); console.log(NAME[g].padEnd(6, '　'), '인연 가치 ' + ((Math.pow(2, mean(v)) - 1) * 100).toFixed(1).padStart(5) + '%', ' 소원 진행/밤 ' + mean(q).toFixed(1)); } return; }
   const m = await measure(NEW, { noSyn: process.argv.includes('--no-synergy'), bonds: process.argv.includes('--all-bonds') ? 'all' : [], grow: (process.argv.find(a => a.startsWith('--grow=')) || '').slice(7).split(',').map(Number) }); report(m);
