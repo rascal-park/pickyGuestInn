@@ -32,6 +32,12 @@ enum JourneyCheck {
         }
         // Pool sanity: 16 guests, innkeeper not among them.
         precondition(JourneyState.guestPool.count == 16 && !JourneyState.guestPool.contains("innkeeper"))
+        // The first three guests are always three different people, and never the dragon.
+        for _ in 0..<500 {
+            j.reset()
+            precondition(j.visitors.count == 3 && Set(j.visitors).count == 3, "same first guest twice")
+            precondition(!j.visitors.contains("dragon") && !j.visitors.contains("innkeeper"), "wrong first guest")
+        }
         // docs/31: tables are complete and every guest belongs to exactly one synergy with four members.
         for id in JourneyState.guestPool {
             precondition(SkillBook.skill(id, front: true) != nil && SkillBook.wishes[id] != nil && SkillBook.bonds[id] != nil, "missing skill, wish or bond: " + id)

@@ -151,7 +151,7 @@ final class JourneyState: ObservableObject {
         let meta = MetaProgress.load()
         level = min(meta.level, meta.maxLevel)
         startRelics = meta.startChoiceN > 0 ? Array(ShopData.relics.shuffled().prefix(meta.startChoiceN + 1).map { $0.id }) : []
-        visitors = Array((["hunter", "tailor"] + Self.guestPool).filter { $0 != "dragon" }.shuffled().prefix(3))
+        visitors = Array(Self.guestPool.filter { $0 != "dragon" }.shuffled().prefix(3))
     }
 
     /// docs/15 #2: from the 2nd journey the player must take one of the offered small items before opening the door.
