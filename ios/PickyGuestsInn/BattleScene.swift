@@ -536,7 +536,7 @@ final class BattleScene: SKScene, ObservableObject {
         let boss = ids.first.flatMap { Self.specs[$0]?.isBoss } == true
         InnSound.music(boss ? .boss : .battle)
         let battles = encounter.waves.filter { Self.specs[$0.first ?? ""]?.isBoss != true }.count
-        waveText = boss ? encounter.title + " · 보스 " + (Self.specs[ids.first ?? ""]?.name ?? "") : encounter.title + " · \(wave + 1)/\(battles) 파도"
+        waveText = boss ? encounter.title + "\u{00A0}· 보스 " + (Self.specs[ids.first ?? ""]?.name ?? "") : encounter.title + " · \(wave + 1)/\(battles) 파도"
         waveFirst = true; firstKiller = nil
         if rules.contains("cc_hush") { for a in allies where a.alive { a.cd += 1 } }
         for (i, id) in ids.enumerated() {
@@ -767,7 +767,7 @@ final class BattleScene: SKScene, ObservableObject {
             art.filteringMode = .nearest
             let s = SKSpriteNode(texture: art, size: CGSize(width: 24, height: 24)); s.position.x = -12; n.addChild(s)
         }
-        l.name = "left"; l.fontName = "AvenirNext-Heavy"; l.fontSize = 16; l.fontColor = .white
+        l.name = "left"; l.fontName = InnFont.labelName; l.fontSize = 16; l.fontColor = .white
         l.horizontalAlignmentMode = .left; l.verticalAlignmentMode = .center; l.position.x = 3
         n.addChild(l); n.zPosition = 850; world.addChild(n); a.lock = n
     }
@@ -1574,7 +1574,7 @@ final class BattleScene: SKScene, ObservableObject {
     /// Skill name over the caster: larger than damage numbers, stays a little longer.
     private func callout(_ text: String, at u: Unit) {
         let l = SKLabelNode(text: text)
-        l.fontName = "AvenirNext-Heavy"; l.fontSize = 17
+        l.fontName = InnFont.labelName; l.fontSize = 16
         l.fontColor = UIColor(red: 1, green: 0.88, blue: 0.55, alpha: 1)
         l.position = CGPoint(x: u.x, y: u.y + u.spec.top + 30); l.zPosition = 950
         world.addChild(l)
@@ -1601,7 +1601,7 @@ final class BattleScene: SKScene, ObservableObject {
     /// Over the head; beside it when the head is too close to the night title: toward the foes, or to the left when a mate stands there.
     private func bubble(_ text: String, at u: Unit) {
         let l = SKLabelNode(text: text)
-        l.fontName = "AvenirNext-DemiBold"; l.fontSize = 13; l.fontColor = UIColor(red: 0.17, green: 0.11, blue: 0.07, alpha: 1)
+        l.fontName = InnFont.labelName; l.fontSize = 12; l.fontColor = UIColor(red: 0.17, green: 0.11, blue: 0.07, alpha: 1)
         l.numberOfLines = 0; l.preferredMaxLayoutWidth = 150; l.verticalAlignmentMode = .center
         let w = max(44, l.frame.width + 20), h = l.frame.height + 14
         let ceiling = size.height - 92, head = u.y + u.spec.top + 8
@@ -2317,7 +2317,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func pop(_ text: String, at u: Unit, _ color: UIColor) {
         let l = SKLabelNode(text: text)
-        l.fontName = "AvenirNext-Bold"; l.fontSize = 13; l.fontColor = color
+        l.fontName = InnFont.labelName; l.fontSize = 12; l.fontColor = color
         // Numbers may overlap a little, words may not: a word that follows another within 0.35 s starts one line higher.
         let number = text.first.map { $0.isNumber || $0 == "+" } ?? true
         if !number { u.wordStep = clock - u.wordAt < 0.35 ? (u.wordStep + 1) % 4 : 0; u.wordAt = clock }
@@ -2345,7 +2345,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func show(_ news: News, item: Bool) {
         let holder = SKNode(), l = SKLabelNode(text: news.text)
-        l.fontName = "AvenirNext-Heavy"; l.fontSize = item ? 14 : 26; l.fontColor = UIColor(red: 0.95, green: 0.8, blue: 0.6, alpha: 1)
+        l.fontName = InnFont.labelName; l.fontSize = item ? 14 : 24; l.fontColor = UIColor(red: 0.95, green: 0.8, blue: 0.6, alpha: 1)
         if item {
             l.horizontalAlignmentMode = .left; l.verticalAlignmentMode = .center
             if let icon = news.icon, let art = InnArt.texture(icon) {

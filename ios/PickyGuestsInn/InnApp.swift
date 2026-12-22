@@ -7,6 +7,7 @@ struct InnApp: App {
     var body: some Scene {
         WindowGroup {
             InnRoot()
+                .font(InnFont.ui(14))       // text without a font of its own
                 .preferredColorScheme(.dark)
                 .persistentSystemOverlays(.hidden)
         }
@@ -92,7 +93,7 @@ struct InnRoot: View {
                     .accessibilityHidden(true)
                 VStack(spacing: 8) {
                     Text(JourneyState.clearCount > 0 ? "아침을 \(JourneyState.clearCount)번 맞은 여관" + (MetaProgress.load().maxLevel > 0 ? " · 최고 \(MetaProgress.load().maxLevel)단계" : "") : "이 여관에는 아직 아침이 오지 않았다")
-                        .font(.system(size: max(9, 5 * unit), weight: .semibold)).foregroundStyle(Color(red: 1, green: 0.88, blue: 0.6).opacity(0.85))
+                        .font(InnFont.ui(max(9, 5 * unit), bold: true)).foregroundStyle(Color(red: 1, green: 0.88, blue: 0.6).opacity(0.85))
                         .shadow(color: .black, radius: 2)
                     if JourneyState.hasSave {
                         Button("이어하기") { resuming = true; diving = true }
@@ -115,7 +116,7 @@ struct InnRoot: View {
                 .offset(x: max(x0 + 26 * unit, ins.leading + 16), y: max(y0 + 74 * unit, ins.top + 8))
                 if MetaProgress.load().showsReputation {
                     Text("등불 \(MetaProgress.load().lanterns)  ·  평판 \(MetaProgress.load().reputation)")
-                        .font(.system(size: 13, weight: .bold)).foregroundStyle(Color(red: 1, green: 0.82, blue: 0.45)).shadow(color: .black, radius: 2)
+                        .font(InnFont.ui(13, bold: true)).foregroundStyle(Color(red: 1, green: 0.82, blue: 0.45)).shadow(color: .black, radius: 2)
                         .padding(.trailing, ins.trailing + 16).padding(.bottom, ins.bottom + 12)
                         .frame(width: fullW, height: fullH, alignment: .bottomTrailing).allowsHitTesting(false)
                 }

@@ -44,6 +44,16 @@ enum InnFont {
         return .system(size: size, weight: bold ? .bold : .medium, design: .rounded)
     }
 
+    /// Every screen's text. The font's dots land on whole pixels at 12, 16, 20 and 24 pt, so a size up to 1 pt above a step takes the step.
+    static func ui(_ size: CGFloat, bold: Bool = false) -> Font { font(step(size), bold: bold) }
+    static func step(_ size: CGFloat) -> CGFloat {
+        let down = (size / 4).rounded(.down) * 4
+        return size >= 12 && size - down <= 1 ? down : size
+    }
+
+    /// For labels drawn inside the battle scene.
+    static var labelName: String { names.bold ?? names.regular ?? "AvenirNext-Heavy" }
+
 }
 
 // MARK: - Pixel art views

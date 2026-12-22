@@ -117,8 +117,8 @@ struct TalkLine: View {
         ZStack {
             Color.clear.frame(height: 1)        // something to appear even before the line is chosen
             if let said {
-                (Text(innDisplayName(said.who) + "  ").font(.system(size: size - 1, weight: .bold)).foregroundColor(Color(red: 0.96, green: 0.81, blue: 0.51))
-                    + Text("“\(said.text)”").font(.system(size: size)))
+                (Text(innDisplayName(said.who) + "  ").font(InnFont.ui(size - 1, bold: true)).foregroundColor(Color(red: 0.96, green: 0.81, blue: 0.51))
+                    + Text("“\(said.text)”").font(InnFont.ui(size)))
                     .foregroundColor(Color(red: 0.96, green: 0.91, blue: 0.84)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
             }
         }

@@ -132,7 +132,7 @@ struct RewardScreen: View {
                     let ids = journey.rewardOptions
                     if let target = leading ? hidden.last : hidden.first, ids.indices.contains(target) { jumpTo = ids[target] }
                 } label: {
-                    Text(leading ? "← \(hidden.count)\(unit)" : "+\(hidden.count)\(unit) →").font(.system(size: 14, weight: .bold))
+                    Text(leading ? "← \(hidden.count)\(unit)" : "+\(hidden.count)\(unit) →").font(InnFont.ui(14, bold: true))
                         .padding(.horizontal, 10).frame(minHeight: 44)
                         .background(Capsule().fill(Color(hex: 0x30262A)))
                         .overlay(Capsule().stroke(Color(hex: 0x856D56), lineWidth: 1))
@@ -151,21 +151,21 @@ struct RewardScreen: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(journey.night)번째 밤 · 전투 보상").font(.system(size: 12)).opacity(0.8)
-                Text(allRelics ? "소품 선택" : "카드 선택").font(.system(size: 20, weight: .heavy))
+                Text("\(journey.night)번째 밤 · 전투 보상").font(InnFont.ui(12)).opacity(0.8)
+                Text(allRelics ? "소품 선택" : "카드 선택").font(InnFont.ui(20, bold: true))
                 ForEach(journey.newHopes, id: \.self) { id in
                     Text("✓ \(BattleScene.specs[id]?.name ?? id)의 작은 소망이 이루어졌다 · 스킬 +30%")
-                        .font(.system(size: 12, weight: .bold)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.8)
+                        .font(InnFont.ui(12, bold: true)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 ForEach(journey.newWishes, id: \.self) { id in
                     Text("✓ \(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다 · 인연 \(SkillBook.bonds[id]?.name ?? "")")
-                        .font(.system(size: 12, weight: .bold)).foregroundColor(gold).lineLimit(1).minimumScaleFactor(0.8)
+                        .font(InnFont.ui(12, bold: true)).foregroundColor(gold).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             .layoutPriority(1)
             TalkLine { journey.nightTalk() }.frame(maxWidth: .infinity)
             if journey.rewardOptions.count > 3 {
-                Text("후보 \(journey.rewardOptions.count)\(allRelics ? "개" : "장")").font(.system(size: 13, weight: .bold)).foregroundColor(Color(hex: 0xFFE4AC))
+                Text("후보 \(journey.rewardOptions.count)\(allRelics ? "개" : "장")").font(InnFont.ui(13, bold: true)).foregroundColor(Color(hex: 0xFFE4AC))
             }
             InnBadge(text: "보유 \(journey.gold)G")
         }
@@ -179,7 +179,7 @@ struct RewardScreen: View {
             InnButton(title: "다시 뽑기 · \(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G")", enabled: journey.canReroll) { picked = nil; journey.rerollReward() }
             InnButton(title: "가진 것 \(journey.ruleCards.count + journey.relics.count)") { showOwned = true }
             Spacer(minLength: 4)
-            Text(previewText).font(.system(size: 13)).foregroundColor(paper).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+            Text(previewText).font(InnFont.ui(13)).foregroundColor(paper).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
             Spacer(minLength: 4)
             InnButton(title: picked.map { "\(JourneyState.rewardInfo($0).name) 선택" } ?? "선택 확정", kind: .primary, enabled: picked != nil, sound: nil) {
                 if let id = picked { picked = nil; InnSound.play("choice", volume: 0.7); journey.pickReward(id) }
@@ -233,12 +233,12 @@ struct OfferCard: View {
         VStack(spacing: 0) {
             Button(action: onTap) {
                 VStack(spacing: 4) {
-                    Text((selected ? "✓ " : "") + look.label).font(.system(size: 12, weight: plain ? .regular : .bold))
+                    Text((selected ? "✓ " : "") + look.label).font(InnFont.ui(12, bold: !plain))
                         .foregroundColor(selected ? Color(hex: 0xFFDDA0) : (plain ? Color(hex: 0xEBC6A2) : look.rim)).lineLimit(1).minimumScaleFactor(0.8)
                     art
-                    Text(info.name).font(.system(size: 16, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(info.name).font(InnFont.ui(16, bold: true)).lineLimit(1).minimumScaleFactor(0.7)
                     ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
-                        Text(line).font(.system(size: i > 0 ? 13 : 14, weight: i > 0 ? .regular : .bold))
+                        Text(line).font(InnFont.ui(i > 0 ? 13 : 14, bold: i == 0))
                             .foregroundColor(Color(hex: i > 0 ? 0xFFC4A8 : 0xFFF0D9))
                             .lineLimit(3).minimumScaleFactor(0.75).multilineTextAlignment(.center)
                     }
@@ -252,7 +252,7 @@ struct OfferCard: View {
             .accessibilityLabel("\(look.label) \(info.name). \(info.text)" + (selected ? " 선택됨" : ""))
             Rectangle().fill(Color(hex: 0x6B4B44)).frame(height: 1).padding(.horizontal, 7)
             Button(action: onDetail) {
-                Text("상세 ↗").font(.system(size: 13)).foregroundColor(Color(hex: 0xDEC6AE)).frame(maxWidth: .infinity, minHeight: 40).contentShape(Rectangle())
+                Text("상세 ↗").font(InnFont.ui(13)).foregroundColor(Color(hex: 0xDEC6AE)).frame(maxWidth: .infinity, minHeight: 40).contentShape(Rectangle())
             }
             .buttonStyle(.plain).accessibilityLabel("\(info.name) 상세 보기")
         }
@@ -291,7 +291,7 @@ struct OfferDetail: View {
         let info = JourneyState.rewardInfo(id)
         InnNote(title: info.name, close: close) {
             ForEach(Array(info.text.components(separatedBy: "\n").enumerated()), id: \.offset) { i, line in
-                Text(line).font(.system(size: 16)).foregroundColor(Color(hex: i > 0 ? 0xFFC4A8 : 0xFFF0D9)).fixedSize(horizontal: false, vertical: true)
+                Text(line).font(InnFont.ui(16)).foregroundColor(Color(hex: i > 0 ? 0xFFC4A8 : 0xFFF0D9)).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -341,11 +341,11 @@ struct OwnedItemsPanel: View {
             Color.black.opacity(0.7).ignoresSafeArea().onTapGesture(perform: close)
             VStack(spacing: 8) {
                 HStack {
-                    Text("가진 것").font(.system(size: 18, weight: .heavy))
-                    Text(totals).font(.system(size: 13)).foregroundColor(gold)
+                    Text("가진 것").font(InnFont.ui(18, bold: true))
+                    Text(totals).font(InnFont.ui(13)).foregroundColor(gold)
                     Spacer()
                     Button(action: close) {
-                        Text("닫기").font(.system(size: 14, weight: .bold)).padding(.horizontal, 14).frame(minHeight: 44)
+                        Text("닫기").font(InnFont.ui(14, bold: true)).padding(.horizontal, 14).frame(minHeight: 44)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x30262A)))
                     }.buttonStyle(.plain)
                 }
@@ -374,27 +374,27 @@ struct OwnedItemsPanel: View {
         return "공격 \(pct(b.attack))% · 체력 \(pct(b.hp))% · 공격 간격 \(pct(b.haste))%"
     }
 
-    private func heading(_ t: String) -> some View { Text(t).font(.system(size: 13, weight: .bold)).foregroundColor(gold) }
+    private func heading(_ t: String) -> some View { Text(t).font(InnFont.ui(13, bold: true)).foregroundColor(gold) }
 
     private func guestRow(_ m: PartyMember, front: Bool) -> some View {
         let skill = SkillBook.skill(m.id, front: front)
         let theme = SkillBook.themeNames(m.id, front: front)
         let title: String = [innDisplayName(m.id), theme, skill?.name ?? ""].joined(separator: " · ")
         return VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 14, weight: .bold))
-            Text(skill?.text ?? "").font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+            Text(title).font(InnFont.ui(14, bold: true))
+            Text(skill?.text ?? "").font(InnFont.ui(13)).fixedSize(horizontal: false, vertical: true)
             BondLine(member: m)
         }
     }
 
     private var giftList: some View {
         ForEach(InnTheme.allCases.filter { journey.giftPower[$0] != nil }, id: \.self) { t in
-            Text("\(t.giftName) · \(t.giftText(journey.giftPower[t] ?? 1))").font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+            Text("\(t.giftName) · \(t.giftText(journey.giftPower[t] ?? 1))").font(InnFont.ui(13)).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     @ViewBuilder private func itemList(_ ids: [String]) -> some View {
-        if ids.isEmpty { Text("아직 없습니다.").font(.system(size: 13)).opacity(0.6) }
+        if ids.isEmpty { Text("아직 없습니다.").font(InnFont.ui(13)).opacity(0.6) }
         ForEach(ids, id: \.self) { id in
             let info = JourneyState.rewardInfo(id)
             HStack(alignment: .top, spacing: 8) {
@@ -402,9 +402,9 @@ struct OwnedItemsPanel: View {
                     Image(decorative: img, scale: 1).interpolation(.high).resizable().scaledToFit().frame(width: 36, height: 36)
                 } else { ItemGlyph(id: id, size: 36) }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(info.name).font(.system(size: 14, weight: .bold))
+                    Text(info.name).font(InnFont.ui(14, bold: true))
                     ForEach(Array(info.text.components(separatedBy: "\n").enumerated()), id: \.offset) { i, line in
-                        Text(line).font(.system(size: 13)).foregroundColor(i > 0 ? Color(hex: 0xFFC1C6) : paper).fixedSize(horizontal: false, vertical: true)
+                        Text(line).font(InnFont.ui(13)).foregroundColor(i > 0 ? Color(hex: 0xFFC1C6) : paper).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -427,14 +427,14 @@ struct BondLine: View {
                 if !member.hoped { line(hopeLine, nil) }
                 else if !member.grown { line("✓ 작은 소망 · 스킬 +30%", dim) }
                 if !member.grown { line("소원 · " + wish.scene + " → 스킬 +60%, 인연", member.hoped ? nil : dim) }
-                Text((member.grown ? "인연 · " : "잠긴 인연 · ") + bond.name + ": " + bond.text).font(.system(size: 12, weight: member.grown ? .bold : .regular))
+                Text((member.grown ? "인연 · " : "잠긴 인연 · ") + bond.name + ": " + bond.text).font(InnFont.ui(12, bold: member.grown))
                     .foregroundColor(member.grown ? Color(red: 0.96, green: 0.81, blue: 0.51) : dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
     private func line(_ text: String, _ color: Color?) -> some View {
-        Text(text).font(.system(size: 12)).foregroundColor(color).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(InnFont.ui(12)).foregroundColor(color).fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -406,7 +406,7 @@ private struct GuestViewer: View {
                     .accessibilityIdentifier("codex.viewer.close")
                 // Lower corner of the upright page: the middle can be under the camera.
                 Button { withAnimation(.easeInOut(duration: 0.25)) { filled.toggle(); pan = 0 } } label: {
-                    Text(filled ? "전체 보기" : "꽉 채우기").font(.system(size: 13, weight: .bold)).foregroundColor(.white.opacity(0.9))
+                    Text(filled ? "전체 보기" : "꽉 채우기").font(InnFont.ui(13, bold: true)).foregroundColor(.white.opacity(0.9))
                         .padding(.horizontal, 14).frame(minHeight: 34).background(Capsule().fill(Color.black.opacity(0.45)))
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }

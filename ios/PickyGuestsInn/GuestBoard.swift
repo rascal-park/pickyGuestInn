@@ -36,11 +36,11 @@ struct GuestBoard: View {
             Color.black.opacity(0.75).ignoresSafeArea().onTapGesture(perform: close)
             VStack(spacing: 6) {
                 HStack(spacing: 10) {
-                    Text("손님 정보").font(.system(size: 18, weight: .heavy))
-                    Text("소망을 이루면 다음 밤부터 소원에 도전합니다. 이긴 밤에만 인정됩니다.").font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("손님 정보").font(InnFont.ui(18, bold: true))
+                    Text("소망을 이루면 다음 밤부터 소원에 도전합니다. 이긴 밤에만 인정됩니다.").font(InnFont.ui(12)).lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                     Button(action: close) {
-                        Text("닫기").font(.system(size: 14, weight: .bold)).padding(.horizontal, 14).frame(minHeight: 44)
+                        Text("닫기").font(InnFont.ui(14, bold: true)).padding(.horizontal, 14).frame(minHeight: 44)
                             .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x30262A)))
                     }.buttonStyle(.plain)
                 }
@@ -64,12 +64,12 @@ struct GuestBoard: View {
             HStack(spacing: 6) {
                 GuestIdleSprite(id: m.id, height: 44)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(innDisplayName(m.id)).font(.system(size: 14, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(theme + " · " + (front ? "앞열" : "뒷열")).font(.system(size: 11)).foregroundColor(boardGold)
+                    Text(innDisplayName(m.id)).font(InnFont.ui(14, bold: true)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(theme + " · " + (front ? "앞열" : "뒷열")).font(InnFont.ui(11)).foregroundColor(boardGold)
                 }
             }
             if let s = SkillBook.skill(m.id, front: front) {
-                Text("\(s.name) · 마나 \(Int(s.mana))").font(.system(size: 12, weight: .bold)).foregroundColor(boardGold)
+                Text("\(s.name) · 마나 \(Int(s.mana))").font(InnFont.ui(12, bold: true)).foregroundColor(boardGold)
                 small(s.text)
                 if m.hoped { small(m.grown ? "지금 스킬 위력 +60%" : "지금 스킬 위력 +30%", boardGold) }
             }
@@ -101,12 +101,12 @@ struct GuestBoard: View {
     }
 
     private func step(_ title: String, done: Bool, now: Bool) -> some View {
-        Text((done ? "✓ " : (now ? "▶ " : "")) + title).font(.system(size: 12, weight: .heavy)).foregroundColor(done || now ? boardPaper : boardDim)
+        Text((done ? "✓ " : (now ? "▶ " : "")) + title).font(InnFont.ui(12, bold: true)).foregroundColor(done || now ? boardPaper : boardDim)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(title + (done ? ", 이룸" : (now ? ", 진행 중" : ", 잠김")))
     }
 
     private func small(_ text: String, _ color: Color? = nil) -> some View {
-        Text(text).font(.system(size: 12)).foregroundColor(color ?? boardPaper).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(InnFont.ui(12)).foregroundColor(color ?? boardPaper).fixedSize(horizontal: false, vertical: true)
     }
 }

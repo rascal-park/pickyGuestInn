@@ -60,7 +60,7 @@ struct BattleScreen: View {
             #if DEBUG
             if !journey.statDelta.isEmpty && journey.step != .fight {
                 VStack {          // top bar, between the title and the gold: the bottom belongs to the buttons
-                    Text(journey.statDelta).font(.system(size: 13, weight: .bold)).foregroundColor(.white)
+                    Text(journey.statDelta).font(InnFont.ui(13, bold: true)).foregroundColor(.white)
                         .padding(.horizontal, 12).padding(.vertical, 6).background(Color.black.opacity(0.75)).cornerRadius(8).padding(.top, 8)
                     Spacer()
                 }.allowsHitTesting(false)
@@ -131,13 +131,13 @@ struct BattleScreen: View {
         VStack(spacing: 6) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(journey.night)/\(JourneyState.totalNights)번째 밤 · " + battle.waveText).font(.system(size: 13, weight: .bold))
+                    Text("\(journey.night)/\(JourneyState.totalNights)번째 밤 · " + battle.waveText).font(InnFont.ui(13, bold: true))
                     if !battle.keeperText.isEmpty {
-                        Text(battle.keeperText).font(.system(size: 11, weight: .semibold))
+                        Text(battle.keeperText).font(InnFont.ui(11, bold: true))
                             .foregroundColor(Color(red: 0.95, green: 0.8, blue: 0.6))
                     }
                     if !battle.chainText.isEmpty {
-                        Text(battle.chainText).font(.system(size: 16, weight: .heavy)).foregroundColor(.orange)
+                        Text(battle.chainText).font(InnFont.ui(16, bold: true)).foregroundColor(.orange)
                     }
                 }
                 .frame(maxWidth: battle.bossHUD == nil ? .infinity : 190, alignment: .leading)      // the boss bar owns the centre
@@ -145,11 +145,11 @@ struct BattleScreen: View {
                 Spacer()
                 HStack(spacing: 8) {
                     Button { InnSound.play("tap", volume: 0.6); openPause() } label: {
-                        Text("Ⅱ").font(.system(size: 14, weight: .heavy)).frame(width: 28, height: 28)
+                        Text("Ⅱ").font(InnFont.ui(14, bold: true)).frame(width: 28, height: 28)
                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }.accessibilityLabel("일시정지")
                     Button { InnSound.play("tap", volume: 0.6); battle.toggleSpeed() } label: {
-                        Text(battle.speedMultiplier == 1 ? "1x" : "2x").font(.system(size: 13, weight: .heavy)).frame(width: 36, height: 28)
+                        Text(battle.speedMultiplier == 1 ? "1x" : "2x").font(InnFont.ui(13, bold: true)).frame(width: 36, height: 28)
                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }.accessibilityLabel("전투 속도 \(battle.speedMultiplier == 1 ? "1배" : "2배")")
                 }
@@ -174,7 +174,7 @@ struct BattleScreen: View {
 
     /// 새벽 문 수호자 and 루미에 (docs/19). Read only: the fight goes on behind it.
     private func bossLine(_ l: BattleScene.Line) -> some View {
-        (Text(l.who + "  ").font(.system(size: 11, weight: .bold)).foregroundColor(Color(red: 1, green: 0.85, blue: 0.6)) + Text(l.text).font(.system(size: 13, weight: .semibold)))
+        (Text(l.who + "  ").font(InnFont.ui(11, bold: true)).foregroundColor(Color(red: 1, green: 0.85, blue: 0.6)) + Text(l.text).font(InnFont.ui(13, bold: true)))
             .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 14).padding(.vertical, 6)
             .background(Color.black.opacity(0.72)).cornerRadius(6)
@@ -201,7 +201,7 @@ struct BattleScreen: View {
         ZStack {
             Color.black.opacity(0.78).ignoresSafeArea()
             VStack(spacing: 10) {
-                Text("첫 번째 방").font(.system(size: 22, weight: .heavy)).foregroundColor(paper)
+                Text("첫 번째 방").font(InnFont.ui(22, bold: true)).foregroundColor(paper)
                 roomCard(name: "슬라임방", reward: "첫 밤 · 웅덩이가 하나 더 많다", asset: "door_slime",
                          border: Color(red: 0.80, green: 0.62, blue: 0.28), badge: nil, label: "슬라임방. 첫 번째 방. 누르면 입장합니다") { rect in
                     guard dive == nil else { return }
@@ -236,10 +236,10 @@ struct BattleScreen: View {
     private var eventView: some View {
         card {
             if let e = journey.eventId.flatMap({ EventData.event($0) }) {
-                Text("\(e.kind) · \(e.name)").font(.system(size: 20, weight: .heavy))
-                Text(e.text).font(.system(size: 13)).multilineTextAlignment(.center)
+                Text("\(e.kind) · \(e.name)").font(InnFont.ui(20, bold: true))
+                Text(e.text).font(InnFont.ui(13)).multilineTextAlignment(.center)
                 if let r = journey.eventResult {
-                    Text(r).font(.system(size: 13, weight: .bold)).foregroundColor(paper).multilineTextAlignment(.center)
+                    Text(r).font(InnFont.ui(13, bold: true)).foregroundColor(paper).multilineTextAlignment(.center)
                     Button("다음 문으로") { InnSound.play("tap", volume: 0.6); journey.finishEvent() }.buttonStyle(.borderedProminent).tint(.brown)
                 } else {
                     ForEach(e.options) { o in
@@ -247,7 +247,7 @@ struct BattleScreen: View {
                             .buttonStyle(.borderedProminent).tint(.brown).disabled(!journey.eventEnabled(o))
                     }
                 }
-                Text("보유 \(journey.gold)G").font(.system(size: 13, weight: .bold)).foregroundColor(.gray)
+                Text("보유 \(journey.gold)G").font(InnFont.ui(13, bold: true)).foregroundColor(.gray)
             } else {
                 Button("다음 문으로") { InnSound.play("tap", volume: 0.6); journey.finishEvent() }.buttonStyle(.borderedProminent).tint(.brown)
             }
@@ -258,8 +258,8 @@ struct BattleScreen: View {
     // MARK: doors
     private var doors: some View {
         card {
-            Text(journey.night == 1 ? "첫 번째 갈림길" : "어느 문을 열까요?").font(.system(size: 22, weight: .heavy))
-            Text("\(journey.night + 1)번째 밤으로 이어지는 문이에요. 한번 열면 되돌아올 수 없어요.").font(.system(size: 12))
+            Text(journey.night == 1 ? "첫 번째 갈림길" : "어느 문을 열까요?").font(InnFont.ui(22, bold: true))
+            Text("\(journey.night + 1)번째 밤으로 이어지는 문이에요. 한번 열면 되돌아올 수 없어요.").font(InnFont.ui(12))
             HStack(spacing: 10) {
                 ForEach(journey.doors) { d in doorCard(d) }
             }
@@ -306,15 +306,15 @@ struct BattleScreen: View {
             }
             .overlay(alignment: .top) {
                 if let badge {
-                    Text(badge).font(.system(size: 11, weight: .bold)).foregroundColor(paper)
+                    Text(badge).font(InnFont.ui(11, bold: true)).foregroundColor(paper)
                         .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(Color.black.opacity(0.7))).padding(.top, 4)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 8))
-            Text(name).font(.system(size: 16, weight: .bold)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.7)
-            Text(reward).font(.system(size: 12)).foregroundColor(paper.opacity(0.85)).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if let extra { Text(extra).font(.system(size: 11)).foregroundColor(.cyan) }
+            Text(name).font(InnFont.ui(16, bold: true)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.7)
+            Text(reward).font(InnFont.ui(12)).foregroundColor(paper.opacity(0.85)).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 6)
+            if let extra { Text(extra).font(InnFont.ui(11)).foregroundColor(.cyan) }
         }
         .padding(6).frame(width: 160)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.35)))
@@ -337,7 +337,7 @@ struct BattleScreen: View {
             ZStack {
                 LinearGradient(colors: [Color(red: 0.08, green: 0.05, blue: 0.04), Color(red: 0.08, green: 0.05, blue: 0.04).opacity(0.94)], startPoint: .leading, endPoint: .trailing).ignoresSafeArea()
                 VStack(spacing: 9) {
-                    Text("여정 결산").font(.system(size: 15, weight: .bold)).foregroundColor(Color(red: 0.89, green: 0.78, blue: 0.62))
+                    Text("여정 결산").font(InnFont.ui(15, bold: true)).foregroundColor(Color(red: 0.89, green: 0.78, blue: 0.62))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .overlay(Rectangle().fill(brass.opacity(0.4)).frame(height: 1), alignment: .bottom).accessibilityAddTraits(.isHeader)
                     HStack(spacing: 12) {
@@ -346,9 +346,9 @@ struct BattleScreen: View {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text("넘긴 밤").font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                                    Text("넘긴 밤").font(InnFont.ui(14, bold: true)).foregroundColor(cream)
                                     Spacer()
-                                    (Text("\(beaten)").font(.system(size: 25, weight: .bold)) + Text(" / 12").font(.system(size: 14)).foregroundColor(Color(red: 0.87, green: 0.78, blue: 0.64)))
+                                    (Text("\(beaten)").font(InnFont.ui(25, bold: true)) + Text(" / 12").font(InnFont.ui(14)).foregroundColor(Color(red: 0.87, green: 0.78, blue: 0.64)))
                                         .foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60)).monospacedDigit()
                                 }
                                 HStack(spacing: 8) {
@@ -363,28 +363,28 @@ struct BattleScreen: View {
                                 }.accessibilityHidden(true)
                                 Rectangle().fill(Color(red: 0.82, green: 0.66, blue: 0.46).opacity(0.32)).frame(height: 1).padding(.top, 4)
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text("획득 평판").font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                                    Text("획득 평판").font(InnFont.ui(14, bold: true)).foregroundColor(cream)
                                     Spacer()
-                                    Text("+\(journey.repGain)").font(.system(size: 25, weight: .bold)).monospacedDigit().foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
+                                    Text("+\(journey.repGain)").font(InnFont.ui(25, bold: true)).monospacedDigit().foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
                                 }
-                                Text("누적 \(meta.reputation)" + (meta.nextTier.map { " · 다음 단계 \($0)" } ?? "")).font(.system(size: 12)).foregroundColor(Color(red: 0.92, green: 0.83, blue: 0.71))
+                                Text("누적 \(meta.reputation)" + (meta.nextTier.map { " · 다음 단계 \($0)" } ?? "")).font(InnFont.ui(12)).foregroundColor(Color(red: 0.92, green: 0.83, blue: 0.71))
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text("획득 등불").font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                                    Text("획득 등불").font(InnFont.ui(14, bold: true)).foregroundColor(cream)
                                     Spacer()
-                                    Text("+\(journey.repGain)").font(.system(size: 20, weight: .bold)).monospacedDigit().foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
+                                    Text("+\(journey.repGain)").font(InnFont.ui(20, bold: true)).monospacedDigit().foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
                                 }
-                                Text("가진 등불 \(meta.lanterns)" + (meta.nextLevelPrice.map { " · 더 긴 밤 \(meta.maxLevel + 1)단계 \($0)개" } ?? "")).font(.system(size: 12)).foregroundColor(Color(red: 0.92, green: 0.83, blue: 0.71))
+                                Text("가진 등불 \(meta.lanterns)" + (meta.nextLevelPrice.map { " · 더 긴 밤 \(meta.maxLevel + 1)단계 \($0)개" } ?? "")).font(InnFont.ui(12)).foregroundColor(Color(red: 0.92, green: 0.83, blue: 0.71))
                                 if !endLines.isEmpty {
                                     Rectangle().fill(Color(red: 0.82, green: 0.66, blue: 0.46).opacity(0.32)).frame(height: 1).padding(.top, 4)
-                                    Text(kind == .cleared ? "아침의 첫마디" : "돌아와서 한마디").font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                                    Text(kind == .cleared ? "아침의 첫마디" : "돌아와서 한마디").font(InnFont.ui(14, bold: true)).foregroundColor(cream)
                                     ForEach(endLines, id: \.who) { m in
                                         VStack(alignment: .leading, spacing: 1) {
-                                            Text(BattleScene.specs[m.who]?.name ?? "").font(.system(size: 12, weight: .bold)).foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
-                                            Text("“\(m.text)”").font(.system(size: 13)).foregroundColor(cream).fixedSize(horizontal: false, vertical: true)
+                                            Text(BattleScene.specs[m.who]?.name ?? "").font(InnFont.ui(12, bold: true)).foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
+                                            Text("“\(m.text)”").font(InnFont.ui(13)).foregroundColor(cream).fixedSize(horizontal: false, vertical: true)
                                         }.accessibilityElement(children: .combine)
                                     }
                                 }
-                                if let t = journey.newTiers.max() { Text("평판 \(t)단계 도달").font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60)) }
+                                if let t = journey.newTiers.max() { Text("평판 \(t)단계 도달").font(InnFont.ui(12, bold: true)).foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60)) }
                             }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.24, green: 0.16, blue: 0.11)))
@@ -393,14 +393,14 @@ struct BattleScreen: View {
                     }
                     HStack(spacing: 8) {
                         Button("여정 기록") { InnSound.play("tap", volume: 0.6); showJournal = true }
-                            .font(.system(size: 14, weight: .bold)).foregroundColor(cream).underline().frame(minWidth: 44, minHeight: 44)
+                            .font(InnFont.ui(14, bold: true)).foregroundColor(cream).underline().frame(minWidth: 44, minHeight: 44)
                         Spacer()
                         Button("타이틀로") { InnSound.play("tap", volume: 0.6); back() }
-                            .font(.system(size: 14, weight: .bold)).foregroundColor(cream).padding(.horizontal, 12).frame(minHeight: 44)
+                            .font(InnFont.ui(14, bold: true)).foregroundColor(cream).padding(.horizontal, 12).frame(minHeight: 44)
                             .background(RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.18, green: 0.13, blue: 0.09)))
                             .overlay(RoundedRectangle(cornerRadius: 6).stroke(brass, lineWidth: 1))
                         Button("새 여정") { InnSound.play("tap", volume: 0.6); journey.reset() }
-                            .font(.system(size: 14, weight: .bold)).foregroundColor(Color(red: 0.12, green: 0.08, blue: 0.04)).padding(.horizontal, 14).frame(minHeight: 44)
+                            .font(InnFont.ui(14, bold: true)).foregroundColor(Color(red: 0.12, green: 0.08, blue: 0.04)).padding(.horizontal, 14).frame(minHeight: 44)
                             .background(RoundedRectangle(cornerRadius: 6).fill(accent))
                     }
                 }
@@ -424,9 +424,9 @@ struct BattleScreen: View {
             }
             LinearGradient(colors: [Color(red: 0.09, green: 0.06, blue: 0.03).opacity(0), Color(red: 0.09, green: 0.06, blue: 0.04).opacity(0.47), Color(red: 0.09, green: 0.06, blue: 0.04).opacity(0.98)], startPoint: UnitPoint(x: 0.5, y: 0.24), endPoint: .bottom)
             VStack(alignment: .leading, spacing: 4) {
-                Text(label).font(.system(size: 12, weight: .bold)).foregroundColor(accent)
-                Text(title).font(.system(size: 29, weight: .bold, design: .serif)).foregroundColor(Color(red: 0.96, green: 0.90, blue: 0.82)).minimumScaleFactor(0.6).lineLimit(2)
-                Text(sub).font(.system(size: 13)).foregroundColor(Color(red: 0.93, green: 0.86, blue: 0.76)).fixedSize(horizontal: false, vertical: true)
+                Text(label).font(InnFont.ui(12, bold: true)).foregroundColor(accent)
+                Text(title).font(InnFont.ui(29, bold: true)).foregroundColor(Color(red: 0.96, green: 0.90, blue: 0.82)).minimumScaleFactor(0.6).lineLimit(2)
+                Text(sub).font(InnFont.ui(13)).foregroundColor(Color(red: 0.93, green: 0.86, blue: 0.76)).fixedSize(horizontal: false, vertical: true)
             }.padding(15).shadow(color: .black.opacity(0.8), radius: 2, y: 2)
         }
         .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -439,15 +439,15 @@ struct BattleScreen: View {
             Color.black.opacity(0.72).ignoresSafeArea().onTapGesture { showJournal = false }
             VStack(spacing: 8) {
                 HStack {
-                    Text("여정 기록").font(.system(size: 16, weight: .bold)).foregroundColor(cream).accessibilityAddTraits(.isHeader)
+                    Text("여정 기록").font(InnFont.ui(16, bold: true)).foregroundColor(cream).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button("닫기") { InnSound.play("tap", volume: 0.6); showJournal = false }.font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                    Button("닫기") { InnSound.play("tap", volume: 0.6); showJournal = false }.font(InnFont.ui(14, bold: true)).foregroundColor(cream)
                         .padding(.horizontal, 12).frame(minHeight: 44)
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(brass, lineWidth: 1))
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 6) {
-                        ForEach(Array(journey.log.enumerated()), id: \.offset) { Text($0.element).font(.system(size: 13)).foregroundColor(cream).frame(maxWidth: .infinity, alignment: .leading) }
+                        ForEach(Array(journey.log.enumerated()), id: \.offset) { Text($0.element).font(InnFont.ui(13)).foregroundColor(cream).frame(maxWidth: .infinity, alignment: .leading) }
                     }
                 }
             }
@@ -466,7 +466,7 @@ struct BattleScreen: View {
                 let flash = fired.contains(s.name)
                 HStack(spacing: 3) {
                     PixelIcon(name: s.icon, size: compact ? 20 : 24)
-                    Text(s.label).font(.system(size: compact ? 11 : 12, weight: s.lit ? .heavy : .regular))
+                    Text(s.label).font(InnFont.ui(compact ? 11 : 12, bold: s.lit))
                         .foregroundColor(s.lit ? Color(red: 1, green: 0.89, blue: 0.68) : .white.opacity(0.75))
                 }
                     .padding(.leading, 2).padding(.trailing, 6).padding(.vertical, 1)
@@ -488,7 +488,7 @@ struct BattleScreen: View {
                                 let w = UIScreen.main.bounds.width
                                 let dx = max(8 - minX, min(0, w - 8 - 190 - minX))
                                 Text(s.name + " · " + s.text)
-                                    .font(.system(size: 11)).foregroundColor(paper)
+                                    .font(InnFont.ui(11)).foregroundColor(paper)
                                     .padding(8).frame(width: 190, alignment: .leading)
                                     .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.92)))
                                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(brass, lineWidth: 1))
@@ -538,14 +538,14 @@ struct BattleScreen: View {
 
     private func pausePanelBody(brass: Color) -> some View {
                 VStack(spacing: 10) {
-                    Text(confirmQuit ? "여정을 포기할까요?" : showSettings ? "설정" : "일시정지").font(.system(size: 22, weight: .heavy))
+                    Text(confirmQuit ? "여정을 포기할까요?" : showSettings ? "설정" : "일시정지").font(InnFont.ui(22, bold: true))
                     if confirmQuit {
                         Text("여기서 멈추면 이 여정은 이어 할 수 없어요. 얻은 평판은 그대로 남고, 여정 결산으로 갑니다.")
-                            .font(.system(size: 12)).multilineTextAlignment(.center)
+                            .font(InnFont.ui(12)).multilineTextAlignment(.center)
                         Button("돌아가기") { InnSound.play("tap", volume: 0.6); confirmQuit = false }.buttonStyle(.borderedProminent).tint(.brown)
                             .frame(minHeight: 44)
                         Button("여정 포기") { InnSound.play("tap", volume: 0.6); showPause = false; confirmQuit = false; journey.forfeit() }
-                            .buttonStyle(.plain).font(.system(size: 13)).foregroundColor(.gray).frame(minHeight: 44)
+                            .buttonStyle(.plain).font(InnFont.ui(13)).foregroundColor(.gray).frame(minHeight: 44)
                     } else if showSettings {
                         Toggle("배경 음악", isOn: $musicOn).toggleStyle(.switch)
                             .onChange(of: musicOn) { _ in InnSound.refreshMusic() }
@@ -554,7 +554,7 @@ struct BattleScreen: View {
                         Toggle("진동", isOn: $hapticOn).toggleStyle(.switch)
                         Button("뒤로") { InnSound.play("tap", volume: 0.6); showSettings = false }.buttonStyle(.bordered).tint(brass).frame(minHeight: 44)
                     } else {
-                        Text("\(journey.night)/\(JourneyState.totalNights)번째 밤").font(.system(size: 12)).foregroundColor(paper)
+                        Text("\(journey.night)/\(JourneyState.totalNights)번째 밤").font(InnFont.ui(12)).foregroundColor(paper)
                         HStack(spacing: 16) {
                             Button("계속하기") { InnSound.play("tap", volume: 0.6); closePause() }.buttonStyle(.borderedProminent).tint(brass)
                             Button("설정") { InnSound.play("tap", volume: 0.6); showSettings = true }.buttonStyle(.bordered).tint(brass)
@@ -566,7 +566,7 @@ struct BattleScreen: View {
                         Divider().background(brass.opacity(0.5))
                         HStack { Spacer()
                             Button("전투 나가기") { InnSound.play("tap", volume: 0.6); confirmQuit = true }
-                                .buttonStyle(.plain).font(.system(size: 13)).foregroundColor(.gray).frame(minHeight: 44)
+                                .buttonStyle(.plain).font(InnFont.ui(13)).foregroundColor(.gray).frame(minHeight: 44)
                         }
                     }
                 }

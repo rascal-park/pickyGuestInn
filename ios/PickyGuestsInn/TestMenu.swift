@@ -169,7 +169,7 @@ struct TestExitTab: View {
 
     var body: some View {
         Button(action: action) {
-            Text("목록").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+            Text("목록").font(InnFont.ui(11, bold: true)).foregroundColor(.white)
                 .frame(width: 34, height: 44)
                 .background(Color(red: 0.55, green: 0.15, blue: 0.45).opacity(0.85))
                 .clipShape(RoundedRectangle(cornerRadius: 6))

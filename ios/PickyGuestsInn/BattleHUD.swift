@@ -83,13 +83,13 @@ struct BossBar: View {
         let phase = "페이즈 \(boss.phase)/\(boss.phases)" + (boss.effect.isEmpty ? "" : " · " + boss.effect)
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
-                Text(boss.name).font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(boss.name).font(InnFont.ui(12, bold: true)).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 if boss.shield > 0 {
                     PixelIcon(name: "hud_ward", size: 12)
-                    Text("\(boss.shield)").font(.system(size: 10, weight: .bold).monospacedDigit()).foregroundColor(HudColor.ward)
+                    Text("\(boss.shield)").font(InnFont.ui(10, bold: true).monospacedDigit()).foregroundColor(HudColor.ward)
                 }
-                Text("\(boss.hp) / \(boss.maxHp)").font(.system(size: 10).monospacedDigit()).foregroundColor(Color(red: 0.965, green: 0.824, blue: 0.73))
+                Text("\(boss.hp) / \(boss.maxHp)").font(InnFont.ui(10).monospacedDigit()).foregroundColor(Color(red: 0.965, green: 0.824, blue: 0.73))
             }
             HudBar(track: "hud_boss_track", fill: "hud_boss_fill", ratio: Double(boss.hp) / Double(max(1, boss.maxHp)), height: 8, marks: boss.marks)
             if boss.shield > 0 {
@@ -98,9 +98,9 @@ struct BossBar: View {
             // one line of fixed height: the announced move with its filling line, otherwise the phase
             HStack(spacing: 6) {
                 if boss.move.isEmpty {
-                    Text(phase).font(.system(size: 9.5, weight: .bold)).foregroundColor(Color(red: 1, green: 0.875, blue: 0.667)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(phase).font(InnFont.ui(9.5, bold: true)).foregroundColor(Color(red: 1, green: 0.875, blue: 0.667)).lineLimit(1).minimumScaleFactor(0.8)
                 } else {
-                    Text("▶ " + boss.move).font(.system(size: 11, weight: .heavy)).foregroundColor(HudColor.urgent).fixedSize()
+                    Text("▶ " + boss.move).font(InnFont.ui(11, bold: true)).foregroundColor(HudColor.urgent).fixedSize()
                     HudBar(track: "hud_boss_track", fill: "hud_boss_fill", ratio: boss.fill, height: 5)
                 }
             }
@@ -135,7 +135,7 @@ struct PartyBar: View {
     private var empty: some View {
         HStack(spacing: 5) {
             RoundedRectangle(cornerRadius: 3).stroke(Color(red: 0.44, green: 0.31, blue: 0.23), style: StrokeStyle(lineWidth: 1, dash: [3, 2])).frame(width: 23, height: 23)
-            Text("빈자리").font(.system(size: 11)).foregroundColor(HudColor.dim)
+            Text("빈자리").font(InnFont.ui(11)).foregroundColor(HudColor.dim)
         }
     }
 
@@ -145,7 +145,7 @@ struct PartyBar: View {
         return VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 5) {
                 portrait(m)
-                Text(m.name).font(.system(size: 11.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(m.name).font(InnFont.ui(11.5, bold: true)).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 HStack(spacing: 0) { ForEach(m.states.prefix(2), id: \.self) { PixelIcon(name: "hud_" + $0, size: 16) } }
             }
@@ -179,11 +179,11 @@ struct PartyBar: View {
 
     private func row<B: View>(_ title: String, _ value: String, color: Color = HudColor.text, icon: String? = nil, @ViewBuilder bar: () -> B) -> some View {
         HStack(spacing: 3) {
-            Text(title).font(.system(size: 9.5, weight: .bold)).foregroundColor(HudColor.label).frame(width: 20, alignment: .leading).fixedSize()
+            Text(title).font(InnFont.ui(9.5, bold: true)).foregroundColor(HudColor.label).frame(width: 20, alignment: .leading).fixedSize()
             bar()
             HStack(spacing: 1) {
                 if let icon { PixelIcon(name: icon, size: 10) }
-                Text(value).font(.system(size: 9.5, weight: .semibold).monospacedDigit()).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.8)
+                Text(value).font(InnFont.ui(9.5, bold: true).monospacedDigit()).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(width: 46, alignment: .trailing)
         }
@@ -197,7 +197,7 @@ struct PartyBar: View {
         let text = !trouble.isEmpty ? trouble : (m.grown ? "인연 열림" : (m.wish.isEmpty ? place : m.wish))
         return HStack(spacing: 2) {
             if trouble.isEmpty, m.grown { PixelIcon(name: "hud_bond", size: 11) }
-            Text(text).font(.system(size: 9.5, weight: trouble.isEmpty ? .regular : .bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.75)
+            Text(text).font(InnFont.ui(9.5, bold: !trouble.isEmpty).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.75)
                 .padding(.horizontal, 3)
                 .background(alignment: .leading) {      // 소망 progress fills the line behind the text
                     if trouble.isEmpty, m.wishFill > 0 {
