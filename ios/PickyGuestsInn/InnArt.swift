@@ -8,7 +8,7 @@ enum InnArt {
 
     static func image(_ name: String) -> UIImage? {
         if let image = images[name] { return image }
-        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Art"),
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Art") ?? Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Art"),
               let image = UIImage(contentsOfFile: url.path) else { return nil }
         images[name] = image
         return image

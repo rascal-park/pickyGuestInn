@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>타이틀 화면 2차 시안 3종</title>
+<style>
+@font-face{font-family:G11;src:url(../../assets/fonts/galmuri/Galmuri11.ttf)}@font-face{font-family:G11b;src:url(../../assets/fonts/galmuri/Galmuri11-Bold.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#17101a;color:#f3e4cf;font:16px/1.5 G11,sans-serif;padding:20px 16px 60px}main{max-width:1120px;margin:auto}h1{font:24px G11b;margin:0 0 6px}h2{font:24px G11b;margin:44px 0 4px;color:#ffd98a}p{margin:0 0 12px;color:#d5bfa9}label{cursor:pointer;color:#ffd98a}
+.wrap{position:relative;width:100%;aspect-ratio:874/402;overflow:hidden;border-radius:26px;background:#000;box-shadow:0 0 0 6px #000,0 0 0 8px #54405a}
+.wrap:empty:before{content:"그리는 중…";position:absolute;inset:0;display:grid;place-items:center;color:#d5bfa9}.stage{position:absolute;left:0;top:0;width:874px;height:402px;transform-origin:0 0}.stage canvas{position:absolute;inset:0;width:874px;height:402px;image-rendering:pixelated}.isle{position:absolute;left:14px;top:138px;width:36px;height:126px;border-radius:18px;background:#000}
+.ui{position:absolute;inset:0;transition:opacity .25s}.go .ui{opacity:0;pointer-events:none}.ui>*{position:absolute}.tag{font:12px G11;color:#ffe2ac;text-shadow:0 1px 0 #1b0e1c,1px 0 0 #1b0e1c,-1px 0 0 #1b0e1c,0 -1px 0 #1b0e1c;white-space:nowrap}
+button{font:16px G11b;color:#fff0d0;border:0;height:44px;cursor:pointer;background:linear-gradient(#8a522c,#6a3a20 55%,#4e2818);box-shadow:inset 0 0 0 2px #c88a48,inset 0 0 0 4px #3a1c14,0 0 0 2px #1b0e1c,0 4px 0 2px #1b0e1c;text-shadow:0 2px 0 #2a120e;padding:0 10px}button:hover{filter:brightness(1.15)}
+button.main{font-size:24px;height:54px;color:#3a1a0c;text-shadow:0 1px 0 #ffeeb0;background:linear-gradient(#ffdf88,#eeb048 50%,#c47c28);box-shadow:inset 0 0 0 2px #fff2c0,inset 0 0 0 4px #8a4a18,0 0 0 2px #1b0e1c,0 4px 0 2px #1b0e1c;animation:pulse 2.4s infinite}@keyframes pulse{50%{filter:brightness(1.12)}}
+.col{display:flex;flex-direction:column;gap:10px}.row{display:flex;gap:10px}.row>*{flex:1}.nosave .resume{display:none}
+.tagkey{background:none;box-shadow:none;display:flex;align-items:center;gap:8px;text-align:left;width:100%;height:46px;padding:0 6px;border-bottom:2px solid #2a1412}.tagkey:last-child{border:0}.tagkey i{width:26px;height:26px;flex:none;background:#eeb048;box-shadow:0 0 0 2px #1b0e1c;border-radius:13px;position:relative}.tagkey i:after{content:"";position:absolute;left:9px;top:6px;width:8px;height:8px;border-radius:4px;background:#1b0e1c;box-shadow:0 6px 0 -1px #1b0e1c}
+.tagkey.main{animation:pulse 2.4s infinite;background:linear-gradient(#ffdf88,#eeb048 50%,#c47c28);box-shadow:inset 0 0 0 2px #fff2c0,0 0 0 2px #1b0e1c;height:54px;font-size:20px;border:0;margin-bottom:4px}.tagkey.main i{background:#8a4a18}
+
+.two{display:grid;grid-template-columns:1fr;gap:18px}.cap{font:14px G11;color:#d5bfa9;margin:10px 0 6px}.half{width:58%}@media(max-width:700px){.half{width:100%}}.small{height:38px;font-size:14px}</style>
+<main><h1>타이틀 화면 2차 시안 3종</h1><p>B안을 바탕으로 다시 그렸습니다. 달은 없앴고, 문은 옆으로 옮겨 살짝 열어 두었습니다. 따뜻한 방에 문틈의 찬 안개와 눈빛이 스며듭니다. 간판 글씨는 판 안에 들어갑니다. 큰 그림은 저장된 여정이 있을 때, 작은 그림은 이어하기가 없을 때입니다. <a href="index.html" style="color:#ffd98a">1차 시안 보기</a></p>
+<h2>D. 문틈</h2><p>모두 난롯가에 모여 있고, 루미에만 열린 문을 보러 갑니다. 왼쪽 위에 로고, 아래에 세로 버튼.</p><div class="wrap" data-k="D"></div><p class="cap">이어하기가 없을 때 (첫 실행)</p><div class="wrap half" data-k="D" data-new="1"></div>
+<h2>E. 밤손님</h2><p>B안처럼 북적이는 구도. 모두 즐거운데, 열린 문 뒤에 뿔 달린 그림자가 서서 눈을 깜빡입니다. 간판은 가운데 위, 버튼은 아래 한 줄.</p><div class="wrap" data-k="E"></div><p class="cap">이어하기가 없을 때 (첫 실행)</p><div class="wrap half" data-k="E" data-new="1"></div>
+<h2>F. 문을 잡은 손</h2><p>가장 긴장감 있는 안. 무언가가 문을 잡고 밀고 있고, 일행이 무기를 들고 막아섭니다. 버튼은 오른손 엄지 쪽에 모았습니다.</p><div class="wrap" data-k="F"></div><p class="cap">이어하기가 없을 때 (첫 실행)</p><div class="wrap half" data-k="F" data-new="1"></div></main>
+<script src="../battle-preview/style-draw.js"></script><script src="../battle-preview/style-doors.js"></script><script src="../guest-preview/meta.js"></script><script src="title-draw.js"></script><script src="title-draw2.js"></script>
+<script>
+const B = (c, t) => `<button class="${c}">${t}</button>`, T = (c, t) => `<button class="tagkey ${c}"><i></i>${t}</button>`, rep = p => `<div class="tag" style="${p}">등불 12 · 평판 340</div>`, S = 'small';
+const UI = {
+  D: n => `<div class="col" style="left:72px;top:${n ? 150 : 124}px;width:206px">${n ? B('main go1', '여정 시작') : B('main go1', '이어하기') + B('go1', '새 여정')}<div class="row">${B(S, '방명록')}${B(S, '관찰 일지')}</div><div class="row">${B(S, '스킨샵')}${B(S, '설정')}</div></div>` + rep('left:72px;bottom:14px'),
+  E: n => rep('right:24px;top:26px') + `<div class="row" style="left:66px;right:28px;bottom:10px;align-items:end">${B('', '방명록')}${B('', '관찰 일지')}${n ? B('main go1', '여정 시작') : B('main go1', '이어하기') + B('go1', '새 여정')}${B('', '스킨샵')}${B('', '설정')}</div>`,
+  F: n => `<div style="left:700px;top:${n ? 128 : 118}px;width:142px">${n ? T('main go1', '여정 시작') : T('main go1', '이어하기') + T('go1', '새 여정')}${T('', '방명록')}${T('', '관찰 일지')}${T('', '스킨샵')}${T('', '설정')}</div>` + rep('left:66px;bottom:14px') };
+document.head.insertAdjacentHTML('beforeend', '<style>.wrap[data-k=F] .tagkey{height:42px}.wrap[data-k=F] .tagkey.main{height:50px}</style>');
+(async () => {
+  await Promise.all(['12px G11', '12px G11b'].map(f => document.fonts.load(f, 'Inn 인')));
+  const list = [], fit = () => list.forEach(o => o.views.forEach(w => w.firstChild.style.transform = `scale(${w.clientWidth / 874})`)); addEventListener('resize', fit);
+  for (const k of 'DEF') { const s = await TITLE2.make(k), o = { s, go: 0, on: true, views: [...document.querySelectorAll(`.wrap[data-k=${k}]`)], seen: new Set() };
+    o.views.forEach(w => { w.innerHTML = `<div class="stage"><canvas width="1092" height="503"></canvas><div class="ui"><canvas width="1092" height="503" style="pointer-events:none"></canvas>${UI[k](w.dataset.new)}</div><div class="isle"></div></div>`; const [a, b] = w.querySelectorAll('canvas'); w.g = a.getContext('2d'); b.getContext('2d').drawImage(s.sign, 0, 0); w.querySelectorAll('.go1').forEach(e => e.onclick = () => { o.go = performance.now(); o.views.forEach(v => v.classList.add('go')); }); new IntersectionObserver(e => { e[0].isIntersecting ? o.seen.add(w) : o.seen.delete(w); }).observe(w); });
+    list.push(o); fit(); await new Promise(r => setTimeout(r, 40)); }
+  window.READY = 1; window.LIST = list; let last = 0;
+  const frame = (o, t, k) => { const g = o.views[0].g; g.setTransform(1, 0, 0, 1, 0, 0); if (k) { const e = Math.min(1, k) ** 3, z = 1 + e * 9, { cx, y } = o.s.hole; g.translate(546 * e + cx * (1 - e), 251 * e + y * (1 - e)); g.scale(z, z); g.translate(-cx, -y); g.imageSmoothingEnabled = false; } o.s.draw(g, t, Math.min(1, k)); g.setTransform(1, 0, 0, 1, 0, 0); if (k > .8) { g.globalAlpha = Math.min(1, (k - .8) * 4); g.fillStyle = '#04060e'; g.fillRect(0, 0, 1092, 503); g.globalAlpha = 1; } o.views[1].g.drawImage(o.views[0].g.canvas, 0, 0); }; window.FRAME = frame;
+  const tick = now => { requestAnimationFrame(tick); if (now - last < 48) return; last = now; for (const o of list) { if (!o.seen.size && !o.go) continue; let k = 0; if (o.go) { k = (now - o.go) / 1500; if (k > 1.5) { o.go = 0; k = 0; o.views.forEach(v => v.classList.remove('go')); } } frame(o, now / 1000 + 20, k); } }; requestAnimationFrame(tick);
+})();
+</script></html>

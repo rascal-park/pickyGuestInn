@@ -38,10 +38,11 @@ enum InnSound {
     /// 새벽 문 수호자, 3단계: the boss track becomes the fast one until the next fight.
     static var lastPhase = false
 
-    /// File for a track: battle and boss music differ by room; unknown rooms use the generic track.
+    /// File for a track: the title song follows the title picture, battle and boss music differ by room; unknown rooms use the generic track.
     private static func file(for track: Track) -> String {
         let key = area == "first" ? "slime" : area
         switch track {
+        case .title: return TitlePicture.current.song
         case .battle: return url("bgm_room_\(key)") != nil ? "bgm_room_\(key)" : track.rawValue
         case .boss where lastPhase && url("bgm_boss_dawn_rush") != nil: return "bgm_boss_dawn_rush"
         case .boss: return url("bgm_boss_\(key)") != nil ? "bgm_boss_\(key)" : track.rawValue

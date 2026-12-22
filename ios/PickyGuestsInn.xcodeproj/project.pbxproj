@@ -17,6 +17,7 @@
 		A0000000000000000000F9A2 /* GuestInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F9A1 /* GuestInfo.swift */; };
 		A0000000000000000000FAE2 /* GuestArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000FAE1 /* GuestArt.swift */; };
 		A0000000000000000000F9B2 /* InnSkin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F9B1 /* InnSkin.swift */; };
+		A0000000000000000000FAB2 /* TitleStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000FAB1 /* TitleStage.swift */; };
 		A0000000000000000000F1F2 /* CodexNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1F1 /* CodexNotes.swift */; };
 		A0000000000000000000F1F4 /* InnTalk.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1F3 /* InnTalk.swift */; };
 		A0000000000000000000F1F6 /* TalkLines.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1F5 /* TalkLines.swift */; };
@@ -54,6 +55,7 @@
 		A0000000000000000000F9A1 /* GuestInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestInfo.swift; sourceTree = "<group>"; };
 		A0000000000000000000FAE1 /* GuestArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestArt.swift; sourceTree = "<group>"; };
 		A0000000000000000000F9B1 /* InnSkin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnSkin.swift; sourceTree = "<group>"; };
+		A0000000000000000000FAB1 /* TitleStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleStage.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1F1 /* CodexNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexNotes.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1F3 /* InnTalk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnTalk.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1F5 /* TalkLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkLines.swift; sourceTree = "<group>"; };
@@ -121,6 +123,7 @@
 				A0000000000000000000F9A1 /* GuestInfo.swift */,
 				A0000000000000000000FAE1 /* GuestArt.swift */,
 				A0000000000000000000F9B1 /* InnSkin.swift */,
+				A0000000000000000000FAB1 /* TitleStage.swift */,
 				A0000000000000000000F1F1 /* CodexNotes.swift */,
 				A0000000000000000000F1F3 /* InnTalk.swift */,
 				A0000000000000000000F1F5 /* TalkLines.swift */,
@@ -218,7 +221,7 @@
 			);
 			name = "Bundle native game art";
 			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Art/title_v5.png",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Art/title_six.jpg",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
@@ -242,6 +245,7 @@
 				A0000000000000000000F9A2 /* GuestInfo.swift in Sources */,
 				A0000000000000000000FAE2 /* GuestArt.swift in Sources */,
 				A0000000000000000000F9B2 /* InnSkin.swift in Sources */,
+				A0000000000000000000FAB2 /* TitleStage.swift in Sources */,
 				A0000000000000000000F1F2 /* CodexNotes.swift in Sources */,
 				A0000000000000000000F1F4 /* InnTalk.swift in Sources */,
 				A0000000000000000000F1F6 /* TalkLines.swift in Sources */,

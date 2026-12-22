@@ -1,0 +1,43 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>타이틀 화면 3차 시안 6종</title>
+<style>
+@font-face{font-family:G11;src:url(../../assets/fonts/galmuri/Galmuri11.ttf)}@font-face{font-family:G11b;src:url(../../assets/fonts/galmuri/Galmuri11-Bold.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#17101a;color:#f3e4cf;font:16px/1.5 G11,sans-serif;padding:20px 16px 60px}main{max-width:1120px;margin:auto}h1{font:24px G11b;margin:0 0 6px}h2{font:24px G11b;margin:44px 0 4px;color:#ffd98a}p{margin:0 0 12px;color:#d5bfa9}label{cursor:pointer;color:#ffd98a}
+.wrap{position:relative;width:100%;aspect-ratio:874/402;overflow:hidden;border-radius:26px;background:#000;box-shadow:0 0 0 6px #000,0 0 0 8px #54405a}
+.wrap:empty:before{content:"그리는 중…";position:absolute;inset:0;display:grid;place-items:center;color:#d5bfa9}.stage{position:absolute;left:0;top:0;width:874px;height:402px;transform-origin:0 0}.stage canvas{position:absolute;inset:0;width:874px;height:402px;image-rendering:pixelated}.isle{position:absolute;left:14px;top:138px;width:36px;height:126px;border-radius:18px;background:#000}
+.ui{position:absolute;inset:0;transition:opacity .25s}.go .ui{opacity:0;pointer-events:none}.ui>*{position:absolute}.tag{font:12px G11;color:#ffe2ac;text-shadow:0 1px 0 #1b0e1c,1px 0 0 #1b0e1c,-1px 0 0 #1b0e1c,0 -1px 0 #1b0e1c;white-space:nowrap}
+button{font:16px G11b;color:#fff0d0;border:0;height:44px;cursor:pointer;background:linear-gradient(#8a522c,#6a3a20 55%,#4e2818);box-shadow:inset 0 0 0 2px #c88a48,inset 0 0 0 4px #3a1c14,0 0 0 2px #1b0e1c,0 4px 0 2px #1b0e1c;text-shadow:0 2px 0 #2a120e;padding:0 10px}button:hover{filter:brightness(1.15)}
+button.main{font-size:24px;height:54px;color:#3a1a0c;text-shadow:0 1px 0 #ffeeb0;background:linear-gradient(#ffdf88,#eeb048 50%,#c47c28);box-shadow:inset 0 0 0 2px #fff2c0,inset 0 0 0 4px #8a4a18,0 0 0 2px #1b0e1c,0 4px 0 2px #1b0e1c;animation:pulse 2.4s infinite}@keyframes pulse{50%{filter:brightness(1.12)}}
+.col{display:flex;flex-direction:column;gap:10px}.row{display:flex;gap:10px}.row>*{flex:1}.nosave .resume{display:none}
+.tagkey{background:none;box-shadow:none;display:flex;align-items:center;gap:8px;text-align:left;width:100%;height:46px;padding:0 6px;border-bottom:2px solid #2a1412}.tagkey:last-child{border:0}.tagkey i{width:26px;height:26px;flex:none;background:#eeb048;box-shadow:0 0 0 2px #1b0e1c;border-radius:13px;position:relative}.tagkey i:after{content:"";position:absolute;left:9px;top:6px;width:8px;height:8px;border-radius:4px;background:#1b0e1c;box-shadow:0 6px 0 -1px #1b0e1c}
+.tagkey.main{animation:pulse 2.4s infinite;background:linear-gradient(#ffdf88,#eeb048 50%,#c47c28);box-shadow:inset 0 0 0 2px #fff2c0,0 0 0 2px #1b0e1c;height:54px;font-size:20px;border:0;margin-bottom:4px}.tagkey.main i{background:#8a4a18}
+
+.two{display:grid;grid-template-columns:1fr;gap:18px}.cap{font:14px G11;color:#d5bfa9;margin:10px 0 6px}.half{width:58%}@media(max-width:700px){.half{width:100%}}.small{height:38px;font-size:14px}h2 b{color:#fff;font-weight:400}nav{display:flex;flex-wrap:wrap;gap:6px 16px}nav a{color:#ffd98a}.mini{height:38px;font-size:14px}.board{background:#2a1612e0;box-shadow:inset 0 0 0 3px #7a4a28,0 0 0 2px #1b0e1c;padding:14px}</style>
+<main><h1>타이틀 화면 3차 시안 6종</h1><p>손님은 앱에 새로 넣은 통일안 도트입니다. 시안마다 위는 이어하기가 있을 때, 아래는 처음 시작할 때입니다. 옷장은 스킨을 고르는 버튼입니다. 이어하기나 여정 시작을 누르면 문으로 들어가는 장면이 재생됩니다.</p><nav><a href="#t1">1. 모두의 배웅</a><a href="#t2">2. 문을 나서는 길</a><a href="#t3">3. 숲속 여관</a><a href="#t4">4. 난롯가 저녁</a><a href="#t5">5. 문 앞 마중</a><a href="#t6">6. 다른 세계로</a><a href="index.html">1차 시안</a></nav>
+<h2 id="t1">1. 모두의 배웅</h2><p>대표님이 말한 B 구도입니다. 가운데 문이 살짝 열려 있고, 루미에와 다섯 손님이 문을 둘러섭니다. 간판은 위, 버튼은 아래 한 줄.</p><p class="cap">이어하기 있음</p><div class="wrap" data-k="1"></div><p class="cap">이어하기 없음</p><div class="wrap" data-k="1" data-new="1"></div>
+<h2 id="t2">2. 문을 나서는 길</h2><p>루미에가 등불을 들고 앞장서고, 일행이 줄지어 열린 문으로 걸어갑니다.</p><p class="cap">이어하기 있음</p><div class="wrap" data-k="2"></div><p class="cap">이어하기 없음</p><div class="wrap" data-k="2" data-new="1"></div>
+<h2 id="t3">3. 숲속 여관</h2><p>밖에서 본 여관입니다. 달이 뜨자 손님들이 불빛이 새는 문으로 돌아옵니다.</p><p class="cap">이어하기 있음</p><div class="wrap" data-k="3"></div><p class="cap">이어하기 없음</p><div class="wrap" data-k="3" data-new="1"></div>
+<h2 id="t4">4. 난롯가 저녁</h2><p>다들 불가에 모여 있는데 등 뒤의 문이 조금 열려 있습니다. 큰 버튼 둘은 가운데 아래, 나머지는 오른쪽 위.</p><p class="cap">이어하기 있음</p><div class="wrap" data-k="4"></div><p class="cap">이어하기 없음</p><div class="wrap" data-k="4" data-new="1"></div>
+<h2 id="t5">5. 문 앞 마중</h2><p>여관 문 앞에서 루미에가 새 손님을 맞습니다. 숲에서는 무언가 지켜봅니다.</p><p class="cap">이어하기 있음</p><div class="wrap" data-k="5"></div><p class="cap">이어하기 없음</p><div class="wrap" data-k="5" data-new="1"></div>
+<h2 id="t6">6. 다른 세계로</h2><p>문을 열면 슬라임 왕국이 펼쳐집니다. 다음 모험지로 들어서기 직전입니다.</p><p class="cap">이어하기 있음</p><div class="wrap" data-k="6"></div><p class="cap">이어하기 없음</p><div class="wrap" data-k="6" data-new="1"></div></main>
+<script src="../battle-preview/style-draw.js"></script><script src="../battle-preview/style-doors.js"></script><script src="cast/meta.js"></script><script src="title-draw.js?3"></script><script src="title-draw2.js?3"></script><script src="title-draw3.js?3"></script>
+<script>
+const B = (c, t) => `<button class="${c}">${t}</button>`, rep = p => `<div class="tag" style="${p}">등불 12 · 평판 340</div>`, M = 'mini';
+const col = (n, p) => `<div class="col" style="${p}">${n ? B('main go1', '여정 시작') : B('main go1', '이어하기') + B('go1', '새 여정')}<div class="row">${B(M, '방명록')}${B(M, '관찰 일지')}</div><div class="row">${B(M, '옷장')}${B(M, '설정')}</div></div>`;
+const bar = n => `<div class="row" style="left:66px;right:28px;bottom:10px;align-items:end">${B('', '방명록')}${B('', '관찰 일지')}${n ? B('main go1" style="flex:1.5', '여정 시작') : B('main go1" style="flex:1.3', '이어하기') + B('go1', '새 여정')}${B('', '옷장')}${B('', '설정')}</div>`;
+const UI = {
+  1: n => rep('right:24px;top:26px') + bar(n), 2: n => rep('right:24px;top:22px') + bar(n),
+  3: n => col(n, `left:640px;top:${n ? 176 : 122}px;width:206px`) + rep('left:66px;top:12px'),
+  4: n => rep('left:66px;top:30px') + `<div class="col" style="right:26px;top:26px;width:104px;gap:8px">${B(M, '방명록')}${B(M, '관찰 일지')}${B(M, '옷장')}${B(M, '설정')}</div><div class="row" style="left:${n ? 322 : 252}px;width:${n ? 230 : 370}px;bottom:10px;align-items:end">${n ? B('main go1', '여정 시작') : B('main go1', '이어하기') + B('go1', '새 여정')}</div>`,
+  5: n => col(n, `left:614px;top:${n ? 166 : 118}px;width:206px`) + rep('left:66px;bottom:12px'),
+  6: n => col(n, `left:74px;top:${n ? 156 : 122}px;width:206px`) + rep('left:74px;bottom:14px') };
+(async () => {
+  await Promise.all(['12px G11', '12px G11b'].map(f => document.fonts.load(f, 'Inn 인')));
+  const list = [], fit = () => list.forEach(o => o.views.forEach(w => w.firstChild.style.transform = `scale(${w.clientWidth / 874})`)); addEventListener('resize', fit);
+  for (const k of '123456') { const s = await TITLE3.make(k), o = { s, go: 0, on: true, views: [...document.querySelectorAll(`.wrap[data-k="${k}"]`)], seen: new Set() };
+    o.views.forEach(w => { w.innerHTML = `<div class="stage"><canvas width="1092" height="503"></canvas><div class="ui"><canvas width="1092" height="503" style="pointer-events:none"></canvas>${UI[k](w.dataset.new)}</div><div class="isle"></div></div>`; const [a, b] = w.querySelectorAll('canvas'); w.g = a.getContext('2d'); b.getContext('2d').drawImage(s.sign, 0, 0); w.querySelectorAll('.go1').forEach(e => e.onclick = () => { o.go = performance.now(); o.views.forEach(v => v.classList.add('go')); }); new IntersectionObserver(e => { e[0].isIntersecting ? o.seen.add(w) : o.seen.delete(w); }).observe(w); });
+    list.push(o); fit(); await new Promise(r => setTimeout(r, 40)); }
+  window.READY = 1; window.LIST = list; let last = 0;
+  const frame = (o, t, k) => { const g = o.views[0].g; g.setTransform(1, 0, 0, 1, 0, 0); if (k) { const e = Math.min(1, k) ** 3, z = 1 + e * 9, { cx, y } = o.s.hole; g.translate(546 * e + cx * (1 - e), 251 * e + y * (1 - e)); g.scale(z, z); g.translate(-cx, -y); g.imageSmoothingEnabled = false; } o.s.draw(g, t, Math.min(1, k)); g.setTransform(1, 0, 0, 1, 0, 0); if (k > .8) { g.globalAlpha = Math.min(1, (k - .8) * 4); g.fillStyle = '#04060e'; g.fillRect(0, 0, 1092, 503); g.globalAlpha = 1; } o.views[1].g.drawImage(o.views[0].g.canvas, 0, 0); }; window.FRAME = frame;
+  const tick = now => { requestAnimationFrame(tick); if (now - last < 48) return; last = now; for (const o of list) { if (!o.seen.size && !o.go) continue; let k = 0; if (o.go) { k = (now - o.go) / 1500; if (k > 1.5) { o.go = 0; k = 0; o.views.forEach(v => v.classList.remove('go')); } } frame(o, now / 1000 + 20, k); } }; requestAnimationFrame(tick);
+})();
+</script></html>

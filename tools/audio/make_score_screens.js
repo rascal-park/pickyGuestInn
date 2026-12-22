@@ -2,11 +2,49 @@
 // Only "clear" and "fail" use the title melody: the two moments the party comes home to the inn.
 'use strict';
 module.exports = (K) => {
-  const { midi, Song, bell, strings, choir, brass, bass, flute, cello, fiddle, clarinet, celesta, drum, shaker, snare, tambourine, string, clack, toll, air, cymbal, swell, staccato, master, form, lead, harpNote, keys, horn } = K;
+  const { midi, Song, bell, strings, choir, brass, bass, flute, cello, fiddle, clarinet, celesta, drum, shaker, snare, tambourine, string, clack, toll, air, cymbal, swell, staccato, master, list, form, lead, harpNote, keys, horn } = K;
   const T = {};
   const TITLE = {
     verse: `B4:1 D5:1.5 B4:0.5 G4:1  A4:2 F#4:1 A4:1  G4:1 B4:1 E5:2  D5:1.5 C5:0.5 B4:1 G4:1  B4:1 D5:1.5 G5:0.5 F#5:1  E5:2 D5:1 A4:1  C5:1 E5:1 D5:1 C5:1  B4:3 R:1`,
     keyhole: `E5:1 G5:1.5 E5:0.5 D5:1  B4:1.5 D5:0.5 G5:2  E5:1.5 D5:0.5 C5:1 A4:1  D5:2 F#5:1 A5:1  G5:1.5 F#5:0.5 E5:1 B4:1  C5:1 E5:1 G5:1 E5:1  D5:1.5 B4:0.5 G4:2  F#4:1 A4:1 D5:1 R:1`,
+  };
+
+  // 타이틀 6번 「문틈의 푸른 눈」: E minor, 92 BPM, 28 bars (73 s). Two bars of the peaceful title song, then the floor drops:
+  // the same guitar, flute and music box over a heartbeat, and a hook (HOOK) that comes back twice.
+  T.title_night = () => {
+    const S = new Song(28, 92), b = S.beat, gt = S.bus(-0.3, 1.15), gt2 = S.bus(0.35), bs = S.bus(0, 0.75), big = S.bus(0, 0.55), pc = S.bus(0.3), kn = S.bus(-0.5), pad = S.bus(0), st = S.bus(0.4), box = S.bus(0.35, 1.3), fl = S.bus(0.12, 1.15), fd = S.bus(-0.15, 1.1), ce = S.bus(0.1), bl = S.bus(-0.25), wind = S.bus(-0.6), cy = S.bus(0.3);
+    form(S, 'title_night', `G D Em B  Em C Am B Em C F B  C D Em Em Am Em F B  Em C Am B Em C F B`, [0, 4, 12, 20], (s, [r, t, f], bar, sec) => {
+      const calm = bar < 2, last = bar === 27, full = sec === 3 && !last;
+      if (calm) [r, t, f, t + 12, r + 12, t + 12, f, t].forEach((m, k) => string(gt, s + k * b / 2, m, 0.15, { life: 2.4, bright: 0.4, decay: 0.998 }));      // the old song's arpeggio
+      else [r, f, r + 12, f, t + 12, r + 12, f + 12, r + 12].forEach((m, k) => { const hit = k % 3 === 0; if (!last || k < 4) string(gt, s + k * b / 2, m, hit ? 0.27 : 0.15, { life: hit ? 1.5 : 0.7, bright: hit ? 0.62 : 0.45, decay: hit ? 0.997 : 0.992 }); });
+      if (calm) { bass(bs, s, b * 3.6, r - 12, 0.18); [r, t, f].forEach((m) => strings(pad, s, b * 4, m, 0.035)); return; }
+      // Bass 3+3+2 with a leading note into the next bar.
+      const next = K.tri(S.ch[(bar + 1) % 28])[0];
+      [[0, r - 12, 1.3], [1.5, r - 12, 1.3], [3, f - 12, 0.45], [3.5, next - 12 - (next > r ? 1 : -1), 0.42]].forEach(([q, m, d], k) => { if (!last || k < 1) bass(bs, s + q * b, b * d, m, bar === 2 && k ? 0 : 0.32); });
+      // The heart, and from the hook on a hand drum around it.
+      drum(big, s, 0.62, 54, 0.34, 0.25); drum(big, s + b * 0.5, 0.36, 52, 0.3, 0.12);
+      if (sec) {
+        if (!last) { drum(big, s + b * 2, 0.5, 56, 0.3, 0.25); [[1.5, 0.2], [3, 0.24], [3.5, 0.15]].forEach(([q, v]) => drum(pc, s + q * b, v, 120, 0.09, 0.5)); }
+        for (let k = 0; k < 8; k++) if (!last) shaker(pc, s + k * b / 2, k % 2 ? 0.055 : 0.03, 0.05);
+        if (!last) { clack(kn, s + b, 76, 0.045); clack(kn, s + b * 3, 74, 0.045); }                    // the clock on the wall
+        if (sec >= 2) for (let k = 0; k < 16; k++) if (!last) staccato(st, s + k * b / 4, [r + 12, f + 12, t + 12, f + 12][k % 4], k % 4 ? 0.026 : 0.042, 0.07);
+        [r, t, f].forEach((m) => strings(pad, s, b * 4, m, sec > 1 ? 0.05 : 0.032));
+        if (sec === 2 || full) [t + 12, f + 12].forEach((m) => choir(pad, s, b * 4, m, 0.03));
+      }
+      if (bar === 11 || bar === 19) [2.5, 3, 3.5].forEach((q, k) => { drum(kn, s + q * b, 0.36, 150, 0.06, 0.5); clack(kn, s + q * b, 57, 0.07 + k * 0.015); });      // knock, knock, knock
+      if ([2, 4, 12, 20].includes(bar)) toll(bl, s, 52, bar === 2 ? 0.17 : 0.1);
+    });
+    const HOOK = `B4:0.5 E5:1 F#5:0.5 G5:1 F#5:0.5 E5:0.5  G5:1.5 F#5:0.5 E5:2  C5:0.5 E5:1 G5:0.5 A5:1 G5:0.5 E5:0.5  F#5:1.5 E5:0.5 D#5:2
+      B4:0.5 E5:1 F#5:0.5 G5:1 F#5:0.5 E5:0.5  G5:1 B5:1.5 A5:0.5 G5:1  A5:1 G5:0.5 F5:0.5 C5:2  D#5:1 F#5:0.5 D#5:0.5 B4:1 R:1`;
+    lead(S, 0, 4, `B4:1 D5:1.5 B4:0.5 G4:1  A4:2 F#4:1 A4:1  G4:1 B4:1 E5:2  D#5:3 R:1`, [[celesta, box, 0.1, 12], [flute, fl, 0.085]]);
+    lead(S, 4, 8, HOOK, [[flute, fl, 0.23], [harpNote, gt2, 0.13]]);
+    lead(S, 12, 8, `E5:1 G5:1.5 E5:0.5 D5:1  F#5:1 A5:1.5 F#5:0.5 D5:1  G5:1 B5:1.5 G5:0.5 E5:1  B5:3 R:1  C6:1 A5:1.5 E5:0.5 A5:1  B5:1 G5:1.5 E5:0.5 B4:1  A5:1 C6:1 F5:2  F#5:1 D#5:1 B4:1 R:1`, [[fiddle, fd, 0.21], [cello, ce, 0.19, -12]]);
+    lead(S, 20, 8, HOOK, [[flute, fl, 0.26], [fiddle, fd, 0.17], [celesta, box, 0.09, 12], [cello, ce, 0.13, -12]]);
+    // The music box answers in the held notes of the hook.
+    for (const at of [5, 7, 21, 23]) list(at % 2 && at % 4 === 1 ? 'B5 G5 E5' : 'F#5 D#5 B4').forEach((n, k) => celesta(box, S.at(at) + b * (2.5 + k * 0.5), 0, midi(n) + 12, 0.075));
+    swell(cy, S.at(3), 0.16, b * 4); swell(cy, S.at(19), 0.26, b * 4); cymbal(cy, S.at(4), 0.12, 2.5); cymbal(cy, S.at(12), 0.16, 2.5); cymbal(cy, S.at(20), 0.24, 3);
+    air(wind, S.at(2), b * 8, 0.32, { attack: b * 4, cut: 430 }); air(wind, S.at(25), b * 12, 0.26, { attack: b * 7, cut: 430 });
+    master(S, 'bgm_title_night', { reverb: 0.34, room: 1.15, rms: 0.09 });
   };
 
   // 배치·영입·문 선택·카드 보상 「쉬어 가는 밤」: D major, 78 BPM, 24 bars. Piano and guitar by the fire; nothing insists.

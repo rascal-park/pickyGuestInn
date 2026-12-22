@@ -20,7 +20,7 @@
 
 | 대상 | 현행 파일 |
 |---|---|
-| 타이틀 화면 | `assets/title/title_v5_inn.png` |
+| 타이틀 화면 | `assets/title/stage/title_six.jpg` |
 | 타이틀 간판 로고 | `assets/title/logo_sign.png` |
 | 앱 아이콘 | `assets/icon/icon_master_1024.png` |
 

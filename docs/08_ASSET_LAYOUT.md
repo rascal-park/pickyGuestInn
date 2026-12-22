@@ -71,6 +71,20 @@ assets/
 - 앱에 넣기: `node tools/art/pack_monsters.js` → `assets/monsters/<이름>/pixel/`, `assets/doors/`, `MonsterArt.swift`, `ios/native-assets.txt`의 몬스터·문 줄이 새로 써진다. 이어서 `swift tools/art/gen_body_width.swift`.
 - 예전 문 그림은 `docs/battle-preview/old-doors/` (비교 페이지용).
 
+## 타이틀 (Claude, 2026-12-23 확정, 앱에 적용)
+
+- **확정(2026-12-23): 6번 "네 사람의 밤".** 앱 그림은 `assets/title/stage/`, 움직임은 `ios/PickyGuestsInn/TitleStage.swift`. `title_six*`가 정식 타이틀, `title_hall*`·`title_cast_*`가 1-1 난롯가 연주회다. 테스트 메뉴 맨 위 스위치(`inn.title.concert`)로 바꾸며, 배포 빌드는 언제나 6번이다. 이전 타이틀 `title_v5_inn.png`, `logo_sign.png`는 앱에서 빠졌다.
+- 배경 원본 오른쪽 아래의 제미나이 별 표시는 `tools/art/title_clean_star.js`로 벗겨 냈다(`v5/four.png`, `v5/inn.png`).
+- 음악도 그림을 따라간다: 6번은 `bgm_title_night`, 1-1은 `bgm_title`.
+- 최신 시안: `docs/title-preview/v7.html`(난롯가 연주회 4종과 이전 6번, 로고·버튼은 이전 것). 웃는 얼굴 `v5/cast/*_smile_*.png`는 타이틀 전용이고 앱 그림은 바꾸지 않았다.
+- 6차: `docs/title-preview/v6.html`(6번 그림에 로고·버튼 5종, 1번 변형 5종). 로고와 버튼은 `title-ui.js`가 그린다.
+- 5차: `docs/title-preview/v5.html`(5차 시안 7종). 배경은 대표님이 제미나이로 뽑은 `v5/inn.png`와 `v5/four.png`(손님 포함)이고, 불·촛불·문밖·손님 빛은 `title-v5.js`가 그린다.
+- 4차: `docs/title-preview/v4.html`(4차 시안 10종, 이어하기 있음·없음). 방은 `tools/art/title_render/`가 입체로 만들어 `docs/title-preview/v4/`에 도트로 굽는다.
+  - 손님 그림 준비: `BIG=1.25`, `1.42`, `1.7`로 각각 `OUT=<폴더>/<배율> node tools/art/unify_guests.js innkeeper rabbit hunter dragon`을 실행한다.
+  - 굽기: `bash tools/art/title_render/run.sh <폴더> 384 [장면 이름]`. 방과 손님 자리는 `scenes.swift`에서 고친다.
+- 3차: `docs/title-preview/v3.html`(3차 시안 6종, 통일안 손님). 손님 그림은 `cast/`이고 `BIG=1.42 OUT=<폴더> node tools/art/unify_guests.js`로 만든다.
+- 1차 시안: `docs/title-preview/index.html`. 배경은 `title-draw.js`가 그리고 손님은 앱 그림을 쓴다.
+
 ## 손님 도트 통일안 (앱에 적용함)
 
 - 규격, 키, 새 그림 넣는 순서는 [42번 문서](42_GUEST_ART_UNIFIED.md)를 본다.
@@ -80,3 +94,4 @@ assets/
 - `assets/test/characters/_cutout/`: 원화에서 인물만 오린 그림. `tools/art/cutout.swift`로 만듭니다.
 - `docs/guest-preview/index.html`, `game/`: **인게임 통일안**. `tools/art/unify_guests.js`가 `assets/characters/old/<id>/cuts/`의 인게임 그림을 여관주인 기준으로 외곽선·점 크기·머리 비율·색감을 맞춰 만듭니다. 도공·배달부·뱃사공·음유시인은 16자세 시트(`poses/sheet16/<id>.png`)를 `tools/art/cut_sheet16.js`로 자릅니다. `poses/<id>.png`와 `cut_poses.js`는 예전 6자세용입니다.
 - `docs/guest-preview/<id>.png`, `<id>2.png`, `bust/`: `tools/art/gen_guests.js`가 일러에서 만든 그림. 인게임에는 쓰지 않기로 했고, 타이틀·아이콘 시안에만 씁니다.
+- `docs/title-preview/v2.html`, `docs/icon-preview/v2.html`: 이 그림을 쓴 타이틀·아이콘 2차 시안.

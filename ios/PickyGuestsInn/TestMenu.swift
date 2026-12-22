@@ -133,6 +133,7 @@ extension TestStage {
 struct TestMenuScreen: View {
     let back: () -> Void
     let open: (TestStage) -> Void
+    @AppStorage(TitlePicture.testKey) private var concert = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -145,6 +146,12 @@ struct TestMenuScreen: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("메인화면").nightText(14, bold: true)
+                        InnSwitch(title: "1-1 난롯가 연주회로 바꾸기", on: $concert).frame(maxWidth: 380).accessibilityIdentifier("test.title")
+                            .onChange(of: concert) { _ in InnSound.music(.title) }
+                        Text(concert ? "지금 메인화면과 음악: 1-1 난롯가 연주회" : "지금 메인화면과 음악: 6번 네 사람의 밤").nightText(11).opacity(0.7)
+                    }
                     ForEach(TestStage.sections) { section in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(section.name).nightText(14, bold: true)

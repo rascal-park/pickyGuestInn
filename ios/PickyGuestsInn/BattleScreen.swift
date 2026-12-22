@@ -410,8 +410,8 @@ struct BattleScreen: View {
         ZStack(alignment: .bottomLeading) {
             Color(red: 0.13, green: 0.09, blue: 0.06)
             GeometryReader { g in
-                if kind == .forfeited, let art = PixelArt.cgImage("title_v5") {
-                    Image(decorative: art, scale: 1).interpolation(.none).resizable().scaledToFill()
+                if kind == .forfeited, let art = PixelArt.cgImage("title_hall") {
+                    Image(decorative: art, scale: 1).interpolation(.high).resizable().scaledToFill()
                         .frame(width: g.size.width, height: g.size.height).clipped().saturation(0.68).brightness(-0.18)
                 } else {
                     DoorPicture(name: kind == .cleared ? "door_dawn" : "door_abyss").scaledToFill()
@@ -530,7 +530,7 @@ struct KeyholeTransition: View {
     @State private var start = Date()
     @State private var finished = false
 
-    private static let hole = CGPoint(x: 0.607, y: 0.452)            // keyhole position inside the 1848 x 851 key art
+    private static var hole: CGPoint { TitlePicture.current.hole }   // the gap of the door in the title picture
     private static let zoomTime = 0.8, pixelTime = 0.5, fadeTime = 0.2
     private static let zoom: CGFloat = 14
     private static let pixelWidths = [120, 76, 48, 30]
@@ -556,9 +556,9 @@ struct KeyholeTransition: View {
             let ins = proxy.safeAreaInsets
             let fullW = proxy.size.width + ins.leading + ins.trailing
             let fullH = proxy.size.height + ins.top + ins.bottom
-            let unit = min(fullW / TitleKeyhole.gridW, fullH / TitleKeyhole.gridH)     // same placement as the title
-            let art = PixelArt.cgImage("title_v5")
-            let imgW = TitleKeyhole.gridW * unit, imgH = TitleKeyhole.gridH * unit
+            let unit = TitlePicture.unit(CGSize(width: fullW, height: fullH))          // same placement as the title
+            let art = PixelArt.cgImage(TitlePicture.current.still)
+            let imgW = TitlePicture.width * unit, imgH = TitlePicture.height * unit
             let x0 = (fullW - imgW) / 2, y0 = (fullH - imgH) / 2
             let kh = CGPoint(x: x0 + Self.hole.x * imgW, y: y0 + Self.hole.y * imgH)
             let frames = art.map { Self.pixelFrames($0, aspect: fullW / fullH, scale: Self.zoom * imgW / CGFloat($0.width)) } ?? []
