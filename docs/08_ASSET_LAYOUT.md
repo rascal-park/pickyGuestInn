@@ -12,7 +12,7 @@
 | 4. 앱 연결 | `assets/characters`, `ui`, `fx` 등 아래 구조 | Claude | 확정안의 규격을 확인하고 복사해 앱에 연결한다 |
 
 - 분류 이름은 앱 폴더와 같게 쓴다: `characters`, `monsters`, `backgrounds`, `ui`, `fx`, `title`, `icon`, `codex`. 예: `assets/test/fx/fx_skill_tailor@3x.png`
-- 분류 폴더마다 `index.json`을 두고 파일명, 크기, `status`를 적는다. 시안은 `awaiting-approval`, 확정안은 `approved`와 승인 날짜(`approvedAt`)를 쓴다.
+- 분류 폴더마다 `index.json`을 두고 파일명, 크기, `status`를 적는다. 시안은 `awaiting-approval`, 확정안은 `approved`와 승인 날짜(`approvedAt`)를 쓴다. 쓰지 않기로 한 옛 시안은 `superseded`로 바꾼다.
 - 대표 승인 없이 `production`에 올리지 않는다. 승인 기록이 없으면 Claude도 앱에 연결하지 않는다.
 - 확정안을 고칠 때도 `test`에서 다시 시작한다. 승인되면 `production`의 같은 파일명에 덮어쓴다.
 - 떨어진 시안은 지워도 된다. 확정된 시안은 `production`으로 옮기고 `test`에 남기지 않는다.
