@@ -6,9 +6,11 @@
    node tools/balance/journey.js value      how much stronger a party gets from 소망 and 소원
    node tools/balance/journey.js nights     win chance, time and which guests shine, night by night
    --plan uses the night plan of nights.json (docs/32 §5) in any mode
+   --moves=now|tele|rules|slim   boss moves and elite abilities: as in the app / with wind-up / + 끊기·도발 / + only 슬라임킹 slams (docs/37)
+   --moves=plan|wait   slim + bosses levelled with nights.json "bosses" [hp, atk], front-row moves reach the back when the front is empty / + 거인 holds 쿵! for a wind-up
    Options: --hard=<enemy strength by night n>  --boss12=<final boss hp>  --blast=<witch radius>  --size=a,b  --quick  --scan  --lead=<guest in front>
    Candidate of docs/32: "--hard=n===1?1.1:1.5" --boss12=1.5 --blast=150. Without --hard and --boss12 the app's present numbers are used.
-   Not modelled: room-boss moves (only the slam), elite abilities, items and rule cards, events, changing guests, player skill. */
+   Not modelled: items and rule cards, events, changing guests, player skill. */
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
 const S = require('./sim.js'), { G, NAME, NEW, trios, mean, fight, lineup } = S;
 const rnd = Math.random;
@@ -41,6 +43,9 @@ function resize(waves, size, keep) {
       const kh = T(wave, hp) / T(out, hp), ka = T(wave, dps) / T(out, dps); out.forEach(e => { e[1] *= kh; e[2] *= ka; }); }
     return out; });
 }
+const BOSS_OF = { graveyard: 'skeleton_captain', antNest: 'ant_queen', wolfDen: 'wolf_alpha', mushroom: 'mushroom_lord', plains: 'orc_chief', dock: 'nol_captain', clocktower: 'clock_keeper', mountain: 'dragon_king', abyss: 'abyss_being' }, BOSS_NAME = { slime_king: '슬라임킹', skeleton_captain: '해골 기사단장', ant_queen: '여왕개미', wolf_alpha: '우두머리 늑대', mushroom_lord: '버섯 군주', orc_chief: '오크 대장', nol_captain: '놀 대장', clock_keeper: '시계탑 관리자', dragon_king: '용왕', abyss_being: '심연의 존재', dawn_guardian: '새벽 문 수호자' };
+/// Boss moves: now = the app today, tele = wind-up of docs/37, rules = + 끊기 and 도발, slim = + only 슬라임킹 slams
+const MOVES = { now: {}, tele: { tele: 1 }, rules: { tele: 1, cut: 1, taunt: 1 }, slim: { tele: 1, cut: 1, taunt: 1, oneSlam: 1 }, plan: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1 }, wait: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1, wait: 1 } };
 function encounter(n, room, elite, O) {
   if (n === 1) return { n, hard: O.plan ? O.plan.first || 1 : 1, w: resize([[s(.96, .82, 1), s(.96, .82, 1), s(.96, .82, 1)], [s(.96, .82, 1), m(.96, .82, 1), m(.96, .82, 1)]], O.size, O.keep).concat([[['king', .96, .82, 1]]]) };
   const r = R[room], extra = (r && n !== 12 && r.hp || 1), B12 = O.boss12 || O.plan && O.plan.boss12, boss = n === 12 && B12 ? [B12, BOSS[12][1]] : BOSS[n];
@@ -49,9 +54,10 @@ function encounter(n, room, elite, O) {
   if (P && P.waves) { const role = O.plan.roles[room]; waves = [waves[0]].concat(P.waves.map(t => [...t].map(c => r.k['abc'.indexOf(role['lhr'.indexOf(c)])].slice()))); }
   waves = resize(waves, O.size, O.keep);
   const over = boss ? 1 + .05 / (1 + .11 * (n - 1)) : 1; waves.forEach(x => x.forEach(e => { e[1] *= extra * over; }));
-  if (elite) { const e = waves[waves.length - 1][0]; e[1] *= 2.5; e[2] *= 1.3; }
-  if (boss) waves.push([['king', boss[0] * over, boss[1], 1]]);
-  return { n, hard: (P ? P.k : O.hard ? O.hard(n) : 1.35 - .022 * (n - 1)), w: waves };
+  if (elite) { const e = waves[waves.length - 1][0]; e[1] *= 2.5; e[2] *= 1.3; e[4] = ['barrier', 'charge', 'summon', 'rage'][Math.floor(rnd() * 4)]; }
+  const who = n === 12 ? 'dawn_guardian' : BOSS_OF[room], tune = O.plan && O.moves && O.moves.fix && O.plan.bosses && O.plan.bosses[who] || [1, 1];
+  if (boss) waves.push([['king', boss[0] * over * tune[0], boss[1] * tune[1], 1]]);
+  return { n, boss: n === 12 ? 'dawn_guardian' : BOSS_OF[room], hard: (P ? P.k : O.hard ? O.hard(n) : 1.35 - .022 * (n - 1)), w: waves };
 }
 /// One journey. The same three guests all the way (two on night 1). Records every night; `retry` keeps going after a lost night so late nights are measured too.
 function journey(trio, front, O) {
@@ -65,10 +71,10 @@ function journey(trio, front, O) {
     const buff = { atk: O.grow[0] * (n - 1), hp: O.grow[1] * (n - 1), haste: Math.min(.5, O.grow[2] * (n - 1)) };
     const hopes = n >= 5 ? trio : [], bonds = n >= 10 ? trio.slice(0, 2) : n >= 7 ? trio.slice(0, 1) : [];
     let f = null, tries = 0;
-    while (tries < (O.retry ? 4 : 1)) { tries++; f = fight(O.lead && party.includes(O.lead) ? ['innkeeper', O.lead, ...party.filter(x => x !== O.lead)] : lineup(party, front), enc, enc.hard, { grow: [0, 0], buff, hp0: tries > 1 ? null : hp, hopes, bonds }); if (f.win) break; }
+    while (tries < (O.retry ? 4 : 1)) { tries++; f = fight(O.lead && party.includes(O.lead) ? ['innkeeper', O.lead, ...party.filter(x => x !== O.lead)] : lineup(party, front), enc, enc.hard, { grow: [0, 0], buff, hp0: tries > 1 ? null : hp, hopes, bonds, moves: O.moves }); if (f.win) break; }
     if (tries > 1 || !f.win) dead = dead || n;
     if (!f.win && !O.retry) { out.push({ n, win: false, t: f.t }); break; }
-    out.push(Object.assign({ n, win: f.win, first: tries === 1, t: f.t, elite, casts: f.casts, castBy: f.castBy, tally: f.tally, M: f.M, end: f.end, fallen: f.fallen, shields: f.shields, party: party.length + 1, foes: enc.w.slice(0, 2).map(x => x.length), boss: !!BOSS[n] }));
+    out.push(Object.assign({ n, win: f.win, first: tries === 1, t: f.t, elite, casts: f.casts, castBy: f.castBy, tally: f.tally, M: f.M, end: f.end, fallen: f.fallen, shields: f.shields, party: party.length + 1, who: BOSS[n] && (enc.boss || 'slime_king'), cuts: f.cuts, foes: enc.w.slice(0, 2).map(x => x.length), boss: !!BOSS[n] }));
     const heal = .6 + (n > 1 && R[room] ? R[room].heal : 0) + (trio.includes('bathkeeper') ? .1 : 0);
     hp = {}; for (const id of ['innkeeper', ...trio]) hp[id] = Math.min(1, (f.end[id] == null ? 1 : f.end[id]) + heal);
   }
@@ -91,7 +97,7 @@ const WISH = {      // value of the scene; the wish needs value >= goal
 
 if (!isMainThread) { if (workerData.value) { const out = []; for (const i of workerData.list) for (const g of trios[i]) { const v = [0, 0, 0]; for (const e of S.ENC) { const line = lineup(trios[i], i % 2); [{}, { hopes: [g] }, { hopes: [g], bonds: [g] }].forEach((o, k) => { v[k] += S.power(line, e, 24, o) / 3; }); } out.push([g, v[1] - v[0], v[2] - v[0]]); } parentPort.postMessage(out); }
   else if (workerData.journey) { const { list, per, O, pick } = workerData; if (O.blast) NEW.num.blast = O.blast; if (O.hardExpr) O.hard = eval(O.hardExpr);
-  const res = []; for (const i of list) for (let j = 0; j < per; j++) { const q = trios[i].slice().sort(() => rnd() - .5), J = journey(q, j % 2, O); res.push(pick === 'rec' ? { trio: J.trio, dead: J.dead, nights: J.nights.map(r => r && r.win ? { n: r.n, boss: r.boss, t: r.t, g: Object.fromEntries(J.trio.slice(0, r.party - 1).map(g => [g, [HOPE[g](r), WISH[g](r)]])) } : null) } : { trio: J.trio, front: J.front, dead: J.dead, nights: J.nights.map(r => r && { n: r.n, win: r.win, first: r.first, t: r.t, boss: r.boss, casts: r.casts, end: r.end, witch: r.M && r.M.witch }) }); }
+  const res = []; for (const i of list) for (let j = 0; j < per; j++) { const q = trios[i].slice().sort(() => rnd() - .5), J = journey(q, j % 2, O); res.push(pick === 'rec' ? { trio: J.trio, dead: J.dead, nights: J.nights.map(r => r && r.win ? { n: r.n, boss: r.boss, t: r.t, g: Object.fromEntries(J.trio.slice(0, r.party - 1).map(g => [g, [HOPE[g](r), WISH[g](r)]])) } : null) } : { trio: J.trio, front: J.front, dead: J.dead, nights: J.nights.map(r => r && { n: r.n, win: r.win, first: r.first, t: r.t, boss: r.boss, casts: r.casts, end: r.end, who: r.who, cuts: r.cuts, witch: r.M && r.M.witch }) }); }
   parentPort.postMessage(res); } }
 const run = (O, per, pick) => { const n = Math.min(8, Math.max(2, require('os').cpus().length >> 1)); return Promise.all(Array.from({ length: n }, (_, k) => new Promise((ok, no) => {
   const list = trios.map((_, i) => i).filter(i => i % n === k); new Worker(__filename, { workerData: { journey: true, mode: 'design', runs: 1, design: { num: NEW.num, guests: NEW.guests }, seed: 1, list, per, O, pick } }).on('message', ok).on('error', no); }))).then(x => x.flat()); };
@@ -102,7 +108,7 @@ async function clear(O, per = 4) { const J = await run(O, per); const surv = n =
 const byGuest = J => { const all = J.filter(j => !j.dead).length / J.length; return G.map(g => { const L = J.filter(j => j.trio.includes(g)); return [g, L.filter(j => !j.dead).length / L.length - all]; }).sort((a, b) => b[1] - a[1]); };
 
 if (isMainThread && require.main === module) (async () => {
-  const mode = process.argv[2] || 'clear', extra = process.argv.find(a => a.startsWith('--hard=')), hardExpr = extra && 'n => ' + extra.slice(7), size = process.argv.find(a => a.startsWith('--size=')), b12 = process.argv.find(a => a.startsWith('--boss12=')), blast = process.argv.find(a => a.startsWith('--blast=')), base = { blast: blast && +blast.slice(8), plan: process.argv.includes('--plan') && JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'nights.json'), 'utf8')), grow: GROW.보통, boss12: b12 && +b12.slice(9), hardExpr, size: size && size.slice(7).split(',').map(Number), keep: true };
+  const mode = process.argv[2] || 'clear', extra = process.argv.find(a => a.startsWith('--hard=')), hardExpr = extra && 'n => ' + extra.slice(7), size = process.argv.find(a => a.startsWith('--size=')), b12 = process.argv.find(a => a.startsWith('--boss12=')), blast = process.argv.find(a => a.startsWith('--blast=')), mvArg = process.argv.find(a => a.startsWith('--moves=')), base = { moves: mvArg && MOVES[mvArg.slice(8)], blast: blast && +blast.slice(8), plan: process.argv.includes('--plan') && JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'nights.json'), 'utf8')), grow: GROW.보통, boss12: b12 && +b12.slice(9), hardExpr, size: size && size.slice(7).split(',').map(Number), keep: true };
   if (mode === 'clear') for (const g in GROW) { const c = await clear({ ...base, grow: GROW[g] }, process.argv.includes('--quick') ? 2 : 6);
     console.log(`[${g}] 완주 ${pct(c.rate)}  밤별 생존 ` + Array.from({ length: 12 }, (_, i) => pct(c.surv(i + 1))).join(' '));
     const T = n => mean(c.J.flatMap(j => j.nights.filter(r => r && r.n === n && r.win).map(r => r.t)).concat([])); console.log('  이긴 전투 길이(초) ' + Array.from({ length: 12 }, (_, i) => T(i + 1).toFixed(0)).join(' '));
@@ -111,7 +117,9 @@ if (isMainThread && require.main === module) (async () => {
     const left = r => mean(Object.values(r.end)), dead = r => Object.values(r.end).some(v => v <= 0) ? 1 : 0, first = L => L.filter(x => x[1].first).length / L.length, eff = {};
     for (let n = 1; n <= 12; n++) { const L = at(J, n), all = mean(L.map(x => left(x[1]))); eff[n] = Object.fromEntries(G.map(g => { const w = L.filter(x => x[0].includes(g)); return [g, w.length ? mean(w.map(x => left(x[1]))) - all : 0]; })); }
     for (let n = 1; n <= 12; n++) { const L = at(J, n), K = at(Jg, n), d = G.map(g => [g, eff[n][g] - mean(Object.values(eff).map(e => e[g]))]).sort((a, b) => b[1] - a[1]), show = L2 => L2.map(x => NAME[x[0]] + ' ' + (x[1] * 100).toFixed(0)).join(', ');
-      console.log(String(n).padStart(2) + '밤  이길 확률 ' + pct(first(L)) + ' / ' + pct(first(K)) + '  시간 ' + mean(L.map(x => x[1].t)).toFixed(0) + '초  남은 체력 ' + pct(mean(L.map(x => left(x[1])))) + '  누군가 쓰러짐 ' + pct(mean(L.map(x => dead(x[1])))) + '  빛나는 손님: ' + show(d.slice(0, 4)) + ' | 힘든 손님: ' + show(d.slice(-3))); } }
+      console.log(String(n).padStart(2) + '밤  이길 확률 ' + pct(first(L)) + ' / ' + pct(first(K)) + '  시간 ' + mean(L.map(x => x[1].t)).toFixed(0) + '초  남은 체력 ' + pct(mean(L.map(x => left(x[1])))) + '  누군가 쓰러짐 ' + pct(mean(L.map(x => dead(x[1])))) + '  빛나는 손님: ' + show(d.slice(0, 4)) + ' | 힘든 손님: ' + show(d.slice(-3))); }
+    for (const n of [4, 8, 11, 12]) { const L = at(J, n), K = at(Jg, n), ids = [...new Set(L.map(x => x[1].who))]; console.log('  ' + n + '밤 보스별 이길 확률: ' + ids.map(id => { const a = L.filter(x => x[1].who === id), b = K.filter(x => x[1].who === id); return BOSS_NAME[id] + ' ' + pct(first(a)).trim() + '/' + pct(first(b)).trim() + ' (' + mean(a.map(x => x[1].t)).toFixed(0) + '초)'; }).join(', ')); }
+    const gi = J.filter(j => j.trio.includes('giant')).flatMap(j => j.nights.filter(r => r && r.boss)); console.log('  거인이 있을 때 보스전 한 번에 끊기 ' + mean(gi.map(r => r.cuts || 0)).toFixed(2) + '회'); }
   if (mode === 'waves') { const only = (process.argv.find(a => a.startsWith('--only=')) || '--only=').slice(7);
   for (const [name, O] of [['지금 3+4', {}], ['3+3 총량 유지', { size: [3, 3], keep: true }], ['3+3 그냥 줄임', { size: [3, 3], keep: false }], ['4+4 총량 유지', { size: [4, 4], keep: true }], ['4+5 총량 유지', { size: [4, 5], keep: true }], ['5+6 총량 유지', { size: [5, 6], keep: true }], ['4+5 그냥 늘림', { size: [4, 5], keep: false }], ['지금 3+4, 폭발 150', { blast: 150 }], ['4+4, 폭발 150', { size: [4, 4], keep: true, blast: 150 }]].filter(x => x[0].includes(only))) {
     const c = await clear({ ...base, size: undefined, ...O }, 3), nw = c.J.flatMap(j => j.nights).filter(r => r && r.win), W = nw.flatMap(r => r.witch).filter(x => x[1] > 1), g = byGuest(c.J);

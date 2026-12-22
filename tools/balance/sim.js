@@ -30,7 +30,11 @@ const PAIRS = { fire:['hunter','witch'], needle:['tailor'], warp:['clockmaker','
   shard:['potter','tailor'], express:['courier','hunter'], farewell:['ferryman'], bastion:['giant','potter'], warmth:['bathkeeper','cook'], beacon:['guide','ferryman'], dash:['rabbit','courier'],
   breath:['dragon','witch'], chime:['clockmaker','bard'], spring:['bathkeeper','rabbit'] };
 
+// Room-boss moves and elite abilities (docs/16, docs/37). Only used when opt.moves is set (journey.js --moves). Minion: [kind, hp x, atk x, cooldown x, hp share]
+const MINION = { slime:['slime',1,1,1,.6], wolf_pup:['slime',.8,1,.8,.8], skeleton:['warrior',.95,1.1,.95,.8], gate:['warrior',.95,1.1,.95,.7], ant:['slime',.9,1,.8,.7], nol_archer:['mage',1.1,1.25,.95,.7], eyeball:['mage',1.3,1.5,.9,.7] };
+const EVERY = { skeleton_captain:[9,9], ant_queen:[15,10], wolf_alpha:[12,8], mushroom_lord:[7,6], orc_chief:[10,10], nol_captain:[10,8], clock_keeper:[12,8], dragon_king:[15,15], abyss_being:[8,8], dawn_guardian:[10,20] };
 function fight(party, enc, hard, opt = {}) {
+  const mv = opt.moves, boss = enc.boss || 'slime_king', cuts = { n: 0 };
   const cur = MODE === 'current', grow = opt.grow && opt.grow.length === 2 ? opt.grow : [.12, .10], B = opt.buff || {}, atkB = 1 + grow[0] * (enc.n - 1) + (B.atk || 0), hpB = 1 + grow[1] * (enc.n - 1) + (B.hp || 0);
   const bonds2 = new Set(opt.bonds === 'all' ? party : opt.bonds || []), bd = id => bonds2.has(id), tally = {}, wish = (id, v = 1) => { tally[id] = (tally[id] || 0) + v; };
   const fhp = (1 + .11 * (enc.n - 1)) * hard, fatk = (1 + .03 * (enc.n - 1)) * Math.sqrt(hard);
@@ -65,8 +69,43 @@ function fight(party, enc, hard, opt = {}) {
   const addCh = () => { if (!S.chorus) return; chor = chor.filter(t => t > clock); for (let i = 0; i < (S.chime ? 2 : 1); i++) if (chor.length < (S.chime ? 4 : 3)) chor.push(clock + 6); };
   const near = (p, L) => L.sort((a, b) => dist(a, p) - dist(b, p));
   function explode(s, c) { if (c > 2) return; addCh(); s.burn = 0; for (const f of alive(F)) if (f !== s && dist(f, s) <= (S.tome ? 156 : 120)) { hurt(f, 10, null); if (c < 2) { f.burn = 3; f.bt = 1; explode(f, c + 1); } } }
+  function minion(name, share) { const n = alive(F).length; if (n >= 5) return; const m = MINION[name], s = FO[m[0]], u = mk(m[0], false, [s[0] * m[1] * (share || m[4]), s[1] * m[2], s[2] * m[3], s[3]], Math.min(n, 3), fhp, fatk); u.row = n < 2 ? 0 : 1; u.busy = 0; F.push(u); }
+  const someone = L => L[Math.floor(rnd() * L.length)], phase = u => u.p3 ? 3 : u.p2 ? 2 : 1;
+  /// One boss move: whom it hits is fixed when the wind-up starts. [wind-up, action]
+  function moveOf(u) {
+    const al = alive(A), row = al.filter(a => !a.row), front = row.length || !mv.fix ? row : al, p2 = u.p2, single = L => { const t = mv.taunt && al.find(a => a.taunt > clock); return t || someone(L); }, strike = (L, m, t = 1) => [t, () => L.forEach(a => hurt(a, u.atk * m, u))];
+    switch (boss) {
+      case 'skeleton_captain': return [strike(front, 1)].concat(p2 && (!mv.fix || (u.odd = !u.odd)) ? [[1, () => minion('skeleton', mv.fix ? .4 : 0)]] : []);
+      case 'ant_queen': return [[1, () => { minion('ant'); minion('ant'); }]].concat(p2 ? [strike([single(al)], .8)] : []);
+      case 'wolf_alpha': return [[1, () => minion('wolf_pup')]];
+      case 'mushroom_lord': return [strike(p2 ? al : al.slice().sort(() => rnd() - .5).slice(0, 2), .4)];
+      case 'orc_chief': return [strike([mv.taunt && al.find(a => a.taunt > clock) || front[0] || al[0]], 1.5, 1.4)];
+      case 'nol_captain': return [p2 ? [1, () => F.forEach(f => { if (f !== u) f.howl = clock + 5; })] : [1, () => minion('nol_archer')]];
+      case 'clock_keeper': { const t = someone(al); return [[1, () => { t.busy = Math.max(t.busy, 3); t.pend = null; }]]; }
+      case 'dragon_king': return [strike(p2 ? al : front, 1.2, 1.4)];
+      case 'abyss_being': u.eyes = (u.eyes || 0) + 1; return [strike([single(al)], 1.3, 1.4)].concat(u.eyes % 2 ? [] : [[1, () => minion('eyeball')]]);
+      case 'dawn_guardian': { if (!p2) return [[1, () => minion('gate')]]; if (al.length < 2) return []; const t = someone(al.filter(a => a !== u.last)); u.last = t; return [[1.4, () => { if (t.on) { t.busy = Math.max(t.busy, 10); t.pend = null; t.sealed = true; } }]]; }
+    } return []; }
+  function bossTick(u, dt) {
+    if (u.immune > clock) return;
+    if (u.wind) { if (u.busy <= 0) u.wind[0][0] -= dt; if (u.wind[0][0] <= 0) { const f = u.wind.shift()[1]; if (!u.wind.length) u.wind = null; f(); } return; }
+    if (!EVERY[boss]) return; if (u.bt2 == null) u.bt2 = 8; u.bt2 -= dt; const every = EVERY[boss][u.p2 ? 1 : 0];
+    if (!mv.tele) { if (u.bt2 <= 0) { u.bt2 = every; moveOf(u).forEach(m => m[1]()); } return; }
+    const lead = ['orc_chief', 'dragon_king', 'abyss_being'].includes(boss) || boss === 'dawn_guardian' && u.p2 ? 1.4 : 1;
+    if (u.bt2 <= lead && u.busy <= 0 && !u.pend) { const m = moveOf(u); u.bt2 = every; if (m.length) u.wind = m; } }
+  function bossPhase(u) { const q = u.hp / u.hpM, d = boss === 'dawn_guardian';
+    if (!u.p2 && q <= (d ? .66 : .5)) u.p2 = true; else if (d && u.p2 && !u.p3 && q <= .33) u.p3 = true; else return;
+    u.immune = clock + 1.5; u.busy = 1.5; u.pend = null; u.wind = null; if (u.p3) return;
+    if (boss === 'slime_king') { minion('slime'); minion('slime'); } if (boss === 'skeleton_captain') { minion('skeleton', mv.fix ? .4 : 0); if (!mv.fix) minion('skeleton'); }
+    if (boss === 'wolf_alpha') u.howl = clock + 8; if (boss === 'orc_chief') u.bt2 = Math.min(u.bt2, 3); if (d) u.bt2 = 3; }
+  function eliteTick(u, dt) { if (u.elite === 'rage') { if (u.hp <= u.hpM * .5) u.p2 = true; return; } if (u.elite === 'barrier') return;
+    if (u.et == null) u.et = u.elite === 'charge' ? 10 : 15; u.et -= dt; if (u.et > 0) return;
+    if (u.elite === 'charge') { u.et = 10; const al = alive(A), t = mv.taunt && al.find(a => a.taunt > clock) || al.find(a => !a.row) || al[0]; if (t) hurt(t, u.atk * 1.5, u); }
+    else if (alive(F).length < 4) { u.et = 15; const w = enc.w[wave][1], s = FO[w[0]], n = alive(F).length, m = mk(w[0], false, [s[0] * w[1], s[1] * w[2], s[2] * w[3], s[3]], n, fhp, fatk); m.row = n < 2 ? 0 : 1; m.busy = 0; F.push(m); } }
+  const foeSpeed = u => { let c = 1; if (F.some(f => f.on && f.p3)) c *= .75; else if (u.p2) c *= u.elite ? .77 : .85; if (u.id === 'king' && boss === 'orc_chief' && u.p2) c *= .77; if (u.howl > clock) c *= .77; if (u.id !== 'king' && boss === 'wolf_alpha' && F.some(f => f.on && f.id === 'king' && f.howl > clock)) c *= .77; return c; };
   function hurt(u, v, src) {
     if (!u.on) return;
+    if (mv && !u.ally) { if (u.immune > clock) return; if (boss === 'abyss_being' && src && src.ally && F.some(f => f.on && f.p2 && f.id === 'king') && rnd() < .2) return; }
     if (u.ally && src && (u.dodge > 0 || (S.spring && u.id === 'rabbit' && rnd() < .15))) { if (u.id === 'rabbit') { wish('rabbit'); } if (u.dodge > 0) u.dodge--; if (S.dash) hurt(src, 8, null); if (S.spring) heal(u, u.hpM * .05); return; }
     if (u.ally && src && u.id === 'rabbit') M.taken++; if (!u.ally && src && src.casting) { M.skillHits += src.id === 'hunter' ? 1 : 0; if (src.id === 'hunter' && u.id === 'king') M.bossShots++; M.backHits += src.id === 'hunter' && u.row ? 1 : 0; }
     if (!u.ally && u.mark > clock) v *= cur ? 1.25 : N.mark;
@@ -82,6 +121,8 @@ function fight(party, enc, hard, opt = {}) {
     if (lit && src === lit && !u.ally) ignite(u, 1); if (u.id === 'giant') wish('giant', v); u.hp -= v; if (src && src.ally) dealt[src.id] = (dealt[src.id] || 0) + v0;
     if (S.bastion && u.id === 'giant' && src && src.on) hurt(src, 6, null);
     if (u.ally) { const q = u.hp / u.hpM; if (q < M.low) M.low = q; if (q < .5) u.wasLow = true; if (u.id === 'giant' && src) M.giantHits++; }
+    if (mv && u.id === 'king' && u.hp > 0) bossPhase(u);
+    if (u.hp <= 0 && u.id === 'king') A.forEach(a => { if (a.sealed) { a.sealed = false; a.busy = 0; } });
     if (u.hp <= 0) { u.on = false; u.pend = null; if (!u.ally) { M.last = src ? src.id : ''; if (u.id === 'king') M.bossBy = M.last; if (!alive(F).length) M.waveEnds.push(M.last); }
       if (!u.ally) {
         if (cur) { if (rnd() < .3) { const r = A.find(a => a.on && a.id === 'rabbit'); if (r) r.dodge = 1; } if (src && src.id === 'swordsman') src.nb = 1.3; if (src && src.id === 'courier') src.cd = Math.max(0, src.cd - .4);
@@ -120,9 +161,9 @@ function fight(party, enc, hard, opt = {}) {
       case 'rabbit': { const b = fo.filter(f => f.row)[0] || t; hurt(b, p * k[0], u); u.dodge = 2; if (bd('rabbit')) al.forEach(a => { if (!a.row) a.dodge = Math.max(a.dodge, 1); }); break; }
       case 'tailor': low(2).forEach(a => { wall(a, a.hpM * k[0]); if (bd('tailor')) gain(a, N.bondTailor); }); break;
       case 'potter': wall(u, u.hpM * k[0]); al.forEach(a => a !== u && !a.row && wall(a, a.hpM * k[1])); break;
-      case 'giant': fo.filter(f => !f.row || bd('giant')).forEach(f => { f.busy = Math.max(f.busy, bd('giant') ? N.bondGiant : k[0]); f.pend = null; hurt(f, p * k[1], u); }); u.taunt = clock + 4; break;
+      case 'giant': fo.filter(f => !f.row || bd('giant')).forEach(f => { f.busy = Math.max(f.busy, bd('giant') ? N.bondGiant : k[0]); f.pend = null; if (mv && mv.cut && f.wind) { f.wind = null; f.bt2 = EVERY[boss][f.p2 ? 1 : 0] / 2; cuts.n++; } hurt(f, p * k[1], u); }); u.taunt = clock + 4; break;
       case 'cook': al.forEach(a => heal(a, a.hpM * k[0], 'cook')); low().forEach(a => heal(a, a.hpM * k[1], 'cook')); break;
-      case 'bathkeeper': al.forEach(a => { a.regen = bd('bathkeeper') ? N.bondBath : 4; a.rv = a.hpM * k[0]; a.guard = clock + 4; }); break;
+      case 'bathkeeper': al.forEach(a => { a.regen = bd('bathkeeper') ? N.bondBath : 4; a.rv = a.hpM * k[0]; a.guard = clock + 4; if (mv && bd('bathkeeper') && a !== u && a.busy > .6) { a.busy = 0; a.sealed = false; } }); break;
       case 'bard': al.forEach(a => a.buff = clock + 6); break;
       case 'clockmaker': M.given += k[0] * (al.length - 1); al.forEach(a => a !== u && gain(a, k[0])); if (bd('clockmaker')) { const q = al.find(a => a.id === 'innkeeper'); if (q) gain(q, N.bondClock); } fo.forEach(f => f.busy = Math.max(f.busy, k[1])); break;
       case 'guide': { const b = fo.slice().sort((a, c) => c.atk / c.cdb - a.atk / a.cdb)[0]; if (b) { b.focus = clock + 5; b.mark = clock + 5; hurt(b, p * k[1], u); } low().forEach(a => heal(a, a.hpM * k[0])); break; }
@@ -130,7 +171,7 @@ function fight(party, enc, hard, opt = {}) {
     lit = null; u.casting = false; if (T.step >= 3) al.forEach(a => a !== u && gain(a, N.stepCast)); }
   function strike(u, t) {
     if (!u.on) return; if (!t.on) { t = alive(u.ally ? F : A)[0]; if (!t) return; } u.n++;
-    if (!u.ally) { if (u.id === 'king' && u.n % 4 === 0) alive(A).filter(a => !a.row).forEach(a => hurt(a, u.atk * .9, u)); else hurt(t, u.atk, u); return; }
+    if (!u.ally) { if (u.id === 'king' && u.n % 4 === 0 && !(mv && mv.oneSlam && boss !== 'slime_king')) alive(A).filter(a => !a.row).forEach(a => hurt(a, u.atk * .9, u)); else hurt(t, u.atk, u); return; }
     let d = pow(u) * u.nb; u.nb = 1;
     if (!cur) { hurt(t, d, u); gain(u, N.attack); return; }
     d *= (1 + .04 * song.filter(s => s > clock).length) * (1 + .1 * chor.filter(s => s > clock).length); if (u.bm > 1) { if (t.burn > 0) d *= u.bm; u.bm = 1; }
@@ -142,26 +183,27 @@ function fight(party, enc, hard, opt = {}) {
     if (u.id === 'hunter' && S.fire && u.n % 3 === 0) { t.burn = 3; t.bt = 1; }
     if (u.id === 'innkeeper') { if (u.n % 4 === 0) bonds(u, t); if (u.n % 5 === 0) alive(A).forEach(a => a.hp = Math.min(a.hpM, a.hp + (S.warmth ? 6 : 5))); }
     if (u.id === 'tailor' && u.n % 3 === 0) low()[0].sh += 18; }
-  function spawn() { F = enc.w[wave].map((w, i) => { const s = FO[w[0]], k = w[0] === 'king'; const u = mk(w[0], false, [s[0] * w[1], s[1] * w[2], s[2] * w[3], s[3]], i, fhp, fatk); if (k) { u.x = W - 170; u.y = 105; } return u; });
+  function spawn() { F = enc.w[wave].map((w, i) => { const s = FO[w[0]], k = w[0] === 'king'; const u = mk(w[0], false, [s[0] * w[1], s[1] * w[2], s[2] * w[3], s[3]], i, fhp, fatk); if (k) { u.x = W - 170; u.y = 105; } if (mv && w[4]) { u.elite = w[4]; if (u.elite === 'barrier') u.sh = 40; } return u; });
     for (const a of alive(A)) { if (cur && a.id === 'potter') a.sh = Math.max(a.sh, 25); if (S.bastion && !a.row) a.sh += 15; if (S.dash && !a.row) a.dodge = 1; if (T.wall >= 2) wall(a, a.hpM * N.wallWave); if (T.warm >= 2) heal(a, a.hpM * N.warmWave); } }
   if (cur && has('bathkeeper')) A.forEach(a => a.hp = Math.min(a.hpM, a.hp * 1)); spawn();
   const dt = .05, lim = 240;
   while (clock < lim) { clock += dt; { let c = 0; for (const f of F) if (f.on && f.burn > 0) c++; b2 = c >= 2 ? b2 + dt : 0; b3 = c >= 3 ? b3 + dt : 0; if (b2 > M.burn2) M.burn2 = b2; if (b3 > M.burn3) M.burn3 = b3; }
     for (const u of A.concat(F)) { if (!u.on) continue;
       if (u.burn > 0) { u.burn -= dt; u.bt -= dt; if (u.bt <= 0) { u.bt = 1; hurt(u, cur ? 3 : N.burn * atkB * (T.ember >= 3 ? N.emberDmg3 : T.ember >= 2 ? N.emberDmg : 1), null); } }
+      if (mv && !u.ally) { if (u.id === 'king') bossTick(u, dt); else if (u.elite) eliteTick(u, dt); }
       if (u.regen > 0) { u.regen -= dt; heal(u, u.rv * dt, 'bathkeeper'); }
       if (u.busy > 0) u.busy -= dt; if (u.pend && clock >= u.pend[1]) { const p = u.pend; u.pend = null; strike(u, p[0]); }
-      if (!u.on || u.busy > 0) continue; u.cd -= dt; const t = pick(u); if (!t) continue;
-      if (!cur && u.ally && u.mana >= u.cost) { u.mana = 0; u.busy = .5; cast(u, t); continue; }
+      if (!u.on || u.busy > 0 || u.wind) continue; u.cd -= dt; const t = pick(u); if (!t) continue;
+      if (!cur && u.ally && u.mana >= u.cost && !(mv && mv.wait && u.id === 'giant' && F.some(f => f.on && f.id === 'king' && !f.wind && EVERY[boss] && (f.bt2 == null ? 8 : f.bt2) < 4))) { u.mana = 0; u.busy = .5; cast(u, t); continue; }
       if (u.cd <= 0) { let c = 1; if (u.ally) { if (u.haste > clock) c *= cur ? .8 : N.haste; if (S.express && clock < 10) c *= .7; if (S.warp && u.id === 'witch') c *= .75; }
-        if (u.ally) c *= 1 - (B.haste || 0); if (u.ally && u.buff > clock && bd('bard')) c *= .85; u.cd = u.cdb * c; const rg = u.rg && !(u.id === 'innkeeper' && !u.row); u.busy = rg ? .34 : .42; u.pend = [t, clock + (rg ? .17 : .2)]; } }
+        if (u.ally) c *= 1 - (B.haste || 0); if (u.ally && u.buff > clock && bd('bard')) c *= .85; if (mv && !u.ally) c *= foeSpeed(u); u.cd = u.cdb * c; const rg = u.rg && !(u.id === 'innkeeper' && !u.row); u.busy = rg ? .34 : .42; u.pend = [t, clock + (rg ? .17 : .2)]; } }
     if (cur) { const ck = A.find(a => a.on && a.id === 'clockmaker'), co = A.find(a => a.on && a.id === 'cook');
       if (ck && (clockT -= dt) <= 0) { clockT = 8; const o = alive(A).filter(a => a !== ck).sort((a, b) => b.cd - a.cd)[0]; if (o) o.haste = clock + 4; }
       if (co && (cookT -= dt) <= 0) { const h = alive(A).filter(a => a.hp < a.hpM).sort((a, b) => a.hp / a.hpM - b.hp / b.hpM)[0]; cookT = h ? 12 : 3; if (h) heal(h, h.hpM * .12); } }
     if (!alive(F).length && (gap += dt) > 1) { gap = 0; if (++wave >= enc.w.length) break; spawn(); }
     if (!cur && !revived && bd('cook') && fallen && A.some(a => a.on && a.id === 'cook')) { const d = A.find(a => !a.on); if (d) { revived = true; d.on = true; d.hp = d.hpM * N.bondCook; d.burn = 0; d.busy = .5; } }
     if (!alive(A).length) break; }
-  return { tally, fallen, win: alive(A).length > 0 && wave >= enc.w.length, t: clock, casts, first, dealt, castBy, T, S, M, shields: alive(A).filter(a => a.sh > 0).length, end: Object.fromEntries(A.map(a => [a.id, a.on ? a.hp / a.hpM : 0])) }; }
+  return { tally, fallen, cuts: cuts.n, win: alive(A).length > 0 && wave >= enc.w.length, t: clock, casts, first, dealt, castBy, T, S, M, shields: alive(A).filter(a => a.sh > 0).length, end: Object.fromEntries(A.map(a => [a.id, a.on ? a.hp / a.hpM : 0])) }; }
 
 const lineup = (g, front) => { const s = g.slice().sort((a, b) => (TANK[b] || 0) - (TANK[a] || 0)); return front ? ['innkeeper', ...s] : [...s.slice(0, 2), 'innkeeper', ...s.slice(2)]; };
 const trios = []; for (let a = 0; a < 16; a++) for (let b = a + 1; b < 16; b++) for (let c = b + 1; c < 16; c++) trios.push([G[a], G[b], G[c]]);
