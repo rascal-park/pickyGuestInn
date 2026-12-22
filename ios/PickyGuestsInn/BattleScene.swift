@@ -143,6 +143,7 @@ final class BattleScene: SKScene, ObservableObject {
         var hp: CGFloat, maxHp: CGFloat, shield: CGFloat = 0, burn: TimeInterval = 0, burnTick: TimeInterval = 0
         var cd: TimeInterval, home: CGPoint, row = 0, attacks = 0, busy: TimeInterval = 0, alive = true
         var pending: (target: Unit, at: TimeInterval)?
+        var wordAt: TimeInterval = -1, wordStep = 0          // last word shown over this unit (pop)
         var dodges = 0                       // attacks avoided for sure (토끼 스킬)
         // docs/31 mana skills
         var mana: CGFloat = 0, manaMax: CGFloat = 0, hitManaAt: TimeInterval = -9
@@ -240,7 +241,7 @@ final class BattleScene: SKScene, ObservableObject {
         let id: Int
         var artId: String, name: String, row: Int, hp: Int, maxHp: Int, shield: Int, alive: Bool, broke: Bool = false
         var states: [String] = []      // HUD icon ids, most urgent first
-        var mana = 0, manaMax = 0, grown = false, wish = ""      // docs/31: mana bar, open bond, "소망 3/6" or "소원 1/3"
+        var mana = 0, manaMax = 0, grown = false, wish = "", wishFill = 0.0      // docs/31: mana bar, open bond, "소망 막은 피해 120/250", share of the 소망
         var sealLeft = 0, holding = false, blink = false            // 봉인 seconds / 거인 keeps 쿵! for the boss's next warning
     }
     /// HP and its maximum are rounded the same way, so a full bar never reads 122/121.
@@ -254,6 +255,7 @@ final class BattleScene: SKScene, ObservableObject {
                               shield: Int(u.shield.rounded(.up)), alive: u.alive, broke: u.alive && clock < u.shieldBrokeUntil)
             s.mana = Int(u.mana); s.manaMax = Int(u.manaMax); s.grown = u.grown
             s.wish = wishNote(u)
+            if !u.hoped, let goal = hopeGoals[u.spec.id], goal > 0 { s.wishFill = Double(min(1, (hopeProgress[u.spec.id] ?? 0) / goal)) }
             if u.alive, u.sealedBy != nil { s.sealLeft = Int(u.busy.rounded(.up)) }
             if holdsBack(u) { s.holding = true; s.blink = !reduceMotion && Int(clock * 3) % 2 == 0 }
             if u.alive { s.states = [("stun", clock < u.stunUntil), ("seal", u.sealedBy != nil), ("taunt", clock < u.tauntUntil), ("evade", u.dodges > 0)].filter { $0.1 }.map { $0.0 } }
@@ -453,6 +455,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     // MARK: start
     func start(party: [PartyMember], buffs: Buffs, encounter: Encounter, rules: Set<String> = []) {
+        showing = [:]; waiting = [:]
         self.rules = rules; curfewWon = false; bellT = 30; vanT = 0; waveFirst = false; sharing = false; lamping = false
         world.children.filter { $0.zPosition > -5 }.forEach { $0.removeFromParent() }
         links = []; bolts = []; litSynergies = []; allies = []; foes = []; wave = 0; waveGap = 0; clock = 0; lastUpdate = 0; chainText = ""
@@ -489,7 +492,7 @@ final class BattleScene: SKScene, ObservableObject {
         if has(.step, 2), let a = allies.first(where: { $0.alive && $0.theme == .step }) { synFx("dash", at: a, name: InnTheme.step.name) }
         linkAll()
         if rules.contains("k_dew"), let w = allies.filter({ $0.alive }).min(by: { $0.hp / $0.maxHp < $1.hp / $1.maxHp }) { w.shield += w.maxHp * 0.25; pop("이슬 방벽", at: w, .cyan) }   // 아침 이슬병
-        if rules.contains("k_pin"), synergyText.count >= 2 { for a in allies where a.alive { a.immuneUntil = 3 }; banner("금빛 핀: 3초 무적") }   // 금빛 핀
+        if rules.contains("k_pin"), synergyText.count >= 2 { for a in allies where a.alive { a.immuneUntil = 3 }; notice("k_pin", "금빛 핀 · 3초 무적") }   // 금빛 핀
         waveText = encounter.title
         speedMultiplier = 1; halted = false; speed = 1
         phase = .fight
@@ -930,7 +933,7 @@ final class BattleScene: SKScene, ObservableObject {
         }
         if rules.contains("k_bell") {                                           // 놋쇠 종: every 30s all foes stunned 1s
             bellT -= dt
-            if bellT <= 0 { bellT = 30; for f in foes where f.alive { f.busy = max(f.busy, 1); f.pending = nil }; banner("놋쇠 종!"); InnSound.play("phase", volume: 0.3) }
+            if bellT <= 0 { bellT = 30; for f in foes where f.alive { f.busy = max(f.busy, 1); f.pending = nil }; notice("k_bell", "놋쇠 종 · 적 1초 기절"); InnSound.play("phase", volume: 0.3) }
         }
         moveBolts(dt)
         allies.forEach { $0.refreshBars() }; foes.forEach { $0.refreshBars() }
@@ -1075,18 +1078,28 @@ final class BattleScene: SKScene, ObservableObject {
     /// HUD note of a guest whose bond is locked.
     private func wishNote(_ u: Unit) -> String {
         guard !u.grown, let w = SkillBook.wishes[u.spec.id], let goal = hopeGoals[u.spec.id] else { return "" }
-        if !u.hoped { return "소망 \(Int(min(goal, hopeProgress[u.spec.id] ?? 0)))/\(Int(goal))" }
-        guard u.wishReady else { return "소망 이룸" }
-        guard w.counted else { return "소원 도전" }
+        if !u.hoped { return "소망 \(w.count) \(Int(min(goal, hopeProgress[u.spec.id] ?? 0)))/\(Int(goal))" }
+        guard u.wishReady else { return "소망 이룸 · 스킬 +30%" }
+        guard w.counted else { return "소원 " + w.aim }
         let now: Int
         switch u.spec.id {
         case "hunter": now = tonight.bossShots
         case "librarian": now = tonight.marks
         case "giant": now = tonight.giantHits
         case "rabbit": now = tonight.dodged
-        default: return "소원 도전"
+        default: return "소원 " + w.aim
         }
-        return "소원 \(min(w.need, now))/\(w.need)"
+        return "소원 \(w.aim) \(min(w.need, now))/\(w.need)"
+    }
+
+    /// A party member with what has happened so far tonight (guest panel opened during the fight).
+    func memberNow(_ m: PartyMember) -> PartyMember {
+        guard let u = guest(m.id) else { return m }
+        var out = m
+        out.wish = hopeProgress[m.id] ?? m.wish
+        if u.hoped { out.hope = true }
+        if u.grown { out.grown = true }
+        return out
     }
 
     /// 소망 and 소원 that look at who casts and when.
@@ -1478,6 +1491,7 @@ final class BattleScene: SKScene, ObservableObject {
         phase = win ? .won : .lost
         foes.forEach { clearWarning($0) }
         if win, foes.contains(where: { $0.spec.id == "dawn_guardian" }) { line = nil; say("fall") }
+        showing.values.forEach { $0.removeFromParent() }; showing = [:]; waiting = [:]      // the result does not wait for older news
         banner(win ? "밤이 한 번 지났다" : "여관의 불이 꺼졌다")
         InnSound.play(win ? "victory" : "defeat"); InnHaptic.fire(win ? .win : .lose)
         var left: [String: CGFloat] = [:]
@@ -2085,17 +2099,54 @@ final class BattleScene: SKScene, ObservableObject {
     private func pop(_ text: String, at u: Unit, _ color: UIColor) {
         let l = SKLabelNode(text: text)
         l.fontName = "AvenirNext-Bold"; l.fontSize = 13; l.fontColor = color
-        l.position = CGPoint(x: u.x + CGFloat.random(in: -8...8), y: u.y + u.spec.top + 18)
+        // Numbers may overlap a little, words may not: a word that follows another within 0.35 s starts one line higher.
+        let number = text.first.map { $0.isNumber || $0 == "+" } ?? true
+        if !number { u.wordStep = clock - u.wordAt < 0.35 ? (u.wordStep + 1) % 4 : 0; u.wordAt = clock }
+        l.position = CGPoint(x: u.x + (number ? CGFloat.random(in: -8...8) : 0), y: u.y + u.spec.top + 18 + (number ? 0 : CGFloat(u.wordStep) * 17))
         l.zPosition = 900; world.addChild(l)
         l.run(.sequence([.group([.moveBy(x: 0, y: 26, duration: 0.7), .fadeOut(withDuration: 0.7)]), .removeFromParent()]))
     }
 
-    private func banner(_ text: String) {
-        let l = SKLabelNode(text: text)
-        l.fontName = "AvenirNext-Heavy"; l.fontSize = 26; l.fontColor = UIColor(red: 0.95, green: 0.8, blue: 0.6, alpha: 1)
-        l.position = CGPoint(x: size.width / 2, y: size.height * 0.68); l.zPosition = 1000; l.alpha = 0
-        world.addChild(l)
-        l.run(.sequence([.fadeIn(withDuration: 0.25), .wait(forDuration: 1.1), .fadeOut(withDuration: 0.4), .removeFromParent()]))
+    // MARK: announcements. Two lines that never meet: the centre (bosses, elites, wishes, result) and the top left (small items).
+    // One text at a time on each line, the next one waits.
+    private struct News { let text: String, icon: String? }
+    private var showing: [Bool: SKNode] = [:], waiting: [Bool: [News]] = [:]       // key: true = small item
+
+    private func banner(_ text: String) { announce(News(text: text, icon: nil), item: false) }
+    private func notice(_ relic: String, _ text: String) { announce(News(text: text, icon: "relic_" + relic), item: true) }
+
+    private func announce(_ news: News, item: Bool) {
+        guard showing[item] != nil else { show(news, item: item); return }
+        var line = waiting[item] ?? []
+        if line.last?.text != news.text, line.count < 4 { line.append(news) }
+        waiting[item] = line
+    }
+
+    private func show(_ news: News, item: Bool) {
+        let holder = SKNode(), l = SKLabelNode(text: news.text)
+        l.fontName = "AvenirNext-Heavy"; l.fontSize = item ? 14 : 26; l.fontColor = UIColor(red: 0.95, green: 0.8, blue: 0.6, alpha: 1)
+        if item {
+            l.horizontalAlignmentMode = .left; l.verticalAlignmentMode = .center
+            if let icon = news.icon, let art = InnArt.texture(icon) {
+                let s = SKSpriteNode(texture: art, size: CGSize(width: 22, height: 22))
+                s.position.x = 11; holder.addChild(s); l.position.x = 28
+            }
+            holder.position = CGPoint(x: max(16, (view?.safeAreaInsets.left ?? 0) + 10), y: size.height - 96)      // below night, Lumière and chain lines
+        } else {
+            holder.position = CGPoint(x: size.width / 2, y: size.height * 0.68)
+        }
+        holder.addChild(l); holder.zPosition = 1000; holder.alpha = 0
+        world.addChild(holder); showing[item] = holder
+        let hold = (waiting[item] ?? []).isEmpty ? 1.1 : 0.7
+        let next = SKAction.run { [weak self, weak holder] in
+            guard let self, let holder, self.showing[item] === holder else { return }
+            self.showing[item] = nil
+            guard var line = self.waiting[item], !line.isEmpty else { return }
+            let news = line.removeFirst()
+            self.waiting[item] = line
+            self.show(news, item: item)
+        }
+        holder.run(.sequence([.fadeIn(withDuration: 0.25), .wait(forDuration: hold), .fadeOut(withDuration: 0.4), next, .removeFromParent()]))
     }
 
     private func shake(_ power: CGFloat) {

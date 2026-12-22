@@ -46,6 +46,8 @@ struct WishInfo {
     let hope: String
     let goal: CGFloat
     let scene: String
+    let count: String          // what the 소망 counts, short enough for the HUD: "막은 피해 120/250"
+    let aim: String            // the scene in a few words: "21초 안에 승리"
     var need: Int = 1          // how many times / how many units the scene asks for
     var counted = false        // the battle HUD shows "1/3" instead of "도전"
 }
@@ -117,22 +119,22 @@ enum SkillBook {
     static let wishUp: CGFloat = 1.6             // after the 소원 (소망 included)
     static let promptDelivery: TimeInterval = 21 // 배달부: win within this many battle seconds
     static let wishes: [String: WishInfo] = [
-        "hunter": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "보스를 스킬 화살로 2번 맞히고 이긴다", need: 2, counted: true),
-        "witch": WishInfo(hope: "한 폭발로 2마리 이상을 #번 맞힌다", goal: 3, scene: "한 폭발로 4마리를 맞힌다", need: 4),
-        "dragon": WishInfo(hope: "스킬로 적에게 불을 #번 붙인다", goal: 10, scene: "적 3마리를 동시에 3초 동안 태운다", need: 3),
-        "librarian": WishInfo(hope: "표식을 #번 찍는다", goal: 6, scene: "한 전투에서 서로 다른 적 3마리에게 표식을 찍는다", need: 3, counted: true),
-        "tailor": WishInfo(hope: "동료들의 방벽으로 피해 #을 막는다", goal: 250, scene: "3명 이상이 방벽을 두른 채 이긴다", need: 3),
-        "potter": WishInfo(hope: "자기 방벽으로 피해 #을 막는다", goal: 60, scene: "방벽이 깨지고도 끝까지 서서 이긴다"),
-        "giant": WishInfo(hope: "피해 #을 버틴다", goal: 300, scene: "공격을 6번 맞고도 끝까지 서서 이긴다", need: 6, counted: true),
-        "swordsman": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "한 파도의 마지막 적을 직접 벤다"),
-        "courier": WishInfo(hope: "스킬로 적을 #번 맞힌다", goal: 18, scene: "정시 배달: 21초 안에 이긴다"),
-        "rabbit": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "공격을 3번 피하고 끝까지 서서 이긴다", need: 3, counted: true),
-        "clockmaker": WishInfo(hope: "동료 마나를 #만큼 채운다", goal: 200, scene: "네 명이 2초 안에 모두 스킬을 쓴다", need: 4),
-        "bard": WishInfo(hope: "후렴을 #번 부른다", goal: 6, scene: "후렴 한 번 동안 동료 2명이 스킬을 쓴다", need: 2),
-        "cook": WishInfo(hope: "체력 #을 회복시킨다", goal: 100, scene: "아무도 쓰러지지 않고 이긴다"),
-        "bathkeeper": WishInfo(hope: "체력 #을 회복시킨다", goal: 100, scene: "절반 아래로 다친 동료를 60%까지 데운다"),
-        "guide": WishInfo(hope: "적을 #번 가리킨다", goal: 6, scene: "붉은 문(정예)을 골라 이긴다"),
-        "ferryman": WishInfo(hope: "아무도 쓰러지지 않은 밤을 #번 보낸다", goal: 2, scene: "체력 40% 아래로 다친 동료까지 모두 살려 이긴다"),
+        "hunter": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "보스를 스킬 화살로 2번 맞히고 이긴다", count: "스킬", aim: "보스를 스킬로 2번", need: 2, counted: true),
+        "witch": WishInfo(hope: "한 폭발로 2마리 이상을 #번 맞힌다", goal: 3, scene: "한 폭발로 4마리를 맞힌다", count: "함께 터뜨리기", aim: "한 번에 4마리", need: 4),
+        "dragon": WishInfo(hope: "스킬로 적에게 불을 #번 붙인다", goal: 10, scene: "적 3마리를 동시에 3초 동안 태운다", count: "불붙이기", aim: "3마리 함께 태우기", need: 3),
+        "librarian": WishInfo(hope: "표식을 #번 찍는다", goal: 6, scene: "한 전투에서 서로 다른 적 3마리에게 표식을 찍는다", count: "표식", aim: "서로 다른 3마리 표식", need: 3, counted: true),
+        "tailor": WishInfo(hope: "동료들의 방벽으로 피해 #을 막는다", goal: 250, scene: "3명 이상이 방벽을 두른 채 이긴다", count: "막은 피해", aim: "3명 방벽 두르고 승리", need: 3),
+        "potter": WishInfo(hope: "자기 방벽으로 피해 #을 막는다", goal: 60, scene: "방벽이 깨지고도 끝까지 서서 이긴다", count: "막은 피해", aim: "방벽 깨져도 서서 승리"),
+        "giant": WishInfo(hope: "피해 #을 버틴다", goal: 300, scene: "공격을 6번 맞고도 끝까지 서서 이긴다", count: "버틴 피해", aim: "6번 맞고 서서 승리", need: 6, counted: true),
+        "swordsman": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "한 파도의 마지막 적을 직접 벤다", count: "스킬", aim: "파도의 마지막 적 베기"),
+        "courier": WishInfo(hope: "스킬로 적을 #번 맞힌다", goal: 18, scene: "정시 배달: 21초 안에 이긴다", count: "명중", aim: "21초 안에 승리"),
+        "rabbit": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "공격을 3번 피하고 끝까지 서서 이긴다", count: "스킬", aim: "3번 피하고 승리", need: 3, counted: true),
+        "clockmaker": WishInfo(hope: "동료 마나를 #만큼 채운다", goal: 200, scene: "네 명이 2초 안에 모두 스킬을 쓴다", count: "채운 마나", aim: "넷이 함께 스킬", need: 4),
+        "bard": WishInfo(hope: "후렴을 #번 부른다", goal: 6, scene: "후렴 한 번 동안 동료 2명이 스킬을 쓴다", count: "후렴", aim: "후렴 중 2명 스킬", need: 2),
+        "cook": WishInfo(hope: "체력 #을 회복시킨다", goal: 100, scene: "아무도 쓰러지지 않고 이긴다", count: "회복량", aim: "모두 무사히 승리"),
+        "bathkeeper": WishInfo(hope: "체력 #을 회복시킨다", goal: 100, scene: "절반 아래로 다친 동료를 60%까지 데운다", count: "회복량", aim: "반 아래 동료 60%까지"),
+        "guide": WishInfo(hope: "적을 #번 가리킨다", goal: 6, scene: "붉은 문(정예)을 골라 이긴다", count: "가리키기", aim: "붉은 문에서 승리"),
+        "ferryman": WishInfo(hope: "아무도 쓰러지지 않은 밤을 #번 보낸다", goal: 2, scene: "체력 40% 아래로 다친 동료까지 모두 살려 이긴다", count: "무사한 밤", aim: "40% 아래 동료 살려 승리"),
     ]
     /// Guests who join late need less. `since` = first night they fight in.
     static func hopeGoal(_ id: String, since: Int) -> CGFloat {

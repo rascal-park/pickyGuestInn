@@ -144,7 +144,7 @@ final class JourneyState: ObservableObject {
     func reset() {
         step = .prepare; night = 1; buffs = Buffs(); door = nil; doors = []; rewards = []; rewardOptions = []; rerolled = false; rerollsUsed = 0; appliedTx = []; visitors = []
         repGain = 0; newTiers = []; picking = nil; joining = nil; refused = []; cleared = false; endKind = .defeated; endNight = 1; log = []; visited = []; newWishes = []; newHopes = []; fulfilled = []
-        gold = 0; shopOpen = false; lastGain = 0; noShopStreak = 0; relics = []; ruleCards = []; stock = []; shelfOrder = []; eventId = nil; eventResult = nil
+        gold = 0; statDelta = ""; shopOpen = false; lastGain = 0; noShopStreak = 0; relics = []; ruleCards = []; stock = []; shelfOrder = []; eventId = nil; eventResult = nil
         // Start: the innkeeper alone. Three random first guests wait at the door; the player takes 1 or 2 of them.
         party = [PartyMember(id: "innkeeper", hpFrac: 1)]
         joinedIds = []
@@ -186,6 +186,14 @@ final class JourneyState: ObservableObject {
     static func wishProgress(_ m: PartyMember) -> String? {
         guard !m.grown, SkillBook.wishes[m.id] != nil else { return nil }
         return m.hoped ? "소원 도전" : "소망 \(Int(min(m.hopeGoal, m.wish ?? 0)))/\(Int(m.hopeGoal))"
+    }
+
+    /// The same with what is being counted, for the lineup and recruit screens: "소망 · 막은 피해 120/250", "소원 · 21초 안에 승리", "인연 · 한 통 더".
+    static func wishNote(_ m: PartyMember) -> String? {
+        guard let w = SkillBook.wishes[m.id] else { return nil }
+        if m.grown { return "인연 · " + (SkillBook.bonds[m.id]?.name ?? "열림") }
+        if m.hoped { return "소원 · " + w.aim }
+        return "소망 · \(w.count) \(Int(min(m.hopeGoal, m.wish ?? 0)))/\(Int(m.hopeGoal))"
     }
 
     // MARK: synergies (docs/31): four groups, stronger at two and at three members. `ids` is always in party order.
@@ -476,7 +484,9 @@ final class JourneyState: ObservableObject {
         if pct(a.attack) != pct(before.attack) { parts.append("공격 \(pct(before.attack))% → \(pct(a.attack))%") }
         if pct(a.hp) != pct(before.hp) { parts.append("체력 \(pct(before.hp))% → \(pct(a.hp))%") }
         if pct(a.haste) != pct(before.haste) { parts.append("간격 \(pct(before.haste))% → \(pct(a.haste))%") }
-        statDelta = parts.isEmpty ? "수치 변화 없음 (규칙 효과)" : parts.joined(separator: "   ")
+        let note = parts.isEmpty ? "수치 변화 없음 (규칙 효과)" : parts.joined(separator: "   ")
+        statDelta = note
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in if self?.statDelta == note { self?.statDelta = "" } }
         #endif
     }
     func pickReward(_ id: String) {
@@ -749,7 +759,7 @@ final class JourneyState: ObservableObject {
         let common = pool.filter { !$0.rare && !$0.cursed }.shuffled().prefix(relics.contains("k_scale") ? 3 : 2).map { $0.id }
         let rare = weightedRare(pool.filter { $0.rare && !$0.cursed }, night: 3)
         let relic = offerableRelics.randomElement()?.id
-        let guest = Self.guestPool.filter { !ids.contains($0) }.randomElement().map { "g_" + $0 }
+        let guest = party.count < partyCap ? Self.guestPool.filter { !ids.contains($0) && !refused.contains($0) }.randomElement().map { "g_" + $0 } : nil      // a full inn is not offered a guest
         return common + [rare, relic].compactMap { $0 } + ["heal", "heal_big"] + [guest].compactMap { $0 }
     }
     func buy(_ id: String) {
@@ -834,7 +844,7 @@ extension JourneyState {
         switch stage {
         case .firstGuests:
             reset()
-        case .firstRelic, .firstRoom:
+        case .firstRelic, .firstRoom, .firstLineup:
             reset()
             for id in Array(visitors.prefix(Self.maxStartGuests)) { toggleStart(id) }
             startRelics = Array(ShopData.relics.shuffled().prefix(3).map { $0.id })

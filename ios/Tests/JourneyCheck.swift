@@ -27,6 +27,7 @@ enum JourneyCheck {
         for _ in 0..<500 {
             j.enterMaintenance()
             precondition(!j.visitors.contains("tailor"), "guest who left came back")
+            precondition(!j.stock.contains { $0.hasPrefix("g_") }, "a full inn must not be sold a guest")
             precondition(!j.visitors.contains("innkeeper"), "innkeeper offered as a guest")
             precondition(Set(j.visitors).isDisjoint(with: Set(j.party.map(\.id))), "party member offered again")
         }
@@ -60,6 +61,7 @@ enum JourneyCheck {
         w.party = [PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "hunter", hpFrac: 1)]
         w.fightEnded(win: true, hp: [:], progress: ["hunter": 3])
         precondition(w.party[1].wish == 3 && !w.party[1].hoped && JourneyState.wishProgress(w.party[1]) == "소망 3/6", "progress must be kept")
+        precondition(JourneyState.wishNote(w.party[1]) == "소망 · 스킬 3/6" && JourneyState.wishNote(w.party[0]) == nil, "screens must say what is counted")
         w.fightEnded(win: true, hp: [:], hopes: ["hunter"], progress: ["hunter": 6])
         precondition(w.party[1].hoped && !w.party[1].grown && w.newHopes == ["hunter"] && w.newWishes.isEmpty, "소망 must not open the bond")
         precondition(JourneyState.wishProgress(w.party[1]) == "소원 도전" && w.lastGain == JourneyState.goldGain(night: 1, wishes: 0), "소망 gives no gold")

@@ -279,7 +279,10 @@ struct RewardScreen: View {
                     if let p = InnArt.portrait(m.id) {
                         Image(uiImage: p).resizable().scaledToFit().frame(width: 22, height: 32)
                     }
-                    Text(BattleScene.specs[m.id]?.name ?? m.id).font(.system(size: 13, weight: hit ? .heavy : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(BattleScene.specs[m.id]?.name ?? m.id).font(.system(size: 13, weight: hit ? .heavy : .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                        if let wish = JourneyState.wishNote(m) { Text(wish).font(.system(size: 10)).opacity(0.8).lineLimit(1).minimumScaleFactor(0.7) }
+                    }
                 }
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 8).fill(hit ? Color(hex: 0x383044) : Color(hex: 0x222434)))

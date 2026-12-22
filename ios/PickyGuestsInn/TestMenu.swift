@@ -26,7 +26,7 @@ enum TestMode {
 }
 
 enum TestStage: Hashable {
-    case firstGuests, firstRelic, firstRoom
+    case firstGuests, firstRelic, firstRoom, firstLineup
     case firstNight(boss: Bool)
     case skills([String], bond: Bool, hope: Bool)
     case fight(DoorKind), elite(String), boss(DoorKind)
@@ -85,6 +85,7 @@ enum TestStage: Hashable {
             Item(name: "첫 손님 고르기", stage: .firstGuests),
             Item(name: "첫 소품", stage: .firstRelic),
             Item(name: "첫 번째 방", stage: .firstRoom),
+            Item(name: "첫 배치", stage: .firstLineup),
         ], key: "start"),
         Section(name: "카드·소품 보상", items: [
             Item(name: "보상 3장", stage: .rewardThree),

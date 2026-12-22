@@ -12,6 +12,7 @@ struct BattleScreen: View {
     @StateObject private var journey = JourneyState()
     @State private var showPause = false
     @State private var showOwned = false
+    @State private var showGuests = false     // GuestBoard: from the party cards or the pause menu
     @State private var confirmQuit = false
     @State private var showSettings = false
     @AppStorage(InnSound.musicKey) private var musicOn = true
@@ -23,7 +24,7 @@ struct BattleScreen: View {
     @State private var showJournal = false
     @State private var dive: DoorDiveRequest?
     @State private var showFirstRoom = false   // 첫 밤: 출발 전에 슬라임방 카드를 한 번 보여 준다
-    @State private var prepareStep = 0   // 0 = 시작 손님 고르기, 1 = 첫 소품·출발
+    @State private var prepareStep = 0   // 0 = 시작 손님 고르기, 1 = 첫 소품, 2 = 배치·출발
     private enum Hub { case home, shop, recruit, lineup }   // home = 아직 시작 전(허브 화면 없음)
     @State private var hub: Hub = .home
     @State private var newGuest: String?
@@ -45,14 +46,19 @@ struct BattleScreen: View {
             }
             if showFirstRoom { firstRoom }
             if showPause { pauseMenu }
+            if showGuests {
+                GuestBoard(party: journey.party.map { battle.memberNow($0) },
+                           tonight: { id in battle.partyHUD.first(where: { $0.name == innDisplayName(id) })?.wish }, close: closeGuests)
+            }
             if let dive {
                 DoorDive(request: dive) { self.dive = nil }.id(dive.id)
             }
             #if DEBUG
             if !journey.statDelta.isEmpty && journey.step != .fight {
-                VStack { Spacer()
+                VStack {          // top bar, between the title and the gold: the bottom belongs to the buttons
                     Text(journey.statDelta).font(.system(size: 13, weight: .bold)).foregroundColor(.white)
-                        .padding(.horizontal, 12).padding(.vertical, 6).background(Color.black.opacity(0.75)).cornerRadius(8).padding(.bottom, 12)
+                        .padding(.horizontal, 12).padding(.vertical, 6).background(Color.black.opacity(0.75)).cornerRadius(8).padding(.top, 8)
+                    Spacer()
                 }.allowsHitTesting(false)
             }
             #endif
@@ -89,6 +95,7 @@ struct BattleScreen: View {
         switch stage {
         case .firstRelic: prepareStep = 1
         case .firstRoom: prepareStep = 1; showFirstRoom = true
+        case .firstLineup: prepareStep = 2
         case .recruitFree, .recruitFull: hub = .recruit
         case .lineup: hub = .lineup
         case .shop, .shopPoor: hub = .shop
@@ -133,7 +140,8 @@ struct BattleScreen: View {
             VStack(spacing: 3) {
                 if let l = battle.line { bossLine(l) }
                 chipRow
-                PartyBar(party: battle.partyHUD)
+                PartyBar(party: battle.partyHUD).contentShape(Rectangle()).onTapGesture { openGuests() }
+                    .accessibilityAction(named: "손님 정보") { openGuests() }
             }
         }
         .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 2).foregroundColor(.white)
@@ -511,6 +519,9 @@ struct BattleScreen: View {
                         HStack(spacing: 16) {
                             Button("계속하기") { closePause() }.buttonStyle(.borderedProminent).tint(brass)
                             Button("설정") { showSettings = true }.buttonStyle(.bordered).tint(brass)
+                        }.frame(minHeight: 44)
+                        HStack(spacing: 16) {
+                            Button("손님 정보") { showGuests = true }.buttonStyle(.bordered).tint(brass)
                             Button("가진 것") { showOwned = true }.buttonStyle(.bordered).tint(brass)
                         }.frame(minHeight: 44)
                         Divider().background(brass.opacity(0.5))
@@ -521,6 +532,17 @@ struct BattleScreen: View {
                     }
                 }
                 .padding(20)
+    }
+
+    /// A tap on the party cards stops the fight and shows every guest's 소망, 소원 and 인연. Closing goes on, unless the pause menu is open behind it.
+    private func openGuests() {
+        guard battle.phase == .fight, !showPause else { return }
+        if !battle.halted { battle.togglePause() }
+        showGuests = true
+    }
+    private func closeGuests() {
+        showGuests = false
+        if !showPause, battle.halted { battle.togglePause() }
     }
 
     private func openPause() { if !battle.halted { battle.togglePause() }; confirmQuit = false; showSettings = false; showPause = true }

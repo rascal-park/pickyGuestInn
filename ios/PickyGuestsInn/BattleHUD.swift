@@ -197,7 +197,13 @@ struct PartyBar: View {
         let text = !trouble.isEmpty ? trouble : (m.grown ? "인연 열림" : (m.wish.isEmpty ? place : m.wish))
         return HStack(spacing: 2) {
             if trouble.isEmpty, m.grown { PixelIcon(name: "hud_bond", size: 11) }
-            Text(text).font(.system(size: 9, weight: trouble.isEmpty ? .regular : .bold).monospacedDigit()).lineLimit(1)
+            Text(text).font(.system(size: 9.5, weight: trouble.isEmpty ? .regular : .bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.75)
+                .padding(.horizontal, 3)
+                .background(alignment: .leading) {      // 소망 progress fills the line behind the text
+                    if trouble.isEmpty, m.wishFill > 0 {
+                        GeometryReader { g in RoundedRectangle(cornerRadius: 2).fill(Color(red: 0.8, green: 0.55, blue: 0.2).opacity(0.5)).frame(width: g.size.width * CGFloat(m.wishFill)) }
+                    }
+                }
                 .foregroundColor(!trouble.isEmpty ? HudColor.urgent : (m.grown ? HudColor.bond : HudColor.note))
         }
         .frame(height: 11)
