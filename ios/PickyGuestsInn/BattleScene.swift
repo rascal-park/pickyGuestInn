@@ -575,10 +575,10 @@ final class BattleScene: SKScene, ObservableObject {
 
     /// Adds one foe next to the boss (max 5 alive). Returns false when there is no room.
     @discardableResult
-    private func spawnMinion(_ id: String, hpScale: CGFloat = 1, at place: CGPoint? = nil) -> Bool {
+    private func spawnMinion(_ id: String, hpScale: CGFloat = 1, at spot: CGPoint? = nil) -> Bool {
         let alive = foes.filter { $0.alive }.count
         guard alive < 5, let sp = Self.specs[id] else { return false }
-        let q = place ?? freeStand(), p = stand(q, .foe)
+        let q = spot ?? freeStand(), p = stand(q, .foe)
         let m = Unit(sp, .foe, x: p.x, y: p.y)
         m.base = q; m.spot = slot(min(alive, 3), .foe); m.node.alpha = 0; m.node.run(.fadeIn(withDuration: 0.25))
         m.maxHp = sp.hp * encounter.foeHp * hpScale; m.hp = m.maxHp; m.row = alive < 2 ? 0 : 1
