@@ -1,9 +1,30 @@
 # 08. 폴더·에셋 공유 규칙 (Claude·GPT 공통)
 
-현재 기준 구조다. 새 폴더를 만들지 않고 **같은 경로·같은 파일명에 덮어쓴다**. 이력은 git에 남는다.
+현재 기준 구조다. 이력은 git에 남는다.
+
+## 시안과 확정안 (2026-12-22 대표 지시)
+
+| 단계 | 폴더 | 담당 | 할 일 |
+|---|---|---|---|
+| 1. 시안 | `assets/test/<분류>/` | GPT | 새 그림과 수정안은 모두 여기에 올린다. 비교안은 `_a`, `_b`, `_c`로 나눈다 |
+| 2. 승인 | | 대표 | 시안을 보고 고르거나 수정을 요청한다 |
+| 3. 확정 | `assets/production/<분류>/` | GPT | **승인된 것만** 최종 규격과 최종 파일명으로 옮긴다. `_a` 같은 꼬리표는 뗀다 |
+| 4. 앱 연결 | `assets/characters`, `ui`, `fx` 등 아래 구조 | Claude | 확정안의 규격을 확인하고 복사해 앱에 연결한다 |
+
+- 분류 이름은 앱 폴더와 같게 쓴다: `characters`, `monsters`, `backgrounds`, `ui`, `fx`, `title`, `icon`, `codex`. 예: `assets/test/fx/fx_skill_tailor@3x.png`
+- 분류 폴더마다 `index.json`을 두고 파일명, 크기, `status`를 적는다. 시안은 `awaiting-approval`, 확정안은 `approved`와 승인 날짜(`approvedAt`)를 쓴다.
+- 대표 승인 없이 `production`에 올리지 않는다. 승인 기록이 없으면 Claude도 앱에 연결하지 않는다.
+- 확정안을 고칠 때도 `test`에서 다시 시작한다. 승인되면 `production`의 같은 파일명에 덮어쓴다.
+- 떨어진 시안은 지워도 된다. 확정된 시안은 `production`으로 옮기고 `test`에 남기지 않는다.
+- 규격이 맞지 않으면 Claude가 그림을 고치지 않고 `07_GPT_REQUESTS.md`에 적어 돌려보낸다.
+- 이 규칙 이전에 앱에 들어간 그림은 그대로 두고, 바꿀 때부터 이 순서를 따른다.
+
+## 폴더 구조
 
 ```
 assets/
+  test/                    시안. 앱이 읽지 않음      [GPT]
+  production/              대표 승인을 받은 확정안    [GPT]
   STYLE.md                 24색·4등신 도트 규칙 (원화·도트 공통 기준)
   characters/<hunter|tailor|witch|innkeeper>/
       portrait.png         최종 원화(여관 배경)       [GPT]
@@ -23,10 +44,10 @@ assets/
 ```
 
 ## 규칙
-1. **GPT는 `sheets/`, `portrait.png`, `backgrounds/`, `fx/`, `ui/` 원본만 덮어쓴다.** `cuts/`, `frames.json`, `audio/`, `*.swift`, `tools/`는 건드리지 않는다.
+1. **GPT는 `assets/test/`에 올리고, 승인된 것만 `assets/production/`으로 옮긴다.** 앱이 읽는 나머지 폴더와 `cuts/`, `frames.json`, `audio/`, `*.swift`, `tools/`는 건드리지 않는다.
 2. **Claude는 시트를 수정하지 않는다.** 불합격은 `07_GPT_REQUESTS.md`에 올린다.
 3. 시트 파일명은 `idle|walk|attack|hit|down.png` 고정(접두어 없음). 몬스터도 폴더로 구분한다.
-4. 수정 요청은 **새 버전 폴더·`_v2` 파일 금지**, 덮어쓰기. 이전 안이 필요하면 git에서 꺼낸다.
+4. `production`과 앱 폴더에는 **새 버전 폴더·`_v2` 파일 금지**, 같은 파일명에 덮어쓰기. 이전 안이 필요하면 git에서 꺼낸다.
 5. 새 에셋 종류가 필요하면 위 구조에 먼저 한 줄 추가하고 만든다.
 6. 시트를 바꾸면 Claude가 `swift tools/art/slice_sheets.swift`를 다시 돌린다.
 7. `_archive/guests`는 삭제·이동 금지(대표 지시).
