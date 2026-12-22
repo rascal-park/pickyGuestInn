@@ -361,20 +361,6 @@ private struct GuestViewer: View {
     }
 }
 
-/// A relic's icon, or a red diamond until the icon art exists.
-struct RelicMark: View {
-    let relic: Relic
-    let size: CGFloat
-
-    var body: some View {
-        if let icon = PixelArt.cgImage("relic_" + relic.rawValue) {
-            Image(decorative: icon, scale: 1).interpolation(.none).resizable().frame(width: size, height: size)
-        } else {
-            Text("◆").inkText(size * 0.7, color: innRedInk).frame(width: size, height: size)
-        }
-    }
-}
-
 // MARK: - Observation diary
 
 /// The observation diary: one room per spread. Left page = the room and its monsters, right page = the chosen monster.
@@ -508,19 +494,5 @@ struct BestiaryScreen: View {
             .padding(.horizontal, 5 * unit)
             .padding(.vertical, 2 * unit)
             .overlay(Rectangle().strokeBorder(innInk.opacity(0.55), lineWidth: 1))
-    }
-}
-
-// MARK: - Words in the books
-
-/// Old guests still use their farewell line in the previous run screen.
-extension Guest {
-    var guestbookLine: String {
-        switch self {
-        case .hunt: return "등불 덕에 과녁이 잘 보였어요. 다음 사냥철에 또 올게요."
-        case .witch: return "주문 없이 끓인 차도 맛있다는 걸 배웠어요."
-        case .tailor: return "커튼 끝단 터진 곳, 몰래 꿰매 두었어요."
-        default: return "이 여관에서 보낸 밤을 잊지 않을게요."
-        }
     }
 }

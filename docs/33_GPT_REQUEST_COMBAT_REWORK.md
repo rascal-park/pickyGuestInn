@@ -1,6 +1,7 @@
 # 33. GPT 작업 요청서 — 스킬·시너지 개편에 맞춘 디자인
 
 작성 2026-12-22. 규칙과 수치는 [docs/31](31_SKILL_SYNERGY_REWORK.md), 이름·효과 원문은 `ios/PickyGuestsInn/SkillData.swift`가 기준입니다.
+카드·소품·문을 ID별로 정리한 출시 목록은 [docs/35](35_RELEASE_CONTENT_LIST.md)에 있습니다.
 코드에는 규칙이 들어갔고, 지금은 기존 이펙트와 임시 표시로 대신합니다. 아래 납품물이 오면 Claude가 연결합니다.
 
 ## 0. 공통 기준

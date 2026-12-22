@@ -14,6 +14,8 @@
 | [30_RELEASE_PLAN.md](30_RELEASE_PLAN.md) | **출시 총괄 계획**: 역할, 출시 품질 기준, 단계별 작업과 통과 기준 | 전원 |
 | [31_SKILL_SYNERGY_REWORK.md](31_SKILL_SYNERGY_REWORK.md) | **마나·스킬·시너지·인연과 카드·소품 규칙** (승인, 코드 반영), 수치 원본은 `tools/balance/design.json` | 전원 |
 | [33_GPT_REQUEST_COMBAT_REWORK.md](33_GPT_REQUEST_COMBAT_REWORK.md) | **GPT 작업 요청서**: 스킬 이펙트, 체력·마나 바, 추가 작업 | GPT, 대표 |
+| [34_DESIGN_ASSET_AUDIT.md](34_DESIGN_ASSET_AUDIT.md) | GPT의 에셋 정리 인계와 Claude 처리 결과 | GPT, 개발 |
+| [35_RELEASE_CONTENT_LIST.md](35_RELEASE_CONTENT_LIST.md) | **출시 콘텐츠 목록**: 카드·소품·선택지 ID, 쓸 그림과 새로 그릴 그림, 문 규격 | 전원 |
 | [08_ASSET_LAYOUT.md](08_ASSET_LAYOUT.md) | **폴더 구조와 Claude·GPT 공유 규칙** (시안 `test` → 승인 → 확정 `production`, 담당 구분) | 전원 |
 
 - 지난 기획·아트 기록은 git 이력에 있다.

@@ -1,5 +1,4 @@
 import CoreText
-import SpriteKit
 import SwiftUI
 import UIKit
 
@@ -45,10 +44,6 @@ enum InnFont {
         return .system(size: size, weight: bold ? .bold : .medium, design: .rounded)
     }
 
-    /// Font name for SpriteKit labels.
-    static func spriteName(bold: Bool) -> String {
-        (bold ? (names.bold ?? names.regular) : names.regular) ?? (bold ? "AvenirNext-Heavy" : "AvenirNext-DemiBold")
-    }
 }
 
 // MARK: - Pixel art views
@@ -154,83 +149,6 @@ extension View {
     }
 }
 
-/// A guest's sprite (pose 0 to 3) at a given height in points.
-struct GuestSprite: View {
-    let guest: Guest
-    var pose = 0
-    var height: CGFloat
-    var silhouette = false
-
-    var body: some View {
-        if let cel = InnArt.cel(guest, pose) ?? InnArt.cel(guest, 0), let cg = cel.texture.cgImage() as CGImage? {
-            let scale = height / cel.size.height
-            let picture = Image(decorative: cg, scale: 1).interpolation(.none).resizable()
-            Group {
-                if silhouette {
-                    picture.renderingMode(.template).foregroundStyle(innInk.opacity(0.32))
-                } else {
-                    picture
-                }
-            }
-            .frame(width: cel.size.width * scale, height: height)
-        }
-    }
-}
-
-/// A monster frame at a given height in points (the art has room above the monster).
-struct FoeSprite: View {
-    let kind: EnemyKind
-    var art: String?
-    var height: CGFloat
-    var silhouette = false
-
-    var body: some View {
-        if let cel = InnArt.foe(kind, art ?? kind.frames(.idle)[0]), let cg = cel.texture.cgImage() as CGImage? {
-            let scale = height / cel.size.height
-            let picture = Image(decorative: cg, scale: 1).interpolation(.none).resizable()
-            Group {
-                if silhouette {
-                    picture.renderingMode(.template).foregroundStyle(innInk.opacity(0.32))
-                } else {
-                    picture
-                }
-            }
-            .frame(width: cel.size.width * scale, height: height)
-        }
-    }
-}
-
-/// The guest illustration as a taped photo.
-struct GuestPhoto: View {
-    let guest: Guest
-    var width: CGFloat
-    var height: CGFloat
-    var tilt: Double = -2
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            Group {
-                if let picture = InnArt.portrait(guest) {
-                    Image(uiImage: picture)
-                        .resizable()
-                        .interpolation(.high)
-                        .scaledToFill()
-                } else {
-                    innWood
-                }
-            }
-            .frame(width: width, height: height, alignment: .top)
-            .clipped()
-            .padding(4)
-            .background(Color(red: 0.99, green: 0.96, blue: 0.88))
-            .shadow(color: .black.opacity(0.3), radius: 0, x: 2, y: 3)
-            PixelImage(name: "ui_tape", unit: max(1, width / 60))
-                .offset(y: -6)
-        }
-        .rotationEffect(.degrees(tilt))
-    }
-}
-
 /// Red ink stamp with a short word.
 struct InkStamp: View {
     let text: String
@@ -243,75 +161,5 @@ struct InkStamp: View {
         }
         .rotationEffect(.degrees(-8))
         .opacity(0.9)
-    }
-}
-
-/// Pixel health bar: dark case, colour fill.
-struct PixelBar: View {
-    let fraction: Double
-    var color: Color = Color(red: 0.45, green: 0.78, blue: 0.36)
-    var width: CGFloat = 60
-    var height: CGFloat = 6
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            Rectangle().fill(Color.black.opacity(0.65))
-            Rectangle().fill(color).frame(width: max(0, (width - 2) * CGFloat(min(1, max(0, fraction)))), height: height - 2)
-                .padding(.leading, 1)
-        }
-        .frame(width: width, height: height)
-    }
-}
-
-// MARK: - Records kept between runs
-
-/// Who the inn has met and seen off, and which monsters were seen. Kept on the device.
-enum InnRecord {
-    private static let store = UserDefaults.standard
-    private static let metKey = "inn.record.met"
-    private static let farewellKey = "inn.record.farewell"
-    private static let seenKey = "inn.record.seen"
-    /// Test bed: every guest and monster shows as found, and every guest as seen off. Set to false before release.
-    static let revealAll = true
-
-    static var met: Set<Guest> {
-        if revealAll { return Set(Guest.allCases) }
-        return Set((store.stringArray(forKey: metKey) ?? []).compactMap(Guest.init(rawValue:)))
-    }
-
-    static var farewelled: Set<Guest> {
-        if revealAll { return Set(Guest.allCases) }
-        return Set((store.stringArray(forKey: farewellKey) ?? []).compactMap(Guest.init(rawValue:)))
-    }
-
-    static var seen: Set<EnemyKind> {
-        if revealAll { return Set(EnemyKind.allCases) }
-        return Set((store.stringArray(forKey: seenKey) ?? []).compactMap(EnemyKind.init(rawValue:)))
-    }
-
-    /// Guests seen off, the most recent first.
-    static var recentFarewells: [Guest] {
-        if revealAll { return Guest.allCases }
-        return (store.stringArray(forKey: farewellKey) ?? []).compactMap(Guest.init(rawValue:)).reversed()
-    }
-
-    static func meet(_ guest: Guest) { add(guest.rawValue, to: metKey) }
-
-    static func farewell(_ guest: Guest) {
-        add(guest.rawValue, to: metKey)
-        var list = (store.stringArray(forKey: farewellKey) ?? []).filter { $0 != guest.rawValue }
-        list.append(guest.rawValue)
-        store.set(list, forKey: farewellKey)
-    }
-
-    static func see(_ kinds: [EnemyKind]) {
-        for kind in Set(kinds) { add(kind.rawValue, to: seenKey) }
-    }
-
-    private static func add(_ value: String, to key: String) {
-        var list = store.stringArray(forKey: key) ?? []
-        guard !list.contains(value) else { return }
-        list.append(value)
-        store.set(list, forKey: key)
     }
 }

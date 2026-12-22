@@ -510,39 +510,6 @@ struct InnShopScreen: View {
     }
 }
 
-// MARK: inn hub (party standing, menus around)
-struct InnHubScreen: View {
-    @ObservedObject var journey: JourneyState
-    let openShop: () -> Void
-    let openRecruit: () -> Void
-    let openLineup: () -> Void
-
-    var body: some View {
-        InnScaffold(title: "여관", gold: journey.gold, content: {
-            VStack(spacing: 8) {
-                HStack(alignment: .bottom, spacing: 10) {
-                    ForEach(Array(journey.party.enumerated()), id: \.offset) { _, m in
-                        VStack(spacing: 4) {
-                            GuestIdleSprite(id: m.id, height: 150)
-                            Text(BattleScene.specs[m.id]?.name ?? m.id).font(.system(size: 12, weight: .bold))
-                            ProgressView(value: Double(m.hpFrac)).tint(.green).frame(width: 70)
-                        }
-                    }
-                }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                HStack(spacing: 10) {
-                    InnButton(title: journey.shopOpen ? "상점" : "상점 (닫힘)", enabled: journey.shopOpen, action: openShop)
-                    InnButton(title: journey.visitors.isEmpty ? "손님 영입 (없음)" : "손님 영입 (\(journey.visitors.count))", enabled: !journey.visitors.isEmpty, action: openRecruit)
-                    InnButton(title: "배치", action: openLineup)
-                }
-            }
-        }, left: { Color.clear.frame(width: 1) }, mid: {
-            Text("전투 중에는 바꿀 수 없습니다.").font(.system(size: 12)).foregroundColor(.gray)
-        }, right: {
-            InnButton(title: "다음 밤", kind: .primary) { journey.openDoors() }
-        })
-    }
-}
-
 // MARK: night 1 prepare (full screen, 2 steps)
 /// Step 0: pick exactly 2 starting guests (full-body idle sprites). Step 1: pick the first relic and open the door.
 struct InnPrepareScreen: View {

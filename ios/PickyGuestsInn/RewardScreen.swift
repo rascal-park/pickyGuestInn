@@ -17,7 +17,6 @@ struct RewardScreen: View {
     private let paper = Color(red: 0.96, green: 0.91, blue: 0.84)
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
 
-    private func guestFor(_ id: String) -> Guest? { id == "hunter" ? .hunt : Guest(rawValue: id) }
 
     private enum Kind { case common, rare, guest, curse, synergy }
 
@@ -265,7 +264,7 @@ struct RewardScreen: View {
             ForEach(journey.party, id: \.id) { m in
                 let hit = m.id == targetGuest
                 HStack(spacing: 4) {
-                    if let g = guestFor(m.id), let p = InnArt.portrait(g) {
+                    if let p = InnArt.portrait(m.id) {
                         Image(uiImage: p).resizable().scaledToFit().frame(width: 22, height: 32)
                     }
                     Text(BattleScene.specs[m.id]?.name ?? m.id).font(.system(size: 13, weight: hit ? .heavy : .regular)).lineLimit(1).minimumScaleFactor(0.8)
@@ -298,7 +297,7 @@ struct RewardScreen: View {
         let p = palette(k)
         let isPicked = picked == id
         let icon = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id)
-        let guest = ShopData.card(id)?.needsGuest.flatMap { guestFor($0) }
+        let guest = ShopData.card(id)?.needsGuest
         let isRelic = ShopData.relic(id) != nil
         let label = isRelic ? "소품" : p.label
         let symbol: String = { switch k { case .curse: return "☠ "; case .rare: return "★ "; case .guest: return "♥ "; case .synergy: return "◆ "; default: return "" } }()
@@ -426,8 +425,9 @@ struct OwnedItemsPanel: View {
     private func guestRow(_ m: PartyMember, front: Bool) -> some View {
         let skill = SkillBook.skill(m.id, front: front)
         let theme = SkillBook.theme(m.id, front: front)?.name ?? ""
+        let title: String = [innDisplayName(m.id), theme, skill?.name ?? ""].joined(separator: " · ")
         return VStack(alignment: .leading, spacing: 2) {
-            Text(innDisplayName(m.id) + " · " + theme + " · " + (skill?.name ?? "")).font(.system(size: 14, weight: .bold))
+            Text(title).font(.system(size: 14, weight: .bold))
             Text(skill?.text ?? "").font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
             BondLine(id: m.id, open: m.grown, progress: JourneyState.wishProgress(m))
         }

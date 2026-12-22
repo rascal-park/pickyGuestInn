@@ -41,7 +41,7 @@ final class BattleScene: SKScene, ObservableObject {
         "slime_mage": Spec(id: "slime_mage", name: "슬라임법사", hp: 45, atk: 9, cooldown: 1.9, range: 210, speed: 30, height: 66,
                            frame: CGSize(width: 280, height: 259), anchorY: 0.985, counts: ["idle": 2, "walk": 3, "attack": 4, "hit": 2, "down": 3], ranged: true),
         "slime_king": Spec(id: "slime_king", name: "슬라임킹", hp: 400, atk: 14, cooldown: 1.8, range: 80, speed: 22, height: 250,
-                           frame: CGSize(width: 423, height: 568), anchorY: 0.993, counts: ["idle": 2, "walk": 3, "attack": 4, "hit": 2, "down": 3], ranged: false),
+                           frame: CGSize(width: 423, height: 568), anchorY: 0.993, counts: ["idle": 2, "walk": 3, "attack": 4, "hit": 2, "down": 3, "split": 4], ranged: false),
     ]
 
     /// Reused art, different numbers. `of` = the character/monster whose sprites and behaviour are used.
@@ -1160,8 +1160,12 @@ final class BattleScene: SKScene, ObservableObject {
         if u.spec.id != "abyss_being" { playMove(u, "phase2") }
         switch u.spec.id {
         case "slime_king":      // 분열: 작은 슬라임 2마리
-            for _ in 0..<2 { spawnMinion("slime", hpScale: 0.6, near: u) }
-            pop("분열!", at: u, .cyan)
+            playMove(u, "split"); pop("분열!", at: u, .cyan)
+            // The body comes apart on the last cut (8 fps); he is immune for 1.5 s, so the fight cannot end before they appear.
+            u.node.run(.sequence([.wait(forDuration: 0.4), .run { [weak self, weak u] in
+                guard let self, let u, u.alive else { return }
+                for _ in 0..<2 { self.spawnMinion("slime", hpScale: 0.6, near: u) }
+            }]))
         case "wolf_alpha":      // 하울링: 졸개 공격 속도 +30% (8초)
             u.howlUntil = clock + 8; playMove(u, "howl"); pop("하울링!", at: u, .systemPurple)
         case "orc_chief": u.bossT = min(u.bossT, 3)

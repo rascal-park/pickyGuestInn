@@ -13,9 +13,6 @@ struct InnApp: App {
     }
 }
 
-private let plum = Color(red: 0.10, green: 0.08, blue: 0.15)
-private let gold = Color(red: 0.95, green: 0.80, blue: 0.60)
-
 struct InnRoot: View {
     private enum Page { case title, battle, guestbook, bestiary, settings, testMenu, testStage }
 
@@ -187,21 +184,5 @@ struct TitleKeyhole: View {
                 .accessibilityHidden(true)
             }
         }
-    }
-}
-
-struct InnButtonStyle: ButtonStyle {
-    var prominent = false
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(.footnote, design: .default, weight: .semibold))
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, minHeight: 38)
-            .padding(.horizontal, 6)
-            .foregroundStyle(prominent ? plum : gold)
-            .background(prominent ? gold.opacity(configuration.isPressed ? 0.75 : 1) :
-                                     Color.white.opacity(configuration.isPressed ? 0.14 : 0.065))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(gold.opacity(0.25)))
-            .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 }

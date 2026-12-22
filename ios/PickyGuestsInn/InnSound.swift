@@ -70,35 +70,6 @@ enum InnSound {
         pools[file] = pool
     }
 
-    /// The sound of a battle effect: each fighting guest has its own voice, each monster its own bite.
-    static func effect(_ effect: PartyBattle.Effect, foe: EnemyKind?) {
-        switch effect.kind {
-        case .bite:
-            switch foe {
-            case .imp: play("bite_imp", volume: 0.8)
-            case .moth: play("bite_moth", volume: 0.8)
-            default: play("bite_slime", volume: 0.8)
-            }
-        case .heal:
-            play(effect.guest == .bathkeeper ? "spring" : "herb", volume: 0.7)
-        case .soup:
-            play("soup")
-        case .frost:
-            play("tick", volume: 0.8)
-        case .slash, .fire, .bolt, .hex, .shove:
-            switch effect.guest {
-            case .giant: play("giant")
-            case .dragon: play("dragon", volume: 0.9)
-            case .hunt: play("hunt", volume: 0.8)
-            case .courier: play("courier", volume: 0.7)
-            case .swordsman: play("sword", volume: 0.8)
-            case .witch: play("witch", volume: 0.6)
-            case .ferryman: play("ferry")
-            default: play("sword", volume: 0.6)
-            }
-        }
-    }
-
     /// Fighters with their own attack, hit and skill sounds (`sfx_atk_<id>`, `sfx_hit_<id>`, `sfx_skill_<id>`).
     static let voices: Set<String> = ["innkeeper", "hunter", "tailor", "witch", "clockmaker", "bard", "cook", "swordsman", "librarian",
                                       "potter", "courier", "ferryman", "giant", "bathkeeper", "guide", "rabbit", "dragon"]

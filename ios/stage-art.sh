@@ -4,6 +4,12 @@ ios="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$ios/.." && pwd)"
 out="${1:?Pass the app Art directory as the first argument}"
 mkdir -p "$out"
+# An incremental build keeps old copies: drop everything that left the list. Only ever inside an Art folder.
+[[ "$(basename "$out")" == Art ]] || { printf 'The output folder must be named Art\n' >&2; exit 1; }
+for old in "$out"/*; do
+    [[ -f "$old" ]] || continue
+    grep -q "^$(basename "$old") " "$ios/native-assets.txt" || rm "$old"
+done
 while read -r dest source size; do
     [[ -n "$dest" && -n "$source" ]] || continue
     [[ "$dest" != battle_*.png || -f "$root/$source" ]] || continue   # backgrounds are optional until GPT delivers them (fallback colours)
