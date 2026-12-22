@@ -21,7 +21,7 @@
 | 타이틀 간판 로고 | `assets/title/logo_sign.png` |
 | 앱 아이콘 | `assets/icon/icon_master_1024.png` |
 
-`assets/test/`의 `title`, `icon`, `codex`에 있는 12월 18일 그림은 **옛 시안**입니다. 참고하거나 이어서 작업하지 않습니다.
+12월 18일의 옛 시안(타이틀·아이콘·도감)은 삭제했습니다. `assets/test/`와 `assets/production/`은 비어 있고, 그림을 나눠 넣는 일은 GPT가 합니다.
 
 ## 2. 캐릭터별 공격·스킬 이펙트 (대표님 요청 2)
 

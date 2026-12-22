@@ -11,6 +11,7 @@
 | 3. 확정 | `assets/production/<분류>/` | GPT | **승인된 것만** 최종 규격과 최종 파일명으로 옮긴다. `_a` 같은 꼬리표는 뗀다 |
 | 4. 앱 연결 | `assets/characters`, `ui`, `fx` 등 아래 구조 | Claude | 확정안의 규격을 확인하고 복사해 앱에 연결한다 |
 
+- `test`와 `production`에 나눠 넣는 일은 GPT가 한다. Claude는 분류하지 않는다.
 - 분류 이름은 앱 폴더와 같게 쓴다: `characters`, `monsters`, `backgrounds`, `ui`, `fx`, `title`, `icon`, `codex`. 예: `assets/test/fx/fx_skill_tailor@3x.png`
 - 분류 폴더마다 `index.json`을 두고 파일명, 크기, `status`를 적는다. 시안은 `awaiting-approval`, 확정안은 `approved`와 승인 날짜(`approvedAt`)를 쓴다. 쓰지 않기로 한 옛 시안은 `superseded`로 바꾼다.
 - 대표 승인 없이 `production`에 올리지 않는다. 승인 기록이 없으면 Claude도 앱에 연결하지 않는다.
