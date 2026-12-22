@@ -57,7 +57,7 @@ function encounter(n, room, elite, O) {
   if (elite) { const e = waves[waves.length - 1][0]; e[1] *= 2.5; e[2] *= 1.3; e[4] = ['barrier', 'charge', 'summon', 'rage'][Math.floor(rnd() * 4)]; }
   const who = n === 12 ? 'dawn_guardian' : BOSS_OF[room], tune = O.plan && O.moves && O.moves.fix && O.plan.bosses && O.plan.bosses[who] || [1, 1];
   if (boss) waves.push([['king', boss[0] * over * tune[0], boss[1] * tune[1], 1]]);
-  return { n, boss: n === 12 ? 'dawn_guardian' : BOSS_OF[room], hard: (P ? P.k : O.hard ? O.hard(n) : 1.45 - .022 * (n - 1)), w: waves };
+  return { n, boss: n === 12 ? 'dawn_guardian' : BOSS_OF[room], hard: (P ? P.k : O.hard ? O.hard(n) : 1.51 - .022 * (n - 1)), w: waves };
 }
 /// One journey. The same three guests all the way (two on night 1). Records every night; `retry` keeps going after a lost night so late nights are measured too.
 function journey(trio, front, O) {
@@ -71,7 +71,7 @@ function journey(trio, front, O) {
     if (n > 2 && !BOSS[n] && !elite && rnd() < .1) { if (hp) for (const k in hp) hp[k] = Math.min(1, hp[k] + .7); out.push(null); continue; }      // candle room or mystery door: no fight
     const party = n === 1 ? trio.slice(0, 2) : trio, enc = encounter(n, room, elite, O);
     const buff = { atk: O.grow[0] * (n - 1), hp: O.grow[1] * (n - 1), haste: Math.min(.5, O.grow[2] * (n - 1)) };
-    if (gift.ember) buff.atk += .10; if (O.table && n >= 5) { const T = {}; [...trio.map(g => NEW.guests[g].theme), ...(NEW.num.keeperThemes)[front ? 0 : 1]].forEach(t => T[t] = (T[t] || 0) + 1); const lit = Object.values(T).filter(x => x > 1).length; buff.atk += .08 * lit; buff.hp += .08 * lit; }
+    if (gift.ember) buff.atk += .10; if (O.table && n >= 5) { const T = {}; [...trio.map(g => NEW.guests[g].theme), ...S.keeperPick(trio, front ? 0 : 1)].forEach(t => T[t] = (T[t] || 0) + 1); const lit = Object.values(T).filter(x => x > 1).length; buff.atk += .08 * lit; buff.hp += .08 * lit; }
     const hopes = n >= 5 ? trio : [], bonds = sent ? (n >= 11 && O.sendoff < 2 ? [trio[0], trio[2]] : n >= 10 ? [trio[0]] : []) : n >= 10 ? trio.slice(0, 2) : n >= 7 ? trio.slice(0, 1) : [];
     let f = null, tries = 0;
     while (tries < (O.retry ? 4 : 1)) { tries++; f = fight(O.lead && party.includes(O.lead) ? ['innkeeper', O.lead, ...party.filter(x => x !== O.lead)] : lineup(party, front), enc, enc.hard, { grow: [0, 0], buff, hp0: tries > 1 ? null : hp, hopes, bonds, gift, crest: n >= 5 && O.crest, moves: O.moves }); if (f.win) break; }

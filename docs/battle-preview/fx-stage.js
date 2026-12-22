@@ -11,7 +11,7 @@ class Stage {
   // 멈칫: 맞는 순간 시간을 잠깐 세운다
   warp(T) { let a = 0; for (let i = 0; i < this.p.h.length; i++) { const s = this.p.stop[i] || 0, at = this.p.h[i] + .02 + a; if (T <= at) break; if (T < at + s) return this.p.h[i] + .02; a += s; } return T - a; }
   sprite(u, cut, x, y, tint, ta, alpha = 1) {
-    const c = this.x, im = img((u.mon ? 'monsters/' : 'characters/') + (u.dir || u.id) + '/cuts/' + cut + '.png'); if (!im.naturalWidth) return; const h = u.h, w = u.h * u.w / u.fh; let src = im;
+    const c = this.x, im = img((u.mon ? 'monsters/' : 'characters/old/') + (u.dir || u.id) + '/cuts/' + cut + '.png'); if (!im.naturalWidth) return; const h = u.h, w = u.h * u.w / u.fh; let src = im;
     if (tint) { off.width = Math.ceil(w * K); off.height = Math.ceil(h * K); ox.imageSmoothingEnabled = false; ox.drawImage(im, 0, 0, off.width, off.height); ox.globalCompositeOperation = 'source-atop'; ox.globalAlpha = ta; ox.fillStyle = tint; ox.fillRect(0, 0, off.width, off.height); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over'; src = off; }
     c.save(); c.globalAlpha = alpha; c.translate((this.mir ? W - x : x) * K, y * K); if (u.mon) c.scale(-1, 1); c.drawImage(src, -w / 2 * K, -h * u.anchor * K, w * K, h * K); c.restore();
   }

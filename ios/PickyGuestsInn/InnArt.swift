@@ -25,6 +25,16 @@ enum InnArt {
         return texture
     }
 
+    /// Standing guest cut to the body: the cuts have room around them for the attacks.
+    static func guest(_ id: String, _ n: Int = 0) -> UIImage? {
+        let name = "b_\(id)_idle_\(n)", key = name + "_body"
+        if let image = images[key] { return image }
+        guard let whole = image(name) else { return nil }
+        guard let box = GuestArt.table[id]?.box, let cut = whole.cgImage?.cropping(to: box) else { return whole }
+        images[key] = UIImage(cgImage: cut)
+        return images[key]
+    }
+
     /// Guest illustration by battle id ("hunter", "innkeeper", ...).
     static func portrait(_ id: String) -> UIImage? { image("p_" + id) }
 }

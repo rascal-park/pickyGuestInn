@@ -181,16 +181,16 @@ enum CodexNotes {
 enum InnVoice {
     /// 루미에 after a boss night.
     static let bossDown: [String: String] = [
-        "slime_king": "왕관은 새싹이었네요. 화분에 심어 둘까요?",
-        "skeleton_captain": "교대하러 온 사람이 없었나 봐요. 이제 쉬셔도 된다고 말해 줬어요.",
-        "ant_queen": "굴이 조용해졌어요. 나가는 발자국은 자로 잰 것처럼 한 줄이네요.",
-        "wolf_alpha": "마지막 울음은 우리에게 한 게 아니었어요. 새끼들에게 집에 가자고 한 거예요.",
-        "mushroom_lord": "다들 옷 털고 들어오세요. 식당에 버섯이 자라면 곤란해요.",
-        "orc_chief": "북소리가 멎으니 벌판이 넓네요. 저 노을, 계속 저 자리에 있었나요?",
-        "nol_captain": "뿔피리는 두고 가셨어요. 돌아올 배를 부르던 거였을까요.",
-        "clock_keeper": "부탁받은 일이라고 했죠. 누구의 부탁인지는 끝까지 말하지 않았어요.",
-        "dragon_king": "산이 식고 있어요. 용왕도 숨을 오래 참고 있었나 봐요.",
-        "abyss_being": "아래에서 차 향이 났어요. 분명히요. 거기 누가 있었던 걸까요.",
+        "slime_king": "왕관을 벗기니 작은 새싹이 나왔어요. 화분에 심어 줄까요?",
+        "skeleton_captain": "교대할 사람을 계속 기다리고 있었나 봐요. 이제 쉬어도 된다고 말해 줬어요.",
+        "ant_queen": "개미굴이 조용해졌어요. 남은 개미들은 줄을 맞춰 돌아갔어요.",
+        "wolf_alpha": "마지막 울음소리는 새끼들에게 집에 가자고 부르는 소리였어요.",
+        "mushroom_lord": "다들 옷에 묻은 포자를 털고 들어오세요. 식당에 버섯이 자라면 곤란해요.",
+        "orc_chief": "북소리가 멈추니 조용하네요. 이제야 노을이 눈에 들어와요.",
+        "nol_captain": "놀 대장이 뿔피리를 두고 갔어요. 떠난 배를 부르던 피리였나 봐요.",
+        "clock_keeper": "누군가 시간을 멈춰 달라고 부탁했대요. 누구인지는 끝까지 말해 주지 않았어요.",
+        "dragon_king": "뜨겁던 산이 식고 있어요. 이제 안전하게 지나갈 수 있겠어요.",
+        "abyss_being": "저 아래에서 우리 여관 차 향기가 났어요. 예전에 누가 지나간 걸까요?",
     ]
     /// The first thing each of them says after the very first clear.
     static let morning: [String: String] = [
@@ -219,9 +219,9 @@ enum InnVoice {
     /// Under the title of the last screen. `clears` counts this morning too.
     static func dawn(_ clears: Int) -> String {
         switch clears {
-        case ...1: return "멈췄던 시계가 한 칸 움직였습니다. 아무도 사라지지 않았고, 누군가 크게 하품을 했습니다."
-        case 2: return "두 번째 아침입니다. 문 앞에 놓인 열쇠가 지난번과 조금 다른 자리에 있습니다."
-        case 3: return "세 번째 아침입니다. 늘 비어 있던 의자에 온기가 남아 있습니다. 누가 앉았다 간 걸까요."
+        case ...1: return "멈췄던 시간이 다시 흐릅니다. 아침이 와도 손님은 아무도 사라지지 않았습니다."
+        case 2: return "두 번째 아침입니다. 문 앞의 열쇠가 지난번과 다른 자리에 있습니다. 누가 다녀간 걸까요."
+        case 3: return "세 번째 아침입니다. 비어 있던 예전 주인의 의자가 따뜻합니다. 누가 앉았다 간 걸까요."
         default: return ["빈 찻잔이 둘 놓여 있습니다. 오늘은 두 잔 다 비었습니다.", "창문을 모두 열었습니다. 떠나는 발소리가 이렇게 듣기 좋은 줄 몰랐습니다.", "장부의 퇴실 칸에 처음으로 날짜를 적었습니다. 글씨가 조금 떨렸습니다."][clears % 3]
         }
     }

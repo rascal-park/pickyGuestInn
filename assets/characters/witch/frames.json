@@ -1,53 +1,54 @@
 {
-  "anchor" : {
-    "x" : 0.5,
-    "yFromTop" : 0.98699999999999999
+  "anchor": {
+    "x": 0.5,
+    "yFromTop": 0.9831
   },
-  "facing" : "right",
-  "frameSize" : [
-    322,
-    301
+  "facing": "right",
+  "dotsPerPoint": 1.5,
+  "frameSize": [
+    188,
+    178
   ],
-  "motions" : {
-    "attack" : {
-      "count" : 4,
-      "frames" : [
+  "motions": {
+    "idle": {
+      "count": 2,
+      "frames": [
+        "idle_0.png",
+        "idle_1.png"
+      ]
+    },
+    "walk": {
+      "count": 4,
+      "frames": [
+        "walk_0.png",
+        "walk_1.png",
+        "walk_2.png",
+        "walk_3.png"
+      ]
+    },
+    "attack": {
+      "count": 4,
+      "frames": [
         "attack_0.png",
         "attack_1.png",
         "attack_2.png",
         "attack_3.png"
       ]
     },
-    "down" : {
-      "count" : 4,
-      "frames" : [
-        "down_0.png",
-        "down_1.png",
-        "down_2.png",
-        "down_3.png"
-      ]
-    },
-    "hit" : {
-      "count" : 2,
-      "frames" : [
+    "hit": {
+      "count": 2,
+      "frames": [
         "hit_0.png",
         "hit_1.png"
       ]
     },
-    "idle" : {
-      "count" : 2,
-      "frames" : [
-        "idle_0.png",
-        "idle_1.png"
-      ]
-    },
-    "walk" : {
-      "count" : 4,
-      "frames" : [
-        "walk_0.png",
-        "walk_1.png",
-        "walk_2.png",
-        "walk_3.png"
+    "down": {
+      "count": 4,
+      "frames": [
+        "down_0.png",
+        "down_1.png",
+        "down_2.png",
+        "down_3.png"
       ]
     }
   }

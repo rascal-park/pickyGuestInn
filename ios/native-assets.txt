@@ -163,66 +163,6 @@ b_witch_walk_0.png assets/characters/witch/cuts/walk_0.png
 b_witch_walk_1.png assets/characters/witch/cuts/walk_1.png
 b_witch_walk_2.png assets/characters/witch/cuts/walk_2.png
 b_witch_walk_3.png assets/characters/witch/cuts/walk_3.png
-b_slime_attack_0.png assets/monsters/slime/cuts/attack_0.png
-b_slime_attack_1.png assets/monsters/slime/cuts/attack_1.png
-b_slime_attack_2.png assets/monsters/slime/cuts/attack_2.png
-b_slime_attack_3.png assets/monsters/slime/cuts/attack_3.png
-b_slime_down_0.png assets/monsters/slime/cuts/down_0.png
-b_slime_down_1.png assets/monsters/slime/cuts/down_1.png
-b_slime_down_2.png assets/monsters/slime/cuts/down_2.png
-b_slime_hit_0.png assets/monsters/slime/cuts/hit_0.png
-b_slime_hit_1.png assets/monsters/slime/cuts/hit_1.png
-b_slime_idle_0.png assets/monsters/slime/cuts/idle_0.png
-b_slime_idle_1.png assets/monsters/slime/cuts/idle_1.png
-b_slime_walk_0.png assets/monsters/slime/cuts/walk_0.png
-b_slime_walk_1.png assets/monsters/slime/cuts/walk_1.png
-b_slime_walk_2.png assets/monsters/slime/cuts/walk_2.png
-b_slime_warrior_attack_0.png assets/monsters/slime_warrior/cuts/attack_0.png
-b_slime_warrior_attack_1.png assets/monsters/slime_warrior/cuts/attack_1.png
-b_slime_warrior_attack_2.png assets/monsters/slime_warrior/cuts/attack_2.png
-b_slime_warrior_attack_3.png assets/monsters/slime_warrior/cuts/attack_3.png
-b_slime_warrior_down_0.png assets/monsters/slime_warrior/cuts/down_0.png
-b_slime_warrior_down_1.png assets/monsters/slime_warrior/cuts/down_1.png
-b_slime_warrior_down_2.png assets/monsters/slime_warrior/cuts/down_2.png
-b_slime_warrior_hit_0.png assets/monsters/slime_warrior/cuts/hit_0.png
-b_slime_warrior_hit_1.png assets/monsters/slime_warrior/cuts/hit_1.png
-b_slime_warrior_idle_0.png assets/monsters/slime_warrior/cuts/idle_0.png
-b_slime_warrior_idle_1.png assets/monsters/slime_warrior/cuts/idle_1.png
-b_slime_warrior_walk_0.png assets/monsters/slime_warrior/cuts/walk_0.png
-b_slime_warrior_walk_1.png assets/monsters/slime_warrior/cuts/walk_1.png
-b_slime_warrior_walk_2.png assets/monsters/slime_warrior/cuts/walk_2.png
-b_slime_mage_attack_0.png assets/monsters/slime_mage/cuts/attack_0.png
-b_slime_mage_attack_1.png assets/monsters/slime_mage/cuts/attack_1.png
-b_slime_mage_attack_2.png assets/monsters/slime_mage/cuts/attack_2.png
-b_slime_mage_attack_3.png assets/monsters/slime_mage/cuts/attack_3.png
-b_slime_mage_down_0.png assets/monsters/slime_mage/cuts/down_0.png
-b_slime_mage_down_1.png assets/monsters/slime_mage/cuts/down_1.png
-b_slime_mage_down_2.png assets/monsters/slime_mage/cuts/down_2.png
-b_slime_mage_hit_0.png assets/monsters/slime_mage/cuts/hit_0.png
-b_slime_mage_hit_1.png assets/monsters/slime_mage/cuts/hit_1.png
-b_slime_mage_idle_0.png assets/monsters/slime_mage/cuts/idle_0.png
-b_slime_mage_idle_1.png assets/monsters/slime_mage/cuts/idle_1.png
-b_slime_mage_walk_0.png assets/monsters/slime_mage/cuts/walk_0.png
-b_slime_mage_walk_1.png assets/monsters/slime_mage/cuts/walk_1.png
-b_slime_mage_walk_2.png assets/monsters/slime_mage/cuts/walk_2.png
-b_slime_king_attack_0.png assets/monsters/slime_king/cuts/attack_0.png
-b_slime_king_attack_1.png assets/monsters/slime_king/cuts/attack_1.png
-b_slime_king_attack_2.png assets/monsters/slime_king/cuts/attack_2.png
-b_slime_king_attack_3.png assets/monsters/slime_king/cuts/attack_3.png
-b_slime_king_down_0.png assets/monsters/slime_king/cuts/down_0.png
-b_slime_king_down_1.png assets/monsters/slime_king/cuts/down_1.png
-b_slime_king_down_2.png assets/monsters/slime_king/cuts/down_2.png
-b_slime_king_hit_0.png assets/monsters/slime_king/cuts/hit_0.png
-b_slime_king_hit_1.png assets/monsters/slime_king/cuts/hit_1.png
-b_slime_king_idle_0.png assets/monsters/slime_king/cuts/idle_0.png
-b_slime_king_idle_1.png assets/monsters/slime_king/cuts/idle_1.png
-b_slime_king_split_0.png assets/monsters/slime_king/cuts/split_0.png
-b_slime_king_split_1.png assets/monsters/slime_king/cuts/split_1.png
-b_slime_king_split_2.png assets/monsters/slime_king/cuts/split_2.png
-b_slime_king_split_3.png assets/monsters/slime_king/cuts/split_3.png
-b_slime_king_walk_0.png assets/monsters/slime_king/cuts/walk_0.png
-b_slime_king_walk_1.png assets/monsters/slime_king/cuts/walk_1.png
-b_slime_king_walk_2.png assets/monsters/slime_king/cuts/walk_2.png
 p_innkeeper.png assets/characters/innkeeper/portrait.png
 p_hunter.png assets/characters/hunter/portrait.png
 p_tailor.png assets/characters/tailor/portrait.png
@@ -614,105 +554,10 @@ sfx_warn_hit.wav assets/audio/sfx_warn_hit.wav
 sfx_warn_shout.wav assets/audio/sfx_warn_shout.wav
 sfx_warn_spawn.wav assets/audio/sfx_warn_spawn.wav
 sfx_warn_stop.wav assets/audio/sfx_warn_stop.wav
-card_cc_aftercare.png assets/ui/native/card_cc_aftercare.png
-card_cc_crowd.png assets/ui/native/card_cc_crowd.png
-card_cc_duel.png assets/ui/native/card_cc_duel.png
-card_cc_finisher.png assets/ui/native/card_cc_finisher.png
-card_cc_focus.png assets/ui/native/card_cc_focus.png
-card_cc_grit.png assets/ui/native/card_cc_grit.png
-card_cc_hush.png assets/ui/native/card_cc_hush.png
-card_cc_opener.png assets/ui/native/card_cc_opener.png
-card_cc_relay.png assets/ui/native/card_cc_relay.png
-card_cc_revenge.png assets/ui/native/card_cc_revenge.png
-card_cc_vanguard.png assets/ui/native/card_cc_vanguard.png
-card_gc_bard.png assets/ui/native/card_gc_bard.png
-card_gc_cook.png assets/ui/native/card_gc_cook.png
-card_gc_courier.png assets/ui/native/card_gc_courier.png
-card_gc_hunter.png assets/ui/native/card_gc_hunter.png
-card_gc_innkeeper.png assets/ui/native/card_gc_innkeeper.png
-card_gc_potter.png assets/ui/native/card_gc_potter.png
-card_gc_tailor.png assets/ui/native/card_gc_tailor.png
-card_gc_witch.png assets/ui/native/card_gc_witch.png
-card_x_curfew.png assets/ui/native/card_x_curfew.png
-relic_k_bell.png assets/ui/native/relic_k_bell.png
-relic_k_herb.png assets/ui/native/relic_k_herb.png
-relic_k_pin.png assets/ui/native/relic_k_pin.png
-relic_k_ticket.png assets/ui/native/relic_k_ticket.png
-card_c_blade.png assets/ui/native/card_c_blade.png
-card_c_coat.png assets/ui/native/card_c_coat.png
-card_c_dagger.png assets/ui/native/card_c_dagger.png
-card_c_gear.png assets/ui/native/card_c_gear.png
-card_c_scarf.png assets/ui/native/card_c_scarf.png
-card_c_soup.png assets/ui/native/card_c_soup.png
-card_cc_purse.png assets/ui/native/card_cc_purse.png
-card_gc_bathkeeper.png assets/ui/native/card_gc_bathkeeper.png
-card_gc_clockmaker.png assets/ui/native/card_gc_clockmaker.png
-card_gc_dragon.png assets/ui/native/card_gc_dragon.png
-card_gc_ferryman.png assets/ui/native/card_gc_ferryman.png
-card_gc_giant.png assets/ui/native/card_gc_giant.png
-card_gc_guide.png assets/ui/native/card_gc_guide.png
-card_gc_librarian.png assets/ui/native/card_gc_librarian.png
-card_gc_rabbit.png assets/ui/native/card_gc_rabbit.png
-card_gc_swordsman.png assets/ui/native/card_gc_swordsman.png
-card_r_fang.png assets/ui/native/card_r_fang.png
-card_r_morn.png assets/ui/native/card_r_morn.png
-card_r_wall.png assets/ui/native/card_r_wall.png
-card_r_wind.png assets/ui/native/card_r_wind.png
-card_sc_chorus.png assets/ui/native/card_sc_chorus.png
-card_sc_fire.png assets/ui/native/card_sc_fire.png
-card_sc_gate.png assets/ui/native/card_sc_gate.png
-card_sc_lunar.png assets/ui/native/card_sc_lunar.png
-card_sc_needle.png assets/ui/native/card_sc_needle.png
-card_sc_table.png assets/ui/native/card_sc_table.png
-card_x_blood.png assets/ui/native/card_x_blood.png
-card_x_chase.png assets/ui/native/card_x_chase.png
-card_x_gamble.png assets/ui/native/card_x_gamble.png
-card_x_glass.png assets/ui/native/card_x_glass.png
-card_x_greed.png assets/ui/native/card_x_greed.png
-card_x_hush.png assets/ui/native/card_x_hush.png
-card_x_lone.png assets/ui/native/card_x_lone.png
-card_x_tight.png assets/ui/native/card_x_tight.png
-card_x_toll.png assets/ui/native/card_x_toll.png
 frame_common.png assets/ui/native/frame_common.png
 frame_curse.png assets/ui/native/frame_curse.png
 frame_guest.png assets/ui/native/frame_guest.png
 frame_rare.png assets/ui/native/frame_rare.png
-relic_k_back.png assets/ui/native/relic_k_back.png
-relic_k_candle.png assets/ui/native/relic_k_candle.png
-relic_k_chain3.png assets/ui/native/relic_k_chain3.png
-relic_k_chime.png assets/ui/native/relic_k_chime.png
-relic_k_clean.png assets/ui/native/relic_k_clean.png
-relic_k_coin.png assets/ui/native/relic_k_coin.png
-relic_k_cushion.png assets/ui/native/relic_k_cushion.png
-relic_k_dew.png assets/ui/native/relic_k_dew.png
-relic_k_dice.png assets/ui/native/relic_k_dice.png
-relic_k_door.png assets/ui/native/relic_k_door.png
-relic_k_echo.png assets/ui/native/relic_k_echo.png
-relic_k_fire.png assets/ui/native/relic_k_fire.png
-relic_k_first.png assets/ui/native/relic_k_first.png
-relic_k_front.png assets/ui/native/relic_k_front.png
-relic_k_guestbook.png assets/ui/native/relic_k_guestbook.png
-relic_k_hourglass.png assets/ui/native/relic_k_hourglass.png
-relic_k_key.png assets/ui/native/relic_k_key.png
-relic_k_knob.png assets/ui/native/relic_k_knob.png
-relic_k_lamp.png assets/ui/native/relic_k_lamp.png
-relic_k_last.png assets/ui/native/relic_k_last.png
-relic_k_ledger.png assets/ui/native/relic_k_ledger.png
-relic_k_ledger2.png assets/ui/native/relic_k_ledger2.png
-relic_k_mend.png assets/ui/native/relic_k_mend.png
-relic_k_pair.png assets/ui/native/relic_k_pair.png
-relic_k_pot.png assets/ui/native/relic_k_pot.png
-relic_k_purse.png assets/ui/native/relic_k_purse.png
-relic_k_quilt.png assets/ui/native/relic_k_quilt.png
-relic_k_scale.png assets/ui/native/relic_k_scale.png
-relic_k_shield.png assets/ui/native/relic_k_shield.png
-relic_k_sole.png assets/ui/native/relic_k_sole.png
-relic_k_solo.png assets/ui/native/relic_k_solo.png
-relic_k_stopped.png assets/ui/native/relic_k_stopped.png
-relic_k_swap.png assets/ui/native/relic_k_swap.png
-relic_k_thread.png assets/ui/native/relic_k_thread.png
-relic_k_vault.png assets/ui/native/relic_k_vault.png
-relic_k_wish.png assets/ui/native/relic_k_wish.png
 b_innkeeper_attack_key_0.png assets/characters/innkeeper/cuts/attack_key_0.png
 b_innkeeper_attack_key_1.png assets/characters/innkeeper/cuts/attack_key_1.png
 b_innkeeper_attack_key_2.png assets/characters/innkeeper/cuts/attack_key_2.png
@@ -757,698 +602,6 @@ synergy_wall_3.png assets/ui/synergy/synergy_wall_3.png
 synergy_warm_0.png assets/ui/synergy/synergy_warm_0.png
 synergy_warm_2.png assets/ui/synergy/synergy_warm_2.png
 synergy_warm_3.png assets/ui/synergy/synergy_warm_3.png
-b_abyss_being_walk_0.png assets/monsters/abyss_being/cuts/walk_0.png 512
-b_abyss_being_walk_1.png assets/monsters/abyss_being/cuts/walk_1.png 512
-b_abyss_being_walk_2.png assets/monsters/abyss_being/cuts/walk_2.png 512
-b_abyss_being_walk_3.png assets/monsters/abyss_being/cuts/walk_3.png 512
-b_abyss_being_down_0.png assets/monsters/abyss_being/cuts/down_0.png 512
-b_abyss_being_down_1.png assets/monsters/abyss_being/cuts/down_1.png 512
-b_abyss_being_down_2.png assets/monsters/abyss_being/cuts/down_2.png 512
-b_abyss_being_down_3.png assets/monsters/abyss_being/cuts/down_3.png 512
-b_abyss_being_summon_0.png assets/monsters/abyss_being/cuts/summon_0.png 512
-b_abyss_being_summon_1.png assets/monsters/abyss_being/cuts/summon_1.png 512
-b_abyss_being_summon_2.png assets/monsters/abyss_being/cuts/summon_2.png 512
-b_abyss_being_summon_3.png assets/monsters/abyss_being/cuts/summon_3.png 512
-b_abyss_being_hit_0.png assets/monsters/abyss_being/cuts/hit_0.png 512
-b_abyss_being_hit_1.png assets/monsters/abyss_being/cuts/hit_1.png 512
-b_abyss_being_attack_0.png assets/monsters/abyss_being/cuts/attack_0.png 512
-b_abyss_being_attack_1.png assets/monsters/abyss_being/cuts/attack_1.png 512
-b_abyss_being_attack_2.png assets/monsters/abyss_being/cuts/attack_2.png 512
-b_abyss_being_attack_3.png assets/monsters/abyss_being/cuts/attack_3.png 512
-b_abyss_being_darkness_0.png assets/monsters/abyss_being/cuts/darkness_0.png 512
-b_abyss_being_darkness_1.png assets/monsters/abyss_being/cuts/darkness_1.png 512
-b_abyss_being_darkness_2.png assets/monsters/abyss_being/cuts/darkness_2.png 512
-b_abyss_being_darkness_3.png assets/monsters/abyss_being/cuts/darkness_3.png 512
-b_abyss_being_idle_0.png assets/monsters/abyss_being/cuts/idle_0.png 512
-b_abyss_being_idle_1.png assets/monsters/abyss_being/cuts/idle_1.png 512
-b_abyss_being_phase2_0.png assets/monsters/abyss_being/cuts/phase2_0.png 512
-b_abyss_being_phase2_1.png assets/monsters/abyss_being/cuts/phase2_1.png 512
-b_abyss_being_phase2_2.png assets/monsters/abyss_being/cuts/phase2_2.png 512
-b_abyss_being_phase2_3.png assets/monsters/abyss_being/cuts/phase2_3.png 512
-b_ant_hit_0.png assets/monsters/ant/cuts/hit_0.png 480
-b_ant_hit_1.png assets/monsters/ant/cuts/hit_1.png 480
-b_ant_walk_0.png assets/monsters/ant/cuts/walk_0.png 480
-b_ant_walk_1.png assets/monsters/ant/cuts/walk_1.png 480
-b_ant_walk_2.png assets/monsters/ant/cuts/walk_2.png 480
-b_ant_walk_3.png assets/monsters/ant/cuts/walk_3.png 480
-b_ant_attack_0.png assets/monsters/ant/cuts/attack_0.png 480
-b_ant_attack_1.png assets/monsters/ant/cuts/attack_1.png 480
-b_ant_attack_2.png assets/monsters/ant/cuts/attack_2.png 480
-b_ant_attack_3.png assets/monsters/ant/cuts/attack_3.png 480
-b_ant_idle_0.png assets/monsters/ant/cuts/idle_0.png 480
-b_ant_idle_1.png assets/monsters/ant/cuts/idle_1.png 480
-b_ant_down_0.png assets/monsters/ant/cuts/down_0.png 480
-b_ant_down_1.png assets/monsters/ant/cuts/down_1.png 480
-b_ant_down_2.png assets/monsters/ant/cuts/down_2.png 480
-b_ant_down_3.png assets/monsters/ant/cuts/down_3.png 480
-b_ant_queen_walk_0.png assets/monsters/ant_queen/cuts/walk_0.png 512
-b_ant_queen_walk_1.png assets/monsters/ant_queen/cuts/walk_1.png 512
-b_ant_queen_walk_2.png assets/monsters/ant_queen/cuts/walk_2.png 512
-b_ant_queen_walk_3.png assets/monsters/ant_queen/cuts/walk_3.png 512
-b_ant_queen_down_0.png assets/monsters/ant_queen/cuts/down_0.png 512
-b_ant_queen_down_1.png assets/monsters/ant_queen/cuts/down_1.png 512
-b_ant_queen_down_2.png assets/monsters/ant_queen/cuts/down_2.png 512
-b_ant_queen_down_3.png assets/monsters/ant_queen/cuts/down_3.png 512
-b_ant_queen_summon_0.png assets/monsters/ant_queen/cuts/summon_0.png 512
-b_ant_queen_summon_1.png assets/monsters/ant_queen/cuts/summon_1.png 512
-b_ant_queen_summon_2.png assets/monsters/ant_queen/cuts/summon_2.png 512
-b_ant_queen_summon_3.png assets/monsters/ant_queen/cuts/summon_3.png 512
-b_ant_queen_spit_0.png assets/monsters/ant_queen/cuts/spit_0.png 512
-b_ant_queen_spit_1.png assets/monsters/ant_queen/cuts/spit_1.png 512
-b_ant_queen_spit_2.png assets/monsters/ant_queen/cuts/spit_2.png 512
-b_ant_queen_spit_3.png assets/monsters/ant_queen/cuts/spit_3.png 512
-b_ant_queen_hit_0.png assets/monsters/ant_queen/cuts/hit_0.png 512
-b_ant_queen_hit_1.png assets/monsters/ant_queen/cuts/hit_1.png 512
-b_ant_queen_attack_0.png assets/monsters/ant_queen/cuts/attack_0.png 512
-b_ant_queen_attack_1.png assets/monsters/ant_queen/cuts/attack_1.png 512
-b_ant_queen_attack_2.png assets/monsters/ant_queen/cuts/attack_2.png 512
-b_ant_queen_attack_3.png assets/monsters/ant_queen/cuts/attack_3.png 512
-b_ant_queen_phase2_0.png assets/monsters/ant_queen/cuts/phase2_0.png 512
-b_ant_queen_phase2_1.png assets/monsters/ant_queen/cuts/phase2_1.png 512
-b_ant_queen_phase2_2.png assets/monsters/ant_queen/cuts/phase2_2.png 512
-b_ant_queen_phase2_3.png assets/monsters/ant_queen/cuts/phase2_3.png 512
-b_ant_queen_idle_0.png assets/monsters/ant_queen/cuts/idle_0.png 512
-b_ant_queen_idle_1.png assets/monsters/ant_queen/cuts/idle_1.png 512
-b_ant_soldier_attack_0.png assets/monsters/ant_soldier/cuts/attack_0.png 512
-b_ant_soldier_attack_1.png assets/monsters/ant_soldier/cuts/attack_1.png 512
-b_ant_soldier_attack_2.png assets/monsters/ant_soldier/cuts/attack_2.png 512
-b_ant_soldier_attack_3.png assets/monsters/ant_soldier/cuts/attack_3.png 512
-b_ant_soldier_walk_0.png assets/monsters/ant_soldier/cuts/walk_0.png 512
-b_ant_soldier_walk_1.png assets/monsters/ant_soldier/cuts/walk_1.png 512
-b_ant_soldier_walk_2.png assets/monsters/ant_soldier/cuts/walk_2.png 512
-b_ant_soldier_walk_3.png assets/monsters/ant_soldier/cuts/walk_3.png 512
-b_ant_soldier_hit_0.png assets/monsters/ant_soldier/cuts/hit_0.png 512
-b_ant_soldier_hit_1.png assets/monsters/ant_soldier/cuts/hit_1.png 512
-b_ant_soldier_down_0.png assets/monsters/ant_soldier/cuts/down_0.png 512
-b_ant_soldier_down_1.png assets/monsters/ant_soldier/cuts/down_1.png 512
-b_ant_soldier_down_2.png assets/monsters/ant_soldier/cuts/down_2.png 512
-b_ant_soldier_down_3.png assets/monsters/ant_soldier/cuts/down_3.png 512
-b_ant_soldier_idle_0.png assets/monsters/ant_soldier/cuts/idle_0.png 512
-b_ant_soldier_idle_1.png assets/monsters/ant_soldier/cuts/idle_1.png 512
-b_ant_winged_attack_0.png assets/monsters/ant_winged/cuts/attack_0.png 384
-b_ant_winged_attack_1.png assets/monsters/ant_winged/cuts/attack_1.png 384
-b_ant_winged_attack_2.png assets/monsters/ant_winged/cuts/attack_2.png 384
-b_ant_winged_attack_3.png assets/monsters/ant_winged/cuts/attack_3.png 384
-b_ant_winged_walk_0.png assets/monsters/ant_winged/cuts/walk_0.png 384
-b_ant_winged_walk_1.png assets/monsters/ant_winged/cuts/walk_1.png 384
-b_ant_winged_walk_2.png assets/monsters/ant_winged/cuts/walk_2.png 384
-b_ant_winged_walk_3.png assets/monsters/ant_winged/cuts/walk_3.png 384
-b_ant_winged_hit_0.png assets/monsters/ant_winged/cuts/hit_0.png 384
-b_ant_winged_hit_1.png assets/monsters/ant_winged/cuts/hit_1.png 384
-b_ant_winged_down_0.png assets/monsters/ant_winged/cuts/down_0.png 384
-b_ant_winged_down_1.png assets/monsters/ant_winged/cuts/down_1.png 384
-b_ant_winged_down_2.png assets/monsters/ant_winged/cuts/down_2.png 384
-b_ant_winged_down_3.png assets/monsters/ant_winged/cuts/down_3.png 384
-b_ant_winged_idle_0.png assets/monsters/ant_winged/cuts/idle_0.png 384
-b_ant_winged_idle_1.png assets/monsters/ant_winged/cuts/idle_1.png 384
-b_bat_attack_0.png assets/monsters/cave_bat/cuts/attack_0.png 512
-b_bat_attack_1.png assets/monsters/cave_bat/cuts/attack_1.png 512
-b_bat_attack_2.png assets/monsters/cave_bat/cuts/attack_2.png 512
-b_bat_attack_3.png assets/monsters/cave_bat/cuts/attack_3.png 512
-b_bat_walk_0.png assets/monsters/cave_bat/cuts/walk_0.png 512
-b_bat_walk_1.png assets/monsters/cave_bat/cuts/walk_1.png 512
-b_bat_walk_2.png assets/monsters/cave_bat/cuts/walk_2.png 512
-b_bat_walk_3.png assets/monsters/cave_bat/cuts/walk_3.png 512
-b_bat_hit_0.png assets/monsters/cave_bat/cuts/hit_0.png 512
-b_bat_hit_1.png assets/monsters/cave_bat/cuts/hit_1.png 512
-b_bat_down_0.png assets/monsters/cave_bat/cuts/down_0.png 512
-b_bat_down_1.png assets/monsters/cave_bat/cuts/down_1.png 512
-b_bat_down_2.png assets/monsters/cave_bat/cuts/down_2.png 512
-b_bat_down_3.png assets/monsters/cave_bat/cuts/down_3.png 512
-b_bat_idle_0.png assets/monsters/cave_bat/cuts/idle_0.png 512
-b_bat_idle_1.png assets/monsters/cave_bat/cuts/idle_1.png 512
-b_clock_keeper_walk_0.png assets/monsters/clock_keeper/cuts/walk_0.png 512
-b_clock_keeper_walk_1.png assets/monsters/clock_keeper/cuts/walk_1.png 512
-b_clock_keeper_walk_2.png assets/monsters/clock_keeper/cuts/walk_2.png 512
-b_clock_keeper_walk_3.png assets/monsters/clock_keeper/cuts/walk_3.png 512
-b_clock_keeper_down_0.png assets/monsters/clock_keeper/cuts/down_0.png 512
-b_clock_keeper_down_1.png assets/monsters/clock_keeper/cuts/down_1.png 512
-b_clock_keeper_down_2.png assets/monsters/clock_keeper/cuts/down_2.png 512
-b_clock_keeper_down_3.png assets/monsters/clock_keeper/cuts/down_3.png 512
-b_clock_keeper_hit_0.png assets/monsters/clock_keeper/cuts/hit_0.png 512
-b_clock_keeper_hit_1.png assets/monsters/clock_keeper/cuts/hit_1.png 512
-b_clock_keeper_wind_0.png assets/monsters/clock_keeper/cuts/wind_0.png 512
-b_clock_keeper_wind_1.png assets/monsters/clock_keeper/cuts/wind_1.png 512
-b_clock_keeper_wind_2.png assets/monsters/clock_keeper/cuts/wind_2.png 512
-b_clock_keeper_wind_3.png assets/monsters/clock_keeper/cuts/wind_3.png 512
-b_clock_keeper_attack_0.png assets/monsters/clock_keeper/cuts/attack_0.png 512
-b_clock_keeper_attack_1.png assets/monsters/clock_keeper/cuts/attack_1.png 512
-b_clock_keeper_attack_2.png assets/monsters/clock_keeper/cuts/attack_2.png 512
-b_clock_keeper_attack_3.png assets/monsters/clock_keeper/cuts/attack_3.png 512
-b_clock_keeper_phase2_0.png assets/monsters/clock_keeper/cuts/phase2_0.png 512
-b_clock_keeper_phase2_1.png assets/monsters/clock_keeper/cuts/phase2_1.png 512
-b_clock_keeper_phase2_2.png assets/monsters/clock_keeper/cuts/phase2_2.png 512
-b_clock_keeper_phase2_3.png assets/monsters/clock_keeper/cuts/phase2_3.png 512
-b_clock_keeper_idle_0.png assets/monsters/clock_keeper/cuts/idle_0.png 512
-b_clock_keeper_idle_1.png assets/monsters/clock_keeper/cuts/idle_1.png 512
-b_clock_keeper_seal_0.png assets/monsters/clock_keeper/cuts/seal_0.png 512
-b_clock_keeper_seal_1.png assets/monsters/clock_keeper/cuts/seal_1.png 512
-b_clock_keeper_seal_2.png assets/monsters/clock_keeper/cuts/seal_2.png 512
-b_clock_keeper_seal_3.png assets/monsters/clock_keeper/cuts/seal_3.png 512
-b_dawn_guardian_walk_0.png assets/monsters/dawn_guardian/cuts/walk_0.png 512
-b_dawn_guardian_walk_1.png assets/monsters/dawn_guardian/cuts/walk_1.png 512
-b_dawn_guardian_walk_2.png assets/monsters/dawn_guardian/cuts/walk_2.png 512
-b_dawn_guardian_walk_3.png assets/monsters/dawn_guardian/cuts/walk_3.png 512
-b_dawn_guardian_down_0.png assets/monsters/dawn_guardian/cuts/down_0.png 512
-b_dawn_guardian_down_1.png assets/monsters/dawn_guardian/cuts/down_1.png 512
-b_dawn_guardian_down_2.png assets/monsters/dawn_guardian/cuts/down_2.png 512
-b_dawn_guardian_down_3.png assets/monsters/dawn_guardian/cuts/down_3.png 512
-b_dawn_guardian_summon_0.png assets/monsters/dawn_guardian/cuts/summon_0.png 512
-b_dawn_guardian_summon_1.png assets/monsters/dawn_guardian/cuts/summon_1.png 512
-b_dawn_guardian_summon_2.png assets/monsters/dawn_guardian/cuts/summon_2.png 512
-b_dawn_guardian_summon_3.png assets/monsters/dawn_guardian/cuts/summon_3.png 512
-b_dawn_guardian_hit_0.png assets/monsters/dawn_guardian/cuts/hit_0.png 512
-b_dawn_guardian_hit_1.png assets/monsters/dawn_guardian/cuts/hit_1.png 512
-b_dawn_guardian_attack_0.png assets/monsters/dawn_guardian/cuts/attack_0.png 512
-b_dawn_guardian_attack_1.png assets/monsters/dawn_guardian/cuts/attack_1.png 512
-b_dawn_guardian_attack_2.png assets/monsters/dawn_guardian/cuts/attack_2.png 512
-b_dawn_guardian_attack_3.png assets/monsters/dawn_guardian/cuts/attack_3.png 512
-b_dawn_guardian_phase2_0.png assets/monsters/dawn_guardian/cuts/phase2_0.png 512
-b_dawn_guardian_phase2_1.png assets/monsters/dawn_guardian/cuts/phase2_1.png 512
-b_dawn_guardian_phase2_2.png assets/monsters/dawn_guardian/cuts/phase2_2.png 512
-b_dawn_guardian_phase2_3.png assets/monsters/dawn_guardian/cuts/phase2_3.png 512
-b_dawn_guardian_idle_0.png assets/monsters/dawn_guardian/cuts/idle_0.png 512
-b_dawn_guardian_idle_1.png assets/monsters/dawn_guardian/cuts/idle_1.png 512
-b_dawn_guardian_seal_0.png assets/monsters/dawn_guardian/cuts/seal_0.png 512
-b_dawn_guardian_seal_1.png assets/monsters/dawn_guardian/cuts/seal_1.png 512
-b_dawn_guardian_seal_2.png assets/monsters/dawn_guardian/cuts/seal_2.png 512
-b_dawn_guardian_seal_3.png assets/monsters/dawn_guardian/cuts/seal_3.png 512
-b_dawn_guardian_phase3_0.png assets/monsters/dawn_guardian/cuts/phase3_0.png 512
-b_dawn_guardian_phase3_1.png assets/monsters/dawn_guardian/cuts/phase3_1.png 512
-b_dawn_guardian_phase3_2.png assets/monsters/dawn_guardian/cuts/phase3_2.png 512
-b_dawn_guardian_phase3_3.png assets/monsters/dawn_guardian/cuts/phase3_3.png 512
-b_dragon_black_attack_0.png assets/monsters/dragon_black/cuts/attack_0.png 384
-b_dragon_black_attack_1.png assets/monsters/dragon_black/cuts/attack_1.png 384
-b_dragon_black_attack_2.png assets/monsters/dragon_black/cuts/attack_2.png 384
-b_dragon_black_attack_3.png assets/monsters/dragon_black/cuts/attack_3.png 384
-b_dragon_black_hit_0.png assets/monsters/dragon_black/cuts/hit_0.png 384
-b_dragon_black_hit_1.png assets/monsters/dragon_black/cuts/hit_1.png 384
-b_dragon_black_idle_0.png assets/monsters/dragon_black/cuts/idle_0.png 384
-b_dragon_black_idle_1.png assets/monsters/dragon_black/cuts/idle_1.png 384
-b_dragon_black_down_0.png assets/monsters/dragon_black/cuts/down_0.png 384
-b_dragon_black_down_1.png assets/monsters/dragon_black/cuts/down_1.png 384
-b_dragon_black_down_2.png assets/monsters/dragon_black/cuts/down_2.png 384
-b_dragon_black_down_3.png assets/monsters/dragon_black/cuts/down_3.png 384
-b_dragon_black_walk_0.png assets/monsters/dragon_black/cuts/walk_0.png 384
-b_dragon_black_walk_1.png assets/monsters/dragon_black/cuts/walk_1.png 384
-b_dragon_black_walk_2.png assets/monsters/dragon_black/cuts/walk_2.png 384
-b_dragon_black_walk_3.png assets/monsters/dragon_black/cuts/walk_3.png 384
-b_dragon_blue_attack_0.png assets/monsters/dragon_blue/cuts/attack_0.png 416
-b_dragon_blue_attack_1.png assets/monsters/dragon_blue/cuts/attack_1.png 416
-b_dragon_blue_attack_2.png assets/monsters/dragon_blue/cuts/attack_2.png 416
-b_dragon_blue_attack_3.png assets/monsters/dragon_blue/cuts/attack_3.png 416
-b_dragon_blue_hit_0.png assets/monsters/dragon_blue/cuts/hit_0.png 416
-b_dragon_blue_hit_1.png assets/monsters/dragon_blue/cuts/hit_1.png 416
-b_dragon_blue_idle_0.png assets/monsters/dragon_blue/cuts/idle_0.png 416
-b_dragon_blue_idle_1.png assets/monsters/dragon_blue/cuts/idle_1.png 416
-b_dragon_blue_down_0.png assets/monsters/dragon_blue/cuts/down_0.png 416
-b_dragon_blue_down_1.png assets/monsters/dragon_blue/cuts/down_1.png 416
-b_dragon_blue_down_2.png assets/monsters/dragon_blue/cuts/down_2.png 416
-b_dragon_blue_down_3.png assets/monsters/dragon_blue/cuts/down_3.png 416
-b_dragon_blue_walk_0.png assets/monsters/dragon_blue/cuts/walk_0.png 416
-b_dragon_blue_walk_1.png assets/monsters/dragon_blue/cuts/walk_1.png 416
-b_dragon_blue_walk_2.png assets/monsters/dragon_blue/cuts/walk_2.png 416
-b_dragon_blue_walk_3.png assets/monsters/dragon_blue/cuts/walk_3.png 416
-b_dragon_king_walk_0.png assets/monsters/dragon_king/cuts/walk_0.png 512
-b_dragon_king_walk_1.png assets/monsters/dragon_king/cuts/walk_1.png 512
-b_dragon_king_walk_2.png assets/monsters/dragon_king/cuts/walk_2.png 512
-b_dragon_king_walk_3.png assets/monsters/dragon_king/cuts/walk_3.png 512
-b_dragon_king_down_0.png assets/monsters/dragon_king/cuts/down_0.png 512
-b_dragon_king_down_1.png assets/monsters/dragon_king/cuts/down_1.png 512
-b_dragon_king_down_2.png assets/monsters/dragon_king/cuts/down_2.png 512
-b_dragon_king_down_3.png assets/monsters/dragon_king/cuts/down_3.png 512
-b_dragon_king_breath_0.png assets/monsters/dragon_king/cuts/breath_0.png 512
-b_dragon_king_breath_1.png assets/monsters/dragon_king/cuts/breath_1.png 512
-b_dragon_king_breath_2.png assets/monsters/dragon_king/cuts/breath_2.png 512
-b_dragon_king_breath_3.png assets/monsters/dragon_king/cuts/breath_3.png 512
-b_dragon_king_hit_0.png assets/monsters/dragon_king/cuts/hit_0.png 512
-b_dragon_king_hit_1.png assets/monsters/dragon_king/cuts/hit_1.png 512
-b_dragon_king_attack_0.png assets/monsters/dragon_king/cuts/attack_0.png 512
-b_dragon_king_attack_1.png assets/monsters/dragon_king/cuts/attack_1.png 512
-b_dragon_king_attack_2.png assets/monsters/dragon_king/cuts/attack_2.png 512
-b_dragon_king_attack_3.png assets/monsters/dragon_king/cuts/attack_3.png 512
-b_dragon_king_phase2_0.png assets/monsters/dragon_king/cuts/phase2_0.png 512
-b_dragon_king_phase2_1.png assets/monsters/dragon_king/cuts/phase2_1.png 512
-b_dragon_king_phase2_2.png assets/monsters/dragon_king/cuts/phase2_2.png 512
-b_dragon_king_phase2_3.png assets/monsters/dragon_king/cuts/phase2_3.png 512
-b_dragon_king_idle_0.png assets/monsters/dragon_king/cuts/idle_0.png 512
-b_dragon_king_idle_1.png assets/monsters/dragon_king/cuts/idle_1.png 512
-b_dragon_red_idle_0.png assets/monsters/dragon_red/cuts/idle_0.png 384
-b_dragon_red_idle_1.png assets/monsters/dragon_red/cuts/idle_1.png 384
-b_dragon_red_walk_0.png assets/monsters/dragon_red/cuts/walk_0.png 384
-b_dragon_red_walk_1.png assets/monsters/dragon_red/cuts/walk_1.png 384
-b_dragon_red_walk_2.png assets/monsters/dragon_red/cuts/walk_2.png 384
-b_dragon_red_walk_3.png assets/monsters/dragon_red/cuts/walk_3.png 384
-b_dragon_red_attack_0.png assets/monsters/dragon_red/cuts/attack_0.png 384
-b_dragon_red_attack_1.png assets/monsters/dragon_red/cuts/attack_1.png 384
-b_dragon_red_attack_2.png assets/monsters/dragon_red/cuts/attack_2.png 384
-b_dragon_red_attack_3.png assets/monsters/dragon_red/cuts/attack_3.png 384
-b_dragon_red_down_0.png assets/monsters/dragon_red/cuts/down_0.png 384
-b_dragon_red_down_1.png assets/monsters/dragon_red/cuts/down_1.png 384
-b_dragon_red_down_2.png assets/monsters/dragon_red/cuts/down_2.png 384
-b_dragon_red_down_3.png assets/monsters/dragon_red/cuts/down_3.png 384
-b_dragon_red_hit_0.png assets/monsters/dragon_red/cuts/hit_0.png 384
-b_dragon_red_hit_1.png assets/monsters/dragon_red/cuts/hit_1.png 384
-b_eyeball_idle_0.png assets/monsters/eyeball/cuts/idle_0.png 384
-b_eyeball_idle_1.png assets/monsters/eyeball/cuts/idle_1.png 384
-b_eyeball_walk_0.png assets/monsters/eyeball/cuts/walk_0.png 384
-b_eyeball_walk_1.png assets/monsters/eyeball/cuts/walk_1.png 384
-b_eyeball_walk_2.png assets/monsters/eyeball/cuts/walk_2.png 384
-b_eyeball_walk_3.png assets/monsters/eyeball/cuts/walk_3.png 384
-b_eyeball_attack_0.png assets/monsters/eyeball/cuts/attack_0.png 384
-b_eyeball_attack_1.png assets/monsters/eyeball/cuts/attack_1.png 384
-b_eyeball_attack_2.png assets/monsters/eyeball/cuts/attack_2.png 384
-b_eyeball_attack_3.png assets/monsters/eyeball/cuts/attack_3.png 384
-b_eyeball_down_0.png assets/monsters/eyeball/cuts/down_0.png 384
-b_eyeball_down_1.png assets/monsters/eyeball/cuts/down_1.png 384
-b_eyeball_down_2.png assets/monsters/eyeball/cuts/down_2.png 384
-b_eyeball_down_3.png assets/monsters/eyeball/cuts/down_3.png 384
-b_eyeball_hit_0.png assets/monsters/eyeball/cuts/hit_0.png 384
-b_eyeball_hit_1.png assets/monsters/eyeball/cuts/hit_1.png 384
-b_gear_idle_0.png assets/monsters/gear/cuts/idle_0.png 384
-b_gear_idle_1.png assets/monsters/gear/cuts/idle_1.png 384
-b_gear_walk_0.png assets/monsters/gear/cuts/walk_0.png 384
-b_gear_walk_1.png assets/monsters/gear/cuts/walk_1.png 384
-b_gear_walk_2.png assets/monsters/gear/cuts/walk_2.png 384
-b_gear_walk_3.png assets/monsters/gear/cuts/walk_3.png 384
-b_gear_attack_0.png assets/monsters/gear/cuts/attack_0.png 384
-b_gear_attack_1.png assets/monsters/gear/cuts/attack_1.png 384
-b_gear_attack_2.png assets/monsters/gear/cuts/attack_2.png 384
-b_gear_attack_3.png assets/monsters/gear/cuts/attack_3.png 384
-b_gear_down_0.png assets/monsters/gear/cuts/down_0.png 384
-b_gear_down_1.png assets/monsters/gear/cuts/down_1.png 384
-b_gear_down_2.png assets/monsters/gear/cuts/down_2.png 384
-b_gear_down_3.png assets/monsters/gear/cuts/down_3.png 384
-b_gear_hit_0.png assets/monsters/gear/cuts/hit_0.png 384
-b_gear_hit_1.png assets/monsters/gear/cuts/hit_1.png 384
-b_gear_knight_idle_0.png assets/monsters/gear_knight/cuts/idle_0.png 384
-b_gear_knight_idle_1.png assets/monsters/gear_knight/cuts/idle_1.png 384
-b_gear_knight_walk_0.png assets/monsters/gear_knight/cuts/walk_0.png 384
-b_gear_knight_walk_1.png assets/monsters/gear_knight/cuts/walk_1.png 384
-b_gear_knight_walk_2.png assets/monsters/gear_knight/cuts/walk_2.png 384
-b_gear_knight_walk_3.png assets/monsters/gear_knight/cuts/walk_3.png 384
-b_gear_knight_attack_0.png assets/monsters/gear_knight/cuts/attack_0.png 384
-b_gear_knight_attack_1.png assets/monsters/gear_knight/cuts/attack_1.png 384
-b_gear_knight_attack_2.png assets/monsters/gear_knight/cuts/attack_2.png 384
-b_gear_knight_attack_3.png assets/monsters/gear_knight/cuts/attack_3.png 384
-b_gear_knight_down_0.png assets/monsters/gear_knight/cuts/down_0.png 384
-b_gear_knight_down_1.png assets/monsters/gear_knight/cuts/down_1.png 384
-b_gear_knight_down_2.png assets/monsters/gear_knight/cuts/down_2.png 384
-b_gear_knight_down_3.png assets/monsters/gear_knight/cuts/down_3.png 384
-b_gear_knight_hit_0.png assets/monsters/gear_knight/cuts/hit_0.png 384
-b_gear_knight_hit_1.png assets/monsters/gear_knight/cuts/hit_1.png 384
-b_gear_soldier_idle_0.png assets/monsters/gear_soldier/cuts/idle_0.png 384
-b_gear_soldier_idle_1.png assets/monsters/gear_soldier/cuts/idle_1.png 384
-b_gear_soldier_walk_0.png assets/monsters/gear_soldier/cuts/walk_0.png 384
-b_gear_soldier_walk_1.png assets/monsters/gear_soldier/cuts/walk_1.png 384
-b_gear_soldier_walk_2.png assets/monsters/gear_soldier/cuts/walk_2.png 384
-b_gear_soldier_walk_3.png assets/monsters/gear_soldier/cuts/walk_3.png 384
-b_gear_soldier_attack_0.png assets/monsters/gear_soldier/cuts/attack_0.png 384
-b_gear_soldier_attack_1.png assets/monsters/gear_soldier/cuts/attack_1.png 384
-b_gear_soldier_attack_2.png assets/monsters/gear_soldier/cuts/attack_2.png 384
-b_gear_soldier_attack_3.png assets/monsters/gear_soldier/cuts/attack_3.png 384
-b_gear_soldier_down_0.png assets/monsters/gear_soldier/cuts/down_0.png 384
-b_gear_soldier_down_1.png assets/monsters/gear_soldier/cuts/down_1.png 384
-b_gear_soldier_down_2.png assets/monsters/gear_soldier/cuts/down_2.png 384
-b_gear_soldier_down_3.png assets/monsters/gear_soldier/cuts/down_3.png 384
-b_gear_soldier_hit_0.png assets/monsters/gear_soldier/cuts/hit_0.png 384
-b_gear_soldier_hit_1.png assets/monsters/gear_soldier/cuts/hit_1.png 384
-b_ghost_idle_0.png assets/monsters/ghost/cuts/idle_0.png 384
-b_ghost_idle_1.png assets/monsters/ghost/cuts/idle_1.png 384
-b_ghost_walk_0.png assets/monsters/ghost/cuts/walk_0.png 384
-b_ghost_walk_1.png assets/monsters/ghost/cuts/walk_1.png 384
-b_ghost_walk_2.png assets/monsters/ghost/cuts/walk_2.png 384
-b_ghost_walk_3.png assets/monsters/ghost/cuts/walk_3.png 384
-b_ghost_attack_0.png assets/monsters/ghost/cuts/attack_0.png 384
-b_ghost_attack_1.png assets/monsters/ghost/cuts/attack_1.png 384
-b_ghost_attack_2.png assets/monsters/ghost/cuts/attack_2.png 384
-b_ghost_attack_3.png assets/monsters/ghost/cuts/attack_3.png 384
-b_ghost_down_0.png assets/monsters/ghost/cuts/down_0.png 384
-b_ghost_down_1.png assets/monsters/ghost/cuts/down_1.png 384
-b_ghost_down_2.png assets/monsters/ghost/cuts/down_2.png 384
-b_ghost_down_3.png assets/monsters/ghost/cuts/down_3.png 384
-b_ghost_hit_0.png assets/monsters/ghost/cuts/hit_0.png 384
-b_ghost_hit_1.png assets/monsters/ghost/cuts/hit_1.png 384
-b_mushroom_idle_0.png assets/monsters/mushroom/cuts/idle_0.png 384
-b_mushroom_idle_1.png assets/monsters/mushroom/cuts/idle_1.png 384
-b_mushroom_walk_0.png assets/monsters/mushroom/cuts/walk_0.png 384
-b_mushroom_walk_1.png assets/monsters/mushroom/cuts/walk_1.png 384
-b_mushroom_walk_2.png assets/monsters/mushroom/cuts/walk_2.png 384
-b_mushroom_walk_3.png assets/monsters/mushroom/cuts/walk_3.png 384
-b_mushroom_attack_0.png assets/monsters/mushroom/cuts/attack_0.png 384
-b_mushroom_attack_1.png assets/monsters/mushroom/cuts/attack_1.png 384
-b_mushroom_attack_2.png assets/monsters/mushroom/cuts/attack_2.png 384
-b_mushroom_attack_3.png assets/monsters/mushroom/cuts/attack_3.png 384
-b_mushroom_down_0.png assets/monsters/mushroom/cuts/down_0.png 384
-b_mushroom_down_1.png assets/monsters/mushroom/cuts/down_1.png 384
-b_mushroom_down_2.png assets/monsters/mushroom/cuts/down_2.png 384
-b_mushroom_down_3.png assets/monsters/mushroom/cuts/down_3.png 384
-b_mushroom_hit_0.png assets/monsters/mushroom/cuts/hit_0.png 384
-b_mushroom_hit_1.png assets/monsters/mushroom/cuts/hit_1.png 384
-b_mushroom_lord_walk_0.png assets/monsters/mushroom_lord/cuts/walk_0.png 512
-b_mushroom_lord_walk_1.png assets/monsters/mushroom_lord/cuts/walk_1.png 512
-b_mushroom_lord_walk_2.png assets/monsters/mushroom_lord/cuts/walk_2.png 512
-b_mushroom_lord_walk_3.png assets/monsters/mushroom_lord/cuts/walk_3.png 512
-b_mushroom_lord_spore_0.png assets/monsters/mushroom_lord/cuts/spore_0.png 512
-b_mushroom_lord_spore_1.png assets/monsters/mushroom_lord/cuts/spore_1.png 512
-b_mushroom_lord_spore_2.png assets/monsters/mushroom_lord/cuts/spore_2.png 512
-b_mushroom_lord_spore_3.png assets/monsters/mushroom_lord/cuts/spore_3.png 512
-b_mushroom_lord_down_0.png assets/monsters/mushroom_lord/cuts/down_0.png 512
-b_mushroom_lord_down_1.png assets/monsters/mushroom_lord/cuts/down_1.png 512
-b_mushroom_lord_down_2.png assets/monsters/mushroom_lord/cuts/down_2.png 512
-b_mushroom_lord_down_3.png assets/monsters/mushroom_lord/cuts/down_3.png 512
-b_mushroom_lord_hit_0.png assets/monsters/mushroom_lord/cuts/hit_0.png 512
-b_mushroom_lord_hit_1.png assets/monsters/mushroom_lord/cuts/hit_1.png 512
-b_mushroom_lord_attack_0.png assets/monsters/mushroom_lord/cuts/attack_0.png 512
-b_mushroom_lord_attack_1.png assets/monsters/mushroom_lord/cuts/attack_1.png 512
-b_mushroom_lord_attack_2.png assets/monsters/mushroom_lord/cuts/attack_2.png 512
-b_mushroom_lord_attack_3.png assets/monsters/mushroom_lord/cuts/attack_3.png 512
-b_mushroom_lord_phase2_0.png assets/monsters/mushroom_lord/cuts/phase2_0.png 512
-b_mushroom_lord_phase2_1.png assets/monsters/mushroom_lord/cuts/phase2_1.png 512
-b_mushroom_lord_phase2_2.png assets/monsters/mushroom_lord/cuts/phase2_2.png 512
-b_mushroom_lord_phase2_3.png assets/monsters/mushroom_lord/cuts/phase2_3.png 512
-b_mushroom_lord_idle_0.png assets/monsters/mushroom_lord/cuts/idle_0.png 512
-b_mushroom_lord_idle_1.png assets/monsters/mushroom_lord/cuts/idle_1.png 512
-b_mushroom_toxic_idle_0.png assets/monsters/mushroom_toxic/cuts/idle_0.png 384
-b_mushroom_toxic_idle_1.png assets/monsters/mushroom_toxic/cuts/idle_1.png 384
-b_mushroom_toxic_walk_0.png assets/monsters/mushroom_toxic/cuts/walk_0.png 384
-b_mushroom_toxic_walk_1.png assets/monsters/mushroom_toxic/cuts/walk_1.png 384
-b_mushroom_toxic_walk_2.png assets/monsters/mushroom_toxic/cuts/walk_2.png 384
-b_mushroom_toxic_walk_3.png assets/monsters/mushroom_toxic/cuts/walk_3.png 384
-b_mushroom_toxic_hit_0.png assets/monsters/mushroom_toxic/cuts/hit_0.png 384
-b_mushroom_toxic_hit_1.png assets/monsters/mushroom_toxic/cuts/hit_1.png 384
-b_mushroom_toxic_attack_0.png assets/monsters/mushroom_toxic/cuts/attack_0.png 384
-b_mushroom_toxic_attack_1.png assets/monsters/mushroom_toxic/cuts/attack_1.png 384
-b_mushroom_toxic_attack_2.png assets/monsters/mushroom_toxic/cuts/attack_2.png 384
-b_mushroom_toxic_attack_3.png assets/monsters/mushroom_toxic/cuts/attack_3.png 384
-b_mushroom_toxic_down_0.png assets/monsters/mushroom_toxic/cuts/down_0.png 384
-b_mushroom_toxic_down_1.png assets/monsters/mushroom_toxic/cuts/down_1.png 384
-b_mushroom_toxic_down_2.png assets/monsters/mushroom_toxic/cuts/down_2.png 384
-b_mushroom_toxic_down_3.png assets/monsters/mushroom_toxic/cuts/down_3.png 384
-b_mushroom_vine_idle_0.png assets/monsters/mushroom_vine/cuts/idle_0.png 384
-b_mushroom_vine_idle_1.png assets/monsters/mushroom_vine/cuts/idle_1.png 384
-b_mushroom_vine_walk_0.png assets/monsters/mushroom_vine/cuts/walk_0.png 384
-b_mushroom_vine_walk_1.png assets/monsters/mushroom_vine/cuts/walk_1.png 384
-b_mushroom_vine_walk_2.png assets/monsters/mushroom_vine/cuts/walk_2.png 384
-b_mushroom_vine_walk_3.png assets/monsters/mushroom_vine/cuts/walk_3.png 384
-b_mushroom_vine_hit_0.png assets/monsters/mushroom_vine/cuts/hit_0.png 384
-b_mushroom_vine_hit_1.png assets/monsters/mushroom_vine/cuts/hit_1.png 384
-b_mushroom_vine_attack_0.png assets/monsters/mushroom_vine/cuts/attack_0.png 384
-b_mushroom_vine_attack_1.png assets/monsters/mushroom_vine/cuts/attack_1.png 384
-b_mushroom_vine_attack_2.png assets/monsters/mushroom_vine/cuts/attack_2.png 384
-b_mushroom_vine_attack_3.png assets/monsters/mushroom_vine/cuts/attack_3.png 384
-b_mushroom_vine_down_0.png assets/monsters/mushroom_vine/cuts/down_0.png 384
-b_mushroom_vine_down_1.png assets/monsters/mushroom_vine/cuts/down_1.png 384
-b_mushroom_vine_down_2.png assets/monsters/mushroom_vine/cuts/down_2.png 384
-b_mushroom_vine_down_3.png assets/monsters/mushroom_vine/cuts/down_3.png 384
-b_nol_idle_0.png assets/monsters/nol/cuts/idle_0.png 384
-b_nol_idle_1.png assets/monsters/nol/cuts/idle_1.png 384
-b_nol_walk_0.png assets/monsters/nol/cuts/walk_0.png 384
-b_nol_walk_1.png assets/monsters/nol/cuts/walk_1.png 384
-b_nol_walk_2.png assets/monsters/nol/cuts/walk_2.png 384
-b_nol_walk_3.png assets/monsters/nol/cuts/walk_3.png 384
-b_nol_hit_0.png assets/monsters/nol/cuts/hit_0.png 384
-b_nol_hit_1.png assets/monsters/nol/cuts/hit_1.png 384
-b_nol_attack_0.png assets/monsters/nol/cuts/attack_0.png 384
-b_nol_attack_1.png assets/monsters/nol/cuts/attack_1.png 384
-b_nol_attack_2.png assets/monsters/nol/cuts/attack_2.png 384
-b_nol_attack_3.png assets/monsters/nol/cuts/attack_3.png 384
-b_nol_down_0.png assets/monsters/nol/cuts/down_0.png 384
-b_nol_down_1.png assets/monsters/nol/cuts/down_1.png 384
-b_nol_down_2.png assets/monsters/nol/cuts/down_2.png 384
-b_nol_down_3.png assets/monsters/nol/cuts/down_3.png 384
-b_nol_archer_idle_0.png assets/monsters/nol_archer/cuts/idle_0.png 384
-b_nol_archer_idle_1.png assets/monsters/nol_archer/cuts/idle_1.png 384
-b_nol_archer_walk_0.png assets/monsters/nol_archer/cuts/walk_0.png 384
-b_nol_archer_walk_1.png assets/monsters/nol_archer/cuts/walk_1.png 384
-b_nol_archer_walk_2.png assets/monsters/nol_archer/cuts/walk_2.png 384
-b_nol_archer_walk_3.png assets/monsters/nol_archer/cuts/walk_3.png 384
-b_nol_archer_hit_0.png assets/monsters/nol_archer/cuts/hit_0.png 384
-b_nol_archer_hit_1.png assets/monsters/nol_archer/cuts/hit_1.png 384
-b_nol_archer_attack_0.png assets/monsters/nol_archer/cuts/attack_0.png 384
-b_nol_archer_attack_1.png assets/monsters/nol_archer/cuts/attack_1.png 384
-b_nol_archer_attack_2.png assets/monsters/nol_archer/cuts/attack_2.png 384
-b_nol_archer_attack_3.png assets/monsters/nol_archer/cuts/attack_3.png 384
-b_nol_archer_down_0.png assets/monsters/nol_archer/cuts/down_0.png 384
-b_nol_archer_down_1.png assets/monsters/nol_archer/cuts/down_1.png 384
-b_nol_archer_down_2.png assets/monsters/nol_archer/cuts/down_2.png 384
-b_nol_archer_down_3.png assets/monsters/nol_archer/cuts/down_3.png 384
-b_nol_captain_walk_0.png assets/monsters/nol_captain/cuts/walk_0.png 512
-b_nol_captain_walk_1.png assets/monsters/nol_captain/cuts/walk_1.png 512
-b_nol_captain_walk_2.png assets/monsters/nol_captain/cuts/walk_2.png 512
-b_nol_captain_walk_3.png assets/monsters/nol_captain/cuts/walk_3.png 512
-b_nol_captain_down_0.png assets/monsters/nol_captain/cuts/down_0.png 512
-b_nol_captain_down_1.png assets/monsters/nol_captain/cuts/down_1.png 512
-b_nol_captain_down_2.png assets/monsters/nol_captain/cuts/down_2.png 512
-b_nol_captain_down_3.png assets/monsters/nol_captain/cuts/down_3.png 512
-b_nol_captain_throw_0.png assets/monsters/nol_captain/cuts/throw_0.png 512
-b_nol_captain_throw_1.png assets/monsters/nol_captain/cuts/throw_1.png 512
-b_nol_captain_throw_2.png assets/monsters/nol_captain/cuts/throw_2.png 512
-b_nol_captain_throw_3.png assets/monsters/nol_captain/cuts/throw_3.png 512
-b_nol_captain_rally_0.png assets/monsters/nol_captain/cuts/rally_0.png 512
-b_nol_captain_rally_1.png assets/monsters/nol_captain/cuts/rally_1.png 512
-b_nol_captain_rally_2.png assets/monsters/nol_captain/cuts/rally_2.png 512
-b_nol_captain_rally_3.png assets/monsters/nol_captain/cuts/rally_3.png 512
-b_nol_captain_hit_0.png assets/monsters/nol_captain/cuts/hit_0.png 512
-b_nol_captain_hit_1.png assets/monsters/nol_captain/cuts/hit_1.png 512
-b_nol_captain_attack_0.png assets/monsters/nol_captain/cuts/attack_0.png 512
-b_nol_captain_attack_1.png assets/monsters/nol_captain/cuts/attack_1.png 512
-b_nol_captain_attack_2.png assets/monsters/nol_captain/cuts/attack_2.png 512
-b_nol_captain_attack_3.png assets/monsters/nol_captain/cuts/attack_3.png 512
-b_nol_captain_phase2_0.png assets/monsters/nol_captain/cuts/phase2_0.png 512
-b_nol_captain_phase2_1.png assets/monsters/nol_captain/cuts/phase2_1.png 512
-b_nol_captain_phase2_2.png assets/monsters/nol_captain/cuts/phase2_2.png 512
-b_nol_captain_phase2_3.png assets/monsters/nol_captain/cuts/phase2_3.png 512
-b_nol_captain_idle_0.png assets/monsters/nol_captain/cuts/idle_0.png 512
-b_nol_captain_idle_1.png assets/monsters/nol_captain/cuts/idle_1.png 512
-b_nol_soldier_hit_0.png assets/monsters/nol_soldier/cuts/hit_0.png 384
-b_nol_soldier_hit_1.png assets/monsters/nol_soldier/cuts/hit_1.png 384
-b_nol_soldier_walk_0.png assets/monsters/nol_soldier/cuts/walk_0.png 384
-b_nol_soldier_walk_1.png assets/monsters/nol_soldier/cuts/walk_1.png 384
-b_nol_soldier_walk_2.png assets/monsters/nol_soldier/cuts/walk_2.png 384
-b_nol_soldier_walk_3.png assets/monsters/nol_soldier/cuts/walk_3.png 384
-b_nol_soldier_attack_0.png assets/monsters/nol_soldier/cuts/attack_0.png 384
-b_nol_soldier_attack_1.png assets/monsters/nol_soldier/cuts/attack_1.png 384
-b_nol_soldier_attack_2.png assets/monsters/nol_soldier/cuts/attack_2.png 384
-b_nol_soldier_attack_3.png assets/monsters/nol_soldier/cuts/attack_3.png 384
-b_nol_soldier_idle_0.png assets/monsters/nol_soldier/cuts/idle_0.png 384
-b_nol_soldier_idle_1.png assets/monsters/nol_soldier/cuts/idle_1.png 384
-b_nol_soldier_down_0.png assets/monsters/nol_soldier/cuts/down_0.png 384
-b_nol_soldier_down_1.png assets/monsters/nol_soldier/cuts/down_1.png 384
-b_nol_soldier_down_2.png assets/monsters/nol_soldier/cuts/down_2.png 384
-b_nol_soldier_down_3.png assets/monsters/nol_soldier/cuts/down_3.png 384
-b_orc_hit_0.png assets/monsters/orc/cuts/hit_0.png 384
-b_orc_hit_1.png assets/monsters/orc/cuts/hit_1.png 384
-b_orc_walk_0.png assets/monsters/orc/cuts/walk_0.png 384
-b_orc_walk_1.png assets/monsters/orc/cuts/walk_1.png 384
-b_orc_walk_2.png assets/monsters/orc/cuts/walk_2.png 384
-b_orc_walk_3.png assets/monsters/orc/cuts/walk_3.png 384
-b_orc_attack_0.png assets/monsters/orc/cuts/attack_0.png 384
-b_orc_attack_1.png assets/monsters/orc/cuts/attack_1.png 384
-b_orc_attack_2.png assets/monsters/orc/cuts/attack_2.png 384
-b_orc_attack_3.png assets/monsters/orc/cuts/attack_3.png 384
-b_orc_idle_0.png assets/monsters/orc/cuts/idle_0.png 384
-b_orc_idle_1.png assets/monsters/orc/cuts/idle_1.png 384
-b_orc_down_0.png assets/monsters/orc/cuts/down_0.png 384
-b_orc_down_1.png assets/monsters/orc/cuts/down_1.png 384
-b_orc_down_2.png assets/monsters/orc/cuts/down_2.png 384
-b_orc_down_3.png assets/monsters/orc/cuts/down_3.png 384
-b_orc_chief_walk_0.png assets/monsters/orc_chief/cuts/walk_0.png 512
-b_orc_chief_walk_1.png assets/monsters/orc_chief/cuts/walk_1.png 512
-b_orc_chief_walk_2.png assets/monsters/orc_chief/cuts/walk_2.png 512
-b_orc_chief_walk_3.png assets/monsters/orc_chief/cuts/walk_3.png 512
-b_orc_chief_down_0.png assets/monsters/orc_chief/cuts/down_0.png 512
-b_orc_chief_down_1.png assets/monsters/orc_chief/cuts/down_1.png 512
-b_orc_chief_down_2.png assets/monsters/orc_chief/cuts/down_2.png 512
-b_orc_chief_down_3.png assets/monsters/orc_chief/cuts/down_3.png 512
-b_orc_chief_charge_0.png assets/monsters/orc_chief/cuts/charge_0.png 512
-b_orc_chief_charge_1.png assets/monsters/orc_chief/cuts/charge_1.png 512
-b_orc_chief_charge_2.png assets/monsters/orc_chief/cuts/charge_2.png 512
-b_orc_chief_charge_3.png assets/monsters/orc_chief/cuts/charge_3.png 512
-b_orc_chief_hit_0.png assets/monsters/orc_chief/cuts/hit_0.png 512
-b_orc_chief_hit_1.png assets/monsters/orc_chief/cuts/hit_1.png 512
-b_orc_chief_attack_0.png assets/monsters/orc_chief/cuts/attack_0.png 512
-b_orc_chief_attack_1.png assets/monsters/orc_chief/cuts/attack_1.png 512
-b_orc_chief_attack_2.png assets/monsters/orc_chief/cuts/attack_2.png 512
-b_orc_chief_attack_3.png assets/monsters/orc_chief/cuts/attack_3.png 512
-b_orc_chief_phase2_0.png assets/monsters/orc_chief/cuts/phase2_0.png 512
-b_orc_chief_phase2_1.png assets/monsters/orc_chief/cuts/phase2_1.png 512
-b_orc_chief_idle_0.png assets/monsters/orc_chief/cuts/idle_0.png 512
-b_orc_chief_idle_1.png assets/monsters/orc_chief/cuts/idle_1.png 512
-b_orc_shaman_attack_0.png assets/monsters/orc_shaman/cuts/attack_0.png 512
-b_orc_shaman_attack_1.png assets/monsters/orc_shaman/cuts/attack_1.png 512
-b_orc_shaman_attack_2.png assets/monsters/orc_shaman/cuts/attack_2.png 512
-b_orc_shaman_attack_3.png assets/monsters/orc_shaman/cuts/attack_3.png 512
-b_orc_shaman_walk_0.png assets/monsters/orc_shaman/cuts/walk_0.png 512
-b_orc_shaman_walk_1.png assets/monsters/orc_shaman/cuts/walk_1.png 512
-b_orc_shaman_walk_2.png assets/monsters/orc_shaman/cuts/walk_2.png 512
-b_orc_shaman_walk_3.png assets/monsters/orc_shaman/cuts/walk_3.png 512
-b_orc_shaman_hit_0.png assets/monsters/orc_shaman/cuts/hit_0.png 512
-b_orc_shaman_hit_1.png assets/monsters/orc_shaman/cuts/hit_1.png 512
-b_orc_shaman_down_0.png assets/monsters/orc_shaman/cuts/down_0.png 512
-b_orc_shaman_down_1.png assets/monsters/orc_shaman/cuts/down_1.png 512
-b_orc_shaman_down_2.png assets/monsters/orc_shaman/cuts/down_2.png 512
-b_orc_shaman_down_3.png assets/monsters/orc_shaman/cuts/down_3.png 512
-b_orc_shaman_idle_0.png assets/monsters/orc_shaman/cuts/idle_0.png 512
-b_orc_shaman_idle_1.png assets/monsters/orc_shaman/cuts/idle_1.png 512
-b_orc_warrior_attack_0.png assets/monsters/orc_warrior/cuts/attack_0.png 512
-b_orc_warrior_attack_1.png assets/monsters/orc_warrior/cuts/attack_1.png 512
-b_orc_warrior_attack_2.png assets/monsters/orc_warrior/cuts/attack_2.png 512
-b_orc_warrior_attack_3.png assets/monsters/orc_warrior/cuts/attack_3.png 512
-b_orc_warrior_walk_0.png assets/monsters/orc_warrior/cuts/walk_0.png 512
-b_orc_warrior_walk_1.png assets/monsters/orc_warrior/cuts/walk_1.png 512
-b_orc_warrior_walk_2.png assets/monsters/orc_warrior/cuts/walk_2.png 512
-b_orc_warrior_walk_3.png assets/monsters/orc_warrior/cuts/walk_3.png 512
-b_orc_warrior_hit_0.png assets/monsters/orc_warrior/cuts/hit_0.png 512
-b_orc_warrior_hit_1.png assets/monsters/orc_warrior/cuts/hit_1.png 512
-b_orc_warrior_down_0.png assets/monsters/orc_warrior/cuts/down_0.png 512
-b_orc_warrior_down_1.png assets/monsters/orc_warrior/cuts/down_1.png 512
-b_orc_warrior_down_2.png assets/monsters/orc_warrior/cuts/down_2.png 512
-b_orc_warrior_down_3.png assets/monsters/orc_warrior/cuts/down_3.png 512
-b_orc_warrior_idle_0.png assets/monsters/orc_warrior/cuts/idle_0.png 512
-b_orc_warrior_idle_1.png assets/monsters/orc_warrior/cuts/idle_1.png 512
-b_shade_attack_0.png assets/monsters/shade/cuts/attack_0.png 384
-b_shade_attack_1.png assets/monsters/shade/cuts/attack_1.png 384
-b_shade_attack_2.png assets/monsters/shade/cuts/attack_2.png 384
-b_shade_attack_3.png assets/monsters/shade/cuts/attack_3.png 384
-b_shade_walk_0.png assets/monsters/shade/cuts/walk_0.png 384
-b_shade_walk_1.png assets/monsters/shade/cuts/walk_1.png 384
-b_shade_walk_2.png assets/monsters/shade/cuts/walk_2.png 384
-b_shade_walk_3.png assets/monsters/shade/cuts/walk_3.png 384
-b_shade_hit_0.png assets/monsters/shade/cuts/hit_0.png 384
-b_shade_hit_1.png assets/monsters/shade/cuts/hit_1.png 384
-b_shade_down_0.png assets/monsters/shade/cuts/down_0.png 384
-b_shade_down_1.png assets/monsters/shade/cuts/down_1.png 384
-b_shade_down_2.png assets/monsters/shade/cuts/down_2.png 384
-b_shade_down_3.png assets/monsters/shade/cuts/down_3.png 384
-b_shade_idle_0.png assets/monsters/shade/cuts/idle_0.png 384
-b_shade_idle_1.png assets/monsters/shade/cuts/idle_1.png 384
-b_skeleton_attack_0.png assets/monsters/skeleton/cuts/attack_0.png 384
-b_skeleton_attack_1.png assets/monsters/skeleton/cuts/attack_1.png 384
-b_skeleton_attack_2.png assets/monsters/skeleton/cuts/attack_2.png 384
-b_skeleton_attack_3.png assets/monsters/skeleton/cuts/attack_3.png 384
-b_skeleton_walk_0.png assets/monsters/skeleton/cuts/walk_0.png 384
-b_skeleton_walk_1.png assets/monsters/skeleton/cuts/walk_1.png 384
-b_skeleton_walk_2.png assets/monsters/skeleton/cuts/walk_2.png 384
-b_skeleton_walk_3.png assets/monsters/skeleton/cuts/walk_3.png 384
-b_skeleton_hit_0.png assets/monsters/skeleton/cuts/hit_0.png 384
-b_skeleton_hit_1.png assets/monsters/skeleton/cuts/hit_1.png 384
-b_skeleton_down_0.png assets/monsters/skeleton/cuts/down_0.png 384
-b_skeleton_down_1.png assets/monsters/skeleton/cuts/down_1.png 384
-b_skeleton_down_2.png assets/monsters/skeleton/cuts/down_2.png 384
-b_skeleton_down_3.png assets/monsters/skeleton/cuts/down_3.png 384
-b_skeleton_idle_0.png assets/monsters/skeleton/cuts/idle_0.png 384
-b_skeleton_idle_1.png assets/monsters/skeleton/cuts/idle_1.png 384
-b_skeleton_captain_walk_0.png assets/monsters/skeleton_captain/cuts/walk_0.png 512
-b_skeleton_captain_walk_1.png assets/monsters/skeleton_captain/cuts/walk_1.png 512
-b_skeleton_captain_walk_2.png assets/monsters/skeleton_captain/cuts/walk_2.png 512
-b_skeleton_captain_walk_3.png assets/monsters/skeleton_captain/cuts/walk_3.png 512
-b_skeleton_captain_down_0.png assets/monsters/skeleton_captain/cuts/down_0.png 512
-b_skeleton_captain_down_1.png assets/monsters/skeleton_captain/cuts/down_1.png 512
-b_skeleton_captain_down_2.png assets/monsters/skeleton_captain/cuts/down_2.png 512
-b_skeleton_captain_down_3.png assets/monsters/skeleton_captain/cuts/down_3.png 512
-b_skeleton_captain_summon_0.png assets/monsters/skeleton_captain/cuts/summon_0.png 512
-b_skeleton_captain_summon_1.png assets/monsters/skeleton_captain/cuts/summon_1.png 512
-b_skeleton_captain_summon_2.png assets/monsters/skeleton_captain/cuts/summon_2.png 512
-b_skeleton_captain_summon_3.png assets/monsters/skeleton_captain/cuts/summon_3.png 512
-b_skeleton_captain_hit_0.png assets/monsters/skeleton_captain/cuts/hit_0.png 512
-b_skeleton_captain_hit_1.png assets/monsters/skeleton_captain/cuts/hit_1.png 512
-b_skeleton_captain_guard_0.png assets/monsters/skeleton_captain/cuts/guard_0.png 512
-b_skeleton_captain_guard_1.png assets/monsters/skeleton_captain/cuts/guard_1.png 512
-b_skeleton_captain_guard_2.png assets/monsters/skeleton_captain/cuts/guard_2.png 512
-b_skeleton_captain_guard_3.png assets/monsters/skeleton_captain/cuts/guard_3.png 512
-b_skeleton_captain_attack_0.png assets/monsters/skeleton_captain/cuts/attack_0.png 512
-b_skeleton_captain_attack_1.png assets/monsters/skeleton_captain/cuts/attack_1.png 512
-b_skeleton_captain_attack_2.png assets/monsters/skeleton_captain/cuts/attack_2.png 512
-b_skeleton_captain_attack_3.png assets/monsters/skeleton_captain/cuts/attack_3.png 512
-b_skeleton_captain_phase2_0.png assets/monsters/skeleton_captain/cuts/phase2_0.png 512
-b_skeleton_captain_phase2_1.png assets/monsters/skeleton_captain/cuts/phase2_1.png 512
-b_skeleton_captain_idle_0.png assets/monsters/skeleton_captain/cuts/idle_0.png 512
-b_skeleton_captain_idle_1.png assets/monsters/skeleton_captain/cuts/idle_1.png 512
-b_tentacle_down_0.png assets/monsters/tentacle/cuts/down_0.png 384
-b_tentacle_down_1.png assets/monsters/tentacle/cuts/down_1.png 384
-b_tentacle_down_2.png assets/monsters/tentacle/cuts/down_2.png 384
-b_tentacle_down_3.png assets/monsters/tentacle/cuts/down_3.png 384
-b_tentacle_walk_0.png assets/monsters/tentacle/cuts/walk_0.png 384
-b_tentacle_walk_1.png assets/monsters/tentacle/cuts/walk_1.png 384
-b_tentacle_walk_2.png assets/monsters/tentacle/cuts/walk_2.png 384
-b_tentacle_walk_3.png assets/monsters/tentacle/cuts/walk_3.png 384
-b_tentacle_attack_0.png assets/monsters/tentacle/cuts/attack_0.png 384
-b_tentacle_attack_1.png assets/monsters/tentacle/cuts/attack_1.png 384
-b_tentacle_attack_2.png assets/monsters/tentacle/cuts/attack_2.png 384
-b_tentacle_attack_3.png assets/monsters/tentacle/cuts/attack_3.png 384
-b_tentacle_idle_0.png assets/monsters/tentacle/cuts/idle_0.png 384
-b_tentacle_idle_1.png assets/monsters/tentacle/cuts/idle_1.png 384
-b_tentacle_hit_0.png assets/monsters/tentacle/cuts/hit_0.png 384
-b_tentacle_hit_1.png assets/monsters/tentacle/cuts/hit_1.png 384
-b_wolf_down_0.png assets/monsters/wolf/cuts/down_0.png 512
-b_wolf_down_1.png assets/monsters/wolf/cuts/down_1.png 512
-b_wolf_down_2.png assets/monsters/wolf/cuts/down_2.png 512
-b_wolf_down_3.png assets/monsters/wolf/cuts/down_3.png 512
-b_wolf_walk_0.png assets/monsters/wolf/cuts/walk_0.png 512
-b_wolf_walk_1.png assets/monsters/wolf/cuts/walk_1.png 512
-b_wolf_walk_2.png assets/monsters/wolf/cuts/walk_2.png 512
-b_wolf_walk_3.png assets/monsters/wolf/cuts/walk_3.png 512
-b_wolf_attack_0.png assets/monsters/wolf/cuts/attack_0.png 512
-b_wolf_attack_1.png assets/monsters/wolf/cuts/attack_1.png 512
-b_wolf_attack_2.png assets/monsters/wolf/cuts/attack_2.png 512
-b_wolf_attack_3.png assets/monsters/wolf/cuts/attack_3.png 512
-b_wolf_idle_0.png assets/monsters/wolf/cuts/idle_0.png 512
-b_wolf_idle_1.png assets/monsters/wolf/cuts/idle_1.png 512
-b_wolf_hit_0.png assets/monsters/wolf/cuts/hit_0.png 512
-b_wolf_hit_1.png assets/monsters/wolf/cuts/hit_1.png 512
-b_wolf_alpha_walk_0.png assets/monsters/alpha_wolf/cuts/walk_0.png 512
-b_wolf_alpha_walk_1.png assets/monsters/alpha_wolf/cuts/walk_1.png 512
-b_wolf_alpha_walk_2.png assets/monsters/alpha_wolf/cuts/walk_2.png 512
-b_wolf_alpha_walk_3.png assets/monsters/alpha_wolf/cuts/walk_3.png 512
-b_wolf_alpha_down_0.png assets/monsters/alpha_wolf/cuts/down_0.png 512
-b_wolf_alpha_down_1.png assets/monsters/alpha_wolf/cuts/down_1.png 512
-b_wolf_alpha_down_2.png assets/monsters/alpha_wolf/cuts/down_2.png 512
-b_wolf_alpha_down_3.png assets/monsters/alpha_wolf/cuts/down_3.png 512
-b_wolf_alpha_summon_0.png assets/monsters/alpha_wolf/cuts/summon_0.png 512
-b_wolf_alpha_howl_0.png assets/monsters/alpha_wolf/cuts/howl_0.png 512
-b_wolf_alpha_howl_1.png assets/monsters/alpha_wolf/cuts/howl_1.png 512
-b_wolf_alpha_hit_0.png assets/monsters/alpha_wolf/cuts/hit_0.png 512
-b_wolf_alpha_hit_1.png assets/monsters/alpha_wolf/cuts/hit_1.png 512
-b_wolf_alpha_attack_0.png assets/monsters/alpha_wolf/cuts/attack_0.png 512
-b_wolf_alpha_attack_1.png assets/monsters/alpha_wolf/cuts/attack_1.png 512
-b_wolf_alpha_attack_2.png assets/monsters/alpha_wolf/cuts/attack_2.png 512
-b_wolf_alpha_attack_3.png assets/monsters/alpha_wolf/cuts/attack_3.png 512
-b_wolf_alpha_phase2_0.png assets/monsters/alpha_wolf/cuts/phase2_0.png 512
-b_wolf_alpha_idle_0.png assets/monsters/alpha_wolf/cuts/idle_0.png 512
-b_wolf_alpha_idle_1.png assets/monsters/alpha_wolf/cuts/idle_1.png 512
-b_wolf_pup_idle_0.png assets/monsters/wolf_pup/cuts/idle_0.png 480
-b_wolf_pup_idle_1.png assets/monsters/wolf_pup/cuts/idle_1.png 480
-b_wolf_pup_walk_0.png assets/monsters/wolf_pup/cuts/walk_0.png 480
-b_wolf_pup_walk_1.png assets/monsters/wolf_pup/cuts/walk_1.png 480
-b_wolf_pup_walk_2.png assets/monsters/wolf_pup/cuts/walk_2.png 480
-b_wolf_pup_walk_3.png assets/monsters/wolf_pup/cuts/walk_3.png 480
-b_wolf_pup_hit_0.png assets/monsters/wolf_pup/cuts/hit_0.png 480
-b_wolf_pup_hit_1.png assets/monsters/wolf_pup/cuts/hit_1.png 480
-b_wolf_pup_attack_0.png assets/monsters/wolf_pup/cuts/attack_0.png 480
-b_wolf_pup_attack_1.png assets/monsters/wolf_pup/cuts/attack_1.png 480
-b_wolf_pup_attack_2.png assets/monsters/wolf_pup/cuts/attack_2.png 480
-b_wolf_pup_attack_3.png assets/monsters/wolf_pup/cuts/attack_3.png 480
-b_wolf_pup_down_0.png assets/monsters/wolf_pup/cuts/down_0.png 480
-b_wolf_pup_down_1.png assets/monsters/wolf_pup/cuts/down_1.png 480
-b_wolf_pup_down_2.png assets/monsters/wolf_pup/cuts/down_2.png 480
-b_wolf_pup_down_3.png assets/monsters/wolf_pup/cuts/down_3.png 480
-b_zombie_idle_0.png assets/monsters/zombie/cuts/idle_0.png 384
-b_zombie_idle_1.png assets/monsters/zombie/cuts/idle_1.png 384
-b_zombie_walk_0.png assets/monsters/zombie/cuts/walk_0.png 384
-b_zombie_walk_1.png assets/monsters/zombie/cuts/walk_1.png 384
-b_zombie_walk_2.png assets/monsters/zombie/cuts/walk_2.png 384
-b_zombie_walk_3.png assets/monsters/zombie/cuts/walk_3.png 384
-b_zombie_hit_0.png assets/monsters/zombie/cuts/hit_0.png 384
-b_zombie_hit_1.png assets/monsters/zombie/cuts/hit_1.png 384
-b_zombie_attack_0.png assets/monsters/zombie/cuts/attack_0.png 384
-b_zombie_attack_1.png assets/monsters/zombie/cuts/attack_1.png 384
-b_zombie_attack_2.png assets/monsters/zombie/cuts/attack_2.png 384
-b_zombie_attack_3.png assets/monsters/zombie/cuts/attack_3.png 384
-b_zombie_down_0.png assets/monsters/zombie/cuts/down_0.png 384
-b_zombie_down_1.png assets/monsters/zombie/cuts/down_1.png 384
-b_zombie_down_2.png assets/monsters/zombie/cuts/down_2.png 384
-b_zombie_down_3.png assets/monsters/zombie/cuts/down_3.png 384
 fxb_swordsman_hit_b.png assets/fx/baked/fxb_swordsman_hit_b.png
 fxb_swordsman_hit.png assets/fx/baked/fxb_swordsman_hit.png
 fxb_swordsman_charge.png assets/fx/baked/fxb_swordsman_charge.png
@@ -1793,3 +946,1277 @@ fxb_syn_meal_b.png assets/fx/baked/fxb_syn_meal_b.png
 fxb_syn_meal.png assets/fx/baked/fxb_syn_meal.png
 fxb_link_b.png assets/fx/baked/fxb_link_b.png
 fxb_sheets.json assets/fx/baked/fxb_sheets.json
+b_abyss_being_attack_0.png assets/monsters/abyss_being/pixel/attack_0.png
+b_abyss_being_attack_1.png assets/monsters/abyss_being/pixel/attack_1.png
+b_abyss_being_attack_2.png assets/monsters/abyss_being/pixel/attack_2.png
+b_abyss_being_attack_3.png assets/monsters/abyss_being/pixel/attack_3.png
+b_abyss_being_darkness_0.png assets/monsters/abyss_being/pixel/darkness_0.png
+b_abyss_being_darkness_1.png assets/monsters/abyss_being/pixel/darkness_1.png
+b_abyss_being_darkness_2.png assets/monsters/abyss_being/pixel/darkness_2.png
+b_abyss_being_darkness_3.png assets/monsters/abyss_being/pixel/darkness_3.png
+b_abyss_being_down_0.png assets/monsters/abyss_being/pixel/down_0.png
+b_abyss_being_down_1.png assets/monsters/abyss_being/pixel/down_1.png
+b_abyss_being_down_2.png assets/monsters/abyss_being/pixel/down_2.png
+b_abyss_being_down_3.png assets/monsters/abyss_being/pixel/down_3.png
+b_abyss_being_hit_0.png assets/monsters/abyss_being/pixel/hit_0.png
+b_abyss_being_hit_1.png assets/monsters/abyss_being/pixel/hit_1.png
+b_abyss_being_idle_0.png assets/monsters/abyss_being/pixel/idle_0.png
+b_abyss_being_idle_1.png assets/monsters/abyss_being/pixel/idle_1.png
+b_abyss_being_phase2_0.png assets/monsters/abyss_being/pixel/phase2_0.png
+b_abyss_being_phase2_1.png assets/monsters/abyss_being/pixel/phase2_1.png
+b_abyss_being_phase2_2.png assets/monsters/abyss_being/pixel/phase2_2.png
+b_abyss_being_phase2_3.png assets/monsters/abyss_being/pixel/phase2_3.png
+b_abyss_being_summon_0.png assets/monsters/abyss_being/pixel/summon_0.png
+b_abyss_being_summon_1.png assets/monsters/abyss_being/pixel/summon_1.png
+b_abyss_being_summon_2.png assets/monsters/abyss_being/pixel/summon_2.png
+b_abyss_being_summon_3.png assets/monsters/abyss_being/pixel/summon_3.png
+b_abyss_being_walk_0.png assets/monsters/abyss_being/pixel/walk_0.png
+b_abyss_being_walk_1.png assets/monsters/abyss_being/pixel/walk_1.png
+b_abyss_being_walk_2.png assets/monsters/abyss_being/pixel/walk_2.png
+b_abyss_being_walk_3.png assets/monsters/abyss_being/pixel/walk_3.png
+b_wolf_alpha_attack_0.png assets/monsters/alpha_wolf/pixel/attack_0.png
+b_wolf_alpha_attack_1.png assets/monsters/alpha_wolf/pixel/attack_1.png
+b_wolf_alpha_attack_2.png assets/monsters/alpha_wolf/pixel/attack_2.png
+b_wolf_alpha_attack_3.png assets/monsters/alpha_wolf/pixel/attack_3.png
+b_wolf_alpha_down_0.png assets/monsters/alpha_wolf/pixel/down_0.png
+b_wolf_alpha_down_1.png assets/monsters/alpha_wolf/pixel/down_1.png
+b_wolf_alpha_down_2.png assets/monsters/alpha_wolf/pixel/down_2.png
+b_wolf_alpha_down_3.png assets/monsters/alpha_wolf/pixel/down_3.png
+b_wolf_alpha_hit_0.png assets/monsters/alpha_wolf/pixel/hit_0.png
+b_wolf_alpha_hit_1.png assets/monsters/alpha_wolf/pixel/hit_1.png
+b_wolf_alpha_howl_0.png assets/monsters/alpha_wolf/pixel/howl_0.png
+b_wolf_alpha_howl_1.png assets/monsters/alpha_wolf/pixel/howl_1.png
+b_wolf_alpha_idle_0.png assets/monsters/alpha_wolf/pixel/idle_0.png
+b_wolf_alpha_idle_1.png assets/monsters/alpha_wolf/pixel/idle_1.png
+b_wolf_alpha_phase2_0.png assets/monsters/alpha_wolf/pixel/phase2_0.png
+b_wolf_alpha_summon_0.png assets/monsters/alpha_wolf/pixel/summon_0.png
+b_wolf_alpha_walk_0.png assets/monsters/alpha_wolf/pixel/walk_0.png
+b_wolf_alpha_walk_1.png assets/monsters/alpha_wolf/pixel/walk_1.png
+b_wolf_alpha_walk_2.png assets/monsters/alpha_wolf/pixel/walk_2.png
+b_wolf_alpha_walk_3.png assets/monsters/alpha_wolf/pixel/walk_3.png
+b_ant_attack_0.png assets/monsters/ant/pixel/attack_0.png
+b_ant_attack_1.png assets/monsters/ant/pixel/attack_1.png
+b_ant_attack_2.png assets/monsters/ant/pixel/attack_2.png
+b_ant_attack_3.png assets/monsters/ant/pixel/attack_3.png
+b_ant_down_0.png assets/monsters/ant/pixel/down_0.png
+b_ant_down_1.png assets/monsters/ant/pixel/down_1.png
+b_ant_down_2.png assets/monsters/ant/pixel/down_2.png
+b_ant_down_3.png assets/monsters/ant/pixel/down_3.png
+b_ant_hit_0.png assets/monsters/ant/pixel/hit_0.png
+b_ant_hit_1.png assets/monsters/ant/pixel/hit_1.png
+b_ant_idle_0.png assets/monsters/ant/pixel/idle_0.png
+b_ant_idle_1.png assets/monsters/ant/pixel/idle_1.png
+b_ant_walk_0.png assets/monsters/ant/pixel/walk_0.png
+b_ant_walk_1.png assets/monsters/ant/pixel/walk_1.png
+b_ant_walk_2.png assets/monsters/ant/pixel/walk_2.png
+b_ant_walk_3.png assets/monsters/ant/pixel/walk_3.png
+b_ant_queen_attack_0.png assets/monsters/ant_queen/pixel/attack_0.png
+b_ant_queen_attack_1.png assets/monsters/ant_queen/pixel/attack_1.png
+b_ant_queen_attack_2.png assets/monsters/ant_queen/pixel/attack_2.png
+b_ant_queen_attack_3.png assets/monsters/ant_queen/pixel/attack_3.png
+b_ant_queen_down_0.png assets/monsters/ant_queen/pixel/down_0.png
+b_ant_queen_down_1.png assets/monsters/ant_queen/pixel/down_1.png
+b_ant_queen_down_2.png assets/monsters/ant_queen/pixel/down_2.png
+b_ant_queen_down_3.png assets/monsters/ant_queen/pixel/down_3.png
+b_ant_queen_hit_0.png assets/monsters/ant_queen/pixel/hit_0.png
+b_ant_queen_hit_1.png assets/monsters/ant_queen/pixel/hit_1.png
+b_ant_queen_idle_0.png assets/monsters/ant_queen/pixel/idle_0.png
+b_ant_queen_idle_1.png assets/monsters/ant_queen/pixel/idle_1.png
+b_ant_queen_phase2_0.png assets/monsters/ant_queen/pixel/phase2_0.png
+b_ant_queen_phase2_1.png assets/monsters/ant_queen/pixel/phase2_1.png
+b_ant_queen_phase2_2.png assets/monsters/ant_queen/pixel/phase2_2.png
+b_ant_queen_phase2_3.png assets/monsters/ant_queen/pixel/phase2_3.png
+b_ant_queen_spit_0.png assets/monsters/ant_queen/pixel/spit_0.png
+b_ant_queen_spit_1.png assets/monsters/ant_queen/pixel/spit_1.png
+b_ant_queen_spit_2.png assets/monsters/ant_queen/pixel/spit_2.png
+b_ant_queen_spit_3.png assets/monsters/ant_queen/pixel/spit_3.png
+b_ant_queen_summon_0.png assets/monsters/ant_queen/pixel/summon_0.png
+b_ant_queen_summon_1.png assets/monsters/ant_queen/pixel/summon_1.png
+b_ant_queen_summon_2.png assets/monsters/ant_queen/pixel/summon_2.png
+b_ant_queen_summon_3.png assets/monsters/ant_queen/pixel/summon_3.png
+b_ant_queen_walk_0.png assets/monsters/ant_queen/pixel/walk_0.png
+b_ant_queen_walk_1.png assets/monsters/ant_queen/pixel/walk_1.png
+b_ant_queen_walk_2.png assets/monsters/ant_queen/pixel/walk_2.png
+b_ant_queen_walk_3.png assets/monsters/ant_queen/pixel/walk_3.png
+b_ant_soldier_attack_0.png assets/monsters/ant_soldier/pixel/attack_0.png
+b_ant_soldier_attack_1.png assets/monsters/ant_soldier/pixel/attack_1.png
+b_ant_soldier_attack_2.png assets/monsters/ant_soldier/pixel/attack_2.png
+b_ant_soldier_attack_3.png assets/monsters/ant_soldier/pixel/attack_3.png
+b_ant_soldier_down_0.png assets/monsters/ant_soldier/pixel/down_0.png
+b_ant_soldier_down_1.png assets/monsters/ant_soldier/pixel/down_1.png
+b_ant_soldier_down_2.png assets/monsters/ant_soldier/pixel/down_2.png
+b_ant_soldier_down_3.png assets/monsters/ant_soldier/pixel/down_3.png
+b_ant_soldier_hit_0.png assets/monsters/ant_soldier/pixel/hit_0.png
+b_ant_soldier_hit_1.png assets/monsters/ant_soldier/pixel/hit_1.png
+b_ant_soldier_idle_0.png assets/monsters/ant_soldier/pixel/idle_0.png
+b_ant_soldier_idle_1.png assets/monsters/ant_soldier/pixel/idle_1.png
+b_ant_soldier_walk_0.png assets/monsters/ant_soldier/pixel/walk_0.png
+b_ant_soldier_walk_1.png assets/monsters/ant_soldier/pixel/walk_1.png
+b_ant_soldier_walk_2.png assets/monsters/ant_soldier/pixel/walk_2.png
+b_ant_soldier_walk_3.png assets/monsters/ant_soldier/pixel/walk_3.png
+b_ant_winged_attack_0.png assets/monsters/ant_winged/pixel/attack_0.png
+b_ant_winged_attack_1.png assets/monsters/ant_winged/pixel/attack_1.png
+b_ant_winged_attack_2.png assets/monsters/ant_winged/pixel/attack_2.png
+b_ant_winged_attack_3.png assets/monsters/ant_winged/pixel/attack_3.png
+b_ant_winged_down_0.png assets/monsters/ant_winged/pixel/down_0.png
+b_ant_winged_down_1.png assets/monsters/ant_winged/pixel/down_1.png
+b_ant_winged_down_2.png assets/monsters/ant_winged/pixel/down_2.png
+b_ant_winged_down_3.png assets/monsters/ant_winged/pixel/down_3.png
+b_ant_winged_hit_0.png assets/monsters/ant_winged/pixel/hit_0.png
+b_ant_winged_hit_1.png assets/monsters/ant_winged/pixel/hit_1.png
+b_ant_winged_idle_0.png assets/monsters/ant_winged/pixel/idle_0.png
+b_ant_winged_idle_1.png assets/monsters/ant_winged/pixel/idle_1.png
+b_ant_winged_walk_0.png assets/monsters/ant_winged/pixel/walk_0.png
+b_ant_winged_walk_1.png assets/monsters/ant_winged/pixel/walk_1.png
+b_ant_winged_walk_2.png assets/monsters/ant_winged/pixel/walk_2.png
+b_ant_winged_walk_3.png assets/monsters/ant_winged/pixel/walk_3.png
+b_bat_attack_0.png assets/monsters/cave_bat/pixel/attack_0.png
+b_bat_attack_1.png assets/monsters/cave_bat/pixel/attack_1.png
+b_bat_attack_2.png assets/monsters/cave_bat/pixel/attack_2.png
+b_bat_attack_3.png assets/monsters/cave_bat/pixel/attack_3.png
+b_bat_down_0.png assets/monsters/cave_bat/pixel/down_0.png
+b_bat_down_1.png assets/monsters/cave_bat/pixel/down_1.png
+b_bat_down_2.png assets/monsters/cave_bat/pixel/down_2.png
+b_bat_down_3.png assets/monsters/cave_bat/pixel/down_3.png
+b_bat_hit_0.png assets/monsters/cave_bat/pixel/hit_0.png
+b_bat_hit_1.png assets/monsters/cave_bat/pixel/hit_1.png
+b_bat_idle_0.png assets/monsters/cave_bat/pixel/idle_0.png
+b_bat_idle_1.png assets/monsters/cave_bat/pixel/idle_1.png
+b_bat_walk_0.png assets/monsters/cave_bat/pixel/walk_0.png
+b_bat_walk_1.png assets/monsters/cave_bat/pixel/walk_1.png
+b_bat_walk_2.png assets/monsters/cave_bat/pixel/walk_2.png
+b_bat_walk_3.png assets/monsters/cave_bat/pixel/walk_3.png
+b_clock_keeper_attack_0.png assets/monsters/clock_keeper/pixel/attack_0.png
+b_clock_keeper_attack_1.png assets/monsters/clock_keeper/pixel/attack_1.png
+b_clock_keeper_attack_2.png assets/monsters/clock_keeper/pixel/attack_2.png
+b_clock_keeper_attack_3.png assets/monsters/clock_keeper/pixel/attack_3.png
+b_clock_keeper_down_0.png assets/monsters/clock_keeper/pixel/down_0.png
+b_clock_keeper_down_1.png assets/monsters/clock_keeper/pixel/down_1.png
+b_clock_keeper_down_2.png assets/monsters/clock_keeper/pixel/down_2.png
+b_clock_keeper_down_3.png assets/monsters/clock_keeper/pixel/down_3.png
+b_clock_keeper_hit_0.png assets/monsters/clock_keeper/pixel/hit_0.png
+b_clock_keeper_hit_1.png assets/monsters/clock_keeper/pixel/hit_1.png
+b_clock_keeper_idle_0.png assets/monsters/clock_keeper/pixel/idle_0.png
+b_clock_keeper_idle_1.png assets/monsters/clock_keeper/pixel/idle_1.png
+b_clock_keeper_phase2_0.png assets/monsters/clock_keeper/pixel/phase2_0.png
+b_clock_keeper_phase2_1.png assets/monsters/clock_keeper/pixel/phase2_1.png
+b_clock_keeper_phase2_2.png assets/monsters/clock_keeper/pixel/phase2_2.png
+b_clock_keeper_phase2_3.png assets/monsters/clock_keeper/pixel/phase2_3.png
+b_clock_keeper_seal_0.png assets/monsters/clock_keeper/pixel/seal_0.png
+b_clock_keeper_seal_1.png assets/monsters/clock_keeper/pixel/seal_1.png
+b_clock_keeper_seal_2.png assets/monsters/clock_keeper/pixel/seal_2.png
+b_clock_keeper_seal_3.png assets/monsters/clock_keeper/pixel/seal_3.png
+b_clock_keeper_walk_0.png assets/monsters/clock_keeper/pixel/walk_0.png
+b_clock_keeper_walk_1.png assets/monsters/clock_keeper/pixel/walk_1.png
+b_clock_keeper_walk_2.png assets/monsters/clock_keeper/pixel/walk_2.png
+b_clock_keeper_walk_3.png assets/monsters/clock_keeper/pixel/walk_3.png
+b_clock_keeper_wind_0.png assets/monsters/clock_keeper/pixel/wind_0.png
+b_clock_keeper_wind_1.png assets/monsters/clock_keeper/pixel/wind_1.png
+b_clock_keeper_wind_2.png assets/monsters/clock_keeper/pixel/wind_2.png
+b_clock_keeper_wind_3.png assets/monsters/clock_keeper/pixel/wind_3.png
+b_dawn_guardian_attack_0.png assets/monsters/dawn_guardian/pixel/attack_0.png
+b_dawn_guardian_attack_1.png assets/monsters/dawn_guardian/pixel/attack_1.png
+b_dawn_guardian_attack_2.png assets/monsters/dawn_guardian/pixel/attack_2.png
+b_dawn_guardian_attack_3.png assets/monsters/dawn_guardian/pixel/attack_3.png
+b_dawn_guardian_attack_4.png assets/monsters/dawn_guardian/pixel/attack_4.png
+b_dawn_guardian_attack_5.png assets/monsters/dawn_guardian/pixel/attack_5.png
+b_dawn_guardian_attack_6.png assets/monsters/dawn_guardian/pixel/attack_6.png
+b_dawn_guardian_attack_7.png assets/monsters/dawn_guardian/pixel/attack_7.png
+b_dawn_guardian_attack_8.png assets/monsters/dawn_guardian/pixel/attack_8.png
+b_dawn_guardian_attack_9.png assets/monsters/dawn_guardian/pixel/attack_9.png
+b_dawn_guardian_attack_10.png assets/monsters/dawn_guardian/pixel/attack_10.png
+b_dawn_guardian_attack_11.png assets/monsters/dawn_guardian/pixel/attack_11.png
+b_dawn_guardian_attack_12.png assets/monsters/dawn_guardian/pixel/attack_12.png
+b_dawn_guardian_down_0.png assets/monsters/dawn_guardian/pixel/down_0.png
+b_dawn_guardian_down_1.png assets/monsters/dawn_guardian/pixel/down_1.png
+b_dawn_guardian_down_2.png assets/monsters/dawn_guardian/pixel/down_2.png
+b_dawn_guardian_down_3.png assets/monsters/dawn_guardian/pixel/down_3.png
+b_dawn_guardian_down_4.png assets/monsters/dawn_guardian/pixel/down_4.png
+b_dawn_guardian_down_5.png assets/monsters/dawn_guardian/pixel/down_5.png
+b_dawn_guardian_down_6.png assets/monsters/dawn_guardian/pixel/down_6.png
+b_dawn_guardian_down_7.png assets/monsters/dawn_guardian/pixel/down_7.png
+b_dawn_guardian_down_8.png assets/monsters/dawn_guardian/pixel/down_8.png
+b_dawn_guardian_down_9.png assets/monsters/dawn_guardian/pixel/down_9.png
+b_dawn_guardian_down_10.png assets/monsters/dawn_guardian/pixel/down_10.png
+b_dawn_guardian_down_11.png assets/monsters/dawn_guardian/pixel/down_11.png
+b_dawn_guardian_down_12.png assets/monsters/dawn_guardian/pixel/down_12.png
+b_dawn_guardian_down_13.png assets/monsters/dawn_guardian/pixel/down_13.png
+b_dawn_guardian_down_14.png assets/monsters/dawn_guardian/pixel/down_14.png
+b_dawn_guardian_down_15.png assets/monsters/dawn_guardian/pixel/down_15.png
+b_dawn_guardian_hit_0.png assets/monsters/dawn_guardian/pixel/hit_0.png
+b_dawn_guardian_hit_1.png assets/monsters/dawn_guardian/pixel/hit_1.png
+b_dawn_guardian_hit_2.png assets/monsters/dawn_guardian/pixel/hit_2.png
+b_dawn_guardian_hit_3.png assets/monsters/dawn_guardian/pixel/hit_3.png
+b_dawn_guardian_hit_4.png assets/monsters/dawn_guardian/pixel/hit_4.png
+b_dawn_guardian_idle_0.png assets/monsters/dawn_guardian/pixel/idle_0.png
+b_dawn_guardian_idle_1.png assets/monsters/dawn_guardian/pixel/idle_1.png
+b_dawn_guardian_idle_2.png assets/monsters/dawn_guardian/pixel/idle_2.png
+b_dawn_guardian_idle_3.png assets/monsters/dawn_guardian/pixel/idle_3.png
+b_dawn_guardian_idle_4.png assets/monsters/dawn_guardian/pixel/idle_4.png
+b_dawn_guardian_idle_5.png assets/monsters/dawn_guardian/pixel/idle_5.png
+b_dawn_guardian_idle_6.png assets/monsters/dawn_guardian/pixel/idle_6.png
+b_dawn_guardian_idle_7.png assets/monsters/dawn_guardian/pixel/idle_7.png
+b_dawn_guardian_idle_8.png assets/monsters/dawn_guardian/pixel/idle_8.png
+b_dawn_guardian_idle_9.png assets/monsters/dawn_guardian/pixel/idle_9.png
+b_dawn_guardian_p2attack_0.png assets/monsters/dawn_guardian/pixel/p2attack_0.png
+b_dawn_guardian_p2attack_1.png assets/monsters/dawn_guardian/pixel/p2attack_1.png
+b_dawn_guardian_p2attack_2.png assets/monsters/dawn_guardian/pixel/p2attack_2.png
+b_dawn_guardian_p2attack_3.png assets/monsters/dawn_guardian/pixel/p2attack_3.png
+b_dawn_guardian_p2attack_4.png assets/monsters/dawn_guardian/pixel/p2attack_4.png
+b_dawn_guardian_p2attack_5.png assets/monsters/dawn_guardian/pixel/p2attack_5.png
+b_dawn_guardian_p2attack_6.png assets/monsters/dawn_guardian/pixel/p2attack_6.png
+b_dawn_guardian_p2attack_7.png assets/monsters/dawn_guardian/pixel/p2attack_7.png
+b_dawn_guardian_p2attack_8.png assets/monsters/dawn_guardian/pixel/p2attack_8.png
+b_dawn_guardian_p2attack_9.png assets/monsters/dawn_guardian/pixel/p2attack_9.png
+b_dawn_guardian_p2attack_10.png assets/monsters/dawn_guardian/pixel/p2attack_10.png
+b_dawn_guardian_p2attack_11.png assets/monsters/dawn_guardian/pixel/p2attack_11.png
+b_dawn_guardian_p2attack_12.png assets/monsters/dawn_guardian/pixel/p2attack_12.png
+b_dawn_guardian_p2hit_0.png assets/monsters/dawn_guardian/pixel/p2hit_0.png
+b_dawn_guardian_p2hit_1.png assets/monsters/dawn_guardian/pixel/p2hit_1.png
+b_dawn_guardian_p2hit_2.png assets/monsters/dawn_guardian/pixel/p2hit_2.png
+b_dawn_guardian_p2hit_3.png assets/monsters/dawn_guardian/pixel/p2hit_3.png
+b_dawn_guardian_p2hit_4.png assets/monsters/dawn_guardian/pixel/p2hit_4.png
+b_dawn_guardian_p2idle_0.png assets/monsters/dawn_guardian/pixel/p2idle_0.png
+b_dawn_guardian_p2idle_1.png assets/monsters/dawn_guardian/pixel/p2idle_1.png
+b_dawn_guardian_p2idle_2.png assets/monsters/dawn_guardian/pixel/p2idle_2.png
+b_dawn_guardian_p2idle_3.png assets/monsters/dawn_guardian/pixel/p2idle_3.png
+b_dawn_guardian_p2idle_4.png assets/monsters/dawn_guardian/pixel/p2idle_4.png
+b_dawn_guardian_p2idle_5.png assets/monsters/dawn_guardian/pixel/p2idle_5.png
+b_dawn_guardian_p2idle_6.png assets/monsters/dawn_guardian/pixel/p2idle_6.png
+b_dawn_guardian_p2idle_7.png assets/monsters/dawn_guardian/pixel/p2idle_7.png
+b_dawn_guardian_p2idle_8.png assets/monsters/dawn_guardian/pixel/p2idle_8.png
+b_dawn_guardian_p2idle_9.png assets/monsters/dawn_guardian/pixel/p2idle_9.png
+b_dawn_guardian_p2seal_0.png assets/monsters/dawn_guardian/pixel/p2seal_0.png
+b_dawn_guardian_p2seal_1.png assets/monsters/dawn_guardian/pixel/p2seal_1.png
+b_dawn_guardian_p2seal_2.png assets/monsters/dawn_guardian/pixel/p2seal_2.png
+b_dawn_guardian_p2seal_3.png assets/monsters/dawn_guardian/pixel/p2seal_3.png
+b_dawn_guardian_p2seal_4.png assets/monsters/dawn_guardian/pixel/p2seal_4.png
+b_dawn_guardian_p2seal_5.png assets/monsters/dawn_guardian/pixel/p2seal_5.png
+b_dawn_guardian_p2seal_6.png assets/monsters/dawn_guardian/pixel/p2seal_6.png
+b_dawn_guardian_p2seal_7.png assets/monsters/dawn_guardian/pixel/p2seal_7.png
+b_dawn_guardian_p2seal_8.png assets/monsters/dawn_guardian/pixel/p2seal_8.png
+b_dawn_guardian_p2seal_9.png assets/monsters/dawn_guardian/pixel/p2seal_9.png
+b_dawn_guardian_p2summon_0.png assets/monsters/dawn_guardian/pixel/p2summon_0.png
+b_dawn_guardian_p2summon_1.png assets/monsters/dawn_guardian/pixel/p2summon_1.png
+b_dawn_guardian_p2summon_2.png assets/monsters/dawn_guardian/pixel/p2summon_2.png
+b_dawn_guardian_p2summon_3.png assets/monsters/dawn_guardian/pixel/p2summon_3.png
+b_dawn_guardian_p2summon_4.png assets/monsters/dawn_guardian/pixel/p2summon_4.png
+b_dawn_guardian_p2summon_5.png assets/monsters/dawn_guardian/pixel/p2summon_5.png
+b_dawn_guardian_p2summon_6.png assets/monsters/dawn_guardian/pixel/p2summon_6.png
+b_dawn_guardian_p2summon_7.png assets/monsters/dawn_guardian/pixel/p2summon_7.png
+b_dawn_guardian_p2summon_8.png assets/monsters/dawn_guardian/pixel/p2summon_8.png
+b_dawn_guardian_p2summon_9.png assets/monsters/dawn_guardian/pixel/p2summon_9.png
+b_dawn_guardian_p2walk_0.png assets/monsters/dawn_guardian/pixel/p2walk_0.png
+b_dawn_guardian_p2walk_1.png assets/monsters/dawn_guardian/pixel/p2walk_1.png
+b_dawn_guardian_p2walk_2.png assets/monsters/dawn_guardian/pixel/p2walk_2.png
+b_dawn_guardian_p2walk_3.png assets/monsters/dawn_guardian/pixel/p2walk_3.png
+b_dawn_guardian_p2walk_4.png assets/monsters/dawn_guardian/pixel/p2walk_4.png
+b_dawn_guardian_p2walk_5.png assets/monsters/dawn_guardian/pixel/p2walk_5.png
+b_dawn_guardian_p2walk_6.png assets/monsters/dawn_guardian/pixel/p2walk_6.png
+b_dawn_guardian_p2walk_7.png assets/monsters/dawn_guardian/pixel/p2walk_7.png
+b_dawn_guardian_p2walk_8.png assets/monsters/dawn_guardian/pixel/p2walk_8.png
+b_dawn_guardian_p2walk_9.png assets/monsters/dawn_guardian/pixel/p2walk_9.png
+b_dawn_guardian_p3attack_0.png assets/monsters/dawn_guardian/pixel/p3attack_0.png
+b_dawn_guardian_p3attack_1.png assets/monsters/dawn_guardian/pixel/p3attack_1.png
+b_dawn_guardian_p3attack_2.png assets/monsters/dawn_guardian/pixel/p3attack_2.png
+b_dawn_guardian_p3attack_3.png assets/monsters/dawn_guardian/pixel/p3attack_3.png
+b_dawn_guardian_p3attack_4.png assets/monsters/dawn_guardian/pixel/p3attack_4.png
+b_dawn_guardian_p3attack_5.png assets/monsters/dawn_guardian/pixel/p3attack_5.png
+b_dawn_guardian_p3attack_6.png assets/monsters/dawn_guardian/pixel/p3attack_6.png
+b_dawn_guardian_p3attack_7.png assets/monsters/dawn_guardian/pixel/p3attack_7.png
+b_dawn_guardian_p3attack_8.png assets/monsters/dawn_guardian/pixel/p3attack_8.png
+b_dawn_guardian_p3attack_9.png assets/monsters/dawn_guardian/pixel/p3attack_9.png
+b_dawn_guardian_p3attack_10.png assets/monsters/dawn_guardian/pixel/p3attack_10.png
+b_dawn_guardian_p3attack_11.png assets/monsters/dawn_guardian/pixel/p3attack_11.png
+b_dawn_guardian_p3attack_12.png assets/monsters/dawn_guardian/pixel/p3attack_12.png
+b_dawn_guardian_p3hit_0.png assets/monsters/dawn_guardian/pixel/p3hit_0.png
+b_dawn_guardian_p3hit_1.png assets/monsters/dawn_guardian/pixel/p3hit_1.png
+b_dawn_guardian_p3hit_2.png assets/monsters/dawn_guardian/pixel/p3hit_2.png
+b_dawn_guardian_p3hit_3.png assets/monsters/dawn_guardian/pixel/p3hit_3.png
+b_dawn_guardian_p3hit_4.png assets/monsters/dawn_guardian/pixel/p3hit_4.png
+b_dawn_guardian_p3idle_0.png assets/monsters/dawn_guardian/pixel/p3idle_0.png
+b_dawn_guardian_p3idle_1.png assets/monsters/dawn_guardian/pixel/p3idle_1.png
+b_dawn_guardian_p3idle_2.png assets/monsters/dawn_guardian/pixel/p3idle_2.png
+b_dawn_guardian_p3idle_3.png assets/monsters/dawn_guardian/pixel/p3idle_3.png
+b_dawn_guardian_p3idle_4.png assets/monsters/dawn_guardian/pixel/p3idle_4.png
+b_dawn_guardian_p3idle_5.png assets/monsters/dawn_guardian/pixel/p3idle_5.png
+b_dawn_guardian_p3idle_6.png assets/monsters/dawn_guardian/pixel/p3idle_6.png
+b_dawn_guardian_p3idle_7.png assets/monsters/dawn_guardian/pixel/p3idle_7.png
+b_dawn_guardian_p3idle_8.png assets/monsters/dawn_guardian/pixel/p3idle_8.png
+b_dawn_guardian_p3idle_9.png assets/monsters/dawn_guardian/pixel/p3idle_9.png
+b_dawn_guardian_p3seal_0.png assets/monsters/dawn_guardian/pixel/p3seal_0.png
+b_dawn_guardian_p3seal_1.png assets/monsters/dawn_guardian/pixel/p3seal_1.png
+b_dawn_guardian_p3seal_2.png assets/monsters/dawn_guardian/pixel/p3seal_2.png
+b_dawn_guardian_p3seal_3.png assets/monsters/dawn_guardian/pixel/p3seal_3.png
+b_dawn_guardian_p3seal_4.png assets/monsters/dawn_guardian/pixel/p3seal_4.png
+b_dawn_guardian_p3seal_5.png assets/monsters/dawn_guardian/pixel/p3seal_5.png
+b_dawn_guardian_p3seal_6.png assets/monsters/dawn_guardian/pixel/p3seal_6.png
+b_dawn_guardian_p3seal_7.png assets/monsters/dawn_guardian/pixel/p3seal_7.png
+b_dawn_guardian_p3seal_8.png assets/monsters/dawn_guardian/pixel/p3seal_8.png
+b_dawn_guardian_p3seal_9.png assets/monsters/dawn_guardian/pixel/p3seal_9.png
+b_dawn_guardian_p3summon_0.png assets/monsters/dawn_guardian/pixel/p3summon_0.png
+b_dawn_guardian_p3summon_1.png assets/monsters/dawn_guardian/pixel/p3summon_1.png
+b_dawn_guardian_p3summon_2.png assets/monsters/dawn_guardian/pixel/p3summon_2.png
+b_dawn_guardian_p3summon_3.png assets/monsters/dawn_guardian/pixel/p3summon_3.png
+b_dawn_guardian_p3summon_4.png assets/monsters/dawn_guardian/pixel/p3summon_4.png
+b_dawn_guardian_p3summon_5.png assets/monsters/dawn_guardian/pixel/p3summon_5.png
+b_dawn_guardian_p3summon_6.png assets/monsters/dawn_guardian/pixel/p3summon_6.png
+b_dawn_guardian_p3summon_7.png assets/monsters/dawn_guardian/pixel/p3summon_7.png
+b_dawn_guardian_p3summon_8.png assets/monsters/dawn_guardian/pixel/p3summon_8.png
+b_dawn_guardian_p3summon_9.png assets/monsters/dawn_guardian/pixel/p3summon_9.png
+b_dawn_guardian_p3walk_0.png assets/monsters/dawn_guardian/pixel/p3walk_0.png
+b_dawn_guardian_p3walk_1.png assets/monsters/dawn_guardian/pixel/p3walk_1.png
+b_dawn_guardian_p3walk_2.png assets/monsters/dawn_guardian/pixel/p3walk_2.png
+b_dawn_guardian_p3walk_3.png assets/monsters/dawn_guardian/pixel/p3walk_3.png
+b_dawn_guardian_p3walk_4.png assets/monsters/dawn_guardian/pixel/p3walk_4.png
+b_dawn_guardian_p3walk_5.png assets/monsters/dawn_guardian/pixel/p3walk_5.png
+b_dawn_guardian_p3walk_6.png assets/monsters/dawn_guardian/pixel/p3walk_6.png
+b_dawn_guardian_p3walk_7.png assets/monsters/dawn_guardian/pixel/p3walk_7.png
+b_dawn_guardian_p3walk_8.png assets/monsters/dawn_guardian/pixel/p3walk_8.png
+b_dawn_guardian_p3walk_9.png assets/monsters/dawn_guardian/pixel/p3walk_9.png
+b_dawn_guardian_phase2_0.png assets/monsters/dawn_guardian/pixel/phase2_0.png
+b_dawn_guardian_phase2_1.png assets/monsters/dawn_guardian/pixel/phase2_1.png
+b_dawn_guardian_phase2_2.png assets/monsters/dawn_guardian/pixel/phase2_2.png
+b_dawn_guardian_phase2_3.png assets/monsters/dawn_guardian/pixel/phase2_3.png
+b_dawn_guardian_phase2_4.png assets/monsters/dawn_guardian/pixel/phase2_4.png
+b_dawn_guardian_phase2_5.png assets/monsters/dawn_guardian/pixel/phase2_5.png
+b_dawn_guardian_phase2_6.png assets/monsters/dawn_guardian/pixel/phase2_6.png
+b_dawn_guardian_phase2_7.png assets/monsters/dawn_guardian/pixel/phase2_7.png
+b_dawn_guardian_phase2_8.png assets/monsters/dawn_guardian/pixel/phase2_8.png
+b_dawn_guardian_phase2_9.png assets/monsters/dawn_guardian/pixel/phase2_9.png
+b_dawn_guardian_phase2_10.png assets/monsters/dawn_guardian/pixel/phase2_10.png
+b_dawn_guardian_phase2_11.png assets/monsters/dawn_guardian/pixel/phase2_11.png
+b_dawn_guardian_phase2_12.png assets/monsters/dawn_guardian/pixel/phase2_12.png
+b_dawn_guardian_phase2_13.png assets/monsters/dawn_guardian/pixel/phase2_13.png
+b_dawn_guardian_phase2_14.png assets/monsters/dawn_guardian/pixel/phase2_14.png
+b_dawn_guardian_phase2_15.png assets/monsters/dawn_guardian/pixel/phase2_15.png
+b_dawn_guardian_phase3_0.png assets/monsters/dawn_guardian/pixel/phase3_0.png
+b_dawn_guardian_phase3_1.png assets/monsters/dawn_guardian/pixel/phase3_1.png
+b_dawn_guardian_phase3_2.png assets/monsters/dawn_guardian/pixel/phase3_2.png
+b_dawn_guardian_phase3_3.png assets/monsters/dawn_guardian/pixel/phase3_3.png
+b_dawn_guardian_phase3_4.png assets/monsters/dawn_guardian/pixel/phase3_4.png
+b_dawn_guardian_phase3_5.png assets/monsters/dawn_guardian/pixel/phase3_5.png
+b_dawn_guardian_phase3_6.png assets/monsters/dawn_guardian/pixel/phase3_6.png
+b_dawn_guardian_phase3_7.png assets/monsters/dawn_guardian/pixel/phase3_7.png
+b_dawn_guardian_phase3_8.png assets/monsters/dawn_guardian/pixel/phase3_8.png
+b_dawn_guardian_phase3_9.png assets/monsters/dawn_guardian/pixel/phase3_9.png
+b_dawn_guardian_phase3_10.png assets/monsters/dawn_guardian/pixel/phase3_10.png
+b_dawn_guardian_phase3_11.png assets/monsters/dawn_guardian/pixel/phase3_11.png
+b_dawn_guardian_phase3_12.png assets/monsters/dawn_guardian/pixel/phase3_12.png
+b_dawn_guardian_phase3_13.png assets/monsters/dawn_guardian/pixel/phase3_13.png
+b_dawn_guardian_phase3_14.png assets/monsters/dawn_guardian/pixel/phase3_14.png
+b_dawn_guardian_phase3_15.png assets/monsters/dawn_guardian/pixel/phase3_15.png
+b_dawn_guardian_phase3_16.png assets/monsters/dawn_guardian/pixel/phase3_16.png
+b_dawn_guardian_phase3_17.png assets/monsters/dawn_guardian/pixel/phase3_17.png
+b_dawn_guardian_phase3_18.png assets/monsters/dawn_guardian/pixel/phase3_18.png
+b_dawn_guardian_phase3_19.png assets/monsters/dawn_guardian/pixel/phase3_19.png
+b_dawn_guardian_seal_0.png assets/monsters/dawn_guardian/pixel/seal_0.png
+b_dawn_guardian_seal_1.png assets/monsters/dawn_guardian/pixel/seal_1.png
+b_dawn_guardian_seal_2.png assets/monsters/dawn_guardian/pixel/seal_2.png
+b_dawn_guardian_seal_3.png assets/monsters/dawn_guardian/pixel/seal_3.png
+b_dawn_guardian_seal_4.png assets/monsters/dawn_guardian/pixel/seal_4.png
+b_dawn_guardian_seal_5.png assets/monsters/dawn_guardian/pixel/seal_5.png
+b_dawn_guardian_seal_6.png assets/monsters/dawn_guardian/pixel/seal_6.png
+b_dawn_guardian_seal_7.png assets/monsters/dawn_guardian/pixel/seal_7.png
+b_dawn_guardian_seal_8.png assets/monsters/dawn_guardian/pixel/seal_8.png
+b_dawn_guardian_seal_9.png assets/monsters/dawn_guardian/pixel/seal_9.png
+b_dawn_guardian_summon_0.png assets/monsters/dawn_guardian/pixel/summon_0.png
+b_dawn_guardian_summon_1.png assets/monsters/dawn_guardian/pixel/summon_1.png
+b_dawn_guardian_summon_2.png assets/monsters/dawn_guardian/pixel/summon_2.png
+b_dawn_guardian_summon_3.png assets/monsters/dawn_guardian/pixel/summon_3.png
+b_dawn_guardian_summon_4.png assets/monsters/dawn_guardian/pixel/summon_4.png
+b_dawn_guardian_summon_5.png assets/monsters/dawn_guardian/pixel/summon_5.png
+b_dawn_guardian_summon_6.png assets/monsters/dawn_guardian/pixel/summon_6.png
+b_dawn_guardian_summon_7.png assets/monsters/dawn_guardian/pixel/summon_7.png
+b_dawn_guardian_summon_8.png assets/monsters/dawn_guardian/pixel/summon_8.png
+b_dawn_guardian_summon_9.png assets/monsters/dawn_guardian/pixel/summon_9.png
+b_dawn_guardian_walk_0.png assets/monsters/dawn_guardian/pixel/walk_0.png
+b_dawn_guardian_walk_1.png assets/monsters/dawn_guardian/pixel/walk_1.png
+b_dawn_guardian_walk_2.png assets/monsters/dawn_guardian/pixel/walk_2.png
+b_dawn_guardian_walk_3.png assets/monsters/dawn_guardian/pixel/walk_3.png
+b_dawn_guardian_walk_4.png assets/monsters/dawn_guardian/pixel/walk_4.png
+b_dawn_guardian_walk_5.png assets/monsters/dawn_guardian/pixel/walk_5.png
+b_dawn_guardian_walk_6.png assets/monsters/dawn_guardian/pixel/walk_6.png
+b_dawn_guardian_walk_7.png assets/monsters/dawn_guardian/pixel/walk_7.png
+b_dawn_guardian_walk_8.png assets/monsters/dawn_guardian/pixel/walk_8.png
+b_dawn_guardian_walk_9.png assets/monsters/dawn_guardian/pixel/walk_9.png
+b_dragon_black_attack_0.png assets/monsters/dragon_black/pixel/attack_0.png
+b_dragon_black_attack_1.png assets/monsters/dragon_black/pixel/attack_1.png
+b_dragon_black_attack_2.png assets/monsters/dragon_black/pixel/attack_2.png
+b_dragon_black_attack_3.png assets/monsters/dragon_black/pixel/attack_3.png
+b_dragon_black_down_0.png assets/monsters/dragon_black/pixel/down_0.png
+b_dragon_black_down_1.png assets/monsters/dragon_black/pixel/down_1.png
+b_dragon_black_down_2.png assets/monsters/dragon_black/pixel/down_2.png
+b_dragon_black_down_3.png assets/monsters/dragon_black/pixel/down_3.png
+b_dragon_black_hit_0.png assets/monsters/dragon_black/pixel/hit_0.png
+b_dragon_black_hit_1.png assets/monsters/dragon_black/pixel/hit_1.png
+b_dragon_black_idle_0.png assets/monsters/dragon_black/pixel/idle_0.png
+b_dragon_black_idle_1.png assets/monsters/dragon_black/pixel/idle_1.png
+b_dragon_black_walk_0.png assets/monsters/dragon_black/pixel/walk_0.png
+b_dragon_black_walk_1.png assets/monsters/dragon_black/pixel/walk_1.png
+b_dragon_black_walk_2.png assets/monsters/dragon_black/pixel/walk_2.png
+b_dragon_black_walk_3.png assets/monsters/dragon_black/pixel/walk_3.png
+b_dragon_blue_attack_0.png assets/monsters/dragon_blue/pixel/attack_0.png
+b_dragon_blue_attack_1.png assets/monsters/dragon_blue/pixel/attack_1.png
+b_dragon_blue_attack_2.png assets/monsters/dragon_blue/pixel/attack_2.png
+b_dragon_blue_attack_3.png assets/monsters/dragon_blue/pixel/attack_3.png
+b_dragon_blue_down_0.png assets/monsters/dragon_blue/pixel/down_0.png
+b_dragon_blue_down_1.png assets/monsters/dragon_blue/pixel/down_1.png
+b_dragon_blue_down_2.png assets/monsters/dragon_blue/pixel/down_2.png
+b_dragon_blue_down_3.png assets/monsters/dragon_blue/pixel/down_3.png
+b_dragon_blue_hit_0.png assets/monsters/dragon_blue/pixel/hit_0.png
+b_dragon_blue_hit_1.png assets/monsters/dragon_blue/pixel/hit_1.png
+b_dragon_blue_idle_0.png assets/monsters/dragon_blue/pixel/idle_0.png
+b_dragon_blue_idle_1.png assets/monsters/dragon_blue/pixel/idle_1.png
+b_dragon_blue_walk_0.png assets/monsters/dragon_blue/pixel/walk_0.png
+b_dragon_blue_walk_1.png assets/monsters/dragon_blue/pixel/walk_1.png
+b_dragon_blue_walk_2.png assets/monsters/dragon_blue/pixel/walk_2.png
+b_dragon_blue_walk_3.png assets/monsters/dragon_blue/pixel/walk_3.png
+b_dragon_king_attack_0.png assets/monsters/dragon_king/pixel/attack_0.png
+b_dragon_king_attack_1.png assets/monsters/dragon_king/pixel/attack_1.png
+b_dragon_king_attack_2.png assets/monsters/dragon_king/pixel/attack_2.png
+b_dragon_king_attack_3.png assets/monsters/dragon_king/pixel/attack_3.png
+b_dragon_king_breath_0.png assets/monsters/dragon_king/pixel/breath_0.png
+b_dragon_king_breath_1.png assets/monsters/dragon_king/pixel/breath_1.png
+b_dragon_king_breath_2.png assets/monsters/dragon_king/pixel/breath_2.png
+b_dragon_king_breath_3.png assets/monsters/dragon_king/pixel/breath_3.png
+b_dragon_king_down_0.png assets/monsters/dragon_king/pixel/down_0.png
+b_dragon_king_down_1.png assets/monsters/dragon_king/pixel/down_1.png
+b_dragon_king_down_2.png assets/monsters/dragon_king/pixel/down_2.png
+b_dragon_king_down_3.png assets/monsters/dragon_king/pixel/down_3.png
+b_dragon_king_hit_0.png assets/monsters/dragon_king/pixel/hit_0.png
+b_dragon_king_hit_1.png assets/monsters/dragon_king/pixel/hit_1.png
+b_dragon_king_idle_0.png assets/monsters/dragon_king/pixel/idle_0.png
+b_dragon_king_idle_1.png assets/monsters/dragon_king/pixel/idle_1.png
+b_dragon_king_phase2_0.png assets/monsters/dragon_king/pixel/phase2_0.png
+b_dragon_king_phase2_1.png assets/monsters/dragon_king/pixel/phase2_1.png
+b_dragon_king_phase2_2.png assets/monsters/dragon_king/pixel/phase2_2.png
+b_dragon_king_phase2_3.png assets/monsters/dragon_king/pixel/phase2_3.png
+b_dragon_king_walk_0.png assets/monsters/dragon_king/pixel/walk_0.png
+b_dragon_king_walk_1.png assets/monsters/dragon_king/pixel/walk_1.png
+b_dragon_king_walk_2.png assets/monsters/dragon_king/pixel/walk_2.png
+b_dragon_king_walk_3.png assets/monsters/dragon_king/pixel/walk_3.png
+b_dragon_red_attack_0.png assets/monsters/dragon_red/pixel/attack_0.png
+b_dragon_red_attack_1.png assets/monsters/dragon_red/pixel/attack_1.png
+b_dragon_red_attack_2.png assets/monsters/dragon_red/pixel/attack_2.png
+b_dragon_red_attack_3.png assets/monsters/dragon_red/pixel/attack_3.png
+b_dragon_red_down_0.png assets/monsters/dragon_red/pixel/down_0.png
+b_dragon_red_down_1.png assets/monsters/dragon_red/pixel/down_1.png
+b_dragon_red_down_2.png assets/monsters/dragon_red/pixel/down_2.png
+b_dragon_red_down_3.png assets/monsters/dragon_red/pixel/down_3.png
+b_dragon_red_hit_0.png assets/monsters/dragon_red/pixel/hit_0.png
+b_dragon_red_hit_1.png assets/monsters/dragon_red/pixel/hit_1.png
+b_dragon_red_idle_0.png assets/monsters/dragon_red/pixel/idle_0.png
+b_dragon_red_idle_1.png assets/monsters/dragon_red/pixel/idle_1.png
+b_dragon_red_walk_0.png assets/monsters/dragon_red/pixel/walk_0.png
+b_dragon_red_walk_1.png assets/monsters/dragon_red/pixel/walk_1.png
+b_dragon_red_walk_2.png assets/monsters/dragon_red/pixel/walk_2.png
+b_dragon_red_walk_3.png assets/monsters/dragon_red/pixel/walk_3.png
+b_eyeball_attack_0.png assets/monsters/eyeball/pixel/attack_0.png
+b_eyeball_attack_1.png assets/monsters/eyeball/pixel/attack_1.png
+b_eyeball_attack_2.png assets/monsters/eyeball/pixel/attack_2.png
+b_eyeball_attack_3.png assets/monsters/eyeball/pixel/attack_3.png
+b_eyeball_down_0.png assets/monsters/eyeball/pixel/down_0.png
+b_eyeball_down_1.png assets/monsters/eyeball/pixel/down_1.png
+b_eyeball_down_2.png assets/monsters/eyeball/pixel/down_2.png
+b_eyeball_down_3.png assets/monsters/eyeball/pixel/down_3.png
+b_eyeball_hit_0.png assets/monsters/eyeball/pixel/hit_0.png
+b_eyeball_hit_1.png assets/monsters/eyeball/pixel/hit_1.png
+b_eyeball_idle_0.png assets/monsters/eyeball/pixel/idle_0.png
+b_eyeball_idle_1.png assets/monsters/eyeball/pixel/idle_1.png
+b_eyeball_walk_0.png assets/monsters/eyeball/pixel/walk_0.png
+b_eyeball_walk_1.png assets/monsters/eyeball/pixel/walk_1.png
+b_eyeball_walk_2.png assets/monsters/eyeball/pixel/walk_2.png
+b_eyeball_walk_3.png assets/monsters/eyeball/pixel/walk_3.png
+b_gear_attack_0.png assets/monsters/gear/pixel/attack_0.png
+b_gear_attack_1.png assets/monsters/gear/pixel/attack_1.png
+b_gear_attack_2.png assets/monsters/gear/pixel/attack_2.png
+b_gear_attack_3.png assets/monsters/gear/pixel/attack_3.png
+b_gear_down_0.png assets/monsters/gear/pixel/down_0.png
+b_gear_down_1.png assets/monsters/gear/pixel/down_1.png
+b_gear_down_2.png assets/monsters/gear/pixel/down_2.png
+b_gear_down_3.png assets/monsters/gear/pixel/down_3.png
+b_gear_hit_0.png assets/monsters/gear/pixel/hit_0.png
+b_gear_hit_1.png assets/monsters/gear/pixel/hit_1.png
+b_gear_idle_0.png assets/monsters/gear/pixel/idle_0.png
+b_gear_idle_1.png assets/monsters/gear/pixel/idle_1.png
+b_gear_walk_0.png assets/monsters/gear/pixel/walk_0.png
+b_gear_walk_1.png assets/monsters/gear/pixel/walk_1.png
+b_gear_walk_2.png assets/monsters/gear/pixel/walk_2.png
+b_gear_walk_3.png assets/monsters/gear/pixel/walk_3.png
+b_gear_knight_attack_0.png assets/monsters/gear_knight/pixel/attack_0.png
+b_gear_knight_attack_1.png assets/monsters/gear_knight/pixel/attack_1.png
+b_gear_knight_attack_2.png assets/monsters/gear_knight/pixel/attack_2.png
+b_gear_knight_attack_3.png assets/monsters/gear_knight/pixel/attack_3.png
+b_gear_knight_down_0.png assets/monsters/gear_knight/pixel/down_0.png
+b_gear_knight_down_1.png assets/monsters/gear_knight/pixel/down_1.png
+b_gear_knight_down_2.png assets/monsters/gear_knight/pixel/down_2.png
+b_gear_knight_down_3.png assets/monsters/gear_knight/pixel/down_3.png
+b_gear_knight_hit_0.png assets/monsters/gear_knight/pixel/hit_0.png
+b_gear_knight_hit_1.png assets/monsters/gear_knight/pixel/hit_1.png
+b_gear_knight_idle_0.png assets/monsters/gear_knight/pixel/idle_0.png
+b_gear_knight_idle_1.png assets/monsters/gear_knight/pixel/idle_1.png
+b_gear_knight_walk_0.png assets/monsters/gear_knight/pixel/walk_0.png
+b_gear_knight_walk_1.png assets/monsters/gear_knight/pixel/walk_1.png
+b_gear_knight_walk_2.png assets/monsters/gear_knight/pixel/walk_2.png
+b_gear_knight_walk_3.png assets/monsters/gear_knight/pixel/walk_3.png
+b_gear_soldier_attack_0.png assets/monsters/gear_soldier/pixel/attack_0.png
+b_gear_soldier_attack_1.png assets/monsters/gear_soldier/pixel/attack_1.png
+b_gear_soldier_attack_2.png assets/monsters/gear_soldier/pixel/attack_2.png
+b_gear_soldier_attack_3.png assets/monsters/gear_soldier/pixel/attack_3.png
+b_gear_soldier_down_0.png assets/monsters/gear_soldier/pixel/down_0.png
+b_gear_soldier_down_1.png assets/monsters/gear_soldier/pixel/down_1.png
+b_gear_soldier_down_2.png assets/monsters/gear_soldier/pixel/down_2.png
+b_gear_soldier_down_3.png assets/monsters/gear_soldier/pixel/down_3.png
+b_gear_soldier_hit_0.png assets/monsters/gear_soldier/pixel/hit_0.png
+b_gear_soldier_hit_1.png assets/monsters/gear_soldier/pixel/hit_1.png
+b_gear_soldier_idle_0.png assets/monsters/gear_soldier/pixel/idle_0.png
+b_gear_soldier_idle_1.png assets/monsters/gear_soldier/pixel/idle_1.png
+b_gear_soldier_walk_0.png assets/monsters/gear_soldier/pixel/walk_0.png
+b_gear_soldier_walk_1.png assets/monsters/gear_soldier/pixel/walk_1.png
+b_gear_soldier_walk_2.png assets/monsters/gear_soldier/pixel/walk_2.png
+b_gear_soldier_walk_3.png assets/monsters/gear_soldier/pixel/walk_3.png
+b_ghost_attack_0.png assets/monsters/ghost/pixel/attack_0.png
+b_ghost_attack_1.png assets/monsters/ghost/pixel/attack_1.png
+b_ghost_attack_2.png assets/monsters/ghost/pixel/attack_2.png
+b_ghost_attack_3.png assets/monsters/ghost/pixel/attack_3.png
+b_ghost_down_0.png assets/monsters/ghost/pixel/down_0.png
+b_ghost_down_1.png assets/monsters/ghost/pixel/down_1.png
+b_ghost_down_2.png assets/monsters/ghost/pixel/down_2.png
+b_ghost_down_3.png assets/monsters/ghost/pixel/down_3.png
+b_ghost_hit_0.png assets/monsters/ghost/pixel/hit_0.png
+b_ghost_hit_1.png assets/monsters/ghost/pixel/hit_1.png
+b_ghost_idle_0.png assets/monsters/ghost/pixel/idle_0.png
+b_ghost_idle_1.png assets/monsters/ghost/pixel/idle_1.png
+b_ghost_walk_0.png assets/monsters/ghost/pixel/walk_0.png
+b_ghost_walk_1.png assets/monsters/ghost/pixel/walk_1.png
+b_ghost_walk_2.png assets/monsters/ghost/pixel/walk_2.png
+b_ghost_walk_3.png assets/monsters/ghost/pixel/walk_3.png
+b_mushroom_attack_0.png assets/monsters/mushroom/pixel/attack_0.png
+b_mushroom_attack_1.png assets/monsters/mushroom/pixel/attack_1.png
+b_mushroom_attack_2.png assets/monsters/mushroom/pixel/attack_2.png
+b_mushroom_attack_3.png assets/monsters/mushroom/pixel/attack_3.png
+b_mushroom_down_0.png assets/monsters/mushroom/pixel/down_0.png
+b_mushroom_down_1.png assets/monsters/mushroom/pixel/down_1.png
+b_mushroom_down_2.png assets/monsters/mushroom/pixel/down_2.png
+b_mushroom_down_3.png assets/monsters/mushroom/pixel/down_3.png
+b_mushroom_hit_0.png assets/monsters/mushroom/pixel/hit_0.png
+b_mushroom_hit_1.png assets/monsters/mushroom/pixel/hit_1.png
+b_mushroom_idle_0.png assets/monsters/mushroom/pixel/idle_0.png
+b_mushroom_idle_1.png assets/monsters/mushroom/pixel/idle_1.png
+b_mushroom_walk_0.png assets/monsters/mushroom/pixel/walk_0.png
+b_mushroom_walk_1.png assets/monsters/mushroom/pixel/walk_1.png
+b_mushroom_walk_2.png assets/monsters/mushroom/pixel/walk_2.png
+b_mushroom_walk_3.png assets/monsters/mushroom/pixel/walk_3.png
+b_mushroom_lord_attack_0.png assets/monsters/mushroom_lord/pixel/attack_0.png
+b_mushroom_lord_attack_1.png assets/monsters/mushroom_lord/pixel/attack_1.png
+b_mushroom_lord_attack_2.png assets/monsters/mushroom_lord/pixel/attack_2.png
+b_mushroom_lord_attack_3.png assets/monsters/mushroom_lord/pixel/attack_3.png
+b_mushroom_lord_down_0.png assets/monsters/mushroom_lord/pixel/down_0.png
+b_mushroom_lord_down_1.png assets/monsters/mushroom_lord/pixel/down_1.png
+b_mushroom_lord_down_2.png assets/monsters/mushroom_lord/pixel/down_2.png
+b_mushroom_lord_down_3.png assets/monsters/mushroom_lord/pixel/down_3.png
+b_mushroom_lord_hit_0.png assets/monsters/mushroom_lord/pixel/hit_0.png
+b_mushroom_lord_hit_1.png assets/monsters/mushroom_lord/pixel/hit_1.png
+b_mushroom_lord_idle_0.png assets/monsters/mushroom_lord/pixel/idle_0.png
+b_mushroom_lord_idle_1.png assets/monsters/mushroom_lord/pixel/idle_1.png
+b_mushroom_lord_phase2_0.png assets/monsters/mushroom_lord/pixel/phase2_0.png
+b_mushroom_lord_phase2_1.png assets/monsters/mushroom_lord/pixel/phase2_1.png
+b_mushroom_lord_phase2_2.png assets/monsters/mushroom_lord/pixel/phase2_2.png
+b_mushroom_lord_phase2_3.png assets/monsters/mushroom_lord/pixel/phase2_3.png
+b_mushroom_lord_spore_0.png assets/monsters/mushroom_lord/pixel/spore_0.png
+b_mushroom_lord_spore_1.png assets/monsters/mushroom_lord/pixel/spore_1.png
+b_mushroom_lord_spore_2.png assets/monsters/mushroom_lord/pixel/spore_2.png
+b_mushroom_lord_spore_3.png assets/monsters/mushroom_lord/pixel/spore_3.png
+b_mushroom_lord_walk_0.png assets/monsters/mushroom_lord/pixel/walk_0.png
+b_mushroom_lord_walk_1.png assets/monsters/mushroom_lord/pixel/walk_1.png
+b_mushroom_lord_walk_2.png assets/monsters/mushroom_lord/pixel/walk_2.png
+b_mushroom_lord_walk_3.png assets/monsters/mushroom_lord/pixel/walk_3.png
+b_mushroom_toxic_attack_0.png assets/monsters/mushroom_toxic/pixel/attack_0.png
+b_mushroom_toxic_attack_1.png assets/monsters/mushroom_toxic/pixel/attack_1.png
+b_mushroom_toxic_attack_2.png assets/monsters/mushroom_toxic/pixel/attack_2.png
+b_mushroom_toxic_attack_3.png assets/monsters/mushroom_toxic/pixel/attack_3.png
+b_mushroom_toxic_down_0.png assets/monsters/mushroom_toxic/pixel/down_0.png
+b_mushroom_toxic_down_1.png assets/monsters/mushroom_toxic/pixel/down_1.png
+b_mushroom_toxic_down_2.png assets/monsters/mushroom_toxic/pixel/down_2.png
+b_mushroom_toxic_down_3.png assets/monsters/mushroom_toxic/pixel/down_3.png
+b_mushroom_toxic_hit_0.png assets/monsters/mushroom_toxic/pixel/hit_0.png
+b_mushroom_toxic_hit_1.png assets/monsters/mushroom_toxic/pixel/hit_1.png
+b_mushroom_toxic_idle_0.png assets/monsters/mushroom_toxic/pixel/idle_0.png
+b_mushroom_toxic_idle_1.png assets/monsters/mushroom_toxic/pixel/idle_1.png
+b_mushroom_toxic_walk_0.png assets/monsters/mushroom_toxic/pixel/walk_0.png
+b_mushroom_toxic_walk_1.png assets/monsters/mushroom_toxic/pixel/walk_1.png
+b_mushroom_toxic_walk_2.png assets/monsters/mushroom_toxic/pixel/walk_2.png
+b_mushroom_toxic_walk_3.png assets/monsters/mushroom_toxic/pixel/walk_3.png
+b_mushroom_vine_attack_0.png assets/monsters/mushroom_vine/pixel/attack_0.png
+b_mushroom_vine_attack_1.png assets/monsters/mushroom_vine/pixel/attack_1.png
+b_mushroom_vine_attack_2.png assets/monsters/mushroom_vine/pixel/attack_2.png
+b_mushroom_vine_attack_3.png assets/monsters/mushroom_vine/pixel/attack_3.png
+b_mushroom_vine_down_0.png assets/monsters/mushroom_vine/pixel/down_0.png
+b_mushroom_vine_down_1.png assets/monsters/mushroom_vine/pixel/down_1.png
+b_mushroom_vine_down_2.png assets/monsters/mushroom_vine/pixel/down_2.png
+b_mushroom_vine_down_3.png assets/monsters/mushroom_vine/pixel/down_3.png
+b_mushroom_vine_hit_0.png assets/monsters/mushroom_vine/pixel/hit_0.png
+b_mushroom_vine_hit_1.png assets/monsters/mushroom_vine/pixel/hit_1.png
+b_mushroom_vine_idle_0.png assets/monsters/mushroom_vine/pixel/idle_0.png
+b_mushroom_vine_idle_1.png assets/monsters/mushroom_vine/pixel/idle_1.png
+b_mushroom_vine_walk_0.png assets/monsters/mushroom_vine/pixel/walk_0.png
+b_mushroom_vine_walk_1.png assets/monsters/mushroom_vine/pixel/walk_1.png
+b_mushroom_vine_walk_2.png assets/monsters/mushroom_vine/pixel/walk_2.png
+b_mushroom_vine_walk_3.png assets/monsters/mushroom_vine/pixel/walk_3.png
+b_nol_attack_0.png assets/monsters/nol/pixel/attack_0.png
+b_nol_attack_1.png assets/monsters/nol/pixel/attack_1.png
+b_nol_attack_2.png assets/monsters/nol/pixel/attack_2.png
+b_nol_attack_3.png assets/monsters/nol/pixel/attack_3.png
+b_nol_down_0.png assets/monsters/nol/pixel/down_0.png
+b_nol_down_1.png assets/monsters/nol/pixel/down_1.png
+b_nol_down_2.png assets/monsters/nol/pixel/down_2.png
+b_nol_down_3.png assets/monsters/nol/pixel/down_3.png
+b_nol_hit_0.png assets/monsters/nol/pixel/hit_0.png
+b_nol_hit_1.png assets/monsters/nol/pixel/hit_1.png
+b_nol_idle_0.png assets/monsters/nol/pixel/idle_0.png
+b_nol_idle_1.png assets/monsters/nol/pixel/idle_1.png
+b_nol_walk_0.png assets/monsters/nol/pixel/walk_0.png
+b_nol_walk_1.png assets/monsters/nol/pixel/walk_1.png
+b_nol_walk_2.png assets/monsters/nol/pixel/walk_2.png
+b_nol_walk_3.png assets/monsters/nol/pixel/walk_3.png
+b_nol_archer_attack_0.png assets/monsters/nol_archer/pixel/attack_0.png
+b_nol_archer_attack_1.png assets/monsters/nol_archer/pixel/attack_1.png
+b_nol_archer_attack_2.png assets/monsters/nol_archer/pixel/attack_2.png
+b_nol_archer_attack_3.png assets/monsters/nol_archer/pixel/attack_3.png
+b_nol_archer_down_0.png assets/monsters/nol_archer/pixel/down_0.png
+b_nol_archer_down_1.png assets/monsters/nol_archer/pixel/down_1.png
+b_nol_archer_down_2.png assets/monsters/nol_archer/pixel/down_2.png
+b_nol_archer_down_3.png assets/monsters/nol_archer/pixel/down_3.png
+b_nol_archer_hit_0.png assets/monsters/nol_archer/pixel/hit_0.png
+b_nol_archer_hit_1.png assets/monsters/nol_archer/pixel/hit_1.png
+b_nol_archer_idle_0.png assets/monsters/nol_archer/pixel/idle_0.png
+b_nol_archer_idle_1.png assets/monsters/nol_archer/pixel/idle_1.png
+b_nol_archer_walk_0.png assets/monsters/nol_archer/pixel/walk_0.png
+b_nol_archer_walk_1.png assets/monsters/nol_archer/pixel/walk_1.png
+b_nol_archer_walk_2.png assets/monsters/nol_archer/pixel/walk_2.png
+b_nol_archer_walk_3.png assets/monsters/nol_archer/pixel/walk_3.png
+b_nol_captain_attack_0.png assets/monsters/nol_captain/pixel/attack_0.png
+b_nol_captain_attack_1.png assets/monsters/nol_captain/pixel/attack_1.png
+b_nol_captain_attack_2.png assets/monsters/nol_captain/pixel/attack_2.png
+b_nol_captain_attack_3.png assets/monsters/nol_captain/pixel/attack_3.png
+b_nol_captain_down_0.png assets/monsters/nol_captain/pixel/down_0.png
+b_nol_captain_down_1.png assets/monsters/nol_captain/pixel/down_1.png
+b_nol_captain_down_2.png assets/monsters/nol_captain/pixel/down_2.png
+b_nol_captain_down_3.png assets/monsters/nol_captain/pixel/down_3.png
+b_nol_captain_hit_0.png assets/monsters/nol_captain/pixel/hit_0.png
+b_nol_captain_hit_1.png assets/monsters/nol_captain/pixel/hit_1.png
+b_nol_captain_idle_0.png assets/monsters/nol_captain/pixel/idle_0.png
+b_nol_captain_idle_1.png assets/monsters/nol_captain/pixel/idle_1.png
+b_nol_captain_phase2_0.png assets/monsters/nol_captain/pixel/phase2_0.png
+b_nol_captain_phase2_1.png assets/monsters/nol_captain/pixel/phase2_1.png
+b_nol_captain_phase2_2.png assets/monsters/nol_captain/pixel/phase2_2.png
+b_nol_captain_phase2_3.png assets/monsters/nol_captain/pixel/phase2_3.png
+b_nol_captain_rally_0.png assets/monsters/nol_captain/pixel/rally_0.png
+b_nol_captain_rally_1.png assets/monsters/nol_captain/pixel/rally_1.png
+b_nol_captain_rally_2.png assets/monsters/nol_captain/pixel/rally_2.png
+b_nol_captain_rally_3.png assets/monsters/nol_captain/pixel/rally_3.png
+b_nol_captain_throw_0.png assets/monsters/nol_captain/pixel/throw_0.png
+b_nol_captain_throw_1.png assets/monsters/nol_captain/pixel/throw_1.png
+b_nol_captain_throw_2.png assets/monsters/nol_captain/pixel/throw_2.png
+b_nol_captain_throw_3.png assets/monsters/nol_captain/pixel/throw_3.png
+b_nol_captain_walk_0.png assets/monsters/nol_captain/pixel/walk_0.png
+b_nol_captain_walk_1.png assets/monsters/nol_captain/pixel/walk_1.png
+b_nol_captain_walk_2.png assets/monsters/nol_captain/pixel/walk_2.png
+b_nol_captain_walk_3.png assets/monsters/nol_captain/pixel/walk_3.png
+b_nol_soldier_attack_0.png assets/monsters/nol_soldier/pixel/attack_0.png
+b_nol_soldier_attack_1.png assets/monsters/nol_soldier/pixel/attack_1.png
+b_nol_soldier_attack_2.png assets/monsters/nol_soldier/pixel/attack_2.png
+b_nol_soldier_attack_3.png assets/monsters/nol_soldier/pixel/attack_3.png
+b_nol_soldier_down_0.png assets/monsters/nol_soldier/pixel/down_0.png
+b_nol_soldier_down_1.png assets/monsters/nol_soldier/pixel/down_1.png
+b_nol_soldier_down_2.png assets/monsters/nol_soldier/pixel/down_2.png
+b_nol_soldier_down_3.png assets/monsters/nol_soldier/pixel/down_3.png
+b_nol_soldier_hit_0.png assets/monsters/nol_soldier/pixel/hit_0.png
+b_nol_soldier_hit_1.png assets/monsters/nol_soldier/pixel/hit_1.png
+b_nol_soldier_idle_0.png assets/monsters/nol_soldier/pixel/idle_0.png
+b_nol_soldier_idle_1.png assets/monsters/nol_soldier/pixel/idle_1.png
+b_nol_soldier_walk_0.png assets/monsters/nol_soldier/pixel/walk_0.png
+b_nol_soldier_walk_1.png assets/monsters/nol_soldier/pixel/walk_1.png
+b_nol_soldier_walk_2.png assets/monsters/nol_soldier/pixel/walk_2.png
+b_nol_soldier_walk_3.png assets/monsters/nol_soldier/pixel/walk_3.png
+b_orc_attack_0.png assets/monsters/orc/pixel/attack_0.png
+b_orc_attack_1.png assets/monsters/orc/pixel/attack_1.png
+b_orc_attack_2.png assets/monsters/orc/pixel/attack_2.png
+b_orc_attack_3.png assets/monsters/orc/pixel/attack_3.png
+b_orc_down_0.png assets/monsters/orc/pixel/down_0.png
+b_orc_down_1.png assets/monsters/orc/pixel/down_1.png
+b_orc_down_2.png assets/monsters/orc/pixel/down_2.png
+b_orc_down_3.png assets/monsters/orc/pixel/down_3.png
+b_orc_hit_0.png assets/monsters/orc/pixel/hit_0.png
+b_orc_hit_1.png assets/monsters/orc/pixel/hit_1.png
+b_orc_idle_0.png assets/monsters/orc/pixel/idle_0.png
+b_orc_idle_1.png assets/monsters/orc/pixel/idle_1.png
+b_orc_walk_0.png assets/monsters/orc/pixel/walk_0.png
+b_orc_walk_1.png assets/monsters/orc/pixel/walk_1.png
+b_orc_walk_2.png assets/monsters/orc/pixel/walk_2.png
+b_orc_walk_3.png assets/monsters/orc/pixel/walk_3.png
+b_orc_chief_attack_0.png assets/monsters/orc_chief/pixel/attack_0.png
+b_orc_chief_attack_1.png assets/monsters/orc_chief/pixel/attack_1.png
+b_orc_chief_attack_2.png assets/monsters/orc_chief/pixel/attack_2.png
+b_orc_chief_attack_3.png assets/monsters/orc_chief/pixel/attack_3.png
+b_orc_chief_charge_0.png assets/monsters/orc_chief/pixel/charge_0.png
+b_orc_chief_charge_1.png assets/monsters/orc_chief/pixel/charge_1.png
+b_orc_chief_charge_2.png assets/monsters/orc_chief/pixel/charge_2.png
+b_orc_chief_charge_3.png assets/monsters/orc_chief/pixel/charge_3.png
+b_orc_chief_down_0.png assets/monsters/orc_chief/pixel/down_0.png
+b_orc_chief_down_1.png assets/monsters/orc_chief/pixel/down_1.png
+b_orc_chief_down_2.png assets/monsters/orc_chief/pixel/down_2.png
+b_orc_chief_down_3.png assets/monsters/orc_chief/pixel/down_3.png
+b_orc_chief_hit_0.png assets/monsters/orc_chief/pixel/hit_0.png
+b_orc_chief_hit_1.png assets/monsters/orc_chief/pixel/hit_1.png
+b_orc_chief_idle_0.png assets/monsters/orc_chief/pixel/idle_0.png
+b_orc_chief_idle_1.png assets/monsters/orc_chief/pixel/idle_1.png
+b_orc_chief_phase2_0.png assets/monsters/orc_chief/pixel/phase2_0.png
+b_orc_chief_phase2_1.png assets/monsters/orc_chief/pixel/phase2_1.png
+b_orc_chief_walk_0.png assets/monsters/orc_chief/pixel/walk_0.png
+b_orc_chief_walk_1.png assets/monsters/orc_chief/pixel/walk_1.png
+b_orc_chief_walk_2.png assets/monsters/orc_chief/pixel/walk_2.png
+b_orc_chief_walk_3.png assets/monsters/orc_chief/pixel/walk_3.png
+b_orc_shaman_attack_0.png assets/monsters/orc_shaman/pixel/attack_0.png
+b_orc_shaman_attack_1.png assets/monsters/orc_shaman/pixel/attack_1.png
+b_orc_shaman_attack_2.png assets/monsters/orc_shaman/pixel/attack_2.png
+b_orc_shaman_attack_3.png assets/monsters/orc_shaman/pixel/attack_3.png
+b_orc_shaman_down_0.png assets/monsters/orc_shaman/pixel/down_0.png
+b_orc_shaman_down_1.png assets/monsters/orc_shaman/pixel/down_1.png
+b_orc_shaman_down_2.png assets/monsters/orc_shaman/pixel/down_2.png
+b_orc_shaman_down_3.png assets/monsters/orc_shaman/pixel/down_3.png
+b_orc_shaman_hit_0.png assets/monsters/orc_shaman/pixel/hit_0.png
+b_orc_shaman_hit_1.png assets/monsters/orc_shaman/pixel/hit_1.png
+b_orc_shaman_idle_0.png assets/monsters/orc_shaman/pixel/idle_0.png
+b_orc_shaman_idle_1.png assets/monsters/orc_shaman/pixel/idle_1.png
+b_orc_shaman_walk_0.png assets/monsters/orc_shaman/pixel/walk_0.png
+b_orc_shaman_walk_1.png assets/monsters/orc_shaman/pixel/walk_1.png
+b_orc_shaman_walk_2.png assets/monsters/orc_shaman/pixel/walk_2.png
+b_orc_shaman_walk_3.png assets/monsters/orc_shaman/pixel/walk_3.png
+b_orc_warrior_attack_0.png assets/monsters/orc_warrior/pixel/attack_0.png
+b_orc_warrior_attack_1.png assets/monsters/orc_warrior/pixel/attack_1.png
+b_orc_warrior_attack_2.png assets/monsters/orc_warrior/pixel/attack_2.png
+b_orc_warrior_attack_3.png assets/monsters/orc_warrior/pixel/attack_3.png
+b_orc_warrior_down_0.png assets/monsters/orc_warrior/pixel/down_0.png
+b_orc_warrior_down_1.png assets/monsters/orc_warrior/pixel/down_1.png
+b_orc_warrior_down_2.png assets/monsters/orc_warrior/pixel/down_2.png
+b_orc_warrior_down_3.png assets/monsters/orc_warrior/pixel/down_3.png
+b_orc_warrior_hit_0.png assets/monsters/orc_warrior/pixel/hit_0.png
+b_orc_warrior_hit_1.png assets/monsters/orc_warrior/pixel/hit_1.png
+b_orc_warrior_idle_0.png assets/monsters/orc_warrior/pixel/idle_0.png
+b_orc_warrior_idle_1.png assets/monsters/orc_warrior/pixel/idle_1.png
+b_orc_warrior_walk_0.png assets/monsters/orc_warrior/pixel/walk_0.png
+b_orc_warrior_walk_1.png assets/monsters/orc_warrior/pixel/walk_1.png
+b_orc_warrior_walk_2.png assets/monsters/orc_warrior/pixel/walk_2.png
+b_orc_warrior_walk_3.png assets/monsters/orc_warrior/pixel/walk_3.png
+b_shade_attack_0.png assets/monsters/shade/pixel/attack_0.png
+b_shade_attack_1.png assets/monsters/shade/pixel/attack_1.png
+b_shade_attack_2.png assets/monsters/shade/pixel/attack_2.png
+b_shade_attack_3.png assets/monsters/shade/pixel/attack_3.png
+b_shade_down_0.png assets/monsters/shade/pixel/down_0.png
+b_shade_down_1.png assets/monsters/shade/pixel/down_1.png
+b_shade_down_2.png assets/monsters/shade/pixel/down_2.png
+b_shade_down_3.png assets/monsters/shade/pixel/down_3.png
+b_shade_hit_0.png assets/monsters/shade/pixel/hit_0.png
+b_shade_hit_1.png assets/monsters/shade/pixel/hit_1.png
+b_shade_idle_0.png assets/monsters/shade/pixel/idle_0.png
+b_shade_idle_1.png assets/monsters/shade/pixel/idle_1.png
+b_shade_walk_0.png assets/monsters/shade/pixel/walk_0.png
+b_shade_walk_1.png assets/monsters/shade/pixel/walk_1.png
+b_shade_walk_2.png assets/monsters/shade/pixel/walk_2.png
+b_shade_walk_3.png assets/monsters/shade/pixel/walk_3.png
+b_skeleton_attack_0.png assets/monsters/skeleton/pixel/attack_0.png
+b_skeleton_attack_1.png assets/monsters/skeleton/pixel/attack_1.png
+b_skeleton_attack_2.png assets/monsters/skeleton/pixel/attack_2.png
+b_skeleton_attack_3.png assets/monsters/skeleton/pixel/attack_3.png
+b_skeleton_down_0.png assets/monsters/skeleton/pixel/down_0.png
+b_skeleton_down_1.png assets/monsters/skeleton/pixel/down_1.png
+b_skeleton_down_2.png assets/monsters/skeleton/pixel/down_2.png
+b_skeleton_down_3.png assets/monsters/skeleton/pixel/down_3.png
+b_skeleton_hit_0.png assets/monsters/skeleton/pixel/hit_0.png
+b_skeleton_hit_1.png assets/monsters/skeleton/pixel/hit_1.png
+b_skeleton_idle_0.png assets/monsters/skeleton/pixel/idle_0.png
+b_skeleton_idle_1.png assets/monsters/skeleton/pixel/idle_1.png
+b_skeleton_walk_0.png assets/monsters/skeleton/pixel/walk_0.png
+b_skeleton_walk_1.png assets/monsters/skeleton/pixel/walk_1.png
+b_skeleton_walk_2.png assets/monsters/skeleton/pixel/walk_2.png
+b_skeleton_walk_3.png assets/monsters/skeleton/pixel/walk_3.png
+b_skeleton_captain_attack_0.png assets/monsters/skeleton_captain/pixel/attack_0.png
+b_skeleton_captain_attack_1.png assets/monsters/skeleton_captain/pixel/attack_1.png
+b_skeleton_captain_attack_2.png assets/monsters/skeleton_captain/pixel/attack_2.png
+b_skeleton_captain_attack_3.png assets/monsters/skeleton_captain/pixel/attack_3.png
+b_skeleton_captain_down_0.png assets/monsters/skeleton_captain/pixel/down_0.png
+b_skeleton_captain_down_1.png assets/monsters/skeleton_captain/pixel/down_1.png
+b_skeleton_captain_down_2.png assets/monsters/skeleton_captain/pixel/down_2.png
+b_skeleton_captain_down_3.png assets/monsters/skeleton_captain/pixel/down_3.png
+b_skeleton_captain_guard_0.png assets/monsters/skeleton_captain/pixel/guard_0.png
+b_skeleton_captain_guard_1.png assets/monsters/skeleton_captain/pixel/guard_1.png
+b_skeleton_captain_guard_2.png assets/monsters/skeleton_captain/pixel/guard_2.png
+b_skeleton_captain_guard_3.png assets/monsters/skeleton_captain/pixel/guard_3.png
+b_skeleton_captain_hit_0.png assets/monsters/skeleton_captain/pixel/hit_0.png
+b_skeleton_captain_hit_1.png assets/monsters/skeleton_captain/pixel/hit_1.png
+b_skeleton_captain_idle_0.png assets/monsters/skeleton_captain/pixel/idle_0.png
+b_skeleton_captain_idle_1.png assets/monsters/skeleton_captain/pixel/idle_1.png
+b_skeleton_captain_phase2_0.png assets/monsters/skeleton_captain/pixel/phase2_0.png
+b_skeleton_captain_phase2_1.png assets/monsters/skeleton_captain/pixel/phase2_1.png
+b_skeleton_captain_summon_0.png assets/monsters/skeleton_captain/pixel/summon_0.png
+b_skeleton_captain_summon_1.png assets/monsters/skeleton_captain/pixel/summon_1.png
+b_skeleton_captain_summon_2.png assets/monsters/skeleton_captain/pixel/summon_2.png
+b_skeleton_captain_summon_3.png assets/monsters/skeleton_captain/pixel/summon_3.png
+b_skeleton_captain_walk_0.png assets/monsters/skeleton_captain/pixel/walk_0.png
+b_skeleton_captain_walk_1.png assets/monsters/skeleton_captain/pixel/walk_1.png
+b_skeleton_captain_walk_2.png assets/monsters/skeleton_captain/pixel/walk_2.png
+b_skeleton_captain_walk_3.png assets/monsters/skeleton_captain/pixel/walk_3.png
+b_slime_attack_0.png assets/monsters/slime/pixel/attack_0.png
+b_slime_attack_1.png assets/monsters/slime/pixel/attack_1.png
+b_slime_attack_2.png assets/monsters/slime/pixel/attack_2.png
+b_slime_attack_3.png assets/monsters/slime/pixel/attack_3.png
+b_slime_attack_4.png assets/monsters/slime/pixel/attack_4.png
+b_slime_attack_5.png assets/monsters/slime/pixel/attack_5.png
+b_slime_attack_6.png assets/monsters/slime/pixel/attack_6.png
+b_slime_attack_7.png assets/monsters/slime/pixel/attack_7.png
+b_slime_attack_8.png assets/monsters/slime/pixel/attack_8.png
+b_slime_attack_9.png assets/monsters/slime/pixel/attack_9.png
+b_slime_down_0.png assets/monsters/slime/pixel/down_0.png
+b_slime_down_1.png assets/monsters/slime/pixel/down_1.png
+b_slime_down_2.png assets/monsters/slime/pixel/down_2.png
+b_slime_down_3.png assets/monsters/slime/pixel/down_3.png
+b_slime_down_4.png assets/monsters/slime/pixel/down_4.png
+b_slime_down_5.png assets/monsters/slime/pixel/down_5.png
+b_slime_down_6.png assets/monsters/slime/pixel/down_6.png
+b_slime_down_7.png assets/monsters/slime/pixel/down_7.png
+b_slime_down_8.png assets/monsters/slime/pixel/down_8.png
+b_slime_down_9.png assets/monsters/slime/pixel/down_9.png
+b_slime_down_10.png assets/monsters/slime/pixel/down_10.png
+b_slime_down_11.png assets/monsters/slime/pixel/down_11.png
+b_slime_down_12.png assets/monsters/slime/pixel/down_12.png
+b_slime_down_13.png assets/monsters/slime/pixel/down_13.png
+b_slime_down_14.png assets/monsters/slime/pixel/down_14.png
+b_slime_hit_0.png assets/monsters/slime/pixel/hit_0.png
+b_slime_hit_1.png assets/monsters/slime/pixel/hit_1.png
+b_slime_hit_2.png assets/monsters/slime/pixel/hit_2.png
+b_slime_hit_3.png assets/monsters/slime/pixel/hit_3.png
+b_slime_hit_4.png assets/monsters/slime/pixel/hit_4.png
+b_slime_hit_5.png assets/monsters/slime/pixel/hit_5.png
+b_slime_hit_6.png assets/monsters/slime/pixel/hit_6.png
+b_slime_idle_0.png assets/monsters/slime/pixel/idle_0.png
+b_slime_idle_1.png assets/monsters/slime/pixel/idle_1.png
+b_slime_idle_2.png assets/monsters/slime/pixel/idle_2.png
+b_slime_idle_3.png assets/monsters/slime/pixel/idle_3.png
+b_slime_idle_4.png assets/monsters/slime/pixel/idle_4.png
+b_slime_idle_5.png assets/monsters/slime/pixel/idle_5.png
+b_slime_idle_6.png assets/monsters/slime/pixel/idle_6.png
+b_slime_idle_7.png assets/monsters/slime/pixel/idle_7.png
+b_slime_idle_8.png assets/monsters/slime/pixel/idle_8.png
+b_slime_idle_9.png assets/monsters/slime/pixel/idle_9.png
+b_slime_idle_10.png assets/monsters/slime/pixel/idle_10.png
+b_slime_idle_11.png assets/monsters/slime/pixel/idle_11.png
+b_slime_idle_12.png assets/monsters/slime/pixel/idle_12.png
+b_slime_idle_13.png assets/monsters/slime/pixel/idle_13.png
+b_slime_idle_14.png assets/monsters/slime/pixel/idle_14.png
+b_slime_idle_15.png assets/monsters/slime/pixel/idle_15.png
+b_slime_walk_0.png assets/monsters/slime/pixel/walk_0.png
+b_slime_walk_1.png assets/monsters/slime/pixel/walk_1.png
+b_slime_walk_2.png assets/monsters/slime/pixel/walk_2.png
+b_slime_walk_3.png assets/monsters/slime/pixel/walk_3.png
+b_slime_walk_4.png assets/monsters/slime/pixel/walk_4.png
+b_slime_walk_5.png assets/monsters/slime/pixel/walk_5.png
+b_slime_walk_6.png assets/monsters/slime/pixel/walk_6.png
+b_slime_king_attack_0.png assets/monsters/slime_king/pixel/attack_0.png
+b_slime_king_attack_1.png assets/monsters/slime_king/pixel/attack_1.png
+b_slime_king_attack_2.png assets/monsters/slime_king/pixel/attack_2.png
+b_slime_king_attack_3.png assets/monsters/slime_king/pixel/attack_3.png
+b_slime_king_attack_4.png assets/monsters/slime_king/pixel/attack_4.png
+b_slime_king_attack_5.png assets/monsters/slime_king/pixel/attack_5.png
+b_slime_king_attack_6.png assets/monsters/slime_king/pixel/attack_6.png
+b_slime_king_attack_7.png assets/monsters/slime_king/pixel/attack_7.png
+b_slime_king_attack_8.png assets/monsters/slime_king/pixel/attack_8.png
+b_slime_king_attack_9.png assets/monsters/slime_king/pixel/attack_9.png
+b_slime_king_down_0.png assets/monsters/slime_king/pixel/down_0.png
+b_slime_king_down_1.png assets/monsters/slime_king/pixel/down_1.png
+b_slime_king_down_2.png assets/monsters/slime_king/pixel/down_2.png
+b_slime_king_down_3.png assets/monsters/slime_king/pixel/down_3.png
+b_slime_king_down_4.png assets/monsters/slime_king/pixel/down_4.png
+b_slime_king_down_5.png assets/monsters/slime_king/pixel/down_5.png
+b_slime_king_down_6.png assets/monsters/slime_king/pixel/down_6.png
+b_slime_king_down_7.png assets/monsters/slime_king/pixel/down_7.png
+b_slime_king_down_8.png assets/monsters/slime_king/pixel/down_8.png
+b_slime_king_down_9.png assets/monsters/slime_king/pixel/down_9.png
+b_slime_king_down_10.png assets/monsters/slime_king/pixel/down_10.png
+b_slime_king_down_11.png assets/monsters/slime_king/pixel/down_11.png
+b_slime_king_down_12.png assets/monsters/slime_king/pixel/down_12.png
+b_slime_king_down_13.png assets/monsters/slime_king/pixel/down_13.png
+b_slime_king_down_14.png assets/monsters/slime_king/pixel/down_14.png
+b_slime_king_hit_0.png assets/monsters/slime_king/pixel/hit_0.png
+b_slime_king_hit_1.png assets/monsters/slime_king/pixel/hit_1.png
+b_slime_king_hit_2.png assets/monsters/slime_king/pixel/hit_2.png
+b_slime_king_hit_3.png assets/monsters/slime_king/pixel/hit_3.png
+b_slime_king_hit_4.png assets/monsters/slime_king/pixel/hit_4.png
+b_slime_king_hit_5.png assets/monsters/slime_king/pixel/hit_5.png
+b_slime_king_hit_6.png assets/monsters/slime_king/pixel/hit_6.png
+b_slime_king_idle_0.png assets/monsters/slime_king/pixel/idle_0.png
+b_slime_king_idle_1.png assets/monsters/slime_king/pixel/idle_1.png
+b_slime_king_idle_2.png assets/monsters/slime_king/pixel/idle_2.png
+b_slime_king_idle_3.png assets/monsters/slime_king/pixel/idle_3.png
+b_slime_king_idle_4.png assets/monsters/slime_king/pixel/idle_4.png
+b_slime_king_idle_5.png assets/monsters/slime_king/pixel/idle_5.png
+b_slime_king_idle_6.png assets/monsters/slime_king/pixel/idle_6.png
+b_slime_king_idle_7.png assets/monsters/slime_king/pixel/idle_7.png
+b_slime_king_idle_8.png assets/monsters/slime_king/pixel/idle_8.png
+b_slime_king_idle_9.png assets/monsters/slime_king/pixel/idle_9.png
+b_slime_king_idle_10.png assets/monsters/slime_king/pixel/idle_10.png
+b_slime_king_idle_11.png assets/monsters/slime_king/pixel/idle_11.png
+b_slime_king_idle_12.png assets/monsters/slime_king/pixel/idle_12.png
+b_slime_king_idle_13.png assets/monsters/slime_king/pixel/idle_13.png
+b_slime_king_idle_14.png assets/monsters/slime_king/pixel/idle_14.png
+b_slime_king_idle_15.png assets/monsters/slime_king/pixel/idle_15.png
+b_slime_king_split_0.png assets/monsters/slime_king/pixel/split_0.png
+b_slime_king_split_1.png assets/monsters/slime_king/pixel/split_1.png
+b_slime_king_split_2.png assets/monsters/slime_king/pixel/split_2.png
+b_slime_king_split_3.png assets/monsters/slime_king/pixel/split_3.png
+b_slime_king_split_4.png assets/monsters/slime_king/pixel/split_4.png
+b_slime_king_split_5.png assets/monsters/slime_king/pixel/split_5.png
+b_slime_king_split_6.png assets/monsters/slime_king/pixel/split_6.png
+b_slime_king_split_7.png assets/monsters/slime_king/pixel/split_7.png
+b_slime_king_split_8.png assets/monsters/slime_king/pixel/split_8.png
+b_slime_king_split_9.png assets/monsters/slime_king/pixel/split_9.png
+b_slime_king_split_10.png assets/monsters/slime_king/pixel/split_10.png
+b_slime_king_split_11.png assets/monsters/slime_king/pixel/split_11.png
+b_slime_king_split_12.png assets/monsters/slime_king/pixel/split_12.png
+b_slime_king_split_13.png assets/monsters/slime_king/pixel/split_13.png
+b_slime_king_split_14.png assets/monsters/slime_king/pixel/split_14.png
+b_slime_king_walk_0.png assets/monsters/slime_king/pixel/walk_0.png
+b_slime_king_walk_1.png assets/monsters/slime_king/pixel/walk_1.png
+b_slime_king_walk_2.png assets/monsters/slime_king/pixel/walk_2.png
+b_slime_king_walk_3.png assets/monsters/slime_king/pixel/walk_3.png
+b_slime_king_walk_4.png assets/monsters/slime_king/pixel/walk_4.png
+b_slime_king_walk_5.png assets/monsters/slime_king/pixel/walk_5.png
+b_slime_king_walk_6.png assets/monsters/slime_king/pixel/walk_6.png
+b_slime_mage_attack_0.png assets/monsters/slime_mage/pixel/attack_0.png
+b_slime_mage_attack_1.png assets/monsters/slime_mage/pixel/attack_1.png
+b_slime_mage_attack_2.png assets/monsters/slime_mage/pixel/attack_2.png
+b_slime_mage_attack_3.png assets/monsters/slime_mage/pixel/attack_3.png
+b_slime_mage_attack_4.png assets/monsters/slime_mage/pixel/attack_4.png
+b_slime_mage_attack_5.png assets/monsters/slime_mage/pixel/attack_5.png
+b_slime_mage_attack_6.png assets/monsters/slime_mage/pixel/attack_6.png
+b_slime_mage_attack_7.png assets/monsters/slime_mage/pixel/attack_7.png
+b_slime_mage_attack_8.png assets/monsters/slime_mage/pixel/attack_8.png
+b_slime_mage_attack_9.png assets/monsters/slime_mage/pixel/attack_9.png
+b_slime_mage_down_0.png assets/monsters/slime_mage/pixel/down_0.png
+b_slime_mage_down_1.png assets/monsters/slime_mage/pixel/down_1.png
+b_slime_mage_down_2.png assets/monsters/slime_mage/pixel/down_2.png
+b_slime_mage_down_3.png assets/monsters/slime_mage/pixel/down_3.png
+b_slime_mage_down_4.png assets/monsters/slime_mage/pixel/down_4.png
+b_slime_mage_down_5.png assets/monsters/slime_mage/pixel/down_5.png
+b_slime_mage_down_6.png assets/monsters/slime_mage/pixel/down_6.png
+b_slime_mage_down_7.png assets/monsters/slime_mage/pixel/down_7.png
+b_slime_mage_down_8.png assets/monsters/slime_mage/pixel/down_8.png
+b_slime_mage_down_9.png assets/monsters/slime_mage/pixel/down_9.png
+b_slime_mage_down_10.png assets/monsters/slime_mage/pixel/down_10.png
+b_slime_mage_down_11.png assets/monsters/slime_mage/pixel/down_11.png
+b_slime_mage_down_12.png assets/monsters/slime_mage/pixel/down_12.png
+b_slime_mage_down_13.png assets/monsters/slime_mage/pixel/down_13.png
+b_slime_mage_down_14.png assets/monsters/slime_mage/pixel/down_14.png
+b_slime_mage_hit_0.png assets/monsters/slime_mage/pixel/hit_0.png
+b_slime_mage_hit_1.png assets/monsters/slime_mage/pixel/hit_1.png
+b_slime_mage_hit_2.png assets/monsters/slime_mage/pixel/hit_2.png
+b_slime_mage_hit_3.png assets/monsters/slime_mage/pixel/hit_3.png
+b_slime_mage_hit_4.png assets/monsters/slime_mage/pixel/hit_4.png
+b_slime_mage_hit_5.png assets/monsters/slime_mage/pixel/hit_5.png
+b_slime_mage_hit_6.png assets/monsters/slime_mage/pixel/hit_6.png
+b_slime_mage_idle_0.png assets/monsters/slime_mage/pixel/idle_0.png
+b_slime_mage_idle_1.png assets/monsters/slime_mage/pixel/idle_1.png
+b_slime_mage_idle_2.png assets/monsters/slime_mage/pixel/idle_2.png
+b_slime_mage_idle_3.png assets/monsters/slime_mage/pixel/idle_3.png
+b_slime_mage_idle_4.png assets/monsters/slime_mage/pixel/idle_4.png
+b_slime_mage_idle_5.png assets/monsters/slime_mage/pixel/idle_5.png
+b_slime_mage_idle_6.png assets/monsters/slime_mage/pixel/idle_6.png
+b_slime_mage_idle_7.png assets/monsters/slime_mage/pixel/idle_7.png
+b_slime_mage_idle_8.png assets/monsters/slime_mage/pixel/idle_8.png
+b_slime_mage_idle_9.png assets/monsters/slime_mage/pixel/idle_9.png
+b_slime_mage_idle_10.png assets/monsters/slime_mage/pixel/idle_10.png
+b_slime_mage_idle_11.png assets/monsters/slime_mage/pixel/idle_11.png
+b_slime_mage_idle_12.png assets/monsters/slime_mage/pixel/idle_12.png
+b_slime_mage_idle_13.png assets/monsters/slime_mage/pixel/idle_13.png
+b_slime_mage_idle_14.png assets/monsters/slime_mage/pixel/idle_14.png
+b_slime_mage_idle_15.png assets/monsters/slime_mage/pixel/idle_15.png
+b_slime_mage_walk_0.png assets/monsters/slime_mage/pixel/walk_0.png
+b_slime_mage_walk_1.png assets/monsters/slime_mage/pixel/walk_1.png
+b_slime_mage_walk_2.png assets/monsters/slime_mage/pixel/walk_2.png
+b_slime_mage_walk_3.png assets/monsters/slime_mage/pixel/walk_3.png
+b_slime_mage_walk_4.png assets/monsters/slime_mage/pixel/walk_4.png
+b_slime_mage_walk_5.png assets/monsters/slime_mage/pixel/walk_5.png
+b_slime_mage_walk_6.png assets/monsters/slime_mage/pixel/walk_6.png
+b_slime_warrior_attack_0.png assets/monsters/slime_warrior/pixel/attack_0.png
+b_slime_warrior_attack_1.png assets/monsters/slime_warrior/pixel/attack_1.png
+b_slime_warrior_attack_2.png assets/monsters/slime_warrior/pixel/attack_2.png
+b_slime_warrior_attack_3.png assets/monsters/slime_warrior/pixel/attack_3.png
+b_slime_warrior_attack_4.png assets/monsters/slime_warrior/pixel/attack_4.png
+b_slime_warrior_attack_5.png assets/monsters/slime_warrior/pixel/attack_5.png
+b_slime_warrior_attack_6.png assets/monsters/slime_warrior/pixel/attack_6.png
+b_slime_warrior_attack_7.png assets/monsters/slime_warrior/pixel/attack_7.png
+b_slime_warrior_attack_8.png assets/monsters/slime_warrior/pixel/attack_8.png
+b_slime_warrior_attack_9.png assets/monsters/slime_warrior/pixel/attack_9.png
+b_slime_warrior_down_0.png assets/monsters/slime_warrior/pixel/down_0.png
+b_slime_warrior_down_1.png assets/monsters/slime_warrior/pixel/down_1.png
+b_slime_warrior_down_2.png assets/monsters/slime_warrior/pixel/down_2.png
+b_slime_warrior_down_3.png assets/monsters/slime_warrior/pixel/down_3.png
+b_slime_warrior_down_4.png assets/monsters/slime_warrior/pixel/down_4.png
+b_slime_warrior_down_5.png assets/monsters/slime_warrior/pixel/down_5.png
+b_slime_warrior_down_6.png assets/monsters/slime_warrior/pixel/down_6.png
+b_slime_warrior_down_7.png assets/monsters/slime_warrior/pixel/down_7.png
+b_slime_warrior_down_8.png assets/monsters/slime_warrior/pixel/down_8.png
+b_slime_warrior_down_9.png assets/monsters/slime_warrior/pixel/down_9.png
+b_slime_warrior_down_10.png assets/monsters/slime_warrior/pixel/down_10.png
+b_slime_warrior_down_11.png assets/monsters/slime_warrior/pixel/down_11.png
+b_slime_warrior_down_12.png assets/monsters/slime_warrior/pixel/down_12.png
+b_slime_warrior_down_13.png assets/monsters/slime_warrior/pixel/down_13.png
+b_slime_warrior_down_14.png assets/monsters/slime_warrior/pixel/down_14.png
+b_slime_warrior_hit_0.png assets/monsters/slime_warrior/pixel/hit_0.png
+b_slime_warrior_hit_1.png assets/monsters/slime_warrior/pixel/hit_1.png
+b_slime_warrior_hit_2.png assets/monsters/slime_warrior/pixel/hit_2.png
+b_slime_warrior_hit_3.png assets/monsters/slime_warrior/pixel/hit_3.png
+b_slime_warrior_hit_4.png assets/monsters/slime_warrior/pixel/hit_4.png
+b_slime_warrior_hit_5.png assets/monsters/slime_warrior/pixel/hit_5.png
+b_slime_warrior_hit_6.png assets/monsters/slime_warrior/pixel/hit_6.png
+b_slime_warrior_idle_0.png assets/monsters/slime_warrior/pixel/idle_0.png
+b_slime_warrior_idle_1.png assets/monsters/slime_warrior/pixel/idle_1.png
+b_slime_warrior_idle_2.png assets/monsters/slime_warrior/pixel/idle_2.png
+b_slime_warrior_idle_3.png assets/monsters/slime_warrior/pixel/idle_3.png
+b_slime_warrior_idle_4.png assets/monsters/slime_warrior/pixel/idle_4.png
+b_slime_warrior_idle_5.png assets/monsters/slime_warrior/pixel/idle_5.png
+b_slime_warrior_idle_6.png assets/monsters/slime_warrior/pixel/idle_6.png
+b_slime_warrior_idle_7.png assets/monsters/slime_warrior/pixel/idle_7.png
+b_slime_warrior_idle_8.png assets/monsters/slime_warrior/pixel/idle_8.png
+b_slime_warrior_idle_9.png assets/monsters/slime_warrior/pixel/idle_9.png
+b_slime_warrior_idle_10.png assets/monsters/slime_warrior/pixel/idle_10.png
+b_slime_warrior_idle_11.png assets/monsters/slime_warrior/pixel/idle_11.png
+b_slime_warrior_idle_12.png assets/monsters/slime_warrior/pixel/idle_12.png
+b_slime_warrior_idle_13.png assets/monsters/slime_warrior/pixel/idle_13.png
+b_slime_warrior_idle_14.png assets/monsters/slime_warrior/pixel/idle_14.png
+b_slime_warrior_idle_15.png assets/monsters/slime_warrior/pixel/idle_15.png
+b_slime_warrior_walk_0.png assets/monsters/slime_warrior/pixel/walk_0.png
+b_slime_warrior_walk_1.png assets/monsters/slime_warrior/pixel/walk_1.png
+b_slime_warrior_walk_2.png assets/monsters/slime_warrior/pixel/walk_2.png
+b_slime_warrior_walk_3.png assets/monsters/slime_warrior/pixel/walk_3.png
+b_slime_warrior_walk_4.png assets/monsters/slime_warrior/pixel/walk_4.png
+b_slime_warrior_walk_5.png assets/monsters/slime_warrior/pixel/walk_5.png
+b_slime_warrior_walk_6.png assets/monsters/slime_warrior/pixel/walk_6.png
+b_tentacle_attack_0.png assets/monsters/tentacle/pixel/attack_0.png
+b_tentacle_attack_1.png assets/monsters/tentacle/pixel/attack_1.png
+b_tentacle_attack_2.png assets/monsters/tentacle/pixel/attack_2.png
+b_tentacle_attack_3.png assets/monsters/tentacle/pixel/attack_3.png
+b_tentacle_down_0.png assets/monsters/tentacle/pixel/down_0.png
+b_tentacle_down_1.png assets/monsters/tentacle/pixel/down_1.png
+b_tentacle_down_2.png assets/monsters/tentacle/pixel/down_2.png
+b_tentacle_down_3.png assets/monsters/tentacle/pixel/down_3.png
+b_tentacle_hit_0.png assets/monsters/tentacle/pixel/hit_0.png
+b_tentacle_hit_1.png assets/monsters/tentacle/pixel/hit_1.png
+b_tentacle_idle_0.png assets/monsters/tentacle/pixel/idle_0.png
+b_tentacle_idle_1.png assets/monsters/tentacle/pixel/idle_1.png
+b_tentacle_walk_0.png assets/monsters/tentacle/pixel/walk_0.png
+b_tentacle_walk_1.png assets/monsters/tentacle/pixel/walk_1.png
+b_tentacle_walk_2.png assets/monsters/tentacle/pixel/walk_2.png
+b_tentacle_walk_3.png assets/monsters/tentacle/pixel/walk_3.png
+b_wolf_attack_0.png assets/monsters/wolf/pixel/attack_0.png
+b_wolf_attack_1.png assets/monsters/wolf/pixel/attack_1.png
+b_wolf_attack_2.png assets/monsters/wolf/pixel/attack_2.png
+b_wolf_attack_3.png assets/monsters/wolf/pixel/attack_3.png
+b_wolf_down_0.png assets/monsters/wolf/pixel/down_0.png
+b_wolf_down_1.png assets/monsters/wolf/pixel/down_1.png
+b_wolf_down_2.png assets/monsters/wolf/pixel/down_2.png
+b_wolf_down_3.png assets/monsters/wolf/pixel/down_3.png
+b_wolf_hit_0.png assets/monsters/wolf/pixel/hit_0.png
+b_wolf_hit_1.png assets/monsters/wolf/pixel/hit_1.png
+b_wolf_idle_0.png assets/monsters/wolf/pixel/idle_0.png
+b_wolf_idle_1.png assets/monsters/wolf/pixel/idle_1.png
+b_wolf_walk_0.png assets/monsters/wolf/pixel/walk_0.png
+b_wolf_walk_1.png assets/monsters/wolf/pixel/walk_1.png
+b_wolf_walk_2.png assets/monsters/wolf/pixel/walk_2.png
+b_wolf_walk_3.png assets/monsters/wolf/pixel/walk_3.png
+b_wolf_pup_attack_0.png assets/monsters/wolf_pup/pixel/attack_0.png
+b_wolf_pup_attack_1.png assets/monsters/wolf_pup/pixel/attack_1.png
+b_wolf_pup_attack_2.png assets/monsters/wolf_pup/pixel/attack_2.png
+b_wolf_pup_attack_3.png assets/monsters/wolf_pup/pixel/attack_3.png
+b_wolf_pup_down_0.png assets/monsters/wolf_pup/pixel/down_0.png
+b_wolf_pup_down_1.png assets/monsters/wolf_pup/pixel/down_1.png
+b_wolf_pup_down_2.png assets/monsters/wolf_pup/pixel/down_2.png
+b_wolf_pup_down_3.png assets/monsters/wolf_pup/pixel/down_3.png
+b_wolf_pup_hit_0.png assets/monsters/wolf_pup/pixel/hit_0.png
+b_wolf_pup_hit_1.png assets/monsters/wolf_pup/pixel/hit_1.png
+b_wolf_pup_idle_0.png assets/monsters/wolf_pup/pixel/idle_0.png
+b_wolf_pup_idle_1.png assets/monsters/wolf_pup/pixel/idle_1.png
+b_wolf_pup_walk_0.png assets/monsters/wolf_pup/pixel/walk_0.png
+b_wolf_pup_walk_1.png assets/monsters/wolf_pup/pixel/walk_1.png
+b_wolf_pup_walk_2.png assets/monsters/wolf_pup/pixel/walk_2.png
+b_wolf_pup_walk_3.png assets/monsters/wolf_pup/pixel/walk_3.png
+b_zombie_attack_0.png assets/monsters/zombie/pixel/attack_0.png
+b_zombie_attack_1.png assets/monsters/zombie/pixel/attack_1.png
+b_zombie_attack_2.png assets/monsters/zombie/pixel/attack_2.png
+b_zombie_attack_3.png assets/monsters/zombie/pixel/attack_3.png
+b_zombie_down_0.png assets/monsters/zombie/pixel/down_0.png
+b_zombie_down_1.png assets/monsters/zombie/pixel/down_1.png
+b_zombie_down_2.png assets/monsters/zombie/pixel/down_2.png
+b_zombie_down_3.png assets/monsters/zombie/pixel/down_3.png
+b_zombie_hit_0.png assets/monsters/zombie/pixel/hit_0.png
+b_zombie_hit_1.png assets/monsters/zombie/pixel/hit_1.png
+b_zombie_idle_0.png assets/monsters/zombie/pixel/idle_0.png
+b_zombie_idle_1.png assets/monsters/zombie/pixel/idle_1.png
+b_zombie_walk_0.png assets/monsters/zombie/pixel/walk_0.png
+b_zombie_walk_1.png assets/monsters/zombie/pixel/walk_1.png
+b_zombie_walk_2.png assets/monsters/zombie/pixel/walk_2.png
+b_zombie_walk_3.png assets/monsters/zombie/pixel/walk_3.png
+door_slime.png assets/doors/door_slime.png
+door_mushroom.png assets/doors/door_mushroom.png
+door_graveyard.png assets/doors/door_graveyard.png
+door_antNest.png assets/doors/door_antNest.png
+door_wolfDen.png assets/doors/door_wolfDen.png
+door_plains.png assets/doors/door_plains.png
+door_dock.png assets/doors/door_dock.png
+door_clocktower.png assets/doors/door_clocktower.png
+door_mountain.png assets/doors/door_mountain.png
+door_abyss.png assets/doors/door_abyss.png
+door_dawn.png assets/doors/door_dawn.png
+door_mystery.png assets/doors/door_mystery.png
+bg_board.png assets/ui/skin/bg_board.png
+bg_room.png assets/ui/skin/bg_room.png
+bg_shop.png assets/ui/skin/bg_shop.png
+bg_stage.png assets/ui/skin/bg_stage.png
+card_c_blade.png assets/ui/skin/card_c_blade.png
+card_c_coat.png assets/ui/skin/card_c_coat.png
+card_c_dagger.png assets/ui/skin/card_c_dagger.png
+card_c_gear.png assets/ui/skin/card_c_gear.png
+card_c_scarf.png assets/ui/skin/card_c_scarf.png
+card_c_soup.png assets/ui/skin/card_c_soup.png
+card_cc_aftercare.png assets/ui/skin/card_cc_aftercare.png
+card_cc_crowd.png assets/ui/skin/card_cc_crowd.png
+card_cc_duel.png assets/ui/skin/card_cc_duel.png
+card_cc_finisher.png assets/ui/skin/card_cc_finisher.png
+card_cc_focus.png assets/ui/skin/card_cc_focus.png
+card_cc_grit.png assets/ui/skin/card_cc_grit.png
+card_cc_hush.png assets/ui/skin/card_cc_hush.png
+card_cc_opener.png assets/ui/skin/card_cc_opener.png
+card_cc_purse.png assets/ui/skin/card_cc_purse.png
+card_cc_relay.png assets/ui/skin/card_cc_relay.png
+card_cc_revenge.png assets/ui/skin/card_cc_revenge.png
+card_cc_vanguard.png assets/ui/skin/card_cc_vanguard.png
+card_cr_coin.png assets/ui/skin/card_cr_coin.png
+card_cu_lastcall.png assets/ui/skin/card_cu_lastcall.png
+card_cu_tip.png assets/ui/skin/card_cu_tip.png
+card_e_bell.png assets/ui/skin/card_e_bell.png
+card_e_ember.png assets/ui/skin/card_e_ember.png
+card_e_keys.png assets/ui/skin/card_e_keys.png
+card_e_promise.png assets/ui/skin/card_e_promise.png
+card_e_step.png assets/ui/skin/card_e_step.png
+card_e_table.png assets/ui/skin/card_e_table.png
+card_e_wall.png assets/ui/skin/card_e_wall.png
+card_e_warm.png assets/ui/skin/card_e_warm.png
+card_gc_bard.png assets/ui/skin/card_gc_bard.png
+card_gc_bathkeeper.png assets/ui/skin/card_gc_bathkeeper.png
+card_gc_clockmaker.png assets/ui/skin/card_gc_clockmaker.png
+card_gc_cook.png assets/ui/skin/card_gc_cook.png
+card_gc_courier.png assets/ui/skin/card_gc_courier.png
+card_gc_dragon.png assets/ui/skin/card_gc_dragon.png
+card_gc_ferryman.png assets/ui/skin/card_gc_ferryman.png
+card_gc_giant.png assets/ui/skin/card_gc_giant.png
+card_gc_guide.png assets/ui/skin/card_gc_guide.png
+card_gc_hunter.png assets/ui/skin/card_gc_hunter.png
+card_gc_innkeeper.png assets/ui/skin/card_gc_innkeeper.png
+card_gc_librarian.png assets/ui/skin/card_gc_librarian.png
+card_gc_potter.png assets/ui/skin/card_gc_potter.png
+card_gc_rabbit.png assets/ui/skin/card_gc_rabbit.png
+card_gc_swordsman.png assets/ui/skin/card_gc_swordsman.png
+card_gc_tailor.png assets/ui/skin/card_gc_tailor.png
+card_gc_witch.png assets/ui/skin/card_gc_witch.png
+card_heal.png assets/ui/skin/card_heal.png
+card_heal_big.png assets/ui/skin/card_heal_big.png
+card_r_fang.png assets/ui/skin/card_r_fang.png
+card_r_morn.png assets/ui/skin/card_r_morn.png
+card_r_wall.png assets/ui/skin/card_r_wall.png
+card_r_wind.png assets/ui/skin/card_r_wind.png
+card_s_attack.png assets/ui/skin/card_s_attack.png
+card_s_haste.png assets/ui/skin/card_s_haste.png
+card_s_hp.png assets/ui/skin/card_s_hp.png
+card_sc_chorus.png assets/ui/skin/card_sc_chorus.png
+card_sc_fire.png assets/ui/skin/card_sc_fire.png
+card_sc_gate.png assets/ui/skin/card_sc_gate.png
+card_sc_lunar.png assets/ui/skin/card_sc_lunar.png
+card_sc_needle.png assets/ui/skin/card_sc_needle.png
+card_sc_steam.png assets/ui/skin/card_sc_steam.png
+card_sc_table.png assets/ui/skin/card_sc_table.png
+card_x_blood.png assets/ui/skin/card_x_blood.png
+card_x_chase.png assets/ui/skin/card_x_chase.png
+card_x_curfew.png assets/ui/skin/card_x_curfew.png
+card_x_gamble.png assets/ui/skin/card_x_gamble.png
+card_x_glass.png assets/ui/skin/card_x_glass.png
+card_x_greed.png assets/ui/skin/card_x_greed.png
+card_x_hush.png assets/ui/skin/card_x_hush.png
+card_x_lone.png assets/ui/skin/card_x_lone.png
+card_x_tight.png assets/ui/skin/card_x_tight.png
+card_x_toll.png assets/ui/skin/card_x_toll.png
+relic_k_back.png assets/ui/skin/relic_k_back.png
+relic_k_bell.png assets/ui/skin/relic_k_bell.png
+relic_k_candle.png assets/ui/skin/relic_k_candle.png
+relic_k_chain3.png assets/ui/skin/relic_k_chain3.png
+relic_k_chime.png assets/ui/skin/relic_k_chime.png
+relic_k_clean.png assets/ui/skin/relic_k_clean.png
+relic_k_coin.png assets/ui/skin/relic_k_coin.png
+relic_k_cushion.png assets/ui/skin/relic_k_cushion.png
+relic_k_dew.png assets/ui/skin/relic_k_dew.png
+relic_k_dice.png assets/ui/skin/relic_k_dice.png
+relic_k_door.png assets/ui/skin/relic_k_door.png
+relic_k_echo.png assets/ui/skin/relic_k_echo.png
+relic_k_fire.png assets/ui/skin/relic_k_fire.png
+relic_k_first.png assets/ui/skin/relic_k_first.png
+relic_k_front.png assets/ui/skin/relic_k_front.png
+relic_k_guestbook.png assets/ui/skin/relic_k_guestbook.png
+relic_k_herb.png assets/ui/skin/relic_k_herb.png
+relic_k_hourglass.png assets/ui/skin/relic_k_hourglass.png
+relic_k_key.png assets/ui/skin/relic_k_key.png
+relic_k_knob.png assets/ui/skin/relic_k_knob.png
+relic_k_lamp.png assets/ui/skin/relic_k_lamp.png
+relic_k_last.png assets/ui/skin/relic_k_last.png
+relic_k_ledger.png assets/ui/skin/relic_k_ledger.png
+relic_k_ledger2.png assets/ui/skin/relic_k_ledger2.png
+relic_k_mend.png assets/ui/skin/relic_k_mend.png
+relic_k_pair.png assets/ui/skin/relic_k_pair.png
+relic_k_pin.png assets/ui/skin/relic_k_pin.png
+relic_k_pot.png assets/ui/skin/relic_k_pot.png
+relic_k_purse.png assets/ui/skin/relic_k_purse.png
+relic_k_quilt.png assets/ui/skin/relic_k_quilt.png
+relic_k_scale.png assets/ui/skin/relic_k_scale.png
+relic_k_shield.png assets/ui/skin/relic_k_shield.png
+relic_k_sole.png assets/ui/skin/relic_k_sole.png
+relic_k_solo.png assets/ui/skin/relic_k_solo.png
+relic_k_stopped.png assets/ui/skin/relic_k_stopped.png
+relic_k_swap.png assets/ui/skin/relic_k_swap.png
+relic_k_thread.png assets/ui/skin/relic_k_thread.png
+relic_k_ticket.png assets/ui/skin/relic_k_ticket.png
+relic_k_vault.png assets/ui/skin/relic_k_vault.png
+relic_k_wish.png assets/ui/skin/relic_k_wish.png
+ui_bar.png assets/ui/skin/ui_bar.png
+ui_card_blue.png assets/ui/skin/ui_card_blue.png
+ui_card_curse.png assets/ui/skin/ui_card_curse.png
+ui_card_epic.png assets/ui/skin/ui_card_epic.png
+ui_card_green.png assets/ui/skin/ui_card_green.png
+ui_card_on.png assets/ui/skin/ui_card_on.png
+ui_card_pink.png assets/ui/skin/ui_card_pink.png
+ui_card_relic.png assets/ui/skin/ui_card_relic.png
+ui_card_violet.png assets/ui/skin/ui_card_violet.png
+ui_card_wood.png assets/ui/skin/ui_card_wood.png
+ui_lobel.png assets/ui/skin/ui_lobel.png
+ui_panel.png assets/ui/skin/ui_panel.png
+ui_skin_gold.png assets/ui/skin/ui_skin_gold.png
+ui_skin_gold_down.png assets/ui/skin/ui_skin_gold_down.png
+ui_skin_off.png assets/ui/skin/ui_skin_off.png
+ui_skin_off_down.png assets/ui/skin/ui_skin_off_down.png
+ui_skin_red.png assets/ui/skin/ui_skin_red.png
+ui_skin_red_down.png assets/ui/skin/ui_skin_red_down.png
+ui_skin_wood.png assets/ui/skin/ui_skin_wood.png
+ui_skin_wood_down.png assets/ui/skin/ui_skin_wood_down.png
+ui_sold.png assets/ui/skin/ui_sold.png
+ui_switch_off.png assets/ui/skin/ui_switch_off.png
+ui_switch_on.png assets/ui/skin/ui_switch_on.png
+ui_tag.png assets/ui/skin/ui_tag.png
+ui_tile.png assets/ui/skin/ui_tile.png

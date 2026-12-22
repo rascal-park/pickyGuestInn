@@ -14,6 +14,9 @@
 		A0000000000000000000F1B2 /* BodyWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1B1 /* BodyWidth.swift */; };
 		A0000000000000000000F1D2 /* BossMoves.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1D1 /* BossMoves.swift */; };
 		A0000000000000000000F1E2 /* GuestBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1E1 /* GuestBoard.swift */; };
+		A0000000000000000000F9A2 /* GuestInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F9A1 /* GuestInfo.swift */; };
+		A0000000000000000000FAE2 /* GuestArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000FAE1 /* GuestArt.swift */; };
+		A0000000000000000000F9B2 /* InnSkin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F9B1 /* InnSkin.swift */; };
 		A0000000000000000000F1F2 /* CodexNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1F1 /* CodexNotes.swift */; };
 		A0000000000000000000F1F4 /* InnTalk.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1F3 /* InnTalk.swift */; };
 		A0000000000000000000F1F6 /* TalkLines.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1F5 /* TalkLines.swift */; };
@@ -48,6 +51,9 @@
 		A0000000000000000000F1B1 /* BodyWidth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyWidth.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1D1 /* BossMoves.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BossMoves.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1E1 /* GuestBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestBoard.swift; sourceTree = "<group>"; };
+		A0000000000000000000F9A1 /* GuestInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestInfo.swift; sourceTree = "<group>"; };
+		A0000000000000000000FAE1 /* GuestArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestArt.swift; sourceTree = "<group>"; };
+		A0000000000000000000F9B1 /* InnSkin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnSkin.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1F1 /* CodexNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexNotes.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1F3 /* InnTalk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnTalk.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1F5 /* TalkLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkLines.swift; sourceTree = "<group>"; };
@@ -112,6 +118,9 @@
 				A0000000000000000000F1C1 /* BattleHUD.swift */,
 				A0000000000000000000F1D1 /* BossMoves.swift */,
 				A0000000000000000000F1E1 /* GuestBoard.swift */,
+				A0000000000000000000F9A1 /* GuestInfo.swift */,
+				A0000000000000000000FAE1 /* GuestArt.swift */,
+				A0000000000000000000F9B1 /* InnSkin.swift */,
 				A0000000000000000000F1F1 /* CodexNotes.swift */,
 				A0000000000000000000F1F3 /* InnTalk.swift */,
 				A0000000000000000000F1F5 /* TalkLines.swift */,
@@ -230,6 +239,9 @@
 				A0000000000000000000F1C2 /* BattleHUD.swift in Sources */,
 				A0000000000000000000F1D2 /* BossMoves.swift in Sources */,
 				A0000000000000000000F1E2 /* GuestBoard.swift in Sources */,
+				A0000000000000000000F9A2 /* GuestInfo.swift in Sources */,
+				A0000000000000000000FAE2 /* GuestArt.swift in Sources */,
+				A0000000000000000000F9B2 /* InnSkin.swift in Sources */,
 				A0000000000000000000F1F2 /* CodexNotes.swift in Sources */,
 				A0000000000000000000F1F4 /* InnTalk.swift in Sources */,
 				A0000000000000000000F1F6 /* TalkLines.swift in Sources */,

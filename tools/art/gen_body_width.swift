@@ -5,12 +5,12 @@ import Foundation
 import CoreGraphics
 import ImageIO
 
-let renamed = ["alpha_wolf": "wolf_alpha", "cave_bat": "bat"]      // 폴더 → 게임 id (gen_monster_art.swift 와 같다)
+let renamed = ["alpha_wolf": "wolf_alpha", "cave_bat": "bat"]      // 폴더 → 게임 id (pack_monsters.js 와 같다)
 let fm = FileManager.default
 var rows: [String: Double] = [:]
 for root in ["assets/characters", "assets/monsters"] {
     for d in try! fm.contentsOfDirectory(atPath: root) {
-        let path = "\(root)/\(d)/cuts/idle_0.png"
+        let path = "\(root)/\(d)/\(root.hasSuffix("monsters") ? "pixel" : "cuts")/idle_0.png"
         guard let s = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil), let im = CGImageSourceCreateImageAtIndex(s, 0, nil) else { continue }
         let w = im.width, h = im.height
         var px = [UInt8](repeating: 0, count: w * h * 4)

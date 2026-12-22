@@ -33,7 +33,14 @@ const PAIRS = { fire:['hunter','witch'], needle:['tailor'], warp:['clockmaker','
 // Room-boss moves and elite abilities (docs/16, docs/38). Only used when opt.moves is set (journey.js --moves). Minion: [kind, hp x, atk x, cooldown x, hp share]
 const MINION = { slime:['slime',1,1,1,.6], wolf_pup:['slime',.8,1,.8,.8], skeleton:['warrior',.95,1.1,.95,.8], gate:['warrior',.95,1.1,.95,.7], ant:['slime',.9,1,.8,.7], nol_archer:['mage',1.1,1.25,.95,.7], eyeball:['mage',1.3,1.5,.9,.7] };
 const EVERY = { skeleton_captain:[9,9], ant_queen:[15,10], wolf_alpha:[12,8], mushroom_lord:[7,6], orc_chief:[10,10], nol_captain:[10,8], clock_keeper:[12,8], dragon_king:[15,15], abyss_being:[8,8], dawn_guardian:[10,20] };
+/// The two synergies of 루미에. keeperFree: the player picks them (3 before 2 before nothing); otherwise they follow her row.
+function keeperPick(party, lum) {
+  if (!NEW.num.keeperFree) return (NEW.num.keeperThemes || [['wall'], ['ember']])[lum];
+  const n = t => party.filter(g => NEW.guests[g] && NEW.guests[g].theme === t).length, v = { 0: 0, 1: 2, 2: 3, 3: 0 };
+  return ['ember', 'warm', 'wall', 'step'].sort((a, b) => v[n(b)] - v[n(a)]).slice(0, 2);
+}
 function fight(party, enc, hard, opt = {}) {
+  let keep = [];
   const mv = opt.moves, boss = enc.boss || 'slime_king', cuts = { n: 0 };
   const cur = MODE === 'current', grow = opt.grow && opt.grow.length === 2 ? opt.grow : [.12, .10], B = opt.buff || {}, atkB = 1 + grow[0] * (enc.n - 1) + (B.atk || 0), hpB = 1 + grow[1] * (enc.n - 1) + (B.hp || 0);
   const bonds2 = new Set(opt.bonds === 'all' ? party : opt.bonds || []), bd = id => bonds2.has(id), tally = {}, wish = (id, v = 1) => { tally[id] = (tally[id] || 0) + v; };
@@ -44,7 +51,7 @@ function fight(party, enc, hard, opt = {}) {
   const T = { ember:0, wall:0, step:0, warm:0 };
   if (!cur && !opt.noSyn) {
     for (const id of party) if (NEW.guests[id].theme) T[NEW.guests[id].theme]++;
-    for (const t of (NEW.num.keeperThemes || [['wall'], ['ember']])[lum]) T[t]++;      // 루미에 is the bridge: two groups per row
+    keep = keeperPick(party, lum); for (const t of keep) T[t]++;      // 루미에 is the bridge: two groups per row
     if (opt.crest) for (const t in T) if (T[t] && (opt.crest === 'top' ? T[t] === Math.max(...Object.values(T)) && !T.done : opt.crest === t)) { T[t]++; Object.defineProperty(T, 'done', { value: 1, enumerable: false }); }      // docs/39: 문장
   }
   const gift = opt.gift || {}, N = NEW.num, KEEP = cur ? [[1.3, .7], [.8, 1.4]] : N.keeper;
@@ -149,7 +156,7 @@ function fight(party, enc, hard, opt = {}) {
     casts++; castBy[u.id] = (castBy[u.id] || 0) + 1; u.casting = true; wish('cast_' + u.id); if (!first) first = clock; lastCast[u.id] = clock;
     if (party.length > 3 && party.every(x => lastCast[x] != null)) M.win4 = Math.min(M.win4, clock - Math.min(...party.map(x => lastCast[x])));
     if (u.id === 'bard') songers = new Set(); else if (u.buff > clock) { songers.add(u.id); M.song = Math.max(M.song, songers.size); }
-    if (T.ember >= 2 && (u.id === 'innkeeper' || NEW.guests[u.id].theme === 'ember')) lit = u; const k = NEW.guests[u.id].k.map((x, i) => u.id === 'swordsman' && i ? x : x * up(u.id)), p = pow(u), al = alive(A), fo = alive(F), hitAll = (L, m, b) => L.forEach(f => { hurt(f, p * m, u); if (b) ignite(f, b); });
+    if (T.ember >= 2 && (u.id === 'innkeeper' ? keep.includes('ember') : NEW.guests[u.id].theme === 'ember')) lit = u; const k = NEW.guests[u.id].k.map((x, i) => u.id === 'swordsman' && i ? x : x * up(u.id)), p = pow(u), al = alive(A), fo = alive(F), hitAll = (L, m, b) => L.forEach(f => { hurt(f, p * m, u); if (b) ignite(f, b); });
     switch (u.id) {
       case 'innkeeper': if (!u.row) { wall(u, u.hpM * k[0]); u.taunt = clock + 4; al.forEach(a => a !== u && wall(a, a.hpM * k[1])); } else { hitAll(fo, k[2], 0); al.forEach(a => { if (a !== u) a.nb = Math.max(a.nb, k[3]); }); } break;
       case 'hunter': hurt(t, p * k[0], u); ignite(t, 4); if (bd('hunter')) { const b = near(t, alive(F).filter(f => f !== t))[0]; if (b) { hurt(b, p * k[0] * N.bondHunter, u); ignite(b, 4); } } break;
@@ -240,7 +247,7 @@ function report(m) {
   console.log('전투 길이 ' + mean(T).toFixed(0) + '초, 스킬 ' + mean(C).toFixed(1) + '회, 첫 스킬 ' + (F1.length ? mean(F1).toFixed(1) : '-') + '초');
   const rk = m.best.map((v, i) => [v, trios[i]]).sort((a, b) => b[0] - a[0]), nm = r => r[1].map(x => NAME[x]).join('+') + ' ' + idx(r[0]).toFixed(0);
   console.log('최강  ' + rk.slice(0, 5).map(nm).join(' | ')); console.log('최약  ' + rk.slice(-5).map(nm).join(' | ')); }
-module.exports = { measure, spread, report, G, NAME, NEW, ENC, trios, idx, mean, fight, lineup, power };
+module.exports = { measure, spread, report, G, NAME, NEW, ENC, trios, idx, mean, fight, lineup, power, keeperPick };
 const useDesign = d => { Object.assign(NEW, d); };
 module.exports.useDesign = useDesign;
 if (!isMainThread && !workerData.journey) parentPort.postMessage(job(workerData.list, workerData.opts));

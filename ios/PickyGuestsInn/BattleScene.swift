@@ -129,12 +129,20 @@ final class BattleScene: SKScene, ObservableObject {
         for (id, e) in MonsterArt.table {
             guard let s = d[id] else { continue }
             var m = Spec(id: s.id, name: s.name, hp: s.hp, atk: s.atk, cooldown: s.cooldown, range: s.range, speed: s.speed,
-                         height: e.frame, frame: CGSize(width: 512, height: 512), anchorY: e.feet, counts: e.counts,
+                         height: e.size.height / e.dots, frame: e.size, anchorY: e.feet, counts: e.counts,
                          ranged: s.ranged, base: s.base, tint: nil, art: id)
             m.body = e.body
             d[id] = m
         }
-        d["slime_king"]!.body = 112      // his cut is mostly empty above the crown: bars and numbers sit on the crown
+        // Guests (assets/characters, GuestArt.table): the numbers stay as above; size, feet and cuts come from the art.
+        for (id, e) in GuestArt.table {
+            guard let s = d[id] else { continue }
+            var g = Spec(id: s.id, name: s.name, hp: s.hp, atk: s.atk, cooldown: s.cooldown, range: s.range, speed: s.speed,
+                         height: e.size.height / GuestArt.dots, frame: e.size, anchorY: e.feet, counts: e.counts,
+                         ranged: s.ranged, base: s.base, tint: nil, art: s.art)
+            g.body = e.body
+            d[id] = g
+        }
         return d
     }()
 
@@ -270,7 +278,7 @@ final class BattleScene: SKScene, ObservableObject {
         }
         if slots != partyHUD { partyHUD = slots }
         let k = allies.first { $0.spec.id == "innkeeper" }
-        let t = k.map { $0.row == 0 ? "루미에 열쇠 · 앞열 · 방벽·온기" : "루미에 랜턴 · 뒷열 · 불씨·발걸음" } ?? ""
+        let t = k.map { ($0.row == 0 ? "루미에 열쇠 · 앞열 · " : "루미에 랜턴 · 뒷열 · ") + SkillBook.themeNames("innkeeper", front: $0.row == 0) } ?? ""
         if t != keeperText { keeperText = t }
         // 보스 HUD (docs/battle-preview/HANDOFF.md): 살아 있는 보스 1체의 이름·체력·방벽.
         let b = foes.first { $0.alive && $0.spec.isBoss }.map { u -> BossSlot in
@@ -294,12 +302,13 @@ final class BattleScene: SKScene, ObservableObject {
     private var said: Set<String> = []
     private var dawnLit = false
     /// Seconds between the end of the fight and the next screen: the last words need longer.
-    var partingTime: TimeInterval { phase == .won && said.contains("fall") ? 7 : 1.6 }
+    var partingTime: TimeInterval { phase == .won && said.contains("fall") ? (BossMove.dawnLines["fall"] ?? []).reduce(0.4) { $0 + Self.readTime($1.text) } : 1.6 }
+    private static func readTime(_ text: String) -> TimeInterval { max(2.5, Double(text.count) * 0.085) }
     private func say(_ key: String) {
         guard let lines = BossMove.dawnLines[key], said.insert(key).inserted else { return }
         // reading time is real time: actions run faster at 2x
         let steps = lines.flatMap { l -> [SKAction] in
-            [.run { [weak self] in self?.line = Line(who: l.who, text: l.text) }, .wait(forDuration: max(2.5, Double(l.text.count) * 0.085) * Double(speedMultiplier))]
+            [.run { [weak self] in self?.line = Line(who: l.who, text: l.text) }, .wait(forDuration: Self.readTime(l.text) * Double(speedMultiplier))]
         }
         let end = SKAction.run { [weak self] in self?.line = nil }
         run(.sequence(steps + [end]), withKey: "say")
@@ -396,7 +405,7 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     private func place(_ u: Unit) {
-        u.node.setScale(1 - (u.home.y - 100) * 0.0009)
+        if u.side == .ally { u.node.setScale(1 - (u.home.y - 100) * 0.0009) }      // monsters keep their size: every dot of theirs is the same number of screen pixels
         sortDepth(u)
     }
     /// Lower feet = in front. Must stay above the floor art (z < 0) and below effects (z >= 400).
@@ -569,6 +578,9 @@ final class BattleScene: SKScene, ObservableObject {
         if has(.warm, 2), let a = allies.first(where: { $0.alive && $0.themes.contains(.warm) }) { synFx("warmth", at: a, name: InnTheme.warm.name) }
         if rules.contains("cc_hush") { for f in foes where f.alive { f.cd += 2 } }   // 느린 발소리
         if boss { banner((Self.specs[ids.first ?? ""]?.name ?? "보스") + " 등장!") ; shake(6); FightSound.cue("boss_" + (ids.first ?? ""), volume: 0.95, major: true); InnHaptic.fire(.boss)
+            #if INN_TEST
+            if ProcessInfo.processInfo.arguments.contains("-quickBoss") { for f in foes where f.spec.isBoss { f.maxHp *= 0.25; f.hp = f.maxHp } }
+            #endif
             if ids.first == "dawn_guardian" { say("open") } else { talkSoon("fight.boss", chance: 0.5) } }
         else {
             FightSound.cue("wave_in", volume: 0.5)
@@ -700,7 +712,7 @@ final class BattleScene: SKScene, ObservableObject {
     private func land(_ u: Unit, _ t: Tell) {
         clearWarning(u)
         let m = t.move, hit = t.targets.filter { $0.alive }
-        u.poseTime = u.pose.hasPrefix("attack") ? 2.0 / 12 : 2.0 / 8              // straight to the cut that lands
+        u.poseTime = u.pose.hasPrefix("attack") ? 2.0 / 12 : clip(u)?.hit ?? 2.0 / 8              // straight to the cut that lands
         u.busy = max(u.busy, 0.3)
         switch m.mark {
         case .hit:
@@ -712,7 +724,7 @@ final class BattleScene: SKScene, ObservableObject {
             for a in hit { hurt(a, u.spec.atk * boost * m.mult, from: u, chain: 0, color: .red) }
         case .stop:
             for a in hit {
-                if rules.contains("k_herb"), !herbUsed { herbUsed = true; notice("k_herb", "약초 주머니 · " + a.spec.name + "을(를) 지킴"); continue }
+                if rules.contains("k_herb"), !herbUsed { herbUsed = true; notice("k_herb", "약초 주머니 · " + josa(a.spec.name, "을", "를") + " 지킴"); continue }
                 a.pending = nil
                 fx(u.spec.id == "dawn_guardian" ? "boss_dawn_guardian_seal" : "boss_clock_keeper_stop", at: feet(a), flip: true); hitStop(0.06)
                 if case .sealable = m.aim {
@@ -826,7 +838,7 @@ final class BattleScene: SKScene, ObservableObject {
         guard phase == .fight, !halted else {
             if phase != .ready, !halted, lastUpdate > 0 {      // the fight is decided: whoever is still out walks home
                 let dt = min(currentTime - lastUpdate, 0.05) * Double(speedMultiplier)
-                clock += dt; moveBolts(dt, hits: false)
+                clock += dt; moveBolts(dt, hits: false); fall(dt)
                 for u in allies + foes where u.alive { moveBody(u); placeAuras(u) }
                 followFx()
             }
@@ -836,10 +848,18 @@ final class BattleScene: SKScene, ObservableObject {
         lastUpdate = currentTime
         dt = min(dt, 0.05) * Double(speedMultiplier)
         clock += dt
-        step(dt)
+        step(dt); fall(dt)
         for u in allies + foes where u.alive { refreshAuras(u) }
+        #if INN_TEST
+        if ProcessInfo.processInfo.arguments.contains("-talkAll"), speech == nil, let u = allies.filter({ $0.alive }).randomElement(), let l = InnTalk.pick(u.spec.id, "fight.down") { bubble(l.text, at: u) }
+        #endif
         followFx()
         refreshHUD()
+    }
+
+    /// Whoever is down plays the fall to its end.
+    private func fall(_ dt: TimeInterval) {
+        for u in allies + foes where !u.alive && u.pose == "down" && u.node.parent != nil { u.poseTime += dt; animate(u) }
     }
 
     private func step(_ dt: TimeInterval) {
@@ -1244,7 +1264,7 @@ final class BattleScene: SKScene, ObservableObject {
         if rules.contains("sc_chorus") { for a in allies where a.alive { ward(a, a.maxHp * 0.02) } }       // 합창의 막
         if rules.contains("sc_lunar") { u.lunarUntil = clock + 3 }                                          // 달빛 걸음
         if rules.contains("k_chime") { for a in partners(of: u) where a.alive { gain(a, 8) } }              // 겹종
-        if rules.contains("sc_fire"), u.theme == .ember, let src = foes.first(where: { $0.alive && $0.burn > 0 }) {      // 옮겨붙는 불
+        if rules.contains("sc_fire"), u.themes.contains(.ember), let src = foes.first(where: { $0.alive && $0.burn > 0 }) {      // 옮겨붙는 불
             let cold = foes.filter { $0.alive && $0.burn <= 0 }
             if let n = cold.min(by: { dist($0.spot, src.spot) < dist($1.spot, src.spot) }) { ignite(n, 3); pop("옮겨붙음", at: n, .orange) }
         }
@@ -1254,7 +1274,7 @@ final class BattleScene: SKScene, ObservableObject {
     private func skillHit(_ u: Unit, _ f: Unit, _ dmg: CGFloat, burn: TimeInterval = 0) {
         guard f.alive else { return }
         let dmg = dmg * (rules.contains("k_fire") && f.burn > 0 ? 1.2 : 1)          // 불씨 항아리: foes that burn already
-        if u.theme == .ember, has(.ember, 2) { ignite(f, 1); flash(InnTheme.ember.name) }
+        if u.themes.contains(.ember), has(.ember, 2) { ignite(f, 1); flash(InnTheme.ember.name) }
         if burn > 0 { ignite(f, burn) }
         let before = f.hp + f.shield
         hurt(f, dmg, from: u, chain: 0, color: UIColor(red: 1, green: 0.85, blue: 0.4, alpha: 1))
@@ -1598,43 +1618,39 @@ final class BattleScene: SKScene, ObservableObject {
         bubble(said.text, at: u)
     }
 
-    /// Over the head; beside it when the head is too close to the night title: toward the foes, or to the left when a mate stands there.
+    /// The bubble on the screen: whose it is, its parts and its size.
+    private var speech: (unit: Unit, node: SKNode, tip: SKNode, size: CGSize)?
+
+    /// Always over the head of whoever speaks. One line, so that it fits under the top edge for the back row as well.
     private func bubble(_ text: String, at u: Unit) {
         let l = SKLabelNode(text: text)
         l.fontName = InnFont.labelName; l.fontSize = 12; l.fontColor = UIColor(red: 0.17, green: 0.11, blue: 0.07, alpha: 1)
-        l.numberOfLines = 0; l.preferredMaxLayoutWidth = 150; l.verticalAlignmentMode = .center
-        let w = max(44, l.frame.width + 20), h = l.frame.height + 14
-        let ceiling = size.height - 92, head = u.y + u.spec.top + 8
-        let over = head + 7 + h <= ceiling
-        let least = (view?.safeAreaInsets.left ?? 0) + 8 + w / 2
-        let sideY = min(ceiling - h / 2, u.y + u.spec.top * 0.8)
-        let right = !allies.contains { $0 !== u && $0.alive && $0.x > u.x + 20 && $0.x < u.x + 64 + w && $0.y + $0.spec.top > sideY - h / 2 }
-        var at = CGPoint(x: u.x, y: head + 7 + h / 2)
-        if over { at.x = min(max(u.x, least), size.width - w / 2 - 12) }
-        else {
-            at.y = sideY
-            at.x = right ? u.x + 34 + w / 2 : max(least, u.x - 34 - w / 2)
-        }
-        let shape = CGMutablePath()
-        shape.addRoundedRect(in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h), cornerWidth: 9, cornerHeight: 9)
+        l.verticalAlignmentMode = .center
+        let w = max(44, l.frame.width + 20), h: CGFloat = 24
         let tail = CGMutablePath()
-        if over {
-            let x = min(max(u.x - at.x, 14 - w / 2), w / 2 - 14)
-            tail.addLines(between: [CGPoint(x: x - 5, y: 1 - h / 2), CGPoint(x: x, y: -7 - h / 2), CGPoint(x: x + 5, y: 1 - h / 2)])
-        } else {
-            let s: CGFloat = right ? -1 : 1
-            tail.addLines(between: [CGPoint(x: s * (w / 2 - 1), y: 5), CGPoint(x: s * (w / 2 + 8), y: 0), CGPoint(x: s * (w / 2 - 1), y: -5)])
-        }
+        tail.addLines(between: [CGPoint(x: -5, y: 1), CGPoint(x: 0, y: -6), CGPoint(x: 5, y: 1)])
         tail.closeSubpath()
         let paper = UIColor(red: 0.98, green: 0.94, blue: 0.85, alpha: 0.96), rim = UIColor(red: 0.45, green: 0.31, blue: 0.19, alpha: 1)
-        let node = SKNode(); node.name = "bubble"; node.position = at; node.zPosition = 940
-        let box = SKShapeNode(path: shape); box.fillColor = paper; box.strokeColor = rim; box.lineWidth = 1.5
+        let node = SKNode(); node.name = "bubble"; node.zPosition = 940
+        let box = SKShapeNode(rect: CGRect(x: -w / 2, y: 0, width: w, height: h), cornerRadius: 9); box.fillColor = paper; box.strokeColor = rim; box.lineWidth = 1.5
         let tip = SKShapeNode(path: tail); tip.fillColor = paper; tip.strokeColor = .clear; tip.zPosition = 0.1
-        l.position = .zero; l.zPosition = 0.2
+        l.position = CGPoint(x: 0, y: h / 2); l.zPosition = 0.2
         node.addChild(box); node.addChild(tip); node.addChild(l); world.addChild(node)
+        speech = (u, node, tip, CGSize(width: w, height: h))
+        keepBubble()
         node.alpha = 0; node.setScale(0.8)
         let hold = (1.3 + Double(text.count) * 0.07) * Double(speedMultiplier)      // reading time is real time
         node.run(.sequence([.group([.fadeIn(withDuration: 0.12), .scale(to: 1, duration: 0.12)]), .wait(forDuration: hold), .fadeOut(withDuration: 0.25), .removeFromParent()]))
+    }
+
+    /// The bubble stays with the speaker, also during a melee run. Near the edge the box moves in and the tail keeps pointing at the head.
+    private func keepBubble() {
+        guard let s = speech else { return }
+        guard s.node.parent != nil else { speech = nil; return }
+        let left = (view?.safeAreaInsets.left ?? 0) + 8 + s.size.width / 2, right = size.width - 12 - s.size.width / 2
+        let head = s.unit.y + s.unit.spec.top * s.unit.node.yScale + 8
+        s.node.position = CGPoint(x: min(max(s.unit.x, left), max(left, right)), y: min(head, size.height - 56 - s.size.height))
+        s.tip.position.x = min(max(s.unit.x - s.node.position.x, 14 - s.size.width / 2), s.size.width / 2 - 14)
     }
 
     private func finish(_ win: Bool) {
@@ -1770,6 +1786,7 @@ final class BattleScene: SKScene, ObservableObject {
     private func enterPhase2(_ u: Unit) {
         let dawn = u.spec.id == "dawn_guardian"
         u.phase2 = true; startPhase(u)
+        SKTexture.preload(u.spec.counts.keys.filter { $0.hasPrefix("p3") || $0 == "phase3" }.flatMap { frames(spec: u.spec, $0) }) { }      // the last look, ready before it is needed
         phaseShow(u, pose: u.spec.id == "abyss_being" ? "darkness" : "phase2", title: dawn ? "동료 봉인" : u.spec.name + " 분노!")
         switch u.spec.id {
         case "slime_king":      // 분열: 작은 슬라임 2마리
@@ -1864,11 +1881,11 @@ final class BattleScene: SKScene, ObservableObject {
         return CGPoint(x: u.x + (p.x - u.spec.frame.width / 2) * s, y: u.y + (u.spec.frame.height * u.spec.anchorY - p.y) * s)
     }
     /// Where a shot leaves the body.
-    private func muzzle(_ u: Unit) -> CGPoint { FxBook.muzzle[u.spec.id].map { cutPoint(u, $0) } ?? CGPoint(x: u.x + 24, y: u.y + u.spec.top * 0.55) }
+    private func muzzle(_ u: Unit) -> CGPoint { GuestArt.muzzle[u.spec.id].map { cutPoint(u, $0) } ?? CGPoint(x: u.x + 24, y: u.y + u.spec.top * 0.55) }
     /// Hand that gathers strength for a skill.
     private func hand(_ u: Unit) -> CGPoint {
-        if u.spec.id == "innkeeper" { return cutPoint(u, u.row == 0 ? CGPoint(x: 288, y: 50) : CGPoint(x: 251, y: 128)) }
-        return FxBook.hand[u.spec.id].map { cutPoint(u, $0) } ?? feet(u)
+        let id = u.spec.id == "innkeeper" ? (u.row == 0 ? "innkeeper_key" : "innkeeper_lantern") : u.spec.id
+        return GuestArt.hand[id].map { cutPoint(u, $0) } ?? feet(u)
     }
 
     private func after(_ t: TimeInterval, _ body: @escaping () -> Void) {
@@ -1897,6 +1914,7 @@ final class BattleScene: SKScene, ObservableObject {
         n.play(from: sheet.lead, delay: delay, still: reduceMotion)
     }
     private func followFx() {
+        keepBubble()
         tied.removeAll { $0.node.parent == nil }
         for t in tied where t.unit.alive { t.node.position = feet(t.unit); t.node.zPosition = t.unit.node.zPosition }
     }
@@ -2033,7 +2051,7 @@ final class BattleScene: SKScene, ObservableObject {
         dim(0.3, for: 0.8)
         after(Self.inhale) { [weak self] in
             guard let self, u.alive else { return }
-            let mouth = self.cutPoint(u, CGPoint(x: 262, y: 148)), d = CGPoint(x: far + 26 - mouth.x, y: y - mouth.y)
+            let mouth = self.cutPoint(u, GuestArt.hand["dragon_mouth"] ?? .zero), d = CGPoint(x: far + 26 - mouth.x, y: y - mouth.y)
             self.fx(u.grown ? "dragon_breath2" : "dragon_breath", at: mouth, turn: atan2(d.y, d.x), stretch: hypot(d.x, d.y) / 256)
         }
     }
@@ -2242,14 +2260,43 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     // MARK: visuals
-    private func frames(_ u: Unit, _ pose: String) -> [SKTexture] { frames(spec: u.spec, pose) }
+    /// 새벽 문 수호자 looks different in each phase: "p2idle", "p3idle" ...
+    private func frames(_ u: Unit, _ pose: String) -> [SKTexture] {
+        let now = (u.phase3 ? "p3" : u.phase2 ? "p2" : "") + pose
+        return frames(spec: u.spec, u.spec.counts[now] == nil ? pose : now)
+    }
+    private func clip(_ u: Unit) -> MonsterArt.Clip? { MonsterArt.clips[u.spec.art.isEmpty ? u.spec.base : u.spec.art]?[u.pose] }
+
+    /// Poses drawn with many cuts run on their own clock, bent so that the blow falls when the rules say so. Nil = the pose is over.
+    private func cut(_ u: Unit, _ c: MonsterArt.Clip, of n: Int) -> Int? {
+        let lead = 2.0 / 12, t = u.poseTime
+        var at = t
+        if u.tell != nil { at = min(t, c.wind) }                              // wound up until the move lands
+        else {
+            switch u.pose {
+            case "idle", "walk": at = t.truncatingRemainder(dividingBy: c.length)
+            case "attack":
+                at = t < lead ? t / lead * c.hit : c.hit + t - lead
+                if t > lead + min(0.6, c.length - c.hit) { return nil }
+            case "hit":
+                at = t * c.length / 0.3
+                if t > 0.3 { return nil }
+            case "seal", "summon": if t > c.length { return nil }
+            case "down": at = t * max(1, c.length / 1.5)
+            default:                                                         // phase changes: the boss stands still for 1.5 s
+                at = t * max(1, c.length / 1.5)
+                if at > c.length { return nil }
+            }
+        }
+        return min(n - 1, Int(at / c.length * Double(n)))
+    }
 
     /// Loads every pose of every unit of this fight before it starts, so no PNG is decoded in the middle of combat (wave spawn, first boss move).
     private func prewarm(_ ids: [String]) {
         var all: [SKTexture] = []
         for id in Set(ids) {
             guard let spec = Self.specs[id] else { continue }
-            for pose in spec.counts.keys { all += frames(spec: spec, pose) }
+            for pose in spec.counts.keys where !pose.hasPrefix("p3") && pose != "phase3" { all += frames(spec: spec, pose) }
         }
         SKTexture.preload(all) { }
     }
@@ -2260,7 +2307,7 @@ final class BattleScene: SKScene, ObservableObject {
         if let t = textures[key] { return t }
         let n = spec.counts[pose] ?? 1
         let list = (0..<n).compactMap { InnArt.texture("b_\(artId)_\(pose)_\($0)") }
-        if MonsterArt.table[artId] != nil { list.forEach { $0.filteringMode = .linear } }   // painted art, not pixel art
+        if let dots = MonsterArt.table[artId]?.dots ?? (GuestArt.table[artId] == nil ? nil : GuestArt.dots), UIScreen.main.scale < 3 || dots != 1.5 { list.forEach { $0.filteringMode = .linear } }   // a dot is not a whole number of screen pixels
         textures[key] = list
         return list
     }
@@ -2289,6 +2336,10 @@ final class BattleScene: SKScene, ObservableObject {
         guard !list.isEmpty else {
             // no art yet: plain block so the fight is still readable
             if u.sprite.texture == nil { u.sprite.color = u.side == .ally ? .systemTeal : .systemPink; u.sprite.colorBlendFactor = 1 }
+            return
+        }
+        if let c = clip(u) {
+            if let i = cut(u, c, of: list.count) { u.sprite.texture = list[i] } else { setPose(u, "idle") }
             return
         }
         if u.tell != nil {                                     // wound up: the second cut is held until the move lands

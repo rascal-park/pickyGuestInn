@@ -54,12 +54,10 @@ struct RewardScreen: View {
             InnBackdrop(kind: .counter)
             VStack(spacing: 0) {
                 header
-                Rectangle().fill(InnInk.line).frame(height: 1).ignoresSafeArea(edges: .horizontal)
+                Rectangle().fill(InnInk.rim).frame(height: 1).ignoresSafeArea(edges: .horizontal)
                 optionStrip.frame(maxHeight: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0xA87951), lineWidth: 1).allowsHitTesting(false))
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                Rectangle().fill(InnInk.line).frame(height: 1).ignoresSafeArea(edges: .horizontal)
+                    .padding(.horizontal, 4)
+                Rectangle().fill(InnInk.rim).frame(height: 1).ignoresSafeArea(edges: .horizontal)
                 footer
             }
             if let id = detailId { OfferDetail(id: id) { detailId = nil } }
@@ -132,13 +130,9 @@ struct RewardScreen: View {
                     let ids = journey.rewardOptions
                     if let target = leading ? hidden.last : hidden.first, ids.indices.contains(target) { jumpTo = ids[target] }
                 } label: {
-                    Text(leading ? "← \(hidden.count)\(unit)" : "+\(hidden.count)\(unit) →").font(InnFont.ui(14, bold: true))
-                        .padding(.horizontal, 10).frame(minHeight: 44)
-                        .background(Capsule().fill(Color(hex: 0x30262A)))
-                        .overlay(Capsule().stroke(Color(hex: 0x856D56), lineWidth: 1))
-                        .foregroundColor(Color(hex: 0xFFE4AC))
+                    Text(leading ? "← \(hidden.count)\(unit)" : "+\(hidden.count)\(unit) →").font(InnFont.ui(14, bold: true)).padding(.horizontal, 12).frame(minHeight: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SkinButtonStyle())
                 .padding(.horizontal, 6)
                 .accessibilityLabel(leading ? "지나간 후보 \(hidden.count)개 보기" : "가려진 후보 \(hidden.count)개 보기")
             }
@@ -170,7 +164,7 @@ struct RewardScreen: View {
             InnBadge(text: "보유 \(journey.gold)G")
         }
         .padding(.horizontal, 24).padding(.vertical, 4).frame(minHeight: 48)
-        .background(InnInk.bar, ignoresSafeAreaEdges: .all)
+        .background { SkinBar() }
     }
 
     private var footer: some View {
@@ -186,7 +180,7 @@ struct RewardScreen: View {
             }
         }
         .padding(.horizontal, 18).frame(height: 52)
-        .background(InnInk.bar, ignoresSafeAreaEdges: .all)
+        .background { SkinBar() }
     }
 
     private var previewText: String {
@@ -199,6 +193,26 @@ struct RewardScreen: View {
 
 }
 
+/// Name plate, its colour and the rim of a card or relic. Shape signs keep the kinds apart without colour.
+enum OfferLook {
+    static func of(_ id: String) -> (label: String, ink: Color, skin: String) {
+        if let c = ShopData.card(id) {
+            if c.cursed { return ("☠ 저주 카드", Color(hex: 0xF098AC), "curse") }
+            if c.needsGuest != nil { return ("♥ 희귀 · 손님 전용", Color(hex: 0xF0A8C6), "pink") }
+            if c.needsSynergy != nil { return ("◆ 희귀 · 시너지", Color(hex: 0xC4AEFA), "violet") }
+            switch c.grade {
+            case .common: return ("일반 카드", Color(hex: 0xEBC6A2), "wood")
+            case .uncommon: return ("고급 카드", Color(hex: 0x9CDC9C), "green")
+            case .rare: return ("★ 희귀 카드", Color(hex: 0x9CC4F4), "blue")
+            case .epic: return ("✦ 에픽 카드", Color(hex: 0xFFA060), "epic")
+            }
+        }
+        if let relic = ShopData.relic(id) { return ("소품 · " + relic.kind, Color(hex: 0xBAD0AC), "relic") }
+        return ("보상", Color(hex: 0xEBC6A2), "wood")
+    }
+    static func skin(_ id: String) -> String { of(id).skin }
+}
+
 /// One card or relic to choose from: kind, picture, name, effect, price, and a separate `상세` row. Night rewards and the first relic share it.
 struct OfferCard: View {
     let id: String
@@ -208,76 +222,50 @@ struct OfferCard: View {
     let onTap: () -> Void
     let onDetail: () -> Void
 
-    /// Label, colour of the rim and the label, card colour. Shape signs keep the kinds apart without colour.
-    private var look: (label: String, rim: Color, fill: [Color]) {
-        if let c = ShopData.card(id) {
-            if c.cursed { return ("☠ 저주 카드", Color(hex: 0xCE899C), [Color(hex: 0x462D40), Color(hex: 0x251B2A)]) }
-            if c.needsGuest != nil { return ("♥ 희귀 · 손님 전용", Color(hex: 0xE0A3BB), InnInk.wood) }
-            if c.needsSynergy != nil { return ("◆ 희귀 · 시너지", Color(hex: 0xBBA6F2), InnInk.wood) }
-            switch c.grade {
-            case .common: return ("일반 카드", InnInk.rim, InnInk.wood)
-            case .uncommon: return ("고급 카드", Color(hex: 0x8CC58E), InnInk.wood)
-            case .rare: return ("★ 희귀 카드", Color(hex: 0x8DB4E2), InnInk.wood)
-            case .epic: return ("✦ 에픽 카드", Color(hex: 0xF08A4B), InnInk.wood)
-            }
-        }
-        if let relic = ShopData.relic(id) { return ("소품 · " + relic.kind, Color(hex: 0xA3B59A), [Color(hex: 0x313C34), Color(hex: 0x211D26)]) }
-        return ("보상", InnInk.rim, InnInk.wood)
-    }
-
     var body: some View {
         let info = JourneyState.rewardInfo(id)
         let lines = info.text.components(separatedBy: "\n")
-        let look = self.look
-        let plain = look.rim == InnInk.rim
+        let look = OfferLook.of(id)
         VStack(spacing: 0) {
             Button(action: onTap) {
                 VStack(spacing: 4) {
-                    Text((selected ? "✓ " : "") + look.label).font(InnFont.ui(12, bold: !plain))
-                        .foregroundColor(selected ? Color(hex: 0xFFDDA0) : (plain ? Color(hex: 0xEBC6A2) : look.rim)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text((selected ? "✓ " : "") + look.label).font(InnFont.ui(12, bold: true))
+                        .foregroundColor(selected ? Color(hex: 0xFFDDA0) : look.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
                     art
                     Text(info.name).font(InnFont.ui(16, bold: true)).lineLimit(1).minimumScaleFactor(0.7)
                     ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
-                        Text(line).font(InnFont.ui(i > 0 ? 13 : 14, bold: i == 0))
+                        Text(glued(line)).font(InnFont.ui(i > 0 ? 13 : 14, bold: i == 0))
                             .foregroundColor(Color(hex: i > 0 ? 0xFFC4A8 : 0xFFF0D9))
                             .lineLimit(3).minimumScaleFactor(0.75).multilineTextAlignment(.center)
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 9).padding(.top, 8).padding(.bottom, 4)
+                .padding(.horizontal, 12).padding(.top, 9).padding(.bottom, 4)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(look.label) \(info.name). \(info.text)" + (selected ? " 선택됨" : ""))
-            Rectangle().fill(Color(hex: 0x6B4B44)).frame(height: 1).padding(.horizontal, 7)
+            Rectangle().fill(Color(hex: 0x6B4B44)).frame(height: 1).padding(.horizontal, 12)
             Button(action: onDetail) {
                 Text("상세 ↗").font(InnFont.ui(13)).foregroundColor(Color(hex: 0xDEC6AE)).frame(maxWidth: .infinity, minHeight: 40).contentShape(Rectangle())
             }
             .buttonStyle(.plain).accessibilityLabel("\(info.name) 상세 보기")
         }
         .foregroundColor(InnInk.cream)
-        .modifier(OfferFrame(selected: selected, fill: look.fill, rim: look.rim))
+        .modifier(OfferFrame(selected: selected, skin: look.skin))
         .opacity(dimmed ? 0.8 : 1)
         .animation(.easeOut(duration: 0.12), value: selected)
     }
 
-    /// The picture on its lit tile; a card made for one guest shows that guest beside it.
+    /// The picture on its tile; a card made for one guest shows that guest beside it.
     private var art: some View {
-        let size = max(40, min(66, height * 0.27))
+        let size: CGFloat = height > 215 ? 66 : 44
         return HStack(spacing: 6) {
-            ZStack {
-                if let img = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id) {
-                    Image(decorative: img, scale: 1).interpolation(.high).resizable().scaledToFit().padding(4)
-                } else { ItemGlyph(id: id, size: size * 0.8, tile: false) }
-            }
-            .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: 9).fill(RadialGradient(colors: [Color(hex: 0x594033), Color(hex: 0x221920)], center: UnitPoint(x: 0.5, y: 0.65), startRadius: 0, endRadius: size * 0.7)))
-            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color(hex: 0x84604B), lineWidth: 1))
-            if let guest = ShopData.card(id)?.needsGuest, let pic = InnArt.portrait(guest) {
-                Image(uiImage: pic).resizable().scaledToFill().frame(width: size * 0.69, height: size)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(hex: 0xE0A3BB), lineWidth: 1))
+            ItemIcon(id: id, size: size).padding(5).background(Skin("ui_tile", inset: 6, mode: .stretch))
+            if let guest = ShopData.card(id)?.needsGuest {
+                GuestIdleSprite(id: guest, height: size - 4).padding(5).frame(height: size + 10).background(Skin("ui_tile", inset: 6, mode: .stretch))
             }
         }
     }
@@ -289,43 +277,16 @@ struct OfferDetail: View {
     let close: () -> Void
     var body: some View {
         let info = JourneyState.rewardInfo(id)
-        InnNote(title: info.name, close: close) {
+        InnModal(title: info.name, note: OfferLook.of(id).label, close: close) {
+            HStack(alignment: .top, spacing: 14) {
+            ItemIcon(id: id).padding(6).background(Skin("ui_tile", inset: 6, mode: .stretch))
+            VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(info.text.components(separatedBy: "\n").enumerated()), id: \.offset) { i, line in
                 Text(line).font(InnFont.ui(16)).foregroundColor(Color(hex: i > 0 ? 0xFFC4A8 : 0xFFF0D9)).fixedSize(horizontal: false, vertical: true)
             }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
-    }
-}
-
-/// Stand-in for choices without art (회복, new cards of docs/39) until GPT delivers the icons.
-struct ItemGlyph: View {
-    let id: String
-    let size: CGFloat
-    var tile = true          // false where the caller already draws the tile
-    private var symbol: String {
-        switch id {
-        case "s_attack": return "flame.fill"
-        case "s_hp": return "heart.fill"
-        case "s_haste": return "hare.fill"
-        case "cu_tip": return "dollarsign.circle.fill"
-        case "cu_lastcall": return "bell.fill"
-        case "cr_coin": return "circle.circle.fill"
-        case "sc_steam": return "cup.and.saucer.fill"
-        case "e_ember": return "flame.circle.fill"
-        case "e_wall": return "shield.fill"
-        case "e_step": return "figure.walk"
-        case "e_warm": return "sun.max.fill"
-        case "e_keys": return "key.fill"
-        case "e_table": return "fork.knife"
-        case "e_bell": return "bell.badge.fill"
-        case "e_promise": return "star.fill"
-        default: return "cross.fill"
-        }
-    }
-    var body: some View {
-        Image(systemName: symbol).resizable().scaledToFit().padding(size * 0.2)
-            .foregroundColor(Color(hex: symbol == "cross.fill" ? 0xA6C69A : 0xE6BD78)).frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: 0x201720)).opacity(tile ? 1 : 0))
     }
 }
 
@@ -337,34 +298,20 @@ struct OwnedItemsPanel: View {
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.7).ignoresSafeArea().onTapGesture(perform: close)
-            VStack(spacing: 8) {
-                HStack {
-                    Text("가진 것").font(InnFont.ui(18, bold: true))
-                    Text(totals).font(InnFont.ui(13)).foregroundColor(gold)
-                    Spacer()
-                    Button(action: close) {
-                        Text("닫기").font(InnFont.ui(14, bold: true)).padding(.horizontal, 14).frame(minHeight: 44)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x30262A)))
-                    }.buttonStyle(.plain)
-                }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        heading("손님")
-                        ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in guestRow(m, front: i < 2) }
-                        heading("카드")
-                        itemList(journey.ruleCards)
-                        if !journey.gifts.isEmpty { heading("배웅한 손님의 선물"); giftList }
-                        heading("소품")
-                        itemList(journey.relics)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }
+        InnModal(title: "가진 것", note: totals, width: 740, fills: true, close: close) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    heading("손님")
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8, alignment: .top), GridItem(.flexible(), alignment: .top)], spacing: 8) {
+                        ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in guestCard(m, front: i < 2) }
+                    }
+                    heading("카드")
+                    itemList(journey.ruleCards)
+                    if !journey.gifts.isEmpty { heading("배웅한 손님의 선물"); giftList }
+                    heading("소품")
+                    itemList(journey.relics)
+                }.frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(14).frame(maxWidth: 620).foregroundColor(paper)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x231922)))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(gold.opacity(0.7), lineWidth: 1))
-            .padding(.vertical, 12).padding(.horizontal, 20)
         }
     }
 
@@ -376,20 +323,30 @@ struct OwnedItemsPanel: View {
 
     private func heading(_ t: String) -> some View { Text(t).font(InnFont.ui(13, bold: true)).foregroundColor(gold) }
 
-    private func guestRow(_ m: PartyMember, front: Bool) -> some View {
-        let skill = SkillBook.skill(m.id, front: front)
-        let theme = SkillBook.themeNames(m.id, front: front)
-        let title: String = [innDisplayName(m.id), theme, skill?.name ?? ""].joined(separator: " · ")
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(InnFont.ui(14, bold: true))
-            Text(skill?.text ?? "").font(InnFont.ui(13)).fixedSize(horizontal: false, vertical: true)
-            BondLine(member: m)
+    private func guestCard(_ m: PartyMember, front: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                GuestIdleSprite(id: m.id, height: 34)
+                Text(innDisplayName(m.id)).font(InnFont.ui(14, bold: true)).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 2)
+                ThemeTags(id: m.id, front: front)
+            }
+            SkillBox(id: m.id, front: front, member: m)
+            WishNext(member: m)
         }
+        .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(NotchRect().fill(Color.black.opacity(0.28)))
     }
 
     private var giftList: some View {
         ForEach(InnTheme.allCases.filter { journey.giftPower[$0] != nil }, id: \.self) { t in
-            Text("\(t.giftName) · \(t.giftText(journey.giftPower[t] ?? 1))").font(InnFont.ui(13)).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                PixelIcon(name: "synergy_\(t.rawValue)_3", size: 28)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(t.giftName).font(InnFont.ui(14, bold: true))
+                    numberedText(t.giftText(journey.giftPower[t] ?? 1), size: 13)
+                }
+            }
         }
     }
 
@@ -398,43 +355,15 @@ struct OwnedItemsPanel: View {
         ForEach(ids, id: \.self) { id in
             let info = JourneyState.rewardInfo(id)
             HStack(alignment: .top, spacing: 8) {
-                if let img = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id) {
-                    Image(decorative: img, scale: 1).interpolation(.high).resizable().scaledToFit().frame(width: 36, height: 36)
-                } else { ItemGlyph(id: id, size: 36) }
+                ItemIcon(id: id, size: 44)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(info.name).font(InnFont.ui(14, bold: true))
                     ForEach(Array(info.text.components(separatedBy: "\n").enumerated()), id: \.offset) { i, line in
-                        Text(line).font(InnFont.ui(13)).foregroundColor(i > 0 ? Color(hex: 0xFFC1C6) : paper).fixedSize(horizontal: false, vertical: true)
+                        numberedText(line, size: 13, color: i > 0 ? Color(hex: 0xFFC1C6) : paper, number: i > 0 ? Color(hex: 0xFFC1C6) : gold).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
         }
-    }
-}
-
-/// 소망, 소원 and bond of one guest. The step in progress is bright, what comes later is dim, an open bond is gold.
-struct BondLine: View {
-    let member: PartyMember
-    var showProgress = true
-    private var dim: Color { Color(white: 0.72) }
-    private var hopeLine: String {
-        let goal = Int(member.hopeGoal), now = Int(min(member.hopeGoal, member.wish ?? 0))
-        return "작은 소망 · " + SkillBook.hopeText(member.id, since: member.since ?? 1) + (showProgress ? " (\(now)/\(goal))" : "") + " → 스킬 +30%"
-    }
-    var body: some View {
-        if let bond = SkillBook.bonds[member.id], let wish = SkillBook.wishes[member.id] {
-            VStack(alignment: .leading, spacing: 1) {
-                if !member.hoped { line(hopeLine, nil) }
-                else if !member.grown { line("✓ 작은 소망 · 스킬 +30%", dim) }
-                if !member.grown { line("소원 · " + wish.scene + " → 스킬 +60%, 인연", member.hoped ? nil : dim) }
-                Text((member.grown ? "인연 · " : "잠긴 인연 · ") + bond.name + ": " + bond.text).font(InnFont.ui(12, bold: member.grown))
-                    .foregroundColor(member.grown ? Color(red: 0.96, green: 0.81, blue: 0.51) : dim)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-    private func line(_ text: String, _ color: Color?) -> some View {
-        Text(text).font(InnFont.ui(12)).foregroundColor(color).fixedSize(horizontal: false, vertical: true)
     }
 }
 

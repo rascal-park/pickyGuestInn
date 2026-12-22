@@ -30,17 +30,14 @@ struct DoorDive: View {
     private static let zoom: CGFloat = 18
     private static let pixelWidths = [96, 60, 36, 22]
 
-    /// Keyhole centre in each door picture (fraction of width, height), measured from the art.
-    private static let holes: [String: CGPoint] = [
-        "door_abyss": CGPoint(x: 0.498, y: 0.539), "door_antNest": CGPoint(x: 0.500, y: 0.558),
-        "door_clocktower": CGPoint(x: 0.505, y: 0.501), "door_dawn": CGPoint(x: 0.500, y: 0.537),
-        "door_dock": CGPoint(x: 0.505, y: 0.509), "door_graveyard": CGPoint(x: 0.495, y: 0.543),
-        "door_mountain": CGPoint(x: 0.501, y: 0.530), "door_mushroom": CGPoint(x: 0.500, y: 0.512),
-        "door_mystery": CGPoint(x: 0.501, y: 0.514), "door_plains": CGPoint(x: 0.496, y: 0.506),
-        "door_slime": CGPoint(x: 0.500, y: 0.504), "door_wolfDen": CGPoint(x: 0.493, y: 0.527),
+    /// Height of the keyhole in each door picture, in dots of 240. All of them are in the middle.
+    private static let holes: [String: CGFloat] = [
+        "door_slime": 124, "door_mushroom": 160, "door_graveyard": 130, "door_antNest": 150,
+        "door_wolfDen": 178, "door_plains": 140, "door_dock": 134, "door_clocktower": 156,
+        "door_mountain": 146, "door_abyss": 122, "door_dawn": 136, "door_mystery": 136,
     ]
 
-    private var hole: CGPoint { Self.holes[request.asset] ?? CGPoint(x: 0.5, y: 0.52) }
+    private var hole: CGPoint { CGPoint(x: 0.5, y: (Self.holes[request.asset] ?? 130) / 240) }
 
     /// The part of the door that fills the screen at the end of the dive, with fewer and fewer pixels.
     private func makeFrames(_ art: CGImage, screen: CGSize) -> [CGImage] {
@@ -64,7 +61,7 @@ struct DoorDive: View {
             let size = proxy.size
             let r = request.rect
             let kh = CGPoint(x: r.minX + hole.x * r.width, y: r.minY + hole.y * r.height)
-            let art = UIImage(named: request.asset)?.cgImage
+            let art = InnDoor.still(request.asset)
             let actAt = Self.zoomTime + Self.pixelTime + Self.blackTime
             let endAt = actAt + Self.revealTime
             TimelineView(.animation) { timeline in
@@ -74,7 +71,7 @@ struct DoorDive: View {
                         let p = t / Self.zoomTime, e = p * p * p              // slow start, fast dive
                         Color.black.opacity(min(1, t / 0.25))
                         if let art {
-                            Image(decorative: art, scale: 1).interpolation(.high).resizable()
+                            Image(decorative: art, scale: 1).interpolation(.none).resizable()
                                 .frame(width: r.width, height: r.height)
                                 .position(x: r.midX, y: r.midY)
                                 .scaleEffect(pow(Self.zoom, e), anchor: UnitPoint(x: kh.x / max(1, size.width), y: kh.y / max(1, size.height)))
@@ -110,4 +107,40 @@ struct DoorDive: View {
         .onAppear { InnSound.play("welcome", volume: 0.6) }
         .accessibilityHidden(true)
     }
+}
+
+/// Door pictures (assets/doors, drawn by tools/art/pack_monsters.js): 240 x 240 dots, 48 cuts for 6 seconds in 8 columns.
+/// The first cut is whole; the others hold only the dots that differ from it and are drawn over it.
+enum InnDoor {
+    private static let side = 240, columns = 8, count = 48
+    private static var cuts: [String: [CGImage]] = [:]
+    static func frames(_ name: String) -> [CGImage] {
+        if let c = cuts[name] { return c }
+        guard let sheet = InnArt.image(name)?.cgImage else { return [] }
+        let c = (0..<count).compactMap { sheet.cropping(to: CGRect(x: $0 % columns * side, y: $0 / columns * side, width: side, height: side)) }
+        cuts[name] = c
+        return c
+    }
+    static func still(_ name: String) -> CGImage? { frames(name).first }
+}
+
+/// A door that lives: lanterns, drips, gears. Stands still with Reduce Motion.
+struct DoorPicture: View {
+    let name: String
+    @Environment(\.displayScale) private var scale
+    @AppStorage("inn.reduceMotion") private var calm = false
+    @Environment(\.accessibilityReduceMotion) private var systemCalm
+    var body: some View {
+        let list = InnDoor.frames(name)
+        TimelineView(.animation(minimumInterval: 1.0 / 8, paused: calm || systemCalm)) { clock in
+            let i = calm || systemCalm ? 0 : Int(clock.date.timeIntervalSinceReferenceDate * 8) % max(1, list.count)
+            ZStack {
+                if let base = list.first { picture(base) }
+                if i > 0, list.indices.contains(i) { picture(list[i]) }
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+    private func picture(_ c: CGImage) -> some View { Image(decorative: c, scale: 1).interpolation(scale < 3 ? .medium : .none).resizable() }
 }

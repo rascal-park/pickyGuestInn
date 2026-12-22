@@ -134,7 +134,7 @@ struct PartyBar: View {
 
     private var empty: some View {
         HStack(spacing: 5) {
-            RoundedRectangle(cornerRadius: 3).stroke(Color(red: 0.44, green: 0.31, blue: 0.23), style: StrokeStyle(lineWidth: 1, dash: [3, 2])).frame(width: 23, height: 23)
+            NotchRect().stroke(Color(red: 0.44, green: 0.31, blue: 0.23), style: StrokeStyle(lineWidth: 1, dash: [3, 2])).frame(width: 23, height: 23)
             Text("빈자리").font(InnFont.ui(11)).foregroundColor(HudColor.dim)
         }
     }
@@ -168,13 +168,13 @@ struct PartyBar: View {
 
     @ViewBuilder private func portrait(_ m: BattleScene.PartySlot) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 3).fill(Color(red: 0.224, green: 0.145, blue: 0.114))
-            if let art = InnArt.image("b_\(m.artId)_idle_0") {
+            NotchRect().fill(Color(red: 0.224, green: 0.145, blue: 0.114))
+            if let art = InnArt.guest(m.artId) {
                 Image(uiImage: art).resizable().interpolation(.medium).scaledToFit().padding(1).opacity(m.alive ? 1 : 0.55)
             }
         }
         .frame(width: 23, height: 23)
-        .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color(red: 0.44, green: 0.31, blue: 0.23), lineWidth: 1))
+        .overlay(NotchRect().stroke(Color(red: 0.44, green: 0.31, blue: 0.23), lineWidth: 1))
     }
 
     private func row<B: View>(_ title: String, _ value: String, color: Color = HudColor.text, icon: String? = nil, @ViewBuilder bar: () -> B) -> some View {
@@ -201,7 +201,7 @@ struct PartyBar: View {
                 .padding(.horizontal, 3)
                 .background(alignment: .leading) {      // 소망 progress fills the line behind the text
                     if trouble.isEmpty, m.wishFill > 0 {
-                        GeometryReader { g in RoundedRectangle(cornerRadius: 2).fill(Color(red: 0.8, green: 0.55, blue: 0.2).opacity(0.5)).frame(width: g.size.width * CGFloat(m.wishFill)) }
+                        GeometryReader { g in NotchRect().fill(Color(red: 0.8, green: 0.55, blue: 0.2).opacity(0.5)).frame(width: g.size.width * CGFloat(m.wishFill)) }
                     }
                 }
                 .foregroundColor(!trouble.isEmpty ? HudColor.urgent : (m.grown ? HudColor.bond : HudColor.note))

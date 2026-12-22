@@ -55,6 +55,15 @@ enum JourneyCheck {
         precondition(JourneyState.has("방벽", ["innkeeper", "tailor", "hunter"]) && !JourneyState.has("불씨", ["innkeeper", "tailor", "hunter"]))
         precondition(JourneyState.has("불씨", ["tailor", "cook", "innkeeper", "hunter"]) && !JourneyState.has("방벽", ["tailor", "cook", "innkeeper", "hunter"]))
 
+        // The player picks two of the four for her: always two different ones, the older choice leaves, the row no longer matters.
+        let kp = JourneyState(); kp.reset()
+        precondition(kp.keeperPick == nil && SkillBook.themes("innkeeper", front: true) == [.wall, .warm])
+        kp.pickKeeper(.wall, front: true); precondition(kp.keeperPick == nil, "already hers")
+        kp.pickKeeper(.ember, front: true); precondition(kp.keeperPick == [.warm, .ember])
+        kp.pickKeeper(.step, front: true); precondition(kp.keeperPick == [.ember, .step] && SkillBook.themes("innkeeper", front: true) == [.ember, .step])
+        precondition(JourneyState.synergies(for: ["innkeeper", "hunter", "witch", "rabbit"]).map(\.count) == [3, 2], "3 and 2 at once")
+        kp.reset(); precondition(SkillBook.keeperPick == nil, "a new journey starts without a choice")
+
         // The giant may stand in the back row now.
         let g = JourneyState()
         g.party = ["innkeeper", "tailor", "giant", "cook"].map { PartyMember(id: $0, hpFrac: 1) }

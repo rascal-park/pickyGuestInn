@@ -32,6 +32,23 @@ enum InnTheme: String, CaseIterable {
         case .warm: return "넘친 회복이 방벽이 됩니다 (최대 체력 25%까지)."
         }
     }
+    /// The same in a few words, for the lines that are always visible.
+    var shortTwo: String {
+        switch self {
+        case .ember: return "스킬이 불을 붙임"
+        case .wall: return "방벽 +25%"
+        case .step: return "마나 30으로 시작"
+        case .warm: return "회복 +30%"
+        }
+    }
+    var shortThree: String {
+        switch self {
+        case .ember: return "불 피해 ×3.5, 폭발"
+        case .wall: return "깨진 방벽이 적을 찌름"
+        case .step: return "스킬마다 동료 마나 +12"
+        case .warm: return "넘친 회복은 방벽으로"
+        }
+    }
     func text(count: Int) -> String { count >= 3 ? textTwo + " " + textThree : textTwo }
 }
 
@@ -101,13 +118,16 @@ enum SkillBook {
         "courier": .step, "rabbit": .step, "clockmaker": .step, "bard": .step,
         "cook": .warm, "bathkeeper": .warm, "guide": .warm, "ferryman": .warm,
     ]
-    /// Lumière is the bridge between the groups: with the key (front row) she counts as 방벽 and 온기, with the lantern (back row) as 불씨 and 발걸음.
+    /// Lumière is the bridge between the groups: she counts for two of the four. The player picks them in the lineup, free, every night.
+    /// Written by `JourneyState.keeperPick` only. nil = nothing picked yet: 방벽 and 온기 in front, 불씨 and 발걸음 in the back.
+    static var keeperPick: [InnTheme]?
+    static func keeperDefault(front: Bool) -> [InnTheme] { front ? [.wall, .warm] : [.ember, .step] }
     static func themes(_ id: String, front: Bool) -> [InnTheme] {
-        if id == "innkeeper" { return front ? [.wall, .warm] : [.ember, .step] }
+        if id == "innkeeper" { let p = keeperPick ?? keeperDefault(front: front); return InnTheme.allCases.filter(p.contains) }
         return themeTable[id].map { [$0] } ?? []
     }
     static func themeNames(_ id: String, front: Bool) -> String { themes(id, front: front).map { $0.name }.joined(separator: "·") }
-    /// The group whose skill is cast.
+    /// The group whose skill is cast. For Lumière it follows her row (key or lantern), not the synergies she counts for.
     static func theme(_ id: String, front: Bool) -> InnTheme? {
         if id == "innkeeper" { return front ? .wall : .ember }
         return themeTable[id]
@@ -124,6 +144,12 @@ enum SkillBook {
     }
     static func members(of theme: InnTheme) -> [String] {
         JourneyState.guestPool.filter { themeTable[$0] == theme }
+    }
+
+    /// "A, B. C" as separate effects, one per line on screen.
+    static func parts(_ text: String) -> [String] {
+        text.components(separatedBy: ". ").flatMap { $0.components(separatedBy: ", ") }
+            .map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }.filter { !$0.isEmpty }
     }
 
     // MARK: skills
@@ -205,7 +231,7 @@ enum SkillBook {
 
     /// Guestbook line "같은 시너지": the other guests of the same synergy.
     static func partnerLine(_ id: String) -> String {
-        if id == "innkeeper" { return "앞열이면 방벽과 온기, 뒷열이면 불씨와 발걸음" }
+        if id == "innkeeper" { return "밤마다 네 시너지 중 두 개를 골라 맡아요" }
         guard let t = themeTable[id] else { return "" }
         let names = members(of: t).filter { $0 != id }.map { BattleScene.specs[$0]?.name ?? $0 }
         return t.name + " · " + names.joined(separator: ", ")

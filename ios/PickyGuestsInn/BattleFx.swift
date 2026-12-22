@@ -142,17 +142,6 @@ final class FxNode: SKNode {
 
 /// Which sheets belong to whom.
 enum FxBook {
-    /// Point of the attack cut (pixels of the guest's own cut) where a shot leaves.
-    static let muzzle: [String: CGPoint] = [
-        "dragon": CGPoint(x: 365, y: 77), "bard": CGPoint(x: 305, y: 234), "librarian": CGPoint(x: 329, y: 127), "clockmaker": CGPoint(x: 326, y: 142),
-        "courier": CGPoint(x: 307, y: 112), "rabbit": CGPoint(x: 333, y: 204), "guide": CGPoint(x: 442, y: 135), "ferryman": CGPoint(x: 333, y: 408),
-        "hunter": CGPoint(x: 262, y: 92), "witch": CGPoint(x: 262, y: 105), "innkeeper": CGPoint(x: 251, y: 132)]
-    /// Hand that gathers strength before a skill. Not listed: at the feet.
-    static let hand: [String: CGPoint] = [
-        "witch": CGPoint(x: 275, y: 135), "cook": CGPoint(x: 420, y: 190), "bard": CGPoint(x: 270, y: 265), "tailor": CGPoint(x: 311, y: 100),
-        "bathkeeper": CGPoint(x: 330, y: 150), "librarian": CGPoint(x: 355, y: 135), "clockmaker": CGPoint(x: 326, y: 142), "guide": CGPoint(x: 442, y: 135),
-        "hunter": CGPoint(x: 262, y: 92), "potter": CGPoint(x: 293, y: 165), "dragon": CGPoint(x: 326, y: 156)]
-
     /// What gathers in the hand before the skill.
     static func charge(_ voice: String, grown: Bool) -> String? {
         switch voice {

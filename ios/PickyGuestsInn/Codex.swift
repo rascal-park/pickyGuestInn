@@ -99,23 +99,34 @@ private struct InkNote: View {
 /// A looping idle animation made from the cut PNGs (`b_<id>_idle_<n>`), or a dark shape if not found yet.
 private struct CutSprite: View {
     let id: String
-    var frames = 2
     let height: CGFloat
+    var width: CGFloat?
     var silhouette = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.45)) { clock in
-            let index = silhouette ? 0 : Int(clock.date.timeIntervalSinceReferenceDate / 0.45) % max(1, frames)
-            if let image = InnArt.image("b_\(id)_idle_\(index)") {
-                Image(uiImage: image)
-                    .renderingMode(silhouette ? .template : .original)
-                    .resizable().interpolation(.high).scaledToFit()
-                    .foregroundStyle(innInk.opacity(0.4))
-                    .frame(height: height)
+            let n = MonsterArt.table[id]?.counts["idle"] ?? 2, index = silhouette ? 0 : Int(clock.date.timeIntervalSinceReferenceDate / 0.45) % 2 * n / 2
+            if let image = InnArt.guest(id, index) {
+                if let e = MonsterArt.table[id] {       // `height` is the creature itself; its cut has room around it for the attacks
+                    let wide = 2 * (BodyWidth.front[id] ?? 0.4) * e.size.width / e.dots
+                    let k = min(height / e.body, (width ?? height * 1.6) / wide), box = CGSize(width: e.size.width / e.dots * k, height: e.size.height / e.dots * k)
+                    picture(image).interpolation(k * 3 / e.dots < 1.9 ? .high : .none)
+                        .foregroundStyle(innInk.opacity(0.4))
+                        .frame(width: box.width, height: box.height).offset(y: box.height * (1 - e.feet))
+                        .frame(width: wide * k, height: e.body * k, alignment: .bottom)
+                } else {
+                    picture(image).interpolation(GuestArt.table[id] == nil ? .high : .none).scaledToFit()
+                        .foregroundStyle(innInk.opacity(0.4))
+                        .frame(height: height)
+                }
             } else {
                 Color.clear.frame(height: height)
             }
         }
+    }
+
+    private func picture(_ image: UIImage) -> Image {
+        Image(uiImage: image).renderingMode(silhouette ? .template : .original).resizable()
     }
 }
 
@@ -148,6 +159,7 @@ struct GuestbookScreen: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: zoomed)
+        .onAppear { if TestMode.shotPanel == "photo" { zoomed = true } else if TestMode.shotPanel == "fight" { tab = .fight; selected = CodexBook.guests[1] } }      // screen captures only
     }
 
     private func leftPage(_ unit: CGFloat) -> some View {
@@ -247,7 +259,7 @@ struct GuestbookScreen: View {
                 Text(entry.note).inkText(9.5 * unit).fixedSize(horizontal: false, vertical: true)
                 InkNote(head: "여관에 온 이유", text: entry.wish, unit: unit)
                 if entry.id != "innkeeper" { InkNote(head: "함께한 여정", text: "\(joins[entry.id] ?? 0)번", unit: unit) }
-                Text("그림을 누르면 화면 가득 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45)).fixedSize(horizontal: false, vertical: true)
+                Text("그림을 누르면 크게 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45)).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
@@ -272,9 +284,9 @@ struct GuestbookScreen: View {
             skillNote(id, front: true, title: "스킬", unit)
         }
         if let w = SkillBook.wishes[id], let b = SkillBook.bonds[id] {
-            InkNote(head: "소망 · 스킬 +30%", text: (notes.map { $0.hope + "\n" } ?? "") + SkillBook.hopeText(id, since: 1), unit: unit)
-            InkNote(head: "소원 · 스킬 +60%, 인연", text: (notes.map { $0.wish + "\n" } ?? "") + w.scene, unit: unit)
-            InkNote(head: "인연 · " + b.name, text: b.text, unit: unit)
+            InkNote(head: "1 소망 → 스킬 +30%", text: (notes.map { $0.hope + "\n" } ?? "") + SkillBook.hopeText(id, since: 1), unit: unit)
+            InkNote(head: "2 소원 → 스킬 +60%", text: (notes.map { $0.wish + "\n" } ?? "") + w.scene, unit: unit)
+            InkNote(head: "3 인연 · " + b.name, text: b.text, unit: unit)
             if let t = SkillBook.theme(id, front: true) { InkNote(head: "배웅 선물 · " + t.giftName, text: t.giftText(), unit: unit) }
         }
         if let n = notes { InkNote(head: "어울리는 자리", text: n.seat, unit: unit) }
@@ -282,7 +294,7 @@ struct GuestbookScreen: View {
 
     @ViewBuilder private func skillNote(_ id: String, front: Bool, title: String, _ unit: CGFloat) -> some View {
         if let s = SkillBook.skill(id, front: front) {
-            InkNote(head: "\(title) · \(s.name) · 마나 \(Int(s.mana))", text: s.text + (CodexNotes.damageLine(id, front: front).map { "\n" + $0 } ?? ""), unit: unit)
+            InkNote(head: "\(title) · \(s.name) · 마나 \(Int(s.mana))", text: SkillBook.parts(s.text).map { "· " + $0 }.joined(separator: "\n") + (CodexNotes.damageLine(id, front: front).map { "\n" + $0 } ?? ""), unit: unit)
         }
     }
 
@@ -361,15 +373,11 @@ private struct Polaroid: View {
 }
 
 /// The illustration alone, filling the whole phone. The app stays landscape, so the picture is turned 90 degrees: turn the phone upright to see it.
-/// The figure is always whole from head to feet; what is wider than the screen can be dragged into view. Tap to close.
+/// The figure is always whole from head to feet. Tap anywhere to close.
 /// (No Android-side orientation change is needed when porting.)
 private struct GuestViewer: View {
     let entry: CodexEntry
     let close: () -> Void
-    /// false = the whole picture, true = no edges left empty (the sides are cut and can be dragged into view).
-    @State private var filled = false
-    @State private var pan: CGFloat = 0
-    @GestureState private var drag: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -377,8 +385,7 @@ private struct GuestViewer: View {
             let w = proxy.size.height, h = proxy.size.width
             let picture = InnArt.image("p_" + entry.id)
             let ratio = picture.map { $0.size.width / max(1, $0.size.height) } ?? 2 / 3
-            let pw = filled ? max(w, h * ratio) : min(w, h * ratio), ph = pw / ratio
-            let limit = max(0, (pw - w) / 2)
+            let pw = min(w, h * ratio), ph = pw / ratio
             ZStack {
                 Color.black
                 if let picture {
@@ -389,7 +396,6 @@ private struct GuestViewer: View {
                         Image(uiImage: picture).resizable().interpolation(.high).frame(width: pw, height: ph)
                             .mask(LinearGradient(stops: softEdge(ph < h - 1), startPoint: .top, endPoint: .bottom))
                             .mask(LinearGradient(stops: softEdge(pw < w - 1), startPoint: .leading, endPoint: .trailing))
-                            .offset(x: clamp(pan + drag, limit))
                     }
                     .frame(width: w, height: h).clipped()
                     .rotationEffect(.degrees(90))
@@ -398,23 +404,9 @@ private struct GuestViewer: View {
                 }
                 Color.clear.contentShape(Rectangle())
                     .onTapGesture(perform: close)
-                    .gesture(DragGesture(minimumDistance: 8)
-                        .updating($drag) { v, s, _ in s = v.translation.height }          // down on the screen = right on the turned page
-                        .onEnded { v in pan = clamp(pan + v.translation.height, limit) })
                     .accessibilityElement().accessibilityAddTraits(.isButton)
                     .accessibilityLabel("닫기").accessibilityHint("누르면 닫힙니다")
                     .accessibilityIdentifier("codex.viewer.close")
-                // Lower corner of the upright page: the middle can be under the camera.
-                Button { withAnimation(.easeInOut(duration: 0.25)) { filled.toggle(); pan = 0 } } label: {
-                    Text(filled ? "전체 보기" : "꽉 채우기").font(InnFont.ui(13, bold: true)).foregroundColor(.white.opacity(0.9))
-                        .padding(.horizontal, 14).frame(minHeight: 34).background(Capsule().fill(Color.black.opacity(0.45)))
-                        .frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).accessibilityIdentifier("codex.viewer.fill")
-                .padding(.trailing, 22).padding(.bottom, 20)
-                .frame(width: w, height: h, alignment: .bottomTrailing)
-                .rotationEffect(.degrees(90))
-                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
             }
         }
         .ignoresSafeArea()
@@ -424,8 +416,6 @@ private struct GuestViewer: View {
         let edge = Color.black.opacity(on ? 0 : 1)
         return [.init(color: edge, location: 0), .init(color: .black, location: 0.06), .init(color: .black, location: 0.94), .init(color: edge, location: 1)]
     }
-
-    private func clamp(_ v: CGFloat, _ limit: CGFloat) -> CGFloat { min(limit, max(-limit, v)) }
 }
 
 // MARK: - Observation diary
@@ -480,7 +470,7 @@ struct BestiaryScreen: View {
                         InnHaptic.fire(.select); InnSound.play("page", volume: 0.6)
                     } label: {
                         Slot(found: known, chosen: selected.id == entry.id, size: size) {
-                            CutSprite(id: entry.id, height: size * (entry.role == "보스" ? 0.82 : 0.6), silhouette: !known)
+                            CutSprite(id: entry.id, height: size * (entry.role == "보스" ? 0.78 : 0.6), width: size * 0.84, silhouette: !known)
                         }
                     }
                     .buttonStyle(.plain)
@@ -591,7 +581,7 @@ struct BestiaryScreen: View {
         Text(entry.note).inkText(9.5 * unit, color: innInk.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
         ZStack(alignment: .bottom) {
             PixelImage(name: "ui_stump", unit: unit)
-            CutSprite(id: entry.id, height: (46 + spec.height * 0.26) * unit).padding(.bottom, 25 * unit)
+            CutSprite(id: entry.id, height: (34 + spec.top * 0.4) * unit, width: 130 * unit).padding(.bottom, 25 * unit)
         }
         .frame(maxWidth: .infinity)
         HStack(spacing: 8 * unit) {

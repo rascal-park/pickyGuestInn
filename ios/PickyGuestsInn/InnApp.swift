@@ -23,9 +23,6 @@ struct InnRoot: View {
     @State private var testStage = TestStage.firstGuests
     @AppStorage("inn.reduceMotion") private var reduceMotion = false
     @AppStorage(InnSound.musicKey) private var musicOn = true
-    @AppStorage(InnSound.effectsKey) private var effectsOn = true
-    @AppStorage(InnHaptic.key) private var hapticOn = true
-    @AppStorage(InnSound.sfxVolumeKey) private var sfxVol = 0.55
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
@@ -69,7 +66,7 @@ struct InnRoot: View {
     /// Screen captures (tools/capture/capture.sh).
     private func openShot() {
         guard let shot = TestMode.shot else { return }
-        switch shot {
+        switch shot.components(separatedBy: "+")[0] {
         case "guestbook": page = .guestbook
         case "bestiary": page = .bestiary
         case "settings": page = .settings
@@ -129,27 +126,12 @@ struct InnRoot: View {
     }
 
     private var settings: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("설정").nightText(20, bold: true)
-            Toggle(isOn: $musicOn) { Text("배경 음악").nightText(14) }
-                .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
-            Toggle(isOn: $effectsOn) { Text("효과음").nightText(14) }
-                .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
-            HStack { Text("효과음 크기").nightText(13); Slider(value: $sfxVol, in: 0.1...1).tint(Color(red: 0.95, green: 0.70, blue: 0.35)) }
-                .disabled(!effectsOn)
-            Toggle(isOn: $hapticOn) { Text("진동").nightText(14) }
-                .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
-            Toggle(isOn: $reduceMotion) { Text("화면 움직임 줄이기").nightText(14) }
-                .tint(Color(red: 0.95, green: 0.70, blue: 0.35))
-            Button("타이틀로") { page = .title }
-                .buttonStyle(WoodButtonStyle())
-                .frame(width: 150)
-                .padding(.top, 6)
-            Text("Inn the Night  v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1")")
-                .nightText(10).opacity(0.5)
+        ZStack {
+            InnBackdrop(kind: .room)
+            InnModal(title: "설정", note: "Inn the Night  v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1")", width: 460, close: { page = .title }) {
+                InnSettingsRows(motion: true)
+            }
         }
-        .frame(maxWidth: 380)
-        .padding(24)
     }
 }
 

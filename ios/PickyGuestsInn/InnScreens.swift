@@ -4,53 +4,43 @@ import SwiftUI
 /// Each is its own screen with a top bar, a body and a bottom bar. Selection is local; only the confirm button changes the run.
 private let screenPaper = Color(hex: 0xDEC6AE)       // secondary text
 private let screenGold = Color(hex: 0xF5CE90)
-private let screenPanel = Color(hex: 0x282122)
 private let screenGood = Color(hex: 0xA9D7A8)
 private let screenBad = Color(hex: 0xFFC4A8)
 
 /// Colours of the approved mockups (docs/selection-preview/preview.css, docs/formation-board, docs/lobel-shop).
 enum InnInk {
     static let cream = Color(hex: 0xFAEAD6)
-    static let bar = Color(hex: 0x231922).opacity(0.96)
-    static let line = Color(hex: 0x805D49)
-    static let wood = [Color(hex: 0x36262F), Color(hex: 0x211823)]
-    static let woodPicked = [Color(hex: 0x50362E), Color(hex: 0x2B2029)]
     static let rim = Color(hex: 0x90674F)
     static let picked = Color(hex: 0xF2C573)
 }
 
-/// Full-screen background. The picture hangs on a plain colour as an overlay, so a picture wider than the screen
-/// can never push the content under the camera hole.
+/// Full-screen background: the inn at night, painted like the title (tools/art/gen_ui.js). It hangs on a plain colour as an overlay,
+/// so a picture wider than the screen can never push the content under the camera hole.
 struct InnBackdrop: View {
-    enum Kind { case room, counter, board }
+    enum Kind: String { case room = "bg_room", counter = "bg_shop", board = "bg_board" }
     var kind: Kind = .counter
     var body: some View {
-        Color(hex: kind == .counter ? 0x211723 : 0x1C1515)
+        Color(hex: 0x120A12)
             .overlay {
-                switch kind {
-                case .counter:
-                    Image("lobel_shop_counter").resizable().scaledToFill()
-                        .overlay(LinearGradient(colors: [Color(hex: 0x241620).opacity(0.26), Color(hex: 0x191618).opacity(0.68)], startPoint: .top, endPoint: .bottom))
-                case .room:
-                    RadialGradient(colors: [Color(hex: 0x62402E).opacity(0.5), .clear], center: UnitPoint(x: 0.65, y: 0), startRadius: 0, endRadius: 520)
-                case .board:
-                    RadialGradient(colors: [Color(hex: 0x735032).opacity(0.65), .clear], center: UnitPoint(x: 0.75, y: 0), startRadius: 0, endRadius: 560)
-                }
+                if let art = PixelArt.cgImage(kind.rawValue) { Image(decorative: art, scale: 1).interpolation(.none).resizable().scaledToFill() }
             }
             .clipped().ignoresSafeArea().accessibilityHidden(true)
     }
 }
 
-/// The wooden card shared by guests, cards, relics and goods: gradient, inner line, rim.
+/// The wooden card shared by guests, cards, relics and goods. `skin` is the rim: wood, green, blue, epic, pink, violet, curse, relic.
 struct OfferFrame: ViewModifier {
     var selected = false
-    var fill = InnInk.wood
-    var rim = InnInk.rim
-    func body(content: Content) -> some View {
-        content
-            .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: selected ? InnInk.woodPicked : fill, startPoint: .topLeading, endPoint: .bottomTrailing)))
-            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(hex: 0x3C2A35), lineWidth: 2).padding(1).opacity(selected ? 0 : 1).allowsHitTesting(false))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(selected ? InnInk.picked : rim, lineWidth: selected ? 2 : 1).allowsHitTesting(false))
+    var skin = "wood"
+    func body(content: Content) -> some View { content.background(Skin("ui_card_" + (selected ? "on" : skin))) }
+}
+
+/// Top and bottom bars: dark planks that run under the screen edges.
+struct SkinBar: View {
+    var body: some View {
+        if let art = PixelArt.cgImage("ui_bar") {
+            Image(uiImage: UIImage(cgImage: art, scale: 1, orientation: .up)).interpolation(.none).resizable(resizingMode: .tile).ignoresSafeArea().accessibilityHidden(true)
+        }
     }
 }
 
@@ -59,9 +49,8 @@ struct InnBadge: View {
     let text: String
     var body: some View {
         Text(text).font(InnFont.ui(14, bold: true)).foregroundColor(screenGold).lineLimit(1)
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: 0x37251F)))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(hex: 0x7F5A42), lineWidth: 1))
+            .padding(.horizontal, 12).padding(.vertical, 7)
+            .background(Skin("ui_tag", inset: 5, mode: .stretch))
     }
 }
 
@@ -80,8 +69,7 @@ struct InnScaffold<Main: View, Left: View, Mid: View, Right: View>: View {
     @ViewBuilder var mid: () -> Mid
     @ViewBuilder var right: () -> Right
 
-    private var barFill: Color { bars ? InnInk.bar : .clear }
-    private var rule: some View { Rectangle().fill(bars ? InnInk.line : .clear).frame(height: 1).ignoresSafeArea(edges: .horizontal) }
+    private var rule: some View { Rectangle().fill(bars ? InnInk.rim : .clear).frame(height: 1).ignoresSafeArea(edges: .horizontal) }
 
     var body: some View {
         ZStack {
@@ -98,7 +86,7 @@ struct InnScaffold<Main: View, Left: View, Mid: View, Right: View>: View {
                     if let badge { InnBadge(text: badge) }
                 }
                 .padding(.horizontal, bars ? 24 : 14).frame(height: 48)
-                .background(barFill, ignoresSafeAreaEdges: .all)
+                .background { if bars { SkinBar() } }
                 rule
                 content().frame(maxWidth: .infinity, maxHeight: .infinity).padding(.vertical, 8).padding(.horizontal, 12)
                 rule
@@ -110,7 +98,7 @@ struct InnScaffold<Main: View, Left: View, Mid: View, Right: View>: View {
                     right()
                 }
                 .padding(.horizontal, bars ? 18 : 12).frame(height: 52)
-                .background(barFill, ignoresSafeAreaEdges: .all)
+                .background { if bars { SkinBar() } }
             }
             .foregroundColor(InnInk.cream)
         }
@@ -119,24 +107,19 @@ struct InnScaffold<Main: View, Left: View, Mid: View, Right: View>: View {
 
 struct InnButton: View {
     let title: String
-    var kind: Kind = .normal
+    var kind: SkinButtonStyle.Kind = .normal
     var enabled = true
     /// nil when the action itself makes the sound.
     var sound: String? = "tap"
+    var wide = false
     let action: () -> Void
-    enum Kind { case normal, primary }
     var body: some View {
         Button { if let sound { InnSound.play(sound, volume: 0.6) }; action() } label: {
-            Text(title).font(InnFont.ui(14, bold: true)).lineLimit(1).minimumScaleFactor(0.75).foregroundColor(ink).padding(.horizontal, 12)
-                .frame(minWidth: 72, minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 6).fill(fill))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(rim, lineWidth: 1))
+            Text(title).font(InnFont.ui(14, bold: true)).lineLimit(wide ? 2 : 1).minimumScaleFactor(0.75).multilineTextAlignment(.center).padding(.horizontal, 14)
+                .frame(minWidth: 72, maxWidth: wide ? .infinity : nil, minHeight: 44)
         }
-        .buttonStyle(.plain).disabled(!enabled)
+        .buttonStyle(SkinButtonStyle(kind: kind)).disabled(!enabled)
     }
-    private var ink: Color { !enabled ? Color(hex: 0xC4AB9A) : (kind == .primary ? Color(hex: 0x25170E) : InnInk.cream) }
-    private var fill: Color { Color(hex: !enabled ? 0x302529 : (kind == .primary ? 0xE7B568 : 0x34262B)) }
-    private var rim: Color { Color(hex: !enabled ? 0x6D5045 : (kind == .primary ? 0xF1C983 : 0x92684F)) }
 }
 
 // MARK: recruit
@@ -162,8 +145,11 @@ struct InnRecruitScreen: View {
             InnButton(title: confirmTitle, kind: .primary, enabled: canConfirm, sound: nil, action: confirm)
         })
         .onChange(of: picked) { p in leaving = nil; if p != nil { InnSound.play("card", volume: 0.6) } }
-        .overlay { if let d = detailId { InnCandidateDetail(id: d, since: journey.night + 1) { detailId = nil } } }
-        .onAppear { if TestMode.shotPanel == "detail" { detailId = journey.visitors.first } }
+        .overlay { if let d = detailId { InnCandidateDetail(id: d, since: journey.night + 1, party: journey.party.map { $0.id }) { detailId = nil } } }
+        .onAppear {                    // screen captures only
+            if TestMode.shotPanel == "detail" { detailId = journey.visitors.first }
+            if TestMode.shotPanel == "picked" { picked = journey.visitors.first; DispatchQueue.main.async { if full { leaving = 1 } } }
+        }
     }
 
     private var canConfirm: Bool { picked != nil && (!full || leaving != nil) }
@@ -182,8 +168,8 @@ struct InnRecruitScreen: View {
     private var statusText: String {
         guard let p = picked else { return cands.isEmpty ? "더 찾아온 손님이 없습니다." : "함께할 손님을 골라 주세요." }
         if full && leaving == nil { return "떠날 손님을 골라 주세요." }
-        if sendsOff, let n = leavingName { return "\(n)을(를) 배웅하고 \(displayName(p))을(를) 맞이합니다." }
-        if full, let n = leavingName { return "\(n) 대신 \(displayName(p))이(가) 합류합니다." }
+        if sendsOff, let n = leavingName { return "\(josa(n, "을", "를")) 배웅하고 \(josa(displayName(p), "을", "를")) 맞이합니다." }
+        if full, let n = leavingName { return "\(n) 대신 \(josa(displayName(p), "이", "가")) 합류합니다." }
         return "빈자리에 합류합니다."
     }
 
@@ -202,7 +188,7 @@ struct InnRecruitScreen: View {
         GeometryReader { g in
             let columns = CGFloat(max(3, cands.count))
             let cardW = (g.size.width - 8 * (columns - 1)) / columns
-            let strip: CGFloat = picked == nil ? 0 : (full ? 80 : 32)
+            let strip: CGFloat = picked == nil ? 0 : (full ? 94 : 44)
             VStack(spacing: 8) {
                 if cands.isEmpty {
                     Text("더 찾아온 손님이 없습니다.").font(InnFont.ui(14)).foregroundColor(screenPaper).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -217,7 +203,7 @@ struct InnRecruitScreen: View {
                 if let id = picked {
                     VStack(spacing: 4) {
                         if full { replacementRow.frame(height: 46) }
-                        changeLine(id).frame(maxWidth: .infinity, maxHeight: .infinity)
+                        changeRow(id).frame(maxWidth: .infinity, maxHeight: .infinity)
                     }.frame(height: strip)
                 }
             }
@@ -237,58 +223,51 @@ struct InnRecruitScreen: View {
                             Text(JourneyState.wishNote(m) ?? "").font(InnFont.ui(11)).foregroundColor(m.grown ? screenGold : screenPaper).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 46)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: on ? 0x4B3125 : 0x34262B)))
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(on ? screenGold : Color(hex: 0x92684F), lineWidth: on ? 2 : 1))
+                        .modifier(OfferFrame(selected: on)).contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }
             }
         }
     }
 
-    /// One paragraph: what joins, what is lost, what the leaving guest gives.
-    private func changeLine(_ id: String) -> some View {
-        joined(changes(id)).font(InnFont.ui(12, bold: true)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
-    }
-
-    private func joined(_ parts: [(text: String, color: Color)]) -> Text {
-        var out = Text("")
-        for (i, p) in parts.enumerated() { out = out + Text((i > 0 ? "   " : "") + p.text).foregroundColor(p.color) }
-        return out
-    }
-
-    private func changes(_ id: String) -> [(text: String, color: Color)] {
-        if full && leaving == nil { return [("떠날 손님을 고르면 변화가 보입니다. 소원을 이룬 손님은 배웅하면 선물을 남깁니다.", screenPaper)] }
-        var out: [(text: String, color: Color)] = []
-        var gain = journey.previewGain(id), lose: [String] = []
-        if full, let l = leaving, l < journey.party.count {
-            let d = journey.previewReplace(id, leaving: l)
-            gain = d.gain; lose = d.lose
-            out += farewell(id, leaving: journey.party[l])
+    /// What joins, what is lost, what the leaving guest gives: one box per change.
+    @ViewBuilder private func changeRow(_ id: String) -> some View {
+        if full && leaving == nil {
+            Text("떠날 손님을 고르면 변화가 보입니다. 소원을 이룬 손님은 배웅하면 선물을 남깁니다.").font(InnFont.ui(12)).foregroundColor(screenPaper).lineLimit(2)
+        } else {
+            let out = leaving.flatMap { full && $0 < journey.party.count ? $0 : nil }
+            HStack(spacing: 6) {
+                if let out { farewell(id, leaving: journey.party[out]) }
+                ForEach(journey.synergyChanges(id, leaving: out), id: \.theme) { synergyChip($0.theme, $0.from, $0.to) }
+            }
         }
-        for t in gain { out.append((text: "▲ " + t, color: screenGood)) }
-        for t in lose { out.append((text: "▼ " + t, color: screenBad)) }
-        return out.isEmpty ? [("시너지 변화 없음", screenPaper)] : out
+    }
+
+    /// 1 → 2 and 2 → 3 switch something on; a first member only starts the group.
+    private func synergyChip(_ t: InnTheme, _ from: Int, _ to: Int) -> some View {
+        let icon = "synergy_\(t.rawValue)_\(to >= 3 ? 3 : (to == 2 ? 2 : 0))"
+        if to > from {
+            return ChangeChip(tone: to >= 2 ? .good : .plain, title: "\(t.name) \(to)명", detail: to >= 3 ? t.shortThree : (to == 2 ? t.shortTwo : "1명 더 모이면 켜짐"), icon: icon)
+        }
+        return ChangeChip(tone: from >= 2 ? .bad : .plain, title: "\(t.name) \(from) → \(to)명", detail: from >= 3 ? t.shortThree : (from == 2 ? t.shortTwo : ""), icon: icon)
     }
 
     /// What a 배웅 or a plain change does besides the synergies.
-    private func farewell(_ id: String, leaving m: PartyMember) -> [(text: String, color: Color)] {
+    @ViewBuilder private func farewell(_ id: String, leaving m: PartyMember) -> some View {
         let next = JourneyState.newcomer(id, after: m, since: journey.night + 1)
         if m.grown, let t = SkillBook.theme(m.id, front: true) {
-            var out: [(text: String, color: Color)] = [
-                ("선물 · \(t.giftName): 남은 여정 동안 " + t.giftText(journey.relics.contains("k_guestbook") ? 1.5 : 1), screenGold),
-                ("▲ 소망을 이룬 채로 합류", screenGood)
-            ]
-            if let b = SkillBook.bonds[m.id] { out.append(("▼ 인연 · " + b.name, screenBad)) }
-            return out
+            ChangeChip(tone: .gift, title: "선물 · " + t.giftName, detail: t.giftText(journey.relics.contains("k_guestbook") ? 1.5 : 1), icon: "synergy_\(t.rawValue)_3")
+            ChangeChip(tone: .good, title: "소망 이룬 채 합류", detail: "스킬 +30%")
+            if let b = SkillBook.bonds[m.id] { ChangeChip(tone: .bad, title: "인연 사라짐", detail: b.name, icon: "hud_bond") }
+        } else if let w = next.wish, w > 0 {
+            ChangeChip(tone: .good, title: "소망 절반 이어받음", detail: "\(Int(w)) / \(Int(next.hopeGoal))에서 시작")
         }
-        if let w = next.wish, w > 0 { return [("▲ 소망 절반을 이어받음 · \(Int(w))/\(Int(next.hopeGoal))에서 시작", screenGood)] }
-        return []
     }
 }
 
-/// 영입 후보 카드의 시너지·역할·스킬 이름. 스킬 설명은 상세에서 SkillBook 표를 그대로 보여 준다.
+/// 손님의 역할을 한마디로. 시너지는 ThemeTags, 스킬은 SkillBook 표를 그대로 보여 준다.
 enum InnCandidateInfo {
-    private static let roles: [String: String] = [
+    static let role: [String: String] = [
         "giant": "방어 · 큰 몸집",
         "hunter": "원거리 공격",
         "bathkeeper": "회복 지원",
@@ -306,10 +285,6 @@ enum InnCandidateInfo {
         "rabbit": "암살 · 회피",
         "dragon": "범위 화염",
     ]
-    static let role: [String: String] = Dictionary(uniqueKeysWithValues: roles.map { id, text in
-        (id, (SkillBook.theme(id, front: true)?.name ?? "") + " · " + text)
-    })
-    static func skill(_ id: String) -> String { SkillBook.skill(id, front: true)?.name ?? "" }
 }
 
 // MARK: lineup
@@ -347,6 +322,7 @@ struct InnLineupScreen: View {
         .overlay { if showOwned { OwnedItemsPanel(journey: journey) { showOwned = false } } }
         .overlay { if showGuests { GuestBoard(party: draft, close: { showGuests = false }) } }
         .onAppear {
+            if TestMode.shotPanel == "guests" { showGuests = true }
             box = DraftBox(journey.party); history = []
             let newcomer = highlightId ?? (goBack == nil ? nil : journey.ids.filter { $0 != "innkeeper" }.randomElement())
             if greeting == nil, let l = newcomer.flatMap({ InnTalk.greeting($0) }) { greeting = innDisplayName(l.who) + "  “" + l.text + "”" }
@@ -406,22 +382,25 @@ struct InnLineupScreen: View {
         }
     }
 
-    // 시너지(황동)·인연(청록) 칩: 이름만 표시, 누르고 있는 동안만 상세 오버레이 (대표님 지시). 판정은 JourneyState.activeEffects 하나만 사용.
-    // 오버레이 크기·누름 시간은 GPT 시안 확정 전 임시값.
-    @State private var pressed: JourneyState.ActiveEffect?
+    // 시너지와 인연을 한 줄 효과와 함께 항상 보여 준다. 시너지를 누르면 2명·3명 효과 전체가 뜨고, 다시 누르면 닫힌다.
+    @State private var pressed: InnTheme?
     @State private var showOwned = false
     @State private var showGuests = false
 
     private var effectPanel: some View {
-        let effects = JourneyState.activeEffects(for: draft, cards: journey.ruleCards)
-        let syn = effects.filter { $0.kind == .synergy }, bond = effects.filter { $0.kind == .bond }
+        let syn = JourneyState.synergyProgress(for: draft.map { $0.id }, cards: journey.ruleCards), bonds = draft.filter { $0.grown }
         return VStack(spacing: 6) {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 6) {
-                    chipGroup("시너지", syn, bond: false)
+                    keeperPicker
+                    heading("시너지", syn.isEmpty ? "" : "누르면 자세히")
+                    ForEach(syn) { s in
+                        SynergyLine(syn: s).contentShape(Rectangle()).onTapGesture { InnSound.play("tap", volume: 0.6); pressed = pressed == s.theme ? nil : s.theme }.accessibilityAddTraits(.isButton)
+                    }
                     Rectangle().fill(Color(hex: 0x684D43)).frame(height: 1)
-                    chipGroup("인연", bond, bond: true)
-                    if !effects.isEmpty { Text("누르고 있으면 효과가 보입니다.").font(InnFont.ui(11)).foregroundColor(screenPaper.opacity(0.8)) }
+                    heading("인연", "")
+                    if bonds.isEmpty { Text("소원을 이룬 손님의 인연이 여기에 켜집니다.").font(InnFont.ui(12)).foregroundColor(InfoInk.dim).fixedSize(horizontal: false, vertical: true) }
+                    ForEach(Array(bonds.enumerated()), id: \.offset) { _, m in bondLine(m) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 6) {
@@ -429,46 +408,62 @@ struct InnLineupScreen: View {
                 panelButton("가진 것") { showOwned = true }
             }
         }
-        .padding(8).background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0x684D43), lineWidth: 1).allowsHitTesting(false))
+        .padding(12).modifier(OfferFrame())
         .overlay(alignment: .topLeading) {
-            if let e = pressed {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(e.name).font(InnFont.ui(13, bold: true))
-                    Text(e.members.joined(separator: " · ")).font(InnFont.ui(12))
-                    Text(e.detail).font(InnFont.ui(12)).foregroundColor(screenPaper)
-                }
-                .padding(14).frame(width: 220, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x282122)))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: 0x8D6440), lineWidth: 1))
-                .offset(x: -228, y: 0)         // 칩 왼쪽(손가락 바깥)에 띄운다
-                .allowsHitTesting(false)
+            if let s = syn.first(where: { $0.theme == pressed }) {
+                SynergyBox(theme: s.theme, have: s.have).frame(width: 230).shadow(color: .black, radius: 6)
+                .contentShape(Rectangle()).onTapGesture { pressed = nil }
+                .offset(x: -238, y: 0)         // 줄 왼쪽(손가락 바깥)에 띄운다
             }
+        }
+    }
+
+    /// Lumière's two synergies for the night. A tap on another one replaces the older choice at once.
+    private var keeperPicker: some View {
+        let front = draft.firstIndex { $0.id == "innkeeper" }.map { $0 < 2 } ?? true, on = SkillBook.themes("innkeeper", front: front)
+        return VStack(alignment: .leading, spacing: 5) {
+            heading("루미에의 시너지", "2개 고르기")
+            HStack(spacing: 4) {
+                ForEach(InnTheme.allCases, id: \.self) { t in
+                    let lit = on.contains(t)
+                    Button { InnSound.play("tap", volume: 0.6); journey.pickKeeper(t, front: front) } label: {
+                        VStack(spacing: 1) {
+                            PixelIcon(name: "synergy_\(t.rawValue)_\(lit ? 2 : 0)", size: 22)
+                            Text(t.name).font(InnFont.ui(11, bold: lit)).foregroundColor(lit ? InfoInk.gold : InfoInk.dim).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(NotchRect().fill(Color(hex: lit ? 0x5A3B22 : 0x241822)))
+                        .overlay(NotchRect().stroke(lit ? InfoInk.gold : Color(hex: 0x684D43), lineWidth: 1))
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel(t.name).accessibilityAddTraits(lit ? [.isButton, .isSelected] : .isButton)
+                }
+            }
+            Rectangle().fill(Color(hex: 0x684D43)).frame(height: 1)
         }
     }
 
     private func panelButton(_ title: String, _ run: @escaping () -> Void) -> some View {
         Button { InnSound.play("tap", volume: 0.6); run() } label: {
             Text(title).font(InnFont.ui(12, bold: true)).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 7).fill(Color(hex: 0x392B24)))
-                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(hex: 0x8F7056), lineWidth: 1))
-        }.buttonStyle(.plain)
+        }.buttonStyle(SkinButtonStyle())
     }
 
-    /// Synergies are brass rounded squares, bonds teal pills: told apart by shape and heading, not by colour alone.
-    @ViewBuilder private func chipGroup(_ title: String, _ list: [JourneyState.ActiveEffect], bond: Bool) -> some View {
-        let radius: CGFloat = bond ? 22 : 8
-        Text(title).font(InnFont.ui(13, bold: true))
-        if list.isEmpty { Text("적용되는 \(title)\(bond ? "이" : "가") 없어요.").font(InnFont.ui(12)).foregroundColor(screenPaper) }
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 6) {
-            ForEach(list) { e in
-                Text(e.name).font(InnFont.ui(12, bold: true)).foregroundColor(Color(hex: bond ? 0xE1F1E7 : 0xF6DFBF))
-                    .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
-                    .padding(.horizontal, 5).frame(maxWidth: .infinity, minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: radius).fill(Color(hex: bond ? 0x263831 : 0x392B24)))
-                    .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Color(hex: bond ? 0x7E9B91 : 0xAC8254), lineWidth: 1))
-                    .gesture(DragGesture(minimumDistance: 0).onChanged { _ in pressed = e }.onEnded { _ in pressed = nil })
-            }
+    private func heading(_ title: String, _ hint: String) -> some View {
+        HStack(spacing: 6) {
+            Text(title).font(InnFont.ui(13, bold: true))
+            Text(hint).font(InnFont.ui(11)).foregroundColor(InfoInk.dim).lineLimit(1).minimumScaleFactor(0.8)
+        }
+    }
+
+    @ViewBuilder private func bondLine(_ m: PartyMember) -> some View {
+        if let b = SkillBook.bonds[m.id] {
+            HStack(alignment: .top, spacing: 6) {
+                PixelIcon(name: "hud_bond", size: 20)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(b.name + " · " + innDisplayName(m.id)).font(InnFont.ui(12, bold: true)).foregroundColor(InfoInk.gold).lineLimit(1).minimumScaleFactor(0.75)
+                    numberedText(b.text).fixedSize(horizontal: false, vertical: true)
+                }
+            }.accessibilityElement(children: .combine)
         }
     }
 
@@ -477,22 +472,19 @@ struct InnLineupScreen: View {
             Text(title).font(InnFont.ui(14, bold: true)).foregroundColor(Color(hex: 0xF2D5AE)).padding(.horizontal, 3)
             ForEach(slots, id: \.self) { s in cell(s) }
         }
-        .padding(7).frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: front ? 0x33241B : 0x282122)))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: front ? 0x8D6440 : 0x684D43), lineWidth: 1).allowsHitTesting(false))
+        .padding(8).frame(maxWidth: .infinity)
+        .background(Skin("ui_tile", inset: 6, mode: .stretch).opacity(front ? 0.95 : 0.75))
     }
 
-    /// Second line of a slot: the synergy, and for Lumière what this row makes her do.
+    /// Second line of a slot: what the guest does, and for Lumière what this row makes her hold.
     private func cellNote(_ m: PartyMember, front: Bool) -> String {
-        let theme = SkillBook.themeNames(m.id, front: front)
-        return m.id == "innkeeper" ? (front ? "열쇠 · " : "랜턴 · ") + theme : (InnCandidateInfo.role[m.id] ?? theme)
+        m.id == "innkeeper" ? (front ? "열쇠 · 지킴" : "랜턴 · 공격") : (InnCandidateInfo.role[m.id] ?? "")
     }
 
     private func cell(_ s: Int) -> some View {
         let m: PartyMember? = s < draft.count ? draft[s] : nil
         let target = from.map { canMove($0, to: s) } ?? false
         let on = from == s, fresh = flash && m != nil && m?.id == highlightId
-        let rim: UInt32 = on || fresh ? 0xF2C573 : (target ? 0xA9D7A8 : 0x705547)
         let shut = s >= journey.partyCap
         return Button { InnSound.play("tap", volume: 0.6); tap(s) } label: {
             HStack(spacing: 8) {
@@ -505,7 +497,12 @@ struct InnLineupScreen: View {
                     if let m {
                         if on { Text("✓ 선택됨").font(InnFont.ui(12, bold: true)).foregroundColor(InnInk.picked) }
                         else if target { Text("↔ 교대 가능").font(InnFont.ui(12, bold: true)).foregroundColor(screenGood) }
-                        else { Text(cellNote(m, front: s < 2)).font(InnFont.ui(12)).foregroundColor(screenPaper).lineLimit(1).minimumScaleFactor(0.7) }
+                        else {
+                            HStack(spacing: 4) {
+                                ThemeTags(id: m.id, front: s < 2, names: false, size: 16)
+                                Text(cellNote(m, front: s < 2)).font(InnFont.ui(12)).foregroundColor(screenPaper).lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                        }
                         hpBar(m.hpFrac)
                         if let wish = JourneyState.wishNote(m) {
                             WishBar(member: m).frame(maxWidth: 98)
@@ -516,33 +513,18 @@ struct InnLineupScreen: View {
                     }
                 }
             }
-            .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 7).fill(Color(hex: on || fresh ? 0x3B2919 : (target ? 0x212B22 : 0x191515))))
-            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(hex: rim), style: StrokeStyle(lineWidth: on || fresh || target ? 2 : 1, dash: m == nil ? [4, 3] : [])))
+            .padding(.horizontal, 10).padding(.vertical, 7).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(Skin("ui_card_" + (on || fresh ? "on" : target ? "green" : "wood")).opacity(m == nil && !target ? 0.55 : 1))
             .contentShape(Rectangle())
         }.buttonStyle(.plain)
     }
 
     private func hpBar(_ share: CGFloat) -> some View {
         ZStack(alignment: .leading) {
-            Capsule().fill(Color(hex: 0x57443A))
-            Capsule().fill(Color(hex: 0xA6C69A)).frame(width: 98 * min(1, max(0, share)))
+            Rectangle().fill(Color(hex: 0x1B0E1C))
+            VStack(spacing: 0) { Rectangle().fill(Color(hex: 0xBCECB4)).frame(height: 1); Rectangle().fill(Color(hex: 0x4C9058)) }.padding(1).frame(width: 98 * min(1, max(0, share)))
         }
-        .frame(width: 98, height: 4).accessibilityLabel("체력 \(Int((share * 100).rounded()))%")
-    }
-}
-
-/// Lobel's portrait window: round on top, straight below.
-private struct ArchShape: Shape {
-    func path(in r: CGRect) -> Path {
-        let bend = r.width * 0.5
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.minX, y: r.minY + bend))
-        p.addArc(center: CGPoint(x: r.midX, y: r.minY + bend), radius: bend, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
-        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
-        p.closeSubpath()
-        return p
+        .frame(width: 98, height: 6).accessibilityLabel("체력 \(Int((share * 100).rounded()))%")
     }
 }
 
@@ -572,16 +554,15 @@ struct InnShopScreen: View {
                 HStack(spacing: 8) {
                     VStack(spacing: 8) {
                         Spacer(minLength: 0)
-                        Image("lobel_shop_portrait").resizable().scaledToFit()
-                            .clipShape(ArchShape()).overlay(ArchShape().stroke(Color(hex: 0x9B6F49), lineWidth: 1.5))
-                            .frame(maxWidth: k > 1.3 ? 74 : 100).accessibilityHidden(true)
+                        if let face = PixelArt.cgImage("ui_lobel") {       // 120 x 140 dots
+                            Image(decorative: face, scale: 1).interpolation(.none).resizable().scaledToFit().frame(maxWidth: k > 1.3 ? 80 : 120).padding(5)
+                                .overlay(Rectangle().strokeBorder(Color(hex: 0x1B0E1C), lineWidth: 5)).overlay(Rectangle().strokeBorder(Color(hex: 0xC89058), lineWidth: 2).padding(1.5))
+                        }
                         Text("로벨").font(InnFont.ui(15 * k, bold: true)).foregroundColor(Color(hex: 0xF6D29B))
                         Text(line).font(InnFont.ui(13 * k)).foregroundColor(Color(hex: 0xF0DDCA)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
-                    .padding(10).frame(width: panelW).frame(maxHeight: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x211824).opacity(0.95)))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x74513F), lineWidth: 1))
+                    .padding(10).frame(width: panelW).frame(maxHeight: .infinity).modifier(OfferFrame())
                     if shelf.isEmpty {
                         Text("다 팔렸어요. 이제 귀밖에 안 남았는데, 귀는 안 팔아요.").font(InnFont.ui(14 * k)).foregroundColor(screenPaper).frame(maxWidth: .infinity)
                     } else {
@@ -630,19 +611,17 @@ struct InnShopScreen: View {
     }
     private func soldCell(width: CGFloat) -> some View {
         VStack(spacing: 6) {
-            Image("lobel_shop_sold").resizable().scaledToFit().frame(width: 62)
-            Text("품절").font(InnFont.ui(13 * k, bold: true)).foregroundColor(Color(hex: 0xF6DFCB))
+            PixelImage(name: "ui_sold", unit: 1).overlay(alignment: .bottom) { Text("품절").font(InnFont.ui(14, bold: true)).foregroundColor(Color(hex: 0xF6DFCB)).padding(.bottom, 7) }
         }
         .frame(width: width).frame(maxHeight: .infinity)
-        .modifier(OfferFrame(fill: goods))
+        .modifier(OfferFrame()).opacity(0.75)
         .accessibilityElement(children: .combine)
     }
-    private let goods = [Color(hex: 0x34242D), Color(hex: 0x211823)]
 
     private func productCell(_ id: String, width: CGFloat) -> some View {
         let c = ShopData.card(id), r = ShopData.relic(id)
         let gid = id.hasPrefix("g_") ? String(id.dropFirst(2)) : nil
-        let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? ((InnCandidateInfo.role[gid!] ?? "") + "\n" + InnCandidateInfo.skill(gid!)) : (c?.text ?? r?.text ?? "")))
+        let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? (SkillBook.themeNames(gid!, front: true) + " · " + (InnCandidateInfo.role[gid!] ?? "") + "\n" + (SkillBook.skill(gid!, front: true)?.name ?? "")) : (c?.text ?? r?.text ?? "")))
         let kind = gid != nil ? "손님" : (c != nil ? (c!.grade.name + " 카드") : (r != nil ? "소품" : "회복"))
         let full = isFull(id), price = journey.price(id), list = journey.listPrice(id), ok = canBuy(id), sel = selected == id
         return Button { selected = id; result = nil; InnSound.play(ok ? "card" : "nope", volume: 0.6) } label: {
@@ -650,14 +629,9 @@ struct InnShopScreen: View {
                 Text((sel ? "✓ " : "") + kind).font(InnFont.ui(12 * k)).foregroundColor(Color(hex: 0xE6BD96))
                 ZStack {
                     if let gid { GuestIdleSprite(id: gid, height: 52) }
-                    else if let img = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id) {
-                        Image(decorative: img, scale: 1).interpolation(.high).resizable().scaledToFit().padding(4)
-                    } else {
-                        ItemGlyph(id: id, size: 48)
-                    }
-                }.frame(width: k > 1.3 ? 44 : 56, height: k > 1.3 ? 44 : 56)
-                .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: 0x201720)))
-                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(hex: 0x6D4F42), lineWidth: 1))
+                    else { ItemIcon(id: id, size: k > 1.3 ? 44 : 66) }
+                }.frame(width: k > 1.3 ? 52 : 78, height: k > 1.3 ? 52 : 76)
+                .background(Skin("ui_tile", inset: 6, mode: .stretch))
                 Text(name(id)).font(InnFont.ui(15 * k, bold: true)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 Text(glue(text)).font(InnFont.ui(13 * k)).foregroundColor(Color(hex: 0xE1CDBB)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -667,13 +641,12 @@ struct InnShopScreen: View {
                 }
                 .foregroundColor(ok ? Color(hex: 0xFFE6B8) : Color(hex: 0xEDDBD1))
                 .frame(maxWidth: .infinity, minHeight: 32)
-                .background(RoundedRectangle(cornerRadius: 5).fill(ok ? Color(hex: 0x63402F) : Color(hex: 0x3D3036)))
-                .overlay(RoundedRectangle(cornerRadius: 5).stroke(ok ? Color(hex: 0x9B6F49) : Color(hex: 0x735955), lineWidth: 1))
+                .background(Skin("ui_tag", inset: 5, mode: .stretch).saturation(ok ? 1 : 0.2))
                 Text(full ? "여관이 가득 찼어요" : (ok ? " " : "\(price - journey.gold)G 부족")).font(InnFont.ui(13 * k)).foregroundColor(Color(hex: 0xFFCC9D)).lineLimit(2).minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 8).padding(.vertical, 6)
+            .padding(.horizontal, 10).padding(.vertical, 9)
             .frame(width: width).frame(maxHeight: .infinity)
-            .modifier(OfferFrame(selected: sel, fill: goods))
+            .modifier(OfferFrame(selected: sel, skin: OfferLook.skin(id)))
             .contentShape(Rectangle())
         }.buttonStyle(.plain)
     }
@@ -701,7 +674,7 @@ struct InnPrepareScreen: View {
             }, right: {
                 InnButton(title: "다음", kind: .primary, enabled: journey.startGuests == JourneyState.maxStartGuests) { step = journey.startRelics.isEmpty ? 2 : 1 }
             })
-            .overlay { if let d = detailId { InnCandidateDetail(id: d) { detailId = nil } } }
+            .overlay { if let d = detailId { InnCandidateDetail(id: d, party: journey.ids.filter { $0 != d }) { detailId = nil } } }
         } else if step == 2 {
             InnLineupScreen(journey: journey, leave: start, nextTitle: "문을 연다",
                             goBack: { step = journey.startRelics.isEmpty ? 0 : 1 }, backTitle: journey.startRelics.isEmpty ? "← 손님" : "← 소품")
@@ -736,19 +709,14 @@ struct InnPrepareScreen: View {
                                 onTap: { InnSound.play("card", volume: 0.6); journey.toggleStart(id) }, onDetail: { detailId = id })
     }
 
-    /// Synergies of the party chosen so far. Lumière starts in the front row (방벽, 온기); in the back row she counts as 불씨 and 발걸음.
+    /// Synergies of the party chosen so far. Lumière counts for 방벽 and 온기 until the player picks two others in the lineup.
     private var synergyInfo: some View {
         let list = JourneyState.synergyProgress(for: journey.ids)
-        let lit = list.first { $0.lit }
-        return VStack(spacing: 3) {
-            Text("시너지  " + list.map { $0.label }.joined(separator: "   ") + "   (루미에: 앞열 방벽·온기, 뒷열 불씨·발걸음)")
-                .font(InnFont.ui(12, bold: true)).foregroundColor(screenPaper).lineLimit(1).minimumScaleFactor(0.8)
-            if let lit { Text("▲ \(lit.name) 켜짐 · \(lit.theme.text(count: lit.have))").font(InnFont.ui(12)).foregroundColor(screenGood).lineLimit(1).minimumScaleFactor(0.7) }
-            else { Text("같은 시너지 손님이 2명이면 켜지고, 3명이면 더 강해집니다.").font(InnFont.ui(12)).foregroundColor(screenPaper) }
+        return HStack(spacing: 10) {
+            ForEach(list) { SynergyLine(syn: $0) }
+            if list.count < 3 { Text(glued("같은 시너지가 2명이면 켜지고 3명이면 강해집니다.")).font(InnFont.ui(12)).foregroundColor(InfoInk.dim).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading) }
         }
-        .padding(.horizontal, 10).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 7).fill(screenPanel.opacity(0.85)))
-        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(hex: 0x684D43), lineWidth: 1))
+        .padding(.horizontal, 12).frame(maxWidth: .infinity, maxHeight: .infinity).modifier(OfferFrame())
     }
 
     // MARK: step 1 — docs/selection-preview/rewards.html 구조 (RewardScreen과 같은 배경·틀)
@@ -771,6 +739,14 @@ struct InnPrepareScreen: View {
                       enabled: journey.startGuests == JourneyState.maxStartGuests && journey.startChoiceDone) { step = 2 }
         })
         .overlay { if let id = relicDetail { OfferDetail(id: id) { relicDetail = nil } } }
+        .overlay {
+            let meta = MetaProgress.load()
+            if askLevel, let price = meta.nextLevelPrice ?? (TestMode.shotPanel == "ask" ? 50 : nil) {
+                InnAsk(title: "더 긴 밤 \(meta.maxLevel + 1)단계를 열까요?", text: "등불 \(price)개를 씁니다. 지금 \(meta.lanterns)개를 가지고 있어요.\n\(meta.maxLevel)단계를 완주하면 등불 없이 열립니다.",
+                       yes: "등불 \(price)개로 열기", cancel: { askLevel = false }) { askLevel = false; journey.openLevel() }
+            }
+        }
+        .onAppear { if TestMode.shotPanel == "ask" { askLevel = true } }
     }
 
     /// "+" up to the highest open stage, then the price of the next one in 등불.
@@ -779,10 +755,6 @@ struct InnPrepareScreen: View {
         if journey.level < meta.maxLevel { InnButton(title: "+") { journey.setLevel(journey.level + 1) } }
         else if let price = meta.nextLevelPrice {
             InnButton(title: "\(meta.maxLevel + 1)단계 열기 · 등불 \(price)", enabled: meta.lanterns >= price) { askLevel = true }
-                .alert("더 긴 밤 \(meta.maxLevel + 1)단계", isPresented: $askLevel) {
-                    Button("등불 \(price)개로 열기") { journey.openLevel() }
-                    Button("취소", role: .cancel) {}
-                } message: { Text("가진 등불 \(meta.lanterns)개. \(meta.maxLevel)단계를 완주하면 등불 없이 열립니다.") }
         }
     }
 
@@ -825,25 +797,38 @@ struct InnCandidateCard: View {
     let onDetail: () -> Void
 
     var body: some View {
-        let stage = max(50, height - 106)          // 106 = three lines of text, the detail row and the gaps
-        VStack(spacing: 0) {
+        let roomy = height > 190                     // enough height for the skill's effects under its name
+        let stage = max(50, height - (roomy ? 116 : 70))
+        let skill = SkillBook.skill(id, front: true)
+        ZStack(alignment: .topTrailing) {
             Button(action: onTap) {
-                VStack(spacing: 3) {
+                VStack(spacing: 4) {
                     GuestIdleSprite(id: id, height: min(stage - 6, 150)).padding(.bottom, 4)
                         .frame(maxWidth: .infinity).frame(height: stage, alignment: .bottom)
-                        .background(EllipticalGradient(colors: [Color(hex: 0xCB9A59).opacity(0.4), .clear], center: UnitPoint(x: 0.5, y: 0.94), startRadiusFraction: 0, endRadiusFraction: 0.4))
-                        .background(RoundedRectangle(cornerRadius: 5).fill(EllipticalGradient(colors: [Color(hex: 0x614637), Color(hex: 0x231C25)], center: UnitPoint(x: 0.5, y: 0.65), startRadiusFraction: 0, endRadiusFraction: 0.62)))
-                    Text((on ? "✓ " : "") + innDisplayName(id)).font(InnFont.ui(16, bold: true)).foregroundColor(on ? screenGold : InnInk.cream).lineLimit(1)
-                    Text(InnCandidateInfo.role[id] ?? "").font(InnFont.ui(12)).foregroundColor(Color(hex: 0xEBC6A2)).lineLimit(1).minimumScaleFactor(0.8)
-                    Text("스킬 · " + InnCandidateInfo.skill(id)).font(InnFont.ui(12)).foregroundColor(Color(hex: 0xF0DBC2)).lineLimit(1).minimumScaleFactor(0.8)
+                        .background(alignment: .bottom) { PixelImage(name: "bg_stage", unit: 1) }       // every guest stands on the inn's rug
+                        .clipped()
+                        .overlay(alignment: .bottom) { Rectangle().fill(Color(hex: 0x1B0E1C)).frame(height: 1) }
+                        .overlay(alignment: .topLeading) { ThemeTags(id: id, front: true, size: 22).padding(6) }
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text((on ? "✓ " : "") + innDisplayName(id)).font(InnFont.ui(16, bold: true)).foregroundColor(on ? screenGold : InnInk.cream)
+                        Text(InnCandidateInfo.role[id] ?? "").font(InnFont.ui(12)).foregroundColor(Color(hex: 0xEBC6A2))
+                    }.lineLimit(1).minimumScaleFactor(0.75)
+                    if let skill {
+                        Text(skill.name).font(InnFont.ui(12, bold: true)).foregroundColor(InfoInk.gold).lineLimit(1)
+                        if roomy {
+                            numberedText(SkillBook.parts(skill.text).joined(separator: "\n"), color: InfoInk.soft).multilineTextAlignment(.center).lineSpacing(2).lineLimit(4).minimumScaleFactor(0.75)
+                                .padding(.horizontal, 6).frame(maxHeight: .infinity, alignment: .top)
+                        }
+                    }
                 }
-                .padding([.horizontal, .top], 5)
+                .padding([.horizontal, .top], 5).padding(.bottom, 7)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .contentShape(Rectangle())
             }.buttonStyle(.plain).disabled(locked)
-            Rectangle().fill(Color(hex: 0x6B4B44)).frame(height: 1).padding(.horizontal, 7)
             Button(action: onDetail) {
-                Text("상세 ↗").font(InnFont.ui(13)).foregroundColor(screenPaper).frame(maxWidth: .infinity, minHeight: 40).contentShape(Rectangle())
+                Text("상세").font(InnFont.ui(12, bold: true)).foregroundColor(InnInk.cream).padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Skin("ui_tag", inset: 5, mode: .stretch))
+                    .padding(9).frame(minWidth: 44, minHeight: 44, alignment: .topTrailing).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel("\(innDisplayName(id)) 상세 보기")
         }
         .frame(width: max(0, width), height: max(0, height))
@@ -852,51 +837,34 @@ struct InnCandidateCard: View {
     }
 }
 
-/// Framed note over a dimmed screen. Closes with the button or a tap outside.
-struct InnNote<Lines: View>: View {
-    let title: String
+/// One guest on a page: who, what the skill and the synergy do, and the way 소망 → 소원 → 인연.
+struct InnCandidateDetail: View {
+    let id: String
+    var since = 1                   // first night the guest would fight in
+    var party: [String] = []        // guests already there: the synergy shows how many it would have
     let close: () -> Void
-    @ViewBuilder var lines: () -> Lines
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.6).ignoresSafeArea().onTapGesture(perform: close)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(title).font(InnFont.ui(18, bold: true))
-                    Spacer()
-                    InnButton(title: "닫기", action: close)
-                }
-                ViewThatFits(in: .vertical) {
-                    VStack(alignment: .leading, spacing: 6) { lines() }
-                    ScrollView { VStack(alignment: .leading, spacing: 6) { lines() } }
-                }
+        InnModal(title: innDisplayName(id), width: 740, close: close) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(spacing: 6) {
+                    GuestIdleSprite(id: id, height: 104)
+                    ThemeTags(id: id, front: true)
+                    Text(InnCandidateInfo.role[id] ?? "").font(InnFont.ui(12)).foregroundColor(screenPaper).lineLimit(1).minimumScaleFactor(0.8)
+                }.frame(width: 104)
+                VStack(alignment: .leading, spacing: 8) {
+                    SkillBox(id: id, front: true)
+                    if let t = SkillBook.theme(id, front: true) { SynergyBox(theme: t, have: min(3, SkillBook.themeCounts(party + [id])[t] ?? 1)) }
+                }.frame(maxWidth: .infinity)
+                WishSteps(member: PartyMember(id: id, hpFrac: 1, since: since), progress: false).frame(maxWidth: .infinity)
             }
-            .foregroundColor(InnInk.cream)
-            .padding(14).frame(maxWidth: 440)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x2B2026)))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0xA77D57), lineWidth: 1).allowsHitTesting(false))
-            .padding(16)
         }
     }
 }
 
-struct InnCandidateDetail: View {
-    let id: String
-    var since = 1        // first night the guest would fight in
-    let close: () -> Void
-    var body: some View {
-        InnNote(title: innDisplayName(id), close: close) {
-            if let r = InnCandidateInfo.role[id] { Text(r).font(InnFont.ui(13)).foregroundColor(screenPaper) }
-            if let s = SkillBook.skill(id, front: true) {
-                Text("스킬 · \(s.name) (마나 \(Int(s.mana)))").font(InnFont.ui(14, bold: true)).foregroundColor(screenGold)
-                Text(s.text).font(InnFont.ui(13)).fixedSize(horizontal: false, vertical: true)
-            }
-            if let t = SkillBook.theme(id, front: true) {
-                Text("시너지 " + t.name + " · 2명: " + t.textTwo).font(InnFont.ui(13)).fixedSize(horizontal: false, vertical: true)
-            }
-            BondLine(member: PartyMember(id: id, hpFrac: 1, since: since), showProgress: false)
-        }
-    }
+/// "사서" + 이/가 -> "사서가", "음유시인" -> "음유시인이": looks at the last letter's final consonant.
+func josa(_ word: String, _ closed: String, _ open: String) -> String {
+    guard let u = word.unicodeScalars.last?.value, (0xAC00...0xD7A3).contains(u) else { return word + open }
+    return word + ((u - 0xAC00) % 28 == 0 ? open : closed)
 }
 
 func innDisplayName(_ id: String) -> String { BattleScene.specs[id]?.name ?? id }

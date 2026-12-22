@@ -37,6 +37,7 @@ assets/
       sheets/  cuts/  frames.json                     (동일 규칙, 일러 없음)
   backgrounds/             전투·여관 배경 (납품 대기, docs/07 참고) [GPT]
   ui/  ui/native/          UI 부품, 앱에 들어가는 작은 도트
+  ui/skin/                 카드 틀·창·버튼·배경·카드 아이콘. `node tools/art/gen_ui.js`가 자동 생성(직접 고치지 않음). 창은 모두 `InnSkin.swift`의 `InnModal`·`InnAsk`로 띄운다 [Claude]
   fx/                      이펙트 시트 (아직 없음)
   title/                   타이틀 원화·로고·열쇠구멍 전환용
   audio/                   BGM·효과음 (tools/audio/make_audio.js로 생성) [Claude]
@@ -59,12 +60,23 @@ assets/
 - 눈으로 보는 곳: `docs/battle-preview/fx-compare.html` (앱에 들어간 이펙트를 모두 재생).
 - 고친 뒤 `node tools/art/bake_fx.js` → `assets/fx/baked/`의 그림과 표, `ios/native-assets.txt`의 `fxb_` 줄이 새로 써진다. `node tools/art/check_fx.js all`로 확인한다.
 - 앱에서 트는 코드는 `BattleFx.swift`(시트와 재생)와 `BattleScene.swift`의 `fx(...)`. `baked/` 안의 그림을 손으로 고치지 않는다.
-- 오크 전사·샤먼·대장의 `cuts/`는 동작마다 그린 시트다. 전사와 샤먼은 컷 안에 작게 그려져 있어 화면 키를 `tools/art/gen_monster_art.swift`의 `tall`에서 정한다.
 
-## 몬스터·문 화풍 시안 (Claude, 2026-12-22. 앱에는 아직 넣지 않음)
+## 몬스터·문 화풍 시안 (Claude, 2026-12-22. 앱에 적용함)
 
 - 보는 곳: `docs/battle-preview/style-compare.html` (지금과 시안을 나란히 재생). 몬스터 30종, 보스 11종, 방문 12종.
 - 슬라임 3종·슬라임킹과 문은 코드로 새로 그렸다: `style-draw.js`, `style-doors.js`.
 - 새벽 문 수호자는 입체로 깎아 도트로 굽는다: `node tools/art/guardian_render.js` (페이즈 3개, 전환 동작 2개, 약 1분).
 - 나머지 36종은 앱 원화를 손님과 같은 점 크기로 다시 찍는다: `node tools/art/restyle_monsters.js [이름…]`. 원화나 화면 높이(`MonsterArt.swift`)가 바뀌면 표의 `h`를 맞추고 다시 돌린다.
 - 구운 시트는 `docs/battle-preview/style-monsters/`. 손으로 고치지 않는다.
+- 앱에 넣기: `node tools/art/pack_monsters.js` → `assets/monsters/<이름>/pixel/`, `assets/doors/`, `MonsterArt.swift`, `ios/native-assets.txt`의 몬스터·문 줄이 새로 써진다. 이어서 `swift tools/art/gen_body_width.swift`.
+- 예전 문 그림은 `docs/battle-preview/old-doors/` (비교 페이지용).
+
+## 손님 도트 통일안 (앱에 적용함)
+
+- 규격, 키, 새 그림 넣는 순서는 [42번 문서](42_GUEST_ART_UNIFIED.md)를 본다.
+- 바꾸기 전 그림은 `assets/characters/old/<id>/`에 그대로 있다. `unify_guests.js`가 이 그림을 읽으므로 지우지 않는다.
+- 앱에 넣기: `node tools/art/apply_guests.js` → `assets/characters/<id>/`와 `GuestArt.swift`가 새로 써진다. 이어서 `swift tools/art/gen_body_width.swift`.
+
+- `assets/test/characters/_cutout/`: 원화에서 인물만 오린 그림. `tools/art/cutout.swift`로 만듭니다.
+- `docs/guest-preview/index.html`, `game/`: **인게임 통일안**. `tools/art/unify_guests.js`가 `assets/characters/old/<id>/cuts/`의 인게임 그림을 여관주인 기준으로 외곽선·점 크기·머리 비율·색감을 맞춰 만듭니다. 도공·배달부·뱃사공·음유시인은 16자세 시트(`poses/sheet16/<id>.png`)를 `tools/art/cut_sheet16.js`로 자릅니다. `poses/<id>.png`와 `cut_poses.js`는 예전 6자세용입니다.
+- `docs/guest-preview/<id>.png`, `<id>2.png`, `bust/`: `tools/art/gen_guests.js`가 일러에서 만든 그림. 인게임에는 쓰지 않기로 했고, 타이틀·아이콘 시안에만 씁니다.
