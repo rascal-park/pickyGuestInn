@@ -35,6 +35,9 @@ struct BattleScreen: View {
         ZStack {
             SpriteView(scene: battle).ignoresSafeArea()
             if journey.step == .fight && battle.phase == .fight { hud }
+            else if journey.step == .fight, let l = battle.line {       // last words after the win: the rest of the HUD is gone
+                VStack { Spacer(); bossLine(l) }.padding(.bottom, 40).foregroundColor(.white)
+            }
             switch journey.step {
             case .prepare: prepare
             case .reward: reward

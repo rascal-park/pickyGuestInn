@@ -1318,6 +1318,11 @@ b_dragon_breath_2.png assets/characters/dragon/cuts/breath_2.png
 fx_atk_dragon.png assets/fx/fx_atk_dragon@3x.png
 fx_atk_dragon_hit.png assets/fx/fx_atk_dragon_hit@3x.png
 fx_atk_tailor_hit.png assets/fx/fx_atk_tailor_hit@3x.png
+fx_atk_swordsman_hit.png assets/fx/fx_atk_swordsman_hit@3x.png
+fx_atk_potter_hit.png assets/fx/fx_atk_potter_hit@3x.png
+fx_atk_giant_hit.png assets/fx/fx_atk_giant_hit@3x.png
+fx_atk_cook_hit.png assets/fx/fx_atk_cook_hit@3x.png
+fx_atk_bathkeeper_hit.png assets/fx/fx_atk_bathkeeper_hit@3x.png
 fx_atk_bard.png assets/fx/fx_atk_bard@3x.png
 fx_atk_bard_hit.png assets/fx/fx_atk_bard_hit@3x.png
 fx_atk_clockmaker.png assets/fx/fx_atk_clockmaker@3x.png
