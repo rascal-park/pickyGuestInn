@@ -1,0 +1,18 @@
+{
+  "roles": { "graveyard": "abc", "antNest": "abc", "wolfDen": "bac", "mushroom": "abc", "plains": "abc", "mountain": "abc", "dock": "abc", "clocktower": "abc", "abyss": "bac" },
+  "first": 1.1,
+  "boss12": 1.5,
+  "nights": {
+    "2": { "name": "첫 방", "waves": ["llhr"], "k": 1.5 },
+    "3": { "name": "뒤에서 쏘는 밤", "waves": ["lhrr"], "k": 1.55 },
+    "4": { "name": "첫 문지기", "waves": ["llr"], "k": 1.55 },
+    "5": { "name": "떼로 오는 밤", "waves": ["lllr"], "k": 1.6 },
+    "6": { "name": "단단한 밤", "waves": ["hhhr"], "k": 1.45 },
+    "7": { "name": "긴 밤", "waves": ["llr", "lhrr"], "k": 1.55 },
+    "8": { "name": "둘째 문지기", "waves": ["lhr"], "k": 1.65 },
+    "9": { "name": "앞뒤로 조이는 밤", "waves": ["hhrr"], "k": 1.45 },
+    "10": { "name": "마지막 준비", "waves": ["lhr", "hhlr"], "k": 1.4 },
+    "11": { "name": "셋째 문지기", "waves": ["hlr"], "k": 1.6 },
+    "12": { "name": "새벽 문", "k": 1.5 }
+  }
+}
