@@ -175,8 +175,8 @@ struct InnRecruitScreen: View {
             VStack(alignment: .leading, spacing: 3) {
                 if full && leaving == nil { Text("떠날 손님을 고르면 변화가 보입니다.").font(.system(size: 12)).foregroundColor(.gray) }
                 else if d.gain.isEmpty && d.lose.isEmpty { Text("시너지 변화 없음").font(.system(size: 12)).foregroundColor(.gray) }
-                if let id = picked, let b = InnBond.table[id], !(full && leaving == nil) { Text("▲ 인연 · " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(.green) }
-                if full, let l = leaving, l < journey.party.count, let b = InnBond.table[journey.party[l].id] { Text("▼ 인연 · " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(.red) }
+                if let id = picked, let b = SkillBook.bonds[id], !(full && leaving == nil) { Text("소원을 이루면 인연 · " + b.name).font(.system(size: 12)).foregroundColor(screenPaper) }
+                if full, let l = leaving, l < journey.party.count, journey.party[l].grown, let b = SkillBook.bonds[journey.party[l].id] { Text("▼ 열린 인연 · " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(.red) }
                 ForEach(d.gain, id: \.self) { Text("▲ " + $0).font(.system(size: 12, weight: .bold)).foregroundColor(.green) }
                 ForEach(d.lose, id: \.self) { Text("▼ " + $0).font(.system(size: 12, weight: .bold)).foregroundColor(.red) }
             }.frame(maxWidth: .infinity, alignment: .leading)
@@ -186,31 +186,30 @@ struct InnRecruitScreen: View {
     }
 }
 
-/// 영입 후보 카드의 역할·대표 스킬 (docs/selection-preview/preview.js `guests` 기준; 시안에 없는 손님은 전투 스킬명으로 대체).
+/// 영입 후보 카드의 시너지·역할·스킬 이름. 스킬 설명은 상세에서 SkillBook 표를 그대로 보여 준다.
 enum InnCandidateInfo {
-    /// preview.js `guests` 16명 전원 (hunter = Guest.hunt).
-    private static let table: [String: (role: String, skill: String)] = [
-        "giant": ("방어 · 앞열 전용", "받는 피해 감소"),
-        "hunter": ("원거리 공격", "마녀와 함께라면 화살로 점화"),
-        "bathkeeper": ("회복 지원", "밤 시작 시 파티 회복"),
-        "witch": ("범위 마법", "표적 주변에 마법 피해"),
-        "tailor": ("방벽 지원", "동료에게 방벽 부여"),
-        "swordsman": ("근접 공격", "처치 후 다음 공격 강화"),
-        "clockmaker": ("가속 지원", "동료 한 명의 공격 가속"),
-        "bard": ("공격 지원", "공격할 때마다 아군 공격 강화"),
-        "cook": ("회복 지원", "가장 다친 동료에게 식사"),
-        "librarian": ("표식 지원", "표식이 찍힌 적은 피해 증가"),
-        "potter": ("방어", "적 무리마다 자신에게 방벽"),
-        "courier": ("빠른 공격", "처치 후 다음 공격이 빨라짐"),
-        "ferryman": ("공격 · 인연 강화", "루미에 인연으로 다음 공격 강화"),
-        "guide": ("인연 회복", "루미에 인연으로 아군 회복"),
-        "rabbit": ("회피", "적이 쓰러지면 회피 준비"),
-        "dragon": ("범위 화염", "세 번째 공격으로 범위 화상"),
+    private static let roles: [String: String] = [
+        "giant": "방어 · 큰 몸집",
+        "hunter": "원거리 공격",
+        "bathkeeper": "회복 지원",
+        "witch": "범위 마법",
+        "tailor": "방벽 지원",
+        "swordsman": "근접 공격",
+        "clockmaker": "마나 지원",
+        "bard": "공격 지원",
+        "cook": "회복 지원",
+        "librarian": "표식 마법",
+        "potter": "방어",
+        "courier": "연속 공격",
+        "ferryman": "공격 · 회복",
+        "guide": "지휘 · 회복",
+        "rabbit": "암살 · 회피",
+        "dragon": "범위 화염",
     ]
-    static let role: [String: String] = table.mapValues { $0.role }
-    static func skill(_ id: String) -> String {
-        table[id]?.skill ?? Guest(rawValue: id == "hunter" ? "hunt" : id)?.skillName ?? ""
-    }
+    static let role: [String: String] = Dictionary(uniqueKeysWithValues: roles.map { id, text in
+        (id, (SkillBook.theme(id, front: true)?.name ?? "") + " · " + text)
+    })
+    static func skill(_ id: String) -> String { SkillBook.skill(id, front: true)?.name ?? "" }
 }
 
 // MARK: lineup
@@ -239,6 +238,7 @@ struct InnLineupScreen: View {
                 InnButton(title: "배치 저장", kind: .primary, enabled: box.isDirty) { save() }
             }
         })
+        .overlay { if showOwned { OwnedItemsPanel(journey: journey) { showOwned = false } } }
         .onAppear {
             box = DraftBox(journey.party); history = []
             if highlightId != nil {
@@ -255,22 +255,12 @@ struct InnLineupScreen: View {
 
     /// 막힌 이유를 알려 준다 (조용히 무시하지 않음).
     private func blockReason(_ a: Int, _ b: Int) -> String {
-        let ida = draft[a].id, idb = b < draft.count ? draft[b].id : ""
         if b >= draft.count { return "빈 자리는 영입으로 채워집니다. 손님을 영입하면 사용할 수 있어요." }
-        if ida == "innkeeper" || idb == "innkeeper" { return "루미에는 반대 열로만 옮길 수 있어요." }
-        if ida == "giant" || idb == "giant" { return "거인은 뒷열에 설 수 없어요." }
         return "그 자리로는 옮길 수 없어요."
     }
 
-    /// The innkeeper only crosses to the other row; the giant never stands in the back row.
-    private func canMove(_ a: Int, to b: Int) -> Bool {
-        guard a != b else { return false }
-        let ida = draft[a].id, idb = b < draft.count ? draft[b].id : ""
-        if ida == "innkeeper" || idb == "innkeeper" { return (a < 2) != (b < 2) }
-        if ida == "giant" && b >= 2 { return false }
-        if idb == "giant" && a >= 2 { return false }
-        return true
-    }
+    /// Everyone may stand anywhere (docs/31): the row only changes who is hit first and which side of Lumière fights.
+    private func canMove(_ a: Int, to b: Int) -> Bool { a != b && a < draft.count && b < draft.count }
 
     private func tap(_ i: Int) {
         notice = nil
@@ -310,15 +300,20 @@ struct InnLineupScreen: View {
     // 시너지(황동)·인연(청록) 칩: 이름만 표시, 누르고 있는 동안만 상세 오버레이 (대표님 지시). 판정은 JourneyState.activeEffects 하나만 사용.
     // 오버레이 크기·누름 시간은 GPT 시안 확정 전 임시값.
     @State private var pressed: JourneyState.ActiveEffect?
+    @State private var showOwned = false
 
     private var effectPanel: some View {
-        let effects = JourneyState.activeEffects(for: draft.map { $0.id })
+        let effects = JourneyState.activeEffects(for: draft)
         let syn = effects.filter { $0.kind == .synergy }, bond = effects.filter { $0.kind == .bond }
         return ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 chipGroup("시너지", syn, color: screenGold)
                 chipGroup("인연", bond, color: Color(red: 0.3, green: 0.8, blue: 0.75))
                 Text("칩을 누르고 있으면 상세가 보입니다.").font(.system(size: 11)).foregroundColor(.gray)
+                Button { showOwned = true } label: {
+                    Text("가진 것").font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity, minHeight: 40)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.14)))
+                }.buttonStyle(.plain)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(8).background(RoundedRectangle(cornerRadius: 10).fill(screenPanel))
@@ -356,9 +351,16 @@ struct InnLineupScreen: View {
         }
     }
 
+    /// Second line of a slot: synergy, then the wish progress or the open bond.
+    private func cellNote(_ m: PartyMember, front: Bool) -> String {
+        let theme = SkillBook.theme(m.id, front: front)?.name ?? ""
+        if m.id == "innkeeper" { return theme + " · " + (front ? "열쇠로 지킴" : "랜턴으로 공격") }
+        if m.grown { return theme + " · 인연 열림" }
+        return theme + (JourneyState.wishProgress(m).map { " · 소원 " + $0 } ?? "")
+    }
+
     private func cell(_ s: Int) -> some View {
         let m: PartyMember? = s < draft.count ? draft[s] : nil
-        let keeper = m?.id == "innkeeper"
         let target = from.map { canMove($0, to: s) } ?? false
         let fresh = flash && m != nil && m?.id == highlightId
         return Button { tap(s) } label: {
@@ -368,11 +370,7 @@ struct InnLineupScreen: View {
                     Text(m.map { BattleScene.specs[$0.id]?.name ?? $0.id } ?? "빈 자리").font(.system(size: 14, weight: .bold))
                     if let m {
                         ProgressView(value: Double(m.hpFrac)).tint(.green)
-                        if keeper {
-                            Text((s < 2 ? "열쇠 · 공격 ×0.7 체력 ×1.3" : "랜턴 · 공격 ×1.4 체력 ×0.8")).font(.system(size: 11)).foregroundColor(screenGold).lineLimit(1).minimumScaleFactor(0.7)
-                        } else {
-                            Text(s < 2 ? "앞열" : "뒷열").font(.system(size: 11)).foregroundColor(.gray)
-                        }
+                        Text(cellNote(m, front: s < 2)).font(.system(size: 11)).foregroundColor(m.grown || m.id == "innkeeper" ? screenGold : .gray).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
             }
@@ -475,7 +473,7 @@ struct InnShopScreen: View {
     private func productCell(_ id: String, width: CGFloat) -> some View {
         let c = ShopData.card(id), r = ShopData.relic(id)
         let gid = id.hasPrefix("g_") ? String(id.dropFirst(2)) : nil
-        let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? ("소원 · " + (JourneyState.wishText[gid!] ?? "")) : (c?.text ?? r?.text ?? "")))
+        let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? ((InnCandidateInfo.role[gid!] ?? "") + "\n" + InnCandidateInfo.skill(gid!)) : (c?.text ?? r?.text ?? "")))
         let kind = gid != nil ? "손님" : (c != nil ? (c!.rare ? "희귀 카드" : "카드") : (r != nil ? "소품" : "회복"))
         let full = isFull(id), price = journey.price(id), list = journey.listPrice(id), ok = canBuy(id), sel = selected == id
         return Button { selected = id; result = nil } label: {
@@ -484,9 +482,9 @@ struct InnShopScreen: View {
                 ZStack {
                     if let gid { GuestIdleSprite(id: gid, height: 52) }
                     else if let img = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id) {
-                        Image(decorative: img, scale: 1).resizable().interpolation(.none).scaledToFit().padding(4)
+                        Image(decorative: img, scale: 1).interpolation(.high).resizable().scaledToFit().padding(4)
                     } else if id.hasPrefix("heal") {
-                        Text("✚").font(.system(size: 28 * k)).foregroundColor(Color(hex: 0xB4D69D))
+                        ItemGlyph(id: id, size: 48)
                     }
                 }.frame(width: k > 1.3 ? 44 : 56, height: k > 1.3 ? 44 : 56)
                 .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: 0x201720)))
@@ -543,28 +541,6 @@ struct InnHubScreen: View {
             InnButton(title: "다음 밤", kind: .primary) { journey.openDoors() }
         })
     }
-}
-
-// MARK: 여관 인연 문구 (docs/25). 효과 코드는 BattleScene.fireBonds — 둘을 같이 고칠 것.
-enum InnBond {
-    static let table: [String: (name: String, text: String)] = [
-        "tailor": ("바늘 방벽", "방벽 8% · 파괴 시 적 2명"),
-        "giant": ("든든한 등", "방벽 8% · 적 하나 0.5초 멈춤"),
-        "potter": ("두 겹 굽기", "방벽 8% · 기존 방벽에 4% 추가"),
-        "swordsman": ("맞댄 칼과 열쇠", "방벽 8% · 다음 공격 피해 +20%"),
-        "bathkeeper": ("온탕의 온기", "방벽 8% · 다친 아군 회복 3%"),
-        "hunter": ("열쇠구멍 조준", "다음 화살 +50% · 불붙으면 +20% 추가"),
-        "witch": ("등불 폭발", "다음 폭발 피해 +50%"),
-        "librarian": ("불씨 색인", "불붙은 적에 다음 공격 피해 +50%"),
-        "dragon": ("한 모금 불", "다음 공격 +50% · 불 1초 연장"),
-        "ferryman": ("등불 따라 젓는 노", "루미에와 같은 적 · 다음 공격 +50%"),
-        "cook": ("한 입 더", "전원 회복 3% · 대기 −0.3초"),
-        "bard": ("문 앞 합창", "전원 회복 3% · 노래 중첩 +1"),
-        "clockmaker": ("맞물린 톱니", "전원 회복 3% · 적 전체 0.3초 멈춤"),
-        "guide": ("먼 등불", "전원 회복 3%"),
-        "courier": ("급행 배달", "가속 +1단 · 루미에 대기 −0.2초"),
-        "rabbit": ("깡총 응급처치", "체력 ≤50% 다음 피격 회피 · 그 외 회복 3%"),
-    ]
 }
 
 // MARK: night 1 prepare (full screen, 2 steps)
@@ -756,10 +732,14 @@ struct InnCandidateDetail: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(innDisplayName(id)).font(.system(size: 14, weight: .bold)).foregroundColor(screenGold)
-            if let w = JourneyState.wishText[id] { Text("소원 · " + w).font(.system(size: 12)).foregroundColor(screenPaper) }
-            if let b = InnBond.table[id] {
-                Text("◇ " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(screenGold)
-                Text(b.text).font(.system(size: 12)).foregroundColor(screenPaper)
+            if let r = InnCandidateInfo.role[id] { Text(r).font(.system(size: 12)).foregroundColor(screenPaper) }
+            if let s = SkillBook.skill(id, front: true) {
+                Text("스킬 · \(s.name) (마나 \(Int(s.mana)))").font(.system(size: 13, weight: .bold)).foregroundColor(screenGold)
+                Text(s.text).font(.system(size: 12)).foregroundColor(screenPaper).fixedSize(horizontal: false, vertical: true)
+            }
+            BondLine(id: id, open: false, progress: nil)
+            if let t = SkillBook.theme(id, front: true) {
+                Text("시너지 " + t.name + " · 2명: " + t.textTwo).font(.system(size: 12)).foregroundColor(screenPaper).fixedSize(horizontal: false, vertical: true)
             }
         }
         .multilineTextAlignment(.center).padding(12).frame(maxWidth: 320)

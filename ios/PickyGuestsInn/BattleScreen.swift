@@ -11,6 +11,7 @@ struct BattleScreen: View {
     @StateObject private var battle = BattleScene(size: CGSize(width: 667, height: 375))
     @StateObject private var journey = JourneyState()
     @State private var showPause = false
+    @State private var showOwned = false
     @State private var confirmQuit = false
     @State private var showSettings = false
     @AppStorage(InnSound.musicKey) private var musicOn = true
@@ -61,9 +62,9 @@ struct BattleScreen: View {
         .background(Color.black)
         .onAppear {
             InnSound.music(.camp)
-            battle.onFinish = { win, hp, wishes in
+            battle.onFinish = { win, hp, wishes, progress in
                 let curfew = battle.curfewWon
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if curfew { journey.gold += 25 }; journey.fightEnded(win: win, hp: hp, wishes: wishes) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if curfew { journey.gold += 25 }; journey.fightEnded(win: win, hp: hp, wishes: wishes, progress: progress) }
             }
             if resume { journey.resume() }
             if let test { openTest(test) }
@@ -167,17 +168,6 @@ struct BattleScreen: View {
 
     private var chipRow: some View {
         HStack(spacing: 6) {
-            if journey.ids.contains(where: { InnBond.table[$0] != nil }) {
-                HStack(spacing: 4) {
-                    Text("◇ 인연").font(.system(size: 11, weight: .bold))
-                    ForEach(0..<4, id: \.self) { Text($0 < battle.bondCount ? "●" : "○").font(.system(size: 11)) }
-                    Text(battle.bondHalted ? "정지" : "\(battle.bondCount)/4").font(.system(size: 11))
-                }
-                .foregroundColor(Color(red: 0.75, green: 0.95, blue: 0.92)).padding(.horizontal, 8).frame(height: 24)
-                .background(Capsule().fill(Color(red: 0.05, green: 0.22, blue: 0.22).opacity(Self.hudAlpha + 0.1)))
-                .overlay(Capsule().stroke(Color(red: 0.35, green: 0.85, blue: 0.8).opacity(0.7), lineWidth: 1))
-                .accessibilityLabel("여관 인연, 공격 4회 중 \(battle.bondCount)회")
-            }
             synergyChips(JourneyState.synergyProgress(for: journey.ids), lit: battle.litSynergies, compact: true)
             Spacer(minLength: 0)
         }
@@ -194,7 +184,7 @@ struct BattleScreen: View {
                         HStack(spacing: 4) {
                             Text(m.name + " · " + (m.row == 0 ? "앞열" : "뒷열")).font(.system(size: 11, weight: .bold)).lineLimit(1)
                             Spacer(minLength: 0)
-                            Text(!m.alive ? "전투 불능" : (m.sealed ? "봉인" : (m.broke ? "방벽 파괴" : ""))).font(.system(size: 10, weight: .bold)).foregroundColor(.orange)
+                            slotState(m)
                         }
                         HStack(spacing: 4) {
                             Text("\(m.hp)/\(m.maxHp)").font(.system(size: 11).monospacedDigit())
@@ -211,15 +201,17 @@ struct BattleScreen: View {
                                     .frame(width: g.size.width * CGFloat(m.maxHp > 0 ? min(1, max(0, Double(m.hp) / Double(m.maxHp))) : 0))
                             }
                         }.frame(height: 4)
+                        manaBar(m)
                     }
                     .opacity(m.alive ? 1 : 0.6)
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(m.name), \(m.row == 0 ? "앞열" : "뒷열"), 체력 \(m.hp) / \(m.maxHp)" + (m.shield > 0 ? ", 방벽 \(m.shield)" : "") + (m.alive ? "" : ", 전투 불능"))
+                    .accessibilityLabel("\(m.name), \(m.row == 0 ? "앞열" : "뒷열"), 체력 \(m.hp) / \(m.maxHp), 마나 \(m.mana) / \(m.manaMax)" + (m.shield > 0 ? ", 방벽 \(m.shield)" : "") + (m.alive ? "" : ", 전투 불능"))
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("빈자리").font(.system(size: 11)).foregroundColor(.gray)
                         Text(" ").font(.system(size: 11))
                         Capsule().fill(Color.white.opacity(0.08)).frame(height: 4)
+                        Capsule().fill(Color.white.opacity(0.08)).frame(height: 3)
                     }
                 }
             }
@@ -229,6 +221,27 @@ struct BattleScreen: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.12, green: 0.08, blue: 0.05).opacity(Self.hudAlpha)))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.80, green: 0.62, blue: 0.28).opacity(0.45), lineWidth: 1))
         .frame(maxWidth: .infinity)
+    }
+
+    /// Right end of a slot: trouble first, otherwise the open bond or the wish progress.
+    @ViewBuilder private func slotState(_ m: BattleScene.PartySlot) -> some View {
+        if !m.alive || m.sealed || m.broke {
+            Text(!m.alive ? "전투 불능" : (m.sealed ? "봉인" : "방벽 파괴")).font(.system(size: 10, weight: .bold)).foregroundColor(.orange)
+        } else if m.grown {
+            Text("인연").font(.system(size: 10, weight: .bold)).foregroundColor(Color(red: 0.96, green: 0.81, blue: 0.51))
+        } else if !m.wish.isEmpty {
+            Text("소원 " + m.wish).font(.system(size: 10).monospacedDigit()).foregroundColor(paper.opacity(0.75))
+        }
+    }
+
+    private func manaBar(_ m: BattleScene.PartySlot) -> some View {
+        let ratio = m.manaMax > 0 ? min(1, Double(m.mana) / Double(m.manaMax)) : 0
+        return GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.15))
+                Capsule().fill(Color(red: 0.38, green: 0.62, blue: 0.98)).frame(width: g.size.width * CGFloat(ratio))
+            }
+        }.frame(height: 3)
     }
 
     // MARK: night 1 prepare (full screen: InnPrepareScreen in InnScreens.swift)
@@ -488,7 +501,7 @@ struct BattleScreen: View {
         return HStack(spacing: 4) {
             ForEach(list) { s in
                 let flash = fired.contains(s.name)
-                Text(s.name)
+                Text(s.label)
                     .font(.system(size: compact ? 11 : 12, weight: s.lit ? .heavy : .regular))
                     .foregroundColor(s.lit ? Color(red: 0.12, green: 0.08, blue: 0.04) : .white)
                     .padding(.horizontal, 8).padding(.vertical, 4)
@@ -508,7 +521,7 @@ struct BattleScreen: View {
                                 let minX = g.frame(in: .global).minX
                                 let w = UIScreen.main.bounds.width
                                 let dx = max(8 - minX, min(0, w - 8 - 190 - minX))
-                                Text(s.lit ? s.text : "\(s.missing.joined(separator: ", "))이(가) 있으면 켜집니다. " + s.text)
+                                Text(s.name + " · " + s.text)
                                     .font(.system(size: 11)).foregroundColor(paper)
                                     .padding(8).frame(width: 190, alignment: .leading)
                                     .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.92)))
@@ -553,6 +566,7 @@ struct BattleScreen: View {
             .frame(width: 300).frame(maxHeight: 340).foregroundColor(.white)
             .background(RoundedRectangle(cornerRadius: 10).fill(wood))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(brass, lineWidth: 1))
+            if showOwned { OwnedItemsPanel(journey: journey) { showOwned = false } }
         }
     }
 
@@ -578,6 +592,7 @@ struct BattleScreen: View {
                         HStack(spacing: 16) {
                             Button("계속하기") { closePause() }.buttonStyle(.borderedProminent).tint(brass)
                             Button("설정") { showSettings = true }.buttonStyle(.bordered).tint(brass)
+                            Button("가진 것") { showOwned = true }.buttonStyle(.bordered).tint(brass)
                         }.frame(minHeight: 44)
                         Divider().background(brass.opacity(0.5))
                         HStack { Spacer()

@@ -32,6 +32,41 @@ enum JourneyCheck {
         }
         // Pool sanity: 16 guests, innkeeper not among them.
         precondition(JourneyState.guestPool.count == 16 && !JourneyState.guestPool.contains("innkeeper"))
+        // docs/31: tables are complete and every guest belongs to exactly one synergy with four members.
+        for id in JourneyState.guestPool {
+            precondition(SkillBook.skill(id, front: true) != nil && SkillBook.wishes[id] != nil && SkillBook.bonds[id] != nil, "missing skill, wish or bond: " + id)
+            precondition(SkillBook.theme(id, front: true) != nil && SkillBook.theme(id, front: true) == SkillBook.theme(id, front: false), "synergy must not depend on the row: " + id)
+        }
+        for t in InnTheme.allCases { precondition(SkillBook.members(of: t).count == 4, "four guests per synergy") }
+
+        // Lumière counts as 방벽 in front and as 불씨 in the back.
+        precondition(JourneyState.has("방벽", ["innkeeper", "tailor", "hunter"]) && !JourneyState.has("불씨", ["innkeeper", "tailor", "hunter"]))
+        precondition(JourneyState.has("불씨", ["tailor", "cook", "innkeeper", "hunter"]) && !JourneyState.has("방벽", ["tailor", "cook", "innkeeper", "hunter"]))
+
+        // The giant may stand in the back row now.
+        let g = JourneyState()
+        g.party = ["innkeeper", "tailor", "giant", "cook"].map { PartyMember(id: $0, hpFrac: 1) }
+        g.picking = 1; g.tapSlot(3)
+        precondition(g.party.map(\.id) == ["innkeeper", "cook", "giant", "tailor"], "nobody is moved to the front")
+
+        // Wish progress is kept between nights and the bond opens once.
+        let w = JourneyState()
+        w.party = [PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "hunter", hpFrac: 1)]
+        w.fightEnded(win: true, hp: [:], wishes: [], progress: ["hunter": 3])
+        precondition(w.party[1].wish == 3 && !w.party[1].grown && JourneyState.wishProgress(w.party[1]) == "3/5", "progress must be kept")
+        w.fightEnded(win: true, hp: [:], wishes: ["hunter"], progress: ["hunter": 5])
+        precondition(w.party[1].grown && w.newWishes == ["hunter"] && JourneyState.wishProgress(w.party[1]) == nil, "bond must open")
+
+        // A save written before wishes had progress still loads.
+        let old = Data("{\"id\":\"hunter\",\"hpFrac\":1,\"grown\":false}".utf8)
+        precondition((try? JSONDecoder().decode(PartyMember.self, from: old))?.wish == nil && (try? JSONDecoder().decode(PartyMember.self, from: old)) != nil)
+
+        // Cards and relics: ids are unique, synergy cards name a real synergy, every guest has a skill card.
+        let all = ShopData.allCards.map(\.id) + ShopData.allRelics.map(\.id)
+        precondition(Set(all).count == all.count, "duplicate card or relic id")
+        let names = Set(InnTheme.allCases.map(\.name))
+        for c in ShopData.allCards { if let s = c.needsSynergy { precondition(names.contains(s), "unknown synergy: " + s) } }
+        for id in JourneyState.guestPool + ["innkeeper"] { precondition(ShopData.card("gc_" + id)?.live == true, "no skill card: " + id) }
         print("Journey rules passed: full-party swap waits for a choice; innkeeper cannot leave; cancel is safe; a guest who left never returns (500 draws).")
     }
 }

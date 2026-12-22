@@ -29,6 +29,7 @@
 		A00000000000000000000071 /* BattleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000061 /* BattleScreen.swift */; };
 		A00000000000000000000F02 /* KeyholeTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000F01 /* KeyholeTransition.swift */; };
 		A00000000000000000000FB2 /* TestMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000FB1 /* TestMenu.swift */; };
+		A00000000000000000000FC2 /* SkillData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000FC1 /* SkillData.swift */; };
 		A00000000000000000000FA2 /* RewardScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000FA1 /* RewardScreen.swift */; };
 		A000000000000000000000F1 /* InnScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000000000000000000000F2 /* InnScreens.swift */; };
 		A00000000000000000000081 /* CodexData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000080 /* CodexData.swift */; };
@@ -63,6 +64,7 @@
 		A00000000000000000000061 /* BattleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleScreen.swift; sourceTree = "<group>"; };
 		A00000000000000000000F01 /* KeyholeTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyholeTransition.swift; sourceTree = "<group>"; };
 		A00000000000000000000FB1 /* TestMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestMenu.swift; sourceTree = "<group>"; };
+		A00000000000000000000FC1 /* SkillData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillData.swift; sourceTree = "<group>"; };
 		A00000000000000000000FA1 /* RewardScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewardScreen.swift; sourceTree = "<group>"; };
 		A00000000000000000000080 /* CodexData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexData.swift; sourceTree = "<group>"; };
 		A000000000000000000009F0 /* CodexRooms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexRooms.swift; sourceTree = "<group>"; };
@@ -125,6 +127,7 @@
 				A00000000000000000000F01 /* KeyholeTransition.swift */,
 				A00000000000000000000FA1 /* RewardScreen.swift */,
 				A00000000000000000000FB1 /* TestMenu.swift */,
+				A00000000000000000000FC1 /* SkillData.swift */,
 				A000000000000000000000F2 /* InnScreens.swift */,
 				A0000000000000000000000B /* Assets.xcassets */,
 				A0000000000000000000000D /* Frames.json */,
@@ -238,6 +241,7 @@
 				A00000000000000000000F02 /* KeyholeTransition.swift in Sources */,
 				A00000000000000000000FA2 /* RewardScreen.swift in Sources */,
 				A00000000000000000000FB2 /* TestMenu.swift in Sources */,
+				A00000000000000000000FC2 /* SkillData.swift in Sources */,
 				A000000000000000000000F1 /* InnScreens.swift in Sources */,
 				A00000000000000000000081 /* CodexData.swift in Sources */,
 				A000000000000000000009F1 /* CodexRooms.swift in Sources */,

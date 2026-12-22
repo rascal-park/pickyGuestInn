@@ -206,7 +206,7 @@ struct GuestbookScreen: View {
             Button { zoomed = true } label: {
                 VStack(alignment: .leading, spacing: 4 * unit) {
                     note("소원", entry.wish, unit)
-                    note("어울리는 동료", entry.partner, unit)
+                    note("같은 시너지", SkillBook.partnerLine(entry.id), unit)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -352,7 +352,7 @@ private struct GuestViewer: View {
             }
             Text(entry.note).inkText(10).fixedSize(horizontal: false, vertical: true)
             Text("소원 · " + entry.wish).inkText(10, bold: true).fixedSize(horizontal: false, vertical: true)
-            Text("어울리는 동료 · " + entry.partner).inkText(10, color: innRedInk)
+            Text("같은 시너지 · " + SkillBook.partnerLine(entry.id)).inkText(10, color: innRedInk)
             if farewelled && !entry.farewell.isEmpty {
                 Text("“" + entry.farewell + "”").inkText(10).fixedSize(horizontal: false, vertical: true)
             }

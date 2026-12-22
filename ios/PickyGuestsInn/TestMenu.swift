@@ -16,6 +16,7 @@ enum TestMode {
 enum TestStage: Hashable {
     case firstGuests, firstRelic, firstRoom
     case firstNight(boss: Bool)
+    case skills([String], bond: Bool)
     case fight(DoorKind), elite(String), boss(DoorKind)
     case rewardThree, rewardFive, rewardRelics
     case recruitFree, recruitFull, lineup
@@ -53,6 +54,18 @@ enum TestStage: Hashable {
     private static let slimeKing: [Item] = [Item(name: "슬라임킹", stage: .firstNight(boss: true))]
     private static let finale: [Item] = [Item(name: "새벽 문 (최종)", stage: .boss(.dawn))]
 
+    /// Every guest and both sides of Lumière appear once per row (first two = front row).
+    private static let teams: [(name: String, ids: [String])] = [
+        ("불씨 · 사냥꾼·마녀·용", ["dragon", "witch", "innkeeper", "hunter"]),
+        ("방벽 · 재단사·도공·거인", ["innkeeper", "giant", "potter", "tailor"]),
+        ("발걸음 · 배달부·토끼·시계공", ["innkeeper", "courier", "rabbit", "clockmaker"]),
+        ("온기 · 요리사·목욕탕지기·안내인", ["cook", "bathkeeper", "innkeeper", "guide"]),
+        ("사서·검사·음유시인", ["innkeeper", "swordsman", "librarian", "bard"]),
+        ("뱃사공·거인(뒷열)", ["innkeeper", "ferryman", "giant", "hunter"]),
+    ]
+    private static let skills: [Item] = teams.map { Item(name: $0.name, stage: .skills($0.ids, bond: false)) }
+    private static let bonds: [Item] = teams.map { Item(name: $0.name, stage: .skills($0.ids, bond: true)) }
+
     static let sections: [Section] = [
         Section(name: "출발", items: [
             Item(name: "첫 손님 고르기", stage: .firstGuests),
@@ -73,7 +86,7 @@ enum TestStage: Hashable {
         ]),
         Section(name: "문 선택", items: [
             Item(name: "문 3개", stage: .doors),
-            Item(name: "문 4개 (길잡이)", stage: .doorsFour),
+            Item(name: "문 4개 (안내인 인연)", stage: .doorsFour),
             Item(name: "문지기 문", stage: .doorBoss),
         ]),
         Section(name: "여정 결과", items: [
@@ -81,6 +94,8 @@ enum TestStage: Hashable {
             Item(name: "패배", stage: .endDefeated),
             Item(name: "포기", stage: .endForfeited),
         ]),
+        Section(name: "스킬 (인연 잠김)", items: skills),
+        Section(name: "스킬 (인연 열림)", items: bonds),
         Section(name: "전투", items: slime + fights),
         Section(name: "전투 · 정예", items: elites),
         Section(name: "전투 · 보스", items: slimeKing + bosses + finale),

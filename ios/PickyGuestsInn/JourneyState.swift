@@ -46,7 +46,8 @@ struct JourneyDoor: Identifiable, Codable {
 struct PartyMember: Equatable, Codable {
     let id: String
     var hpFrac: CGFloat       // 0 = down
-    var grown = false         // wish fulfilled in this journey: +10% HP and attack
+    var grown = false         // wish fulfilled in this journey: the bond (인연) is open
+    var wish: CGFloat? = nil  // wish progress of this journey (SkillBook.wishes goal); optional so older saves load
 }
 
 enum RewardKind: String, CaseIterable, Codable {
@@ -61,9 +62,9 @@ enum RewardKind: String, CaseIterable, Codable {
     }
     var effect: String {
         switch self {
-        case .attack: return "공격 +20%"
-        case .hp: return "최대 체력 +20%"
-        case .haste: return "공격 간격 -12%"
+        case .attack: return "공격 +12%"
+        case .hp: return "최대 체력 +12%"
+        case .haste: return "공격 간격 -8%"
         case .heal: return "전원 체력 40% 회복"
         }
     }
@@ -167,135 +168,116 @@ final class JourneyState: ObservableObject {
         party.append(PartyMember(id: id, hpFrac: 1))
         joinedIds.insert(id)
         CodexRecord.meet(id)
-        keepGiantFront()
     }
+
+    /// Some rules moved between cards and relics (docs/31 §12): look in both, so older saves keep working.
+    func owns(_ id: String) -> Bool { ruleCards.contains(id) || relics.contains(id) }
 
     var ids: [String] { party.map { $0.id } }
     var isLastNight: Bool { night == Self.totalNights }
 
-    // MARK: wishes (docs/10). Each guest has one wish checked by BattleScene at the end of a night. Once per journey.
-    static let wishText: [String: String] = [
-        "clockmaker": "한 밤에 동료의 손놀림을 4번 빠르게 해 준다",
-        "bard": "노래를 5중첩까지 쌓는다",
-        "cook": "한 밤에 밥을 3번 먹인다",
-        "swordsman": "사냥꾼보다 많이 쓰러뜨린다 (3마리 이상)",
-        "librarian": "먹물 표식이 찍힌 적을 4마리 쓰러뜨린다",
-        "potter": "방벽으로 피해 80 이상을 막아 낸다",
-        "courier": "한 밤에 3마리를 쓰러뜨린다",
-        "ferryman": "아무도 쓰러지지 않고 밤을 건넌다",
-        "giant": "피해를 120 이상 받고도 서 있는다",
-        "bathkeeper": "한 밤에 파티 체력 100을 회복시킨다",
-        "guide": "앞열 두 명이 모두 서 있는 채로 밤을 건넌다",
-        "rabbit": "회피를 3번 해낸다",
-        "dragon": "불붙은 적을 5마리 쓰러뜨린다",
-    ]
-
-    // MARK: synergies (shown before the fight and in the maintenance screen)
-    static func base(_ id: String) -> String { BattleScene.specs[id]?.base ?? id }
-    /// Synergy identity: the three second faces count as their original; every other guest counts as itself.
-    static func kin(_ id: String) -> String { id }
-
-    struct Synergy { let name: String, needs: [String], text: String, live: Bool }
-    /// `live` = the effect runs in BattleScene. The others are designed (docs/10_FUTURE_GUESTS.md) and wait for their code.
-    static let synergyTable: [Synergy] = [
-        Synergy(name: "불꽃 사냥", needs: ["hunter", "witch"], text: "사냥꾼의 3번째 화살이 불을 붙이고, 불붙은 적에게 마법이 닿으면 폭발합니다.", live: true),
-        Synergy(name: "바늘 방벽", needs: ["tailor", "innkeeper"], text: "재단사의 방벽이 깨지면 바늘이 튀어 적 2명을 찌릅니다.", live: true),
-        Synergy(name: "시간 왜곡", needs: ["clockmaker", "witch"], text: "마녀·용의 마법 간격 -25%.", live: true),
-        Synergy(name: "후렴", needs: ["bard"], text: "연쇄(폭발·바늘·파편)가 터지면 전원 공격 +10% (6초, 최대 3중첩).", live: true),
-        Synergy(name: "든든한 밥상", needs: ["cook", "tailor"], text: "방벽이 깨질 때 체력 8% 회복.", live: true),
-        Synergy(name: "쌍검 사냥", needs: ["swordsman", "hunter"], text: "처치 시 사냥꾼이 추가 화살을 쏩니다.", live: true),
-        Synergy(name: "금서", needs: ["librarian", "witch"], text: "불붙은 적 폭발 범위 +30%.", live: true),
-        Synergy(name: "파편", needs: ["potter", "tailor"], text: "방벽이 깨지면 파편이 적 2명에게 피해.", live: true),
-        Synergy(name: "속달", needs: ["courier", "hunter"], text: "첫 10초 공격 간격 -30%.", live: true),
-        Synergy(name: "배웅", needs: ["ferryman"], text: "동료가 쓰러지면 힘이 남아 파티 공격 +8%, 생존자 체력 10% 회복.", live: true),
-        Synergy(name: "철옹성", needs: ["giant", "potter"], text: "파도 시작 시 앞열 전원 방벽 +15, 거인이 맞으면 반격.", live: true),
-        Synergy(name: "온기", needs: ["bathkeeper", "cook"], text: "정비 회복 +20%p, 전투 중 회복량 +25%.", live: true),
-        Synergy(name: "길잡이", needs: ["guide", "ferryman"], text: "문이 하나 더 나타납니다.", live: true),
-        Synergy(name: "달빛 질주", needs: ["rabbit", "courier"], text: "앞열이 파도마다 첫 공격을 피하고 반격합니다.", live: true),
-        Synergy(name: "용의 숨결", needs: ["dragon", "witch"], text: "용의 공격이 불을 붙이고, 불붙은 적 처치 시 불씨가 주변을 태웁니다.", live: true),
-        Synergy(name: "태엽 노래", needs: ["clockmaker", "bard"], text: "후렴이 연쇄마다 2중첩씩 쌓입니다(최대 4).", live: true),
-        Synergy(name: "달의 온천", needs: ["bathkeeper", "rabbit"], text: "토끼가 15% 확률로 피하고, 회피 시 체력 5% 회복.", live: true),
-    ]
-
-    static func has(_ name: String, _ rawIds: [String]) -> Bool { synergies(for: rawIds).contains { $0.name == name } }
-
-    static func synergies(for rawIds: [String]) -> [(name: String, text: String)] {
-        let ids = Set(rawIds.map(kin))
-        return synergyTable.filter { $0.needs.allSatisfy(ids.contains) }
-            .map { ($0.name, $0.live ? $0.text : $0.text + " (효과 준비 중)") }
+    // MARK: wishes (docs/31). Progress adds up over the journey; the bond opens the moment the goal is reached.
+    static let wishText: [String: String] = SkillBook.wishes.mapValues { $0.text }
+    /// "3/5" for a guest whose bond is still locked, nil when it is open or the guest has no wish.
+    static func wishProgress(_ m: PartyMember) -> String? {
+        guard !m.grown, let w = SkillBook.wishes[m.id] else { return nil }
+        return "\(Int(min(w.goal, m.wish ?? 0)))/\(Int(w.goal))"
     }
 
-    /// One chip on the synergy bar: lit (all needed guests present) or partial (some present, `have`/`need`).
-    struct SynProgress: Identifiable {
-        let name: String, text: String, have: Int, need: Int, missing: [String], hue: Double
-        var id: String { name }
-        var lit: Bool { have >= need }
-    }
+    // MARK: synergies (docs/31): four groups, stronger at two and at three members. `ids` is always in party order.
+    struct ActiveSynergy { let name: String, text: String, count: Int }
 
-    /// Synergies with at least one needed guest in the party, lit ones first. Only on/off (no tiers): 2 guests light it.
-    static func synergyProgress(for rawIds: [String]) -> [SynProgress] {
-        let ids = Set(rawIds.map(kin))
-        let all = synergyTable.enumerated().compactMap { i, s -> SynProgress? in
-            let have = s.needs.filter(ids.contains).count
-            guard have > 0 else { return nil }
-            let missing = s.needs.filter { !ids.contains($0) }.map { BattleScene.specs[$0]?.name ?? $0 }
-            return SynProgress(name: s.name, text: s.text, have: have, need: s.needs.count, missing: missing,
-                               hue: (Double(i) * 0.61803398875).truncatingRemainder(dividingBy: 1))
+    static func synergies(for ids: [String]) -> [ActiveSynergy] {
+        let counts = SkillBook.themeCounts(ids)
+        return InnTheme.allCases.compactMap { t -> ActiveSynergy? in
+            guard let n = counts[t], n >= 2 else { return nil }
+            return ActiveSynergy(name: t.name, text: t.text(count: n), count: n)
         }
-        return all.filter { $0.lit } + all.filter { !$0.lit }
+    }
+    static func has(_ name: String, _ ids: [String]) -> Bool { synergies(for: ids).contains { $0.name == name } }
+
+    /// One chip on the synergy bar: lit from two members on.
+    struct SynProgress: Identifiable {
+        let name: String, text: String, have: Int, need: Int
+        var id: String { name }
+        var lit: Bool { have >= 2 }
+        var label: String { "\(name) \(have)/\(need)" }
     }
 
-    /// One chip in the always-visible "active effects" strip (formation, recruit, battle share this).
+    /// Groups with at least one member in the party, the strongest first.
+    static func synergyProgress(for ids: [String]) -> [SynProgress] {
+        let counts = SkillBook.themeCounts(ids)
+        let all = InnTheme.allCases.compactMap { t -> SynProgress? in
+            guard let n = counts[t], n > 0 else { return nil }
+            let next: String
+            switch n {
+            case 1: next = "1명 더 모이면: " + t.textTwo
+            case 2: next = t.textTwo + " 1명 더 모이면: " + t.textThree
+            default: next = t.text(count: n)
+            }
+            return SynProgress(name: t.name, text: next, have: n, need: n >= 2 ? 3 : 2)
+        }
+        return all.sorted { $0.have > $1.have }
+    }
+
+    /// One chip in the "active effects" strip of the lineup screen.
     struct ActiveEffect: Identifiable {
         enum Kind { case synergy, bond }
         let kind: Kind, name: String, detail: String, members: [String]   // members = display names of the guests involved
         var id: String { (kind == .synergy ? "s:" : "b:") + name }
     }
 
-    /// Single source for the on-screen chips: only effects that are active now (lit synergies, bonds of guests in the party).
-    /// Bonds need the innkeeper alive-in-party (docs/24); every other guest in the party contributes its own bond.
-    static func activeEffects(for rawIds: [String]) -> [ActiveEffect] {
-        let ids = rawIds.map(kin)
-        let name = { (k: String) in BattleScene.specs[k]?.name ?? k }
-        let syn = synergyTable.filter { s in s.needs.allSatisfy(ids.contains) }
-            .map { ActiveEffect(kind: .synergy, name: $0.name, detail: $0.text, members: $0.needs.map(name)) }
-        guard ids.contains("innkeeper") else { return syn }
-        let bonds = ids.filter { $0 != "innkeeper" }.compactMap { k in
-            InnBond.table[k].map { ActiveEffect(kind: .bond, name: $0.name, detail: $0.text, members: [name(k)]) }
+    /// Only what works right now: synergies of two or more, and the open bonds.
+    static func activeEffects(for party: [PartyMember]) -> [ActiveEffect] {
+        let ids = party.map { $0.id }
+        let name = { (k: String) -> String in BattleScene.specs[k]?.name ?? k }
+        var out: [ActiveEffect] = []
+        for s in synergies(for: ids) {
+            var members: [String] = []
+            for (i, id) in ids.enumerated() where SkillBook.theme(id, front: i < 2)?.name == s.name { members.append(name(id)) }
+            out.append(ActiveEffect(kind: .synergy, name: "\(s.name) \(s.count)", detail: s.text, members: members))
         }
-        return syn + bonds
+        for m in party where m.grown {
+            if let b = SkillBook.bonds[m.id] { out.append(ActiveEffect(kind: .bond, name: b.name, detail: b.text, members: [name(m.id)])) }
+        }
+        return out
     }
 
-    /// Replacement preview: synergies gained (▲) and lost (▼) if `id` joins and the member at `leaving` leaves.
+    private static func levels(_ ids: [String]) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for s in synergies(for: ids) { out[s.name] = min(3, s.count) }
+        return out
+    }
+
+    /// Replacement preview: synergies that get stronger (▲) and weaker (▼) if `id` takes the place of the member at `leaving`.
     func previewReplace(_ id: String, leaving index: Int) -> (gain: [String], lose: [String]) {
-        var next = ids; next.remove(at: index); next.append(id)
-        let before = Set(Self.synergies(for: ids).map { $0.name }), after = Set(Self.synergies(for: next).map { $0.name })
-        return (after.subtracting(before).sorted(), before.subtracting(after).sorted())
+        var next = ids; next[index] = id
+        let before = Self.levels(ids), after = Self.levels(next)
+        var gain: [String] = [], lose: [String] = []
+        for t in InnTheme.allCases {
+            let a = before[t.name] ?? 0, b = after[t.name] ?? 0
+            if b > a { gain.append("\(t.name) \(b)명") }
+            if b < a { lose.append("\(t.name) \(a)명" + (b > 0 ? " → \(b)명" : "")) }
+        }
+        return (gain, lose)
     }
 
     /// What a visitor would add to the party (preview used for the accept/refuse decision).
     func previewGain(_ id: String) -> [String] {
-        let now = Set(Self.synergies(for: ids).map { $0.name })
-        return Self.synergies(for: ids + [id]).filter { !now.contains($0.name) }.map { $0.name + ": " + $0.text }
+        let before = Self.levels(ids)
+        return Self.synergies(for: ids + [id]).filter { min(3, $0.count) > (before[$0.name] ?? 0) }.map { "\($0.name) \($0.count)명: \($0.text)" }
     }
 
     // MARK: row order
     /// docs/23: the innkeeper's role follows her place. Front row = key (tank), back row = lantern (dealer).
-    static func keeperAtk(row: Int) -> CGFloat { row == 0 ? 0.7 : 1.4 }
-    static func keeperHp(row: Int) -> CGFloat { row == 0 ? 1.3 : 0.8 }
+    static func keeperAtk(row: Int) -> CGFloat { row == 0 ? 0.7 : 2.0 }
+    static func keeperHp(row: Int) -> CGFloat { row == 0 ? 1.3 : 1.1 }
     static func keeperRole(slot: Int) -> String { slot < 2 ? "열쇠·탱커" : "랜턴·딜러" }
-
-    /// The giant never stands in the back row (it is too big to hide behind anyone).
-    private func keepGiantFront() {
-        guard let g = party.firstIndex(where: { $0.id == "giant" }), g >= 2 else { return }
-        let to = party[0].id == "innkeeper" ? 1 : 0
-        party.swapAt(g, to)
-    }
 
     func tapSlot(_ i: Int) {
         guard i < party.count else { return }
         guard let first = picking else { picking = i; return }
-        if first != i { party.swapAt(first, i); keepGiantFront() }
+        if first != i { party.swapAt(first, i) }
         picking = nil
     }
 
@@ -304,7 +286,9 @@ final class JourneyState: ObservableObject {
     /// and the boss unit has its own multipliers (`bossBoost`). Player rewards are additive (see `pick`/`buy`), so a pure-attack
     /// build tops out near x3.2 instead of x8. Numbers come from tools/balance/sim.py; confirm by playing.
     private static func scale(_ n: Int) -> (hp: CGFloat, atk: CGFloat) {
-        (1 + 0.11 * CGFloat(n - 1) + (isBossNight(n) ? 0.05 : 0), 1 + 0.03 * CGFloat(n - 1))
+        let k = 1.35 - 0.022 * CGFloat(n - 1)      // docs/31: mana skills make the party stronger, most of all early (tools/balance/sim.js)
+        let hp = 1 + 0.11 * CGFloat(n - 1) + (isBossNight(n) ? 0.05 : 0)
+        return (hp * k, (1 + 0.03 * CGFloat(n - 1)) * k.squareRoot())
     }
     private static func bossBoost(_ n: Int) -> (hp: CGFloat, atk: CGFloat) {
         switch n { case 8: return (1.15, 1.05); case 11: return (1.4, 1.1); case 12: return (1.9, 1.2); default: return (1, 1) }
@@ -324,7 +308,7 @@ final class JourneyState: ObservableObject {
                              waves: [["slime", "slime", "slime"],
                                      ["slime", "slime_mage", "slime_mage"],
                                      ["slime_king"]],
-                             foeHp: 0.8, foeAtk: 0.75, intro: "슬라임이 몰려온다", area: "first")
+                             foeHp: 0.96, foeAtk: 0.82, intro: "슬라임이 몰려온다", area: "first")
         }
         let kind = door?.bossOf ?? door?.kind ?? .graveyard
         var waves: [[String]]
@@ -378,14 +362,15 @@ final class JourneyState: ObservableObject {
     func startFight() { step = .fight }
 
     /// Called by the scene when the fight ends. `hp` holds each ally's remaining fraction.
-    func fightEnded(win: Bool, hp: [String: CGFloat], wishes: Set<String> = []) {
+    func fightEnded(win: Bool, hp: [String: CGFloat], wishes: Set<String> = [], progress: [String: CGFloat] = [:]) {
+        for i in party.indices { if let p = progress[party[i].id] { party[i].wish = p } }
         for i in party.indices { party[i].hpFrac = hp[party[i].id] ?? 0 }
         newWishes = []
         if win {
-            for id in wishes where !fulfilled.contains(id) {
+            for i in party.indices where wishes.contains(party[i].id) { party[i].grown = true }      // also for a guest who left and came back
+            for id in wishes where !fulfilled.contains(id) {                                          // gold and extra choice: once per guest
                 fulfilled.insert(id); newWishes.append(id)
-                if let i = party.firstIndex(where: { $0.id == id }) { party[i].grown = true }
-                log.append("\(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다")
+                log.append("\(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다. 인연이 열렸다")
             }
         }
         if !win { dropSave(); step = .ended; cleared = false; endKind = .defeated; endNight = night; recordMeta(won: night - 1); log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
@@ -394,7 +379,7 @@ final class JourneyState: ObservableObject {
         if door?.elite != nil { lastGain = Int((Double(lastGain) * 1.5).rounded()) }   // red door: gold +50%
         if relics.contains("k_key") { lastGain = Int((Double(lastGain) * 1.15).rounded()) }
         if relics.contains("k_coin") { lastGain += 10 * newWishes.count }
-        if ruleCards.contains("cc_purse") { lastGain = Int((Double(lastGain) * 0.9).rounded()) }
+        if owns("cc_purse") { lastGain = Int((Double(lastGain) * 0.9).rounded()) }
         gold += lastGain
         if isLastNight {
             dropSave(); step = .ended; cleared = true; endKind = .cleared; endNight = night; recordMeta(won: night)
@@ -421,7 +406,7 @@ final class JourneyState: ObservableObject {
 
     // MARK: night-end reward (3-pick). Night 1: three common cards. Later: one stat boost + a mix of cards, items, cursed cards.
     var rewardCount: Int {
-        let extra = ((door?.extraChoice ?? false) ? 1 : 0) + newWishes.count + (relics.contains("k_guestbook") && party.count >= Self.maxParty && newWishes.count > 0 && fulfilled.count == newWishes.count ? 1 : 0) + (ids.contains("ferryman") ? 1 : 0) + (ruleCards.contains("gc_ferryman") ? 2 : 0) + (relics.contains("k_hourglass") ? 1 : 0)
+        let extra = ((door?.extraChoice ?? false) ? 1 : 0) + newWishes.count + (relics.contains("k_guestbook") && party.count >= Self.maxParty && newWishes.count > 0 && fulfilled.count == newWishes.count ? 1 : 0) + (ids.contains("ferryman") ? 1 : 0) + (relics.contains("k_hourglass") ? 1 : 0)
         let base = min(5, 3 + extra)
         // x_gamble (외상 장부): the night after taking it offers one fewer choice (min 2)
         return appliedTx.contains("gamble.n\(night - 1)") ? max(2, base - 1) : base
@@ -429,9 +414,9 @@ final class JourneyState: ObservableObject {
     /// Cards that may be offered right now (docs/18 section 4): live, guest/synergy condition met, rule cards not owned twice.
     private var offerableCards: [ShopCard] {
         let names = Set(Self.synergies(for: ids).map { $0.name })
-        return ShopData.allCards.filter { ShopData.offerable($0, guests: ids, synergyNames: names, owned: ruleCards) && !($0.rule == "x_tight" && party.count > 3) }
+        return ShopData.allCards.filter { ShopData.offerable($0, guests: ids, synergyNames: names, owned: ruleCards + relics) && !($0.rule == "x_tight" && party.count > 3) }
     }
-    private var offerableRelics: [ShopRelic] { ShopData.allRelics.filter { ShopData.offerable($0, owned: relics) } }
+    private var offerableRelics: [ShopRelic] { ShopData.allRelics.filter { ShopData.offerable($0, owned: relics + ruleCards) } }
     func makeRewardOptions() -> [String] {
         let count = rewardCount
         let pool = offerableCards
@@ -490,9 +475,9 @@ final class JourneyState: ObservableObject {
         let before = effectiveBuffs; defer { noteDelta(before) }
         if id.hasPrefix("s_"), let k = RewardKind(rawValue: String(id.dropFirst(2))) {
             switch k {
-            case .attack: buffs.attack += 0.20          // additive on the base (1 + sum), so stacking one stat does not snowball
-            case .hp: buffs.hp += 0.20
-            case .haste: buffs.haste = max(Self.hasteFloor, buffs.haste - 0.12)
+            case .attack: buffs.attack += 0.12          // additive on the base (1 + sum), so stacking one stat does not snowball
+            case .hp: buffs.hp += 0.12
+            case .haste: buffs.haste = max(Self.hasteFloor, buffs.haste - 0.08)
             case .heal: healAll(0.4)
             }
             log.append("보상: " + k.effect)
@@ -509,7 +494,7 @@ final class JourneyState: ObservableObject {
         enterMaintenance()
     }
     /// One reroll per reward screen. Costs 20 gold, +10 for every paid reroll earlier in the journey. The dice item makes it free.
-    var rerollFree: Bool { relics.contains("k_dice") || (relics.contains("k_pot") && rerollsUsed == 0 && Self.synergies(for: ids).count >= 2) }
+    var rerollFree: Bool { relics.contains("k_dice") || (relics.contains("k_pot") && rerollsUsed == 0 && !Self.synergies(for: ids).isEmpty) }
     var rerollCost: Int { rerollFree ? 0 : ShopData.rerollBase + ShopData.rerollStep * rerollsUsed }
     var canReroll: Bool { !rerolled && gold >= rerollCost }
     func rerollReward() {
@@ -539,16 +524,16 @@ final class JourneyState: ObservableObject {
     }
 
     func enterMaintenance() {   // internal so Tests/JourneyCheck.swift can drive it
-        var heal = 0.6 + (door?.healBonus ?? 0) + (Self.has("온기", ids) ? 0.2 : 0) + (ids.contains("bathkeeper") && !ruleCards.contains("gc_bathkeeper") ? 0.1 : 0)   // was 0.4: HP carried over nights and the last night became unwinnable
+        var heal = 0.6 + (door?.healBonus ?? 0) + (ids.contains("bathkeeper") ? 0.1 : 0)   // was 0.4: HP carried over nights and the last night became unwinnable
         if ruleCards.contains("cc_grit") { heal -= 0.10 }
-        if ruleCards.contains("cc_aftercare") { heal *= 0.9 }
+        if owns("cc_aftercare") { heal *= 0.9 }
         let worst = party.indices.filter { party[$0].hpFrac > 0 }.min { party[$0].hpFrac < party[$1].hpFrac }
         for i in party.indices {
             var h = heal
             if relics.contains("k_cushion") { h *= (i == worst ? 2 : 0.5) }     // 낡은 방석
             party[i].hpFrac = min(1, party[i].hpFrac + h)
         }
-        if ruleCards.contains("cc_purse"), let w = party.indices.filter({ party[$0].hpFrac > 0 }).min(by: { party[$0].hpFrac < party[$1].hpFrac }) { party[w].hpFrac = min(1, party[w].hpFrac + 0.12) }
+        if owns("cc_purse"), let w = party.indices.filter({ party[$0].hpFrac > 0 }).min(by: { party[$0].hpFrac < party[$1].hpFrac }) { party[w].hpFrac = min(1, party[w].hpFrac + 0.12) }
         // 여관주인은 필수 고정 멤버: 손님 후보에는 나오지 않는다.
         var candidates = Self.guestPool.filter { !ids.contains($0) && !refused.contains($0) }
         candidates.shuffle()
@@ -568,7 +553,6 @@ final class JourneyState: ObservableObject {
         if party.count < partyCap {
             party.append(PartyMember(id: id, hpFrac: 1)); joinedIds.insert(id)
             CodexRecord.meet(id)
-            keepGiantFront()
             visitors.removeAll { $0 == id }
             log.append("\(BattleScene.specs[id]?.name ?? id)이(가) 파티에 합류했다")
         } else { joining = id; picking = nil }
@@ -580,7 +564,6 @@ final class JourneyState: ObservableObject {
         refused.insert(party[i].id)      // a guest who left never returns this run
         party[i] = PartyMember(id: id, hpFrac: 1); joinedIds.insert(id)
         CodexRecord.meet(id)
-        keepGiantFront()
         visitors.removeAll { $0 == id }
         joining = nil
         log.append("\(BattleScene.specs[id]?.name ?? id)이(가) \(gone) 대신 합류했다")
@@ -603,7 +586,7 @@ final class JourneyState: ObservableObject {
     }
 
     func openDoors() {
-        doors = drawDoors(night: night + 1, extra: Self.has("길잡이", ids) ? 1 : 0)
+        doors = drawDoors(night: night + 1, extra: party.contains { $0.id == "guide" && $0.grown } ? 1 : 0)      // 안내인 인연
         step = .doors
     }
 
@@ -802,16 +785,16 @@ final class JourneyState: ObservableObject {
         case ("well", 0):
             if Bool.random() { buffs.hp += 0.10; r = "우물이 따뜻해졌다. 체력 +10%." } else { healAll(-0.2); r = "차가운 손이 발목을 잡았다. 전원 체력이 20% 줄었다." }
         case ("cards", 0):
-            if let c = ShopData.cards.filter({ !$0.rare && !$0.cursed }).randomElement() { applyCard(c); r = "카드 '\(c.name)' · \(c.text)" }
+            if let c = ShopData.cards.filter({ $0.live && !$0.rare && !$0.cursed }).randomElement() { applyCard(c); r = "카드 '\(c.name)' · \(c.line)" }
         case ("cards", 1):
-            if let c = ShopData.cards.filter({ $0.rare }).randomElement() { applyCard(c); r = "희귀 카드 '\(c.name)' · \(c.text)" }
+            if let c = ShopData.cards.filter({ $0.rare }).randomElement() { applyCard(c); r = "희귀 카드 '\(c.name)' · \(c.line)" }
         case ("lost", 0):
             if let g = Self.guestPool.filter({ !ids.contains($0) }).randomElement() {
                 visitors = [g]; accept(g); visitors = []; r = "\(BattleScene.specs[g]?.name ?? g)이(가) 파티에 합류했다."
             }
         case ("lost", 1): gold += 20; r = "손님은 감사 인사와 함께 20골드를 두고 갔다."
         case ("mirror", 0):
-            if let c = ShopData.cards.filter({ $0.cursed }).randomElement() { applyCard(c); r = "저주 카드 '\(c.name)' · \(c.text)" }
+            if let c = ShopData.cards.filter({ $0.cursed }).randomElement() { applyCard(c); r = "저주 카드 '\(c.name)' · \(c.line)" }
         case ("mirror", 1): gold += 40; healAll(-0.15); r = "거울을 깼다. 40골드가 쏟아졌고 전원 체력이 15% 줄었다."
         case ("campfire", 0): healAll(0.3); gold += 20; r = "이야기를 들으며 쉬었다. 체력 30% 회복, 20골드."
         case ("campfire", 1): buffs.haste = max(Self.hasteFloor, buffs.haste - 0.04); r = "불씨를 얻었다. 공격 간격 -4%."
@@ -841,6 +824,12 @@ extension JourneyState {
             for id in Array(visitors.prefix(Self.maxStartGuests)) { toggleStart(id) }
             startRelics = Array(ShopData.relics.shuffled().prefix(3).map { $0.id })
             if stage == .firstRoom { relics = Array(startRelics.prefix(1)) }
+        case .skills(let ids, let bond):
+            testNight(5)
+            party = ids.map { PartyMember(id: $0, hpFrac: 1, grown: bond) }
+            door = Self.doorTable[.wolfDen]
+            visited = [.wolfDen]
+            step = .fight
         case .firstNight:
             testParty(3)
             step = .fight
@@ -888,6 +877,7 @@ extension JourneyState {
             step = .doors
         case .doorsFour:
             testNight(2)
+            party = ["innkeeper", "guide", "hunter"].map { PartyMember(id: $0, hpFrac: 1, grown: $0 == "guide") }
             doors = [Self.doorTable[.antNest], Self.doorTable[.mushroom], Self.redDoor(.wolfDen, ability: "rage"), Self.doorTable[.mystery]].compactMap { $0 }
             step = .doors
         case .doorBoss:
