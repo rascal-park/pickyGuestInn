@@ -93,7 +93,7 @@ struct InnScaffold<Main: View, Left: View, Mid: View, Right: View>: View {
                         Text(title).font(.system(size: 19, weight: .heavy))
                         if let status { Text(status).font(.system(size: 13, weight: alert ? .bold : .regular)).foregroundColor(alert ? screenGold : screenPaper).lineLimit(1).minimumScaleFactor(0.8) }
                     }
-                    if let note { Text(note).font(.system(size: 13)).foregroundColor(Color(hex: 0xF0C381)) }
+                    if let note { Text(note).font(.system(size: 13)).foregroundColor(Color(hex: 0xF0C381)).lineLimit(2).minimumScaleFactor(0.8) }
                     Spacer(minLength: 8)
                     if let badge { InnBadge(text: badge) }
                 }
@@ -321,6 +321,7 @@ struct InnLineupScreen: View {
     var goBack: (() -> Void)? = nil
     var backTitle = "← 뒤로"
     @State private var flash = false
+    @State private var greeting: String?        // the newcomer's first words, beside the title
     @State private var box = DraftBox<[PartyMember]>([])
     @State private var from: Int?
     @State private var notice: String?
@@ -328,7 +329,7 @@ struct InnLineupScreen: View {
     private var draft: [PartyMember] { box.shown }
 
     var body: some View {
-        InnScaffold(title: "배치표", status: notice ?? hint, alert: notice != nil, backdrop: .board, bars: false, content: { bodyView }, left: {
+        InnScaffold(title: "배치표", note: greeting, status: notice ?? hint, alert: notice != nil, backdrop: .board, bars: false, content: { bodyView }, left: {
             if let goBack { InnButton(title: backTitle) { if box.isDirty { save() }; goBack() } }
             else { InnButton(title: nextTitle) { if box.isDirty { save() }; leave() } }
         }, mid: {
@@ -344,6 +345,8 @@ struct InnLineupScreen: View {
         .overlay { if showGuests { GuestBoard(party: draft, close: { showGuests = false }) } }
         .onAppear {
             box = DraftBox(journey.party); history = []
+            let newcomer = highlightId ?? (goBack == nil ? nil : journey.ids.filter { $0 != "innkeeper" }.randomElement())
+            if greeting == nil, let l = newcomer.flatMap({ InnTalk.greeting($0) }) { greeting = innDisplayName(l.who) + "  “" + l.text + "”" }
             if highlightId != nil {
                 flash = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { flash = false } }

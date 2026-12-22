@@ -93,6 +93,9 @@ final class JourneyState: ObservableObject {
 
     /// Opened from the test menu: nothing is written to the save, reputation or clear count.
     private let sandbox = TestMode.on
+    // for InnTalk only, not saved
+    var lastKiller: String?, lastSpeaker: String?
+    private(set) var revenge = false
     @Published var step = Step.prepare { didSet { autosave() } }
     @Published var night = 1                       // 1...12
     @Published var party: [PartyMember] = []       // order: first two = front row, rest = back row
@@ -134,12 +137,6 @@ final class JourneyState: ObservableObject {
     private(set) var fulfilled: Set<String> = []   // wishes already granted in this journey (each guest once)
 
     init() { reset() }
-
-    /// What is said on the screen after a won night.
-    var nightVoice: InnVoice.Line {
-        let boss = night == 1 ? "slime_king" : Self.isBossNight(night) ? AreaData.bossId(for: door?.bossOf ?? door?.kind ?? .graveyard) : nil
-        return InnVoice.afterNight(night, party: ids, boss: boss)
-    }
 
     /// Player gives up the run from the pause menu: same result as a defeat on this night (save cleared, meta recorded).
     func forfeit() {
@@ -401,6 +398,8 @@ final class JourneyState: ObservableObject {
         for i in party.indices { if let p = progress[party[i].id] { party[i].wish = p } }
         for i in party.indices { party[i].hpFrac = hp[party[i].id] ?? 0 }
         newWishes = []; newHopes = []
+        revenge = win && bossTonight != nil && InnTalk.lostTo == bossTonight
+        if let boss = bossTonight { if !win { InnTalk.lostTo = boss } else if revenge { InnTalk.lostTo = nil } }
         if win {
             for i in party.indices where hopes.contains(party[i].id) && !party[i].hoped {
                 party[i].hope = true; newHopes.append(party[i].id)

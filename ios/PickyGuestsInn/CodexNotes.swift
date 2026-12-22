@@ -177,38 +177,10 @@ enum CodexNotes {
     }
 }
 
-/// What people say along the way: after a won night, at the end of a journey, at the counter.
+/// Fixed words along the way: bosses, the first morning, the last screen, the counter. What guests say in between is in TalkLines.
 enum InnVoice {
-    struct Line { let who: String, text: String }
-
-    /// One guest speaks after each won night, in party order; after a boss night Lumière does. The same night always gives the same line.
-    static func afterNight(_ night: Int, party: [String], boss: String?) -> Line {
-        if let boss, let t = bossDown[boss] { return Line(who: "innkeeper", text: t) }
-        let turn = max(0, night - 1), id = party.isEmpty ? "innkeeper" : party[turn % party.count]
-        let lines = won[id] ?? won["innkeeper"]!
-        return Line(who: id, text: lines[(turn / max(1, party.count)) % lines.count])
-    }
-
-    private static let won: [String: [String]] = [
-        "innkeeper": ["다들 계시죠? 한 분, 두 분… 네, 찻잔 수가 맞아요.", "문은 제가 잠글게요. 먼저 앉아 계세요.", "방금 그 방 청소, 설마 제가 하는 건가요?"],
-        "hunter": ["…맞았습니다.", "바람이 또 같은 방향이네요.", "화살은 주워 왔어요. 전부요."],
-        "tailor": ["소매 이리 주세요. 뜯긴 거 다 봤어요!", "실이 남네요? 그럼 다들 덜 다쳤다는 뜻이에요.", "멋지게 이기면 뭐 해요, 단추를 잠가야죠."],
-        "witch": ["방금 그 문, 글자 봤어? 아무도? 하, 정말.", "불이 좀 컸지. 사과는 안 할 거야.", "유물은 무사해. 아, 너희도 무사하고."],
-        "clockmaker": ["오차 없이 끝났습니다. 시계가 멈춰 있어 증명은 못 합니다만.", "톱니가 또 하나 남았네요. 어디 거지?", "방금 초침 소리 들은 분 계십니까?"],
-        "bard": ["방금 그 장면, 2절로 쓸게요!", "후렴에서 박자가 안 맞았어요. 물론 저 말고요.", "누가 콧노래 불렀죠? 적어 둘게요."],
-        "cook": ["싸움은 끝났고, 밥은 이제 시작이에요.", "남기면 서운해요. 아주 많이요.", "한 그릇 더 떴는데, 이거 누구 거죠?"],
-        "swordsman": ["좋은 승부였습니다. 상대는 동의하지 않겠지만요.", "방금 건 사냥꾼이 봤어야 하는데요.", "칼은 닦았습니다. 식탁에는 안 올리겠습니다."],
-        "librarian": ["조용히 이겨 주셔서 감사합니다. 조금 시끄러웠지만요.", "오늘 밤은 214쪽까지 읽었습니다.", "책갈피 하나가 안 돌아왔네요. 연체료를 받을 겁니다."],
-        "potter": ["금은 갔습니다. 깨지진 않았고요.", "흙이 남았습니다. 한 겹 더 두를 수 있어요.", "들리십니까? 이게 잘 구워진 소리입니다."],
-        "courier": ["배달 완료! 다음 방 주소는요?", "사인 받을 분이 다 쓰러졌는데요?", "뛰지 말라고요? 방금 그게 걸은 건데."],
-        "ferryman": ["다 탔습니까? 그럼 다음 물가로 갑시다.", "물살이 세더군요. 배가 없어 다행이었습니다.", "빠진 사람 없습니까? 다시 세겠습니다."],
-        "giant": ["죄송해요, 마루가 또 꺼졌어요.", "앞에 서 있었을 뿐이에요. 그게 제일 자신 있어요.", "문틀아, 미안. 이번엔 세게 박았어."],
-        "bathkeeper": ["물 데워 놨어요. 다친 분부터요.", "손이 차네요. 이리 주세요.", "수건은 한 장씩. 네, 두 장도 괜찮아요."],
-        "guide": ["다음 문은 저쪽이에요. 화장실은 반대쪽이고요.", "길을 잃은 게 아니에요. 아직 안 정한 거죠.", "지도에 한 줄 그었어요. 여기까지 왔다고."],
-        "rabbit": ["봤어? 봤지? 나 방금 천장 찍었어!", "절구 없었어. 이 방도 아니야.", "달이 또 그대로야. 재미없게."],
-        "dragon": ["조금 그을렸군. 방 말고, 네 소매가.", "예전엔 더 컸다. 정말이다.", "촛불이 꺼졌기에 켜 두었다. 고맙다는 말은 됐다."],
-    ]
-    private static let bossDown: [String: String] = [
+    /// 루미에 after a boss night.
+    static let bossDown: [String: String] = [
         "slime_king": "왕관은 새싹이었네요. 화분에 심어 둘까요?",
         "skeleton_captain": "교대하러 온 사람이 없었나 봐요. 이제 쉬셔도 된다고 말해 줬어요.",
         "ant_queen": "굴이 조용해졌어요. 나가는 발자국은 자로 잰 것처럼 한 줄이네요.",
@@ -220,7 +192,7 @@ enum InnVoice {
         "dragon_king": "산이 식고 있어요. 용왕도 숨을 오래 참고 있었나 봐요.",
         "abyss_being": "아래에서 차 향이 났어요. 분명히요. 거기 누가 있었던 걸까요.",
     ]
-    /// The first thing each of them says when the morning comes.
+    /// The first thing each of them says after the very first clear.
     static let morning: [String: String] = [
         "innkeeper": "차는 더 드릴게요. 가실 땐 문을 열어 둘게요.",
         "hunter": "바람이 바뀌었어요. 이제 잘 수 있겠습니다.",

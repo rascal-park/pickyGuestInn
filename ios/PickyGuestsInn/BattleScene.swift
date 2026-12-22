@@ -163,6 +163,7 @@ final class BattleScene: SKScene, ObservableObject {
         var hasteUntil: TimeInterval = 0     // 배달부: attack interval -30% until this time
         var markUntil: TimeInterval = 0      // 사서: marked foes take +25%
         var focusTarget: Unit?, focusN = 0                 // cc_focus
+        var cried = false                                  // fight.low has been said
         var gritUsed = false                               // cc_grit: once per night
         var lunarUntil: TimeInterval = 0, tableUsed = false   // sc_lunar / sc_table
         var guardUntil: TimeInterval = 0, softUntil: TimeInterval = 0, revengeAt: TimeInterval = 0   // 목욕탕지기 / cc_aftercare / cc_revenge
@@ -310,6 +311,8 @@ final class BattleScene: SKScene, ObservableObject {
     private(set) var tipGold = 0                // cu_tip: 3G per skill kill, at most 15 a night (read by BattleScreen)
     private var gifts: [InnTheme: CGFloat] = [:]                                      // 배웅: how many times each gift counts
     private var waveFirst = false, bellT: TimeInterval = 25                           // first attack of a wave / 놋쇠 종
+    private(set) var lastKiller: String?       // who took down the last foe (InnTalk)
+    private var words = 0, spokeAt: TimeInterval = -9      // bubbles in this fight
     private var kills = 0, firstKiller: Unit?, herbUsed = false                       // r_fang / k_first / k_herb
     private var sharing = false, lamping = false                                      // recursion guards for k_thread / k_lamp
     // docs/31: active synergy groups of this party. Fixed for the whole fight.
@@ -461,6 +464,7 @@ final class BattleScene: SKScene, ObservableObject {
     // MARK: start
     func start(party: [PartyMember], buffs: Buffs, encounter: Encounter, rules: Set<String> = [], gifts: [InnTheme: CGFloat] = [:]) {
         showing = [:]; waiting = [:]
+        lastKiller = nil; words = 0; spokeAt = -9; removeAction(forKey: "talk")
         self.rules = rules; self.gifts = gifts; curfewWon = false; tipGold = 0; bellT = 25; kills = 0; firstKiller = nil; herbUsed = false; waveFirst = false; sharing = false; lamping = false
         world.children.filter { $0.zPosition > -5 }.forEach { $0.removeFromParent() }
         links = []; bolts = []; litSynergies = []; allies = []; foes = []; wave = 0; waveGap = 0; clock = 0; lastUpdate = 0; chainText = ""
@@ -556,8 +560,8 @@ final class BattleScene: SKScene, ObservableObject {
         if has(.warm, 2), let a = allies.first(where: { $0.alive && $0.themes.contains(.warm) }) { synFx("warmth", at: a, name: InnTheme.warm.name) }
         if rules.contains("cc_hush") { for f in foes where f.alive { f.cd += 2 } }   // 느린 발소리
         if boss { banner((Self.specs[ids.first ?? ""]?.name ?? "보스") + " 등장!") ; shake(6); InnSound.play("boss_roar"); InnHaptic.fire(.boss)
-            if ids.first == "dawn_guardian" { say("open") } }
-        else if wave == 0 { banner(encounter.intro) }
+            if ids.first == "dawn_guardian" { say("open") } else { talkSoon("fight.boss", chance: 0.5) } }
+        else if wave == 0 { banner(encounter.intro); talkSoon("fight", chance: 0.35) }
     }
 
     /// Red-door elite: hp x2.5, attack x1.3 (in `strike`), 25% bigger, red tint, one ability (docs/16 #1).
@@ -1063,6 +1067,7 @@ final class BattleScene: SKScene, ObservableObject {
         if u.alive { bondMotif(u) }
         guard !atEnd else { return }                 // at the end the result banner is up; the reward screen names the guest
         banner(u.spec.name + "의 소원이 이루어졌다")
+        run(.sequence([.wait(forDuration: 0.9), .run { [weak self, weak u] in self?.talk(u, "fight.wish", chance: 1, always: true) }]), withKey: "talk")
         InnSound.skillSound("innkeeper"); InnHaptic.fire(.phase)
     }
 
@@ -1527,6 +1532,61 @@ final class BattleScene: SKScene, ObservableObject {
         l.run(.sequence([.scale(to: 1, duration: 0.1), .wait(forDuration: 0.6), .fadeOut(withDuration: 0.25), .removeFromParent()]))
     }
 
+    // MARK: speech bubbles (InnTalk). At most two in a fight, five seconds apart; the words of a 소원 come on top of that (of two at once, the later one).
+    private func talkSoon(_ key: String, chance: Double) {
+        run(.sequence([.wait(forDuration: 1.8), .run { [weak self] in
+            guard let self else { return }
+            self.talk(self.allies.filter { $0.alive }.randomElement(), key, chance: chance)
+        }]), withKey: "talk")
+    }
+
+    private func talk(_ who: Unit?, _ key: String, chance: Double, always: Bool = false) {
+        guard phase == .fight, line == nil, let u = who, u.alive, always || (words < 2 && clock - spokeAt >= 5 && Double.random(in: 0..<1) < chance),
+              let said = InnTalk.pick(u.spec.id, key) else { return }
+        words += 1; spokeAt = clock
+        world.childNode(withName: "bubble")?.removeFromParent()
+        bubble(said.text, at: u)
+    }
+
+    /// Over the head; beside it when the head is too close to the night title: toward the foes, or to the left when a mate stands there.
+    private func bubble(_ text: String, at u: Unit) {
+        let l = SKLabelNode(text: text)
+        l.fontName = "AvenirNext-DemiBold"; l.fontSize = 13; l.fontColor = UIColor(red: 0.17, green: 0.11, blue: 0.07, alpha: 1)
+        l.numberOfLines = 0; l.preferredMaxLayoutWidth = 150; l.verticalAlignmentMode = .center
+        let w = max(44, l.frame.width + 20), h = l.frame.height + 14
+        let ceiling = size.height - 92, head = u.y + u.spec.top + 8
+        let over = head + 7 + h <= ceiling
+        let least = (view?.safeAreaInsets.left ?? 0) + 8 + w / 2
+        let sideY = min(ceiling - h / 2, u.y + u.spec.top * 0.8)
+        let right = !allies.contains { $0 !== u && $0.alive && $0.x > u.x + 20 && $0.x < u.x + 64 + w && $0.y + $0.spec.top > sideY - h / 2 }
+        var at = CGPoint(x: u.x, y: head + 7 + h / 2)
+        if over { at.x = min(max(u.x, least), size.width - w / 2 - 12) }
+        else {
+            at.y = sideY
+            at.x = right ? u.x + 34 + w / 2 : max(least, u.x - 34 - w / 2)
+        }
+        let shape = CGMutablePath()
+        shape.addRoundedRect(in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h), cornerWidth: 9, cornerHeight: 9)
+        let tail = CGMutablePath()
+        if over {
+            let x = min(max(u.x - at.x, 14 - w / 2), w / 2 - 14)
+            tail.addLines(between: [CGPoint(x: x - 5, y: 1 - h / 2), CGPoint(x: x, y: -7 - h / 2), CGPoint(x: x + 5, y: 1 - h / 2)])
+        } else {
+            let s: CGFloat = right ? -1 : 1
+            tail.addLines(between: [CGPoint(x: s * (w / 2 - 1), y: 5), CGPoint(x: s * (w / 2 + 8), y: 0), CGPoint(x: s * (w / 2 - 1), y: -5)])
+        }
+        tail.closeSubpath()
+        let paper = UIColor(red: 0.98, green: 0.94, blue: 0.85, alpha: 0.96), rim = UIColor(red: 0.45, green: 0.31, blue: 0.19, alpha: 1)
+        let node = SKNode(); node.name = "bubble"; node.position = at; node.zPosition = 940
+        let box = SKShapeNode(path: shape); box.fillColor = paper; box.strokeColor = rim; box.lineWidth = 1.5
+        let tip = SKShapeNode(path: tail); tip.fillColor = paper; tip.strokeColor = .clear; tip.zPosition = 0.1
+        l.position = .zero; l.zPosition = 0.2
+        node.addChild(box); node.addChild(tip); node.addChild(l); world.addChild(node)
+        node.alpha = 0; node.setScale(0.8)
+        let hold = (1.3 + Double(text.count) * 0.07) * Double(speedMultiplier)      // reading time is real time
+        node.run(.sequence([.group([.fadeIn(withDuration: 0.12), .scale(to: 1, duration: 0.12)]), .wait(forDuration: hold), .fadeOut(withDuration: 0.25), .removeFromParent()]))
+    }
+
     private func finish(_ win: Bool) {
         guard phase == .fight else { return }
         if win { judgeWin(); curfewWon = rules.contains("x_curfew") && clock <= 60 }
@@ -1677,6 +1737,7 @@ final class BattleScene: SKScene, ObservableObject {
         if u.side == .ally, rules.contains("sc_table"), !u.tableUsed, u.hp > 0, u.hp <= u.maxHp * 0.3 {      // 넉넉한 밥상
             u.tableUsed = true; restore(u, u.maxHp * 0.15, from: nil); synFx("meal", at: u, name: InnTheme.warm.name)
         }
+        if u.side == .ally, !u.cried, u.hp > 0, u.hp < u.maxHp * 0.3 { u.cried = true; talk(u, "fight.low", chance: 0.5) }
         pop("\(Int(amount.rounded()))", at: u, color)
         if u.side == .ally { InnSound.hurtSound(u.spec.id) } else { InnSound.play("hit_foe", volume: 0.2) }
         InnHaptic.fire(u.side == .ally ? .hitAlly : .hitFoe)
@@ -2035,6 +2096,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func onFoeDown(_ u: Unit, by: Unit?) {
         kills += 1
+        if let k = by, k.side == .ally { lastKiller = k.spec.id }
         if firstKiller == nil, let k = by, k.side == .ally { firstKiller = k; if rules.contains("k_first") { pop("첫 손님", at: k, .yellow) } }
         if rules.contains("x_blood") { for a in allies where a.alive { restore(a, a.maxHp * 0.03, from: nil) } }   // 붉은 계약
         if by?.spec.id == "swordsman", !foes.contains(where: { $0.alive }) { fulfil("swordsman") }
@@ -2061,6 +2123,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func onAllyDown(_ u: Unit) {
         fallen += 1
+        talk(allies.filter { $0.alive }.randomElement(), "fight.down", chance: 0.9)
         if rules.contains("k_quilt") { for m in allies where m.alive { ward(m, m.maxHp * 0.2) } }
         if rules.contains("cu_lastcall") { for m in allies where m.alive { gain(m, m.manaMax) }; banner("마지막 주문!") }
     }

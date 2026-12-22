@@ -155,10 +155,7 @@ struct RewardScreen: View {
                 }
             }
             .layoutPriority(1)
-            let said = journey.nightVoice
-            (Text((BattleScene.specs[said.who]?.name ?? "") + "  ").font(.system(size: 12, weight: .bold)).foregroundColor(gold) + Text("“\(said.text)”").font(.system(size: 13)))
-                .foregroundColor(paper).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+            TalkLine { journey.nightTalk() }.frame(maxWidth: .infinity)
             if journey.rewardOptions.count > 3 {
                 Text("후보 \(journey.rewardOptions.count)\(allRelics ? "개" : "장")").font(.system(size: 13, weight: .bold)).foregroundColor(Color(hex: 0xFFE4AC))
             }

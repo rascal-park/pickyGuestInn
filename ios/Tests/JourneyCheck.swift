@@ -152,6 +152,20 @@ enum JourneyCheck {
             precondition(!CodexNotes.tip(e).isEmpty, "no tip: " + e.id)
             if e.spec?.isBoss == true { precondition(!CodexNotes.moves(e.id).isEmpty, "no moves: " + e.id) }
         }
+        // Lines: 100 for each of the 17, every situation covered, short enough for a bubble, never the same line twice in a row.
+        let situations = ["join", "join.again", "join.old", "night", "night.easy", "night.close", "night.down", "night.self", "night.kill", "night.boss", "night.revenge", "night.old", "night.grown",
+                          "fight", "fight.boss", "fight.low", "fight.down", "fight.wish", "door", "door.red", "door.rest", "door.mystery", "door.boss", "clear", "lost", "lost.near"]
+        for g in CodexBook.guests {
+            let rows = InnTalk.book[g.id] ?? [:]
+            precondition(rows.values.reduce(0) { $0 + $1.count } == 100, "not 100 lines: " + g.id)
+            for s in situations { precondition(rows[s]?.isEmpty == false, "no line: " + g.id + " " + s) }
+            for (k, v) in rows {
+                if k.hasPrefix("fight") { precondition(v.allSatisfy { $0.count < 20 }, "bubble too long: " + g.id) }
+                if k.hasPrefix("door.") { precondition(situations.contains(k) || DoorKind(rawValue: String(k.dropFirst(5))) != nil, "unknown door: " + k) }
+            }
+            let a = (0..<12).compactMap { _ in InnTalk.pick(g.id, "night")?.text }
+            precondition(Set(a).count == 12 && InnTalk.pick(g.id, "night")?.text != a.last, "a line came back too early: " + g.id)
+        }
         print("Journey rules passed: full-party swap waits for a choice; innkeeper cannot leave; cancel is safe; a guest who left never returns (500 draws); grades, farewells, 등불 and both books.")
     }
 }

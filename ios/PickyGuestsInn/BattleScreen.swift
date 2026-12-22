@@ -22,6 +22,7 @@ struct BattleScreen: View {
     @State private var openSynergy: String?
     @State private var doorLocked = false
     @State private var showJournal = false
+    @State private var endLines: [InnTalk.Line] = []      // said on the last screen
     @State private var dive: DoorDiveRequest?
     @State private var showFirstRoom = false   // 첫 밤: 출발 전에 슬라임방 카드를 한 번 보여 준다
     @State private var prepareStep = 0   // 0 = 시작 손님 고르기, 1 = 첫 소품, 2 = 배치·출발
@@ -72,6 +73,7 @@ struct BattleScreen: View {
             battle.onFinish = { win, hp, hopes, wishes, progress in
                 let extra = (battle.curfewWon ? 25 : 0) + battle.tipGold
                 if win { CodexRecord.beat(battle.metFoes) }
+                journey.lastKiller = battle.lastKiller
                 DispatchQueue.main.asyncAfter(deadline: .now() + battle.partingTime) { if win { journey.gold += extra }; journey.fightEnded(win: win, hp: hp, hopes: hopes, wishes: wishes, progress: progress) }
             }
             if resume { journey.resume() }
@@ -80,6 +82,7 @@ struct BattleScreen: View {
         }
         .onChange(of: journey.step) { step in
             if step != .maintenance { hub = .home; newGuest = nil }
+            if step == .ended { endLines = journey.endTalk() }
             if step == .fight {
                 var encounter = JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level)
                 if skipWaves { skipWaves = false; encounter.waves = Array(encounter.waves.suffix(1)) }
@@ -190,6 +193,7 @@ struct BattleScreen: View {
                     guard dive == nil else { return }
                     dive = DoorDiveRequest(asset: "door_slime", rect: rect) { showFirstRoom = false; journey.startFight() }
                 }
+                TalkLine { InnTalk.greeting("innkeeper") }.frame(maxWidth: 520)
             }
         }
     }
@@ -245,6 +249,7 @@ struct BattleScreen: View {
             HStack(spacing: 10) {
                 ForEach(journey.doors) { d in doorCard(d) }
             }
+            TalkLine { journey.doorTalk() }.id(journey.night)
         }
     }
 
@@ -311,7 +316,6 @@ struct BattleScreen: View {
         let label = kind == .cleared ? "클리어 · \(clears)번째 아침" : "\(kind == .defeated ? "패배" : "포기") · \(journey.endNight)번째 밤"
         let title = kind == .cleared ? "새벽이 밝았습니다" : kind == .defeated ? "등불이 꺼졌습니다" : "등불을 거두었습니다"
         let sub = kind == .cleared ? InnVoice.dawn(clears) : kind == .defeated ? InnVoice.lost(journey.endNight) : InnVoice.quit
-        let mornings: [InnVoice.Line] = kind == .cleared ? journey.party.compactMap { p in InnVoice.morning[p.id].map { InnVoice.Line(who: p.id, text: $0) } } : []
         let beaten = journey.nightsBeaten
         let brass = Color(red: 0.62, green: 0.47, blue: 0.29)
         let cream = Color(red: 0.96, green: 0.90, blue: 0.82)
@@ -356,10 +360,10 @@ struct BattleScreen: View {
                                     Text("+\(journey.repGain)").font(.system(size: 20, weight: .bold)).monospacedDigit().foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
                                 }
                                 Text("가진 등불 \(meta.lanterns)" + (meta.nextLevelPrice.map { " · 더 긴 밤 \(meta.maxLevel + 1)단계 \($0)개" } ?? "")).font(.system(size: 12)).foregroundColor(Color(red: 0.92, green: 0.83, blue: 0.71))
-                                if !mornings.isEmpty {
+                                if !endLines.isEmpty {
                                     Rectangle().fill(Color(red: 0.82, green: 0.66, blue: 0.46).opacity(0.32)).frame(height: 1).padding(.top, 4)
-                                    Text("아침의 첫마디").font(.system(size: 14, weight: .bold)).foregroundColor(cream)
-                                    ForEach(mornings, id: \.who) { m in
+                                    Text(kind == .cleared ? "아침의 첫마디" : "돌아와서 한마디").font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                                    ForEach(endLines, id: \.who) { m in
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(BattleScene.specs[m.who]?.name ?? "").font(.system(size: 12, weight: .bold)).foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
                                             Text("“\(m.text)”").font(.system(size: 13)).foregroundColor(cream).fixedSize(horizontal: false, vertical: true)
