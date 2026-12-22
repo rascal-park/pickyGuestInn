@@ -28,8 +28,6 @@ struct BattleScreen: View {
     @State private var hub: Hub = .home
     @State private var newGuest: String?
 
-    /// HUD 패널 배경 투명도(0=완전 투명). 글자·체력바는 불투명 유지, 캐릭터가 비쳐 보이게 낮춘다.
-    private static let hudAlpha: Double = 0.38
     private let paper = Color(red: 0.95, green: 0.8, blue: 0.6)
 
     var body: some View {
@@ -114,6 +112,8 @@ struct BattleScreen: View {
                         Text(battle.chainText).font(.system(size: 16, weight: .heavy)).foregroundColor(.orange)
                     }
                 }
+                .frame(maxWidth: battle.bossHUD == nil ? .infinity : 190, alignment: .leading)      // the boss bar owns the centre
+                .shadow(color: .black.opacity(0.8), radius: 1.5)
                 Spacer()
                 HStack(spacing: 8) {
                     Button { openPause() } label: {
@@ -130,41 +130,16 @@ struct BattleScreen: View {
             .overlay(alignment: .top) { bossBar }
             Spacer()
             // 하단: 칩 줄(인연 + 시너지) 바로 아래에 파티 4칸. 칩 상세는 칩 위로 뜬다.
-            chipRow
-            partyBar
+            VStack(spacing: 3) {
+                chipRow
+                PartyBar(party: battle.partyHUD)
+            }
         }
-        .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 0).foregroundColor(.white)
+        .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 2).foregroundColor(.white)
     }
 
-    /// 보스 HUD: 전장 상단 중앙, 폭 = 화면 48%(최대 245pt), 이름·현재/최대·방벽 + 6pt 체력바.
     @ViewBuilder private var bossBar: some View {
-        if let b = battle.bossHUD {
-            GeometryReader { g in
-                let w = min(245, g.size.width * 0.48)
-                VStack(spacing: 2) {
-                    HStack(spacing: 4) {
-                        Text(b.name).font(.system(size: 11, weight: .bold)).lineLimit(1)
-                        Spacer(minLength: 0)
-                        if b.shield > 0 {
-                            Text("◈ \(b.shield)").font(.system(size: 11, weight: .bold).monospacedDigit())
-                                .foregroundColor(Color(red: 0.35, green: 0.85, blue: 0.8))
-                        }
-                        Text("\(b.hp)/\(b.maxHp)").font(.system(size: 11).monospacedDigit())
-                    }
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.15))
-                        Capsule().fill(Color(red: 0.85, green: 0.3, blue: 0.25))
-                            .frame(width: w * CGFloat(b.maxHp > 0 ? min(1, max(0, Double(b.hp) / Double(b.maxHp))) : 0))
-                    }.frame(height: 6)
-                }
-                .frame(width: w)
-                .frame(maxWidth: .infinity)
-            }
-            .frame(height: 34)
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("보스 \(b.name), 체력 \(b.hp) / \(b.maxHp)" + (b.shield > 0 ? ", 방벽 \(b.shield)" : ""))
-        }
+        if let b = battle.bossHUD { BossBar(boss: b).allowsHitTesting(false) }
     }
 
     private var chipRow: some View {
@@ -173,76 +148,6 @@ struct BattleScreen: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// 하단 4칸: 이름·상태 / 체력·방벽 수치 / 4pt 체력 바. 바의 위치·크기는 상태와 무관하게 고정, 채움 비율만 바뀐다.
-    private var partyBar: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<4, id: \.self) { i in
-                if i < battle.partyHUD.count {
-                    let m = battle.partyHUD[i]
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 4) {
-                            Text(m.name + " · " + (m.row == 0 ? "앞열" : "뒷열")).font(.system(size: 11, weight: .bold)).lineLimit(1)
-                            Spacer(minLength: 0)
-                            slotState(m)
-                        }
-                        HStack(spacing: 4) {
-                            Text("\(m.hp)/\(m.maxHp)").font(.system(size: 11).monospacedDigit())
-                            Spacer(minLength: 0)
-                            if m.shield > 0 {
-                                Text("◈ \(m.shield)").font(.system(size: 11, weight: .bold).monospacedDigit())
-                                    .foregroundColor(Color(red: 0.35, green: 0.85, blue: 0.8))
-                            }
-                        }
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Color.white.opacity(0.15))
-                                Capsule().fill(m.alive ? Color(red: 0.45, green: 0.8, blue: 0.4) : Color.gray)
-                                    .frame(width: g.size.width * CGFloat(m.maxHp > 0 ? min(1, max(0, Double(m.hp) / Double(m.maxHp))) : 0))
-                            }
-                        }.frame(height: 4)
-                        manaBar(m)
-                    }
-                    .opacity(m.alive ? 1 : 0.6)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(m.name), \(m.row == 0 ? "앞열" : "뒷열"), 체력 \(m.hp) / \(m.maxHp), 마나 \(m.mana) / \(m.manaMax)" + (m.shield > 0 ? ", 방벽 \(m.shield)" : "") + (m.alive ? "" : ", 전투 불능"))
-                } else {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("빈자리").font(.system(size: 11)).foregroundColor(.gray)
-                        Text(" ").font(.system(size: 11))
-                        Capsule().fill(Color.white.opacity(0.08)).frame(height: 4)
-                        Capsule().fill(Color.white.opacity(0.08)).frame(height: 3)
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 8).padding(.vertical, 5)
-        .shadow(color: .black.opacity(0.8), radius: 1.5)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.12, green: 0.08, blue: 0.05).opacity(Self.hudAlpha)))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.80, green: 0.62, blue: 0.28).opacity(0.45), lineWidth: 1))
-        .frame(maxWidth: .infinity)
-    }
-
-    /// Right end of a slot: trouble first, otherwise the open bond or the wish progress.
-    @ViewBuilder private func slotState(_ m: BattleScene.PartySlot) -> some View {
-        if !m.alive || m.sealed || m.broke {
-            Text(!m.alive ? "전투 불능" : (m.sealed ? "봉인" : "방벽 파괴")).font(.system(size: 10, weight: .bold)).foregroundColor(.orange)
-        } else if m.grown {
-            Text("인연").font(.system(size: 10, weight: .bold)).foregroundColor(Color(red: 0.96, green: 0.81, blue: 0.51))
-        } else if !m.wish.isEmpty {
-            Text(m.wish).font(.system(size: 10).monospacedDigit()).foregroundColor(paper.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.8)
-        }
-    }
-
-    private func manaBar(_ m: BattleScene.PartySlot) -> some View {
-        let ratio = m.manaMax > 0 ? min(1, Double(m.mana) / Double(m.manaMax)) : 0
-        return GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.15))
-                Capsule().fill(Color(red: 0.38, green: 0.62, blue: 0.98)).frame(width: g.size.width * CGFloat(ratio))
-            }
-        }.frame(height: 3)
     }
 
     // MARK: night 1 prepare (full screen: InnPrepareScreen in InnScreens.swift)
@@ -502,13 +407,16 @@ struct BattleScreen: View {
         return HStack(spacing: 4) {
             ForEach(list) { s in
                 let flash = fired.contains(s.name)
-                Text(s.label)
-                    .font(.system(size: compact ? 11 : 12, weight: s.lit ? .heavy : .regular))
-                    .foregroundColor(s.lit ? Color(red: 0.12, green: 0.08, blue: 0.04) : .white)
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(Capsule().fill(s.lit ? brass.opacity(flash ? 1 : 0.9) : Color.white.opacity(0.08)))
-                    .overlay(Capsule().stroke(s.lit ? brass : Color.gray.opacity(0.4), lineWidth: 1))
-                    .opacity(s.lit ? 1 : 0.6)
+                HStack(spacing: 3) {
+                    PixelIcon(name: s.icon, size: compact ? 20 : 24)
+                    Text(s.label).font(.system(size: compact ? 11 : 12, weight: s.lit ? .heavy : .regular))
+                        .foregroundColor(s.lit ? Color(red: 1, green: 0.89, blue: 0.68) : .white.opacity(0.75))
+                }
+                    .padding(.leading, 2).padding(.trailing, 6).padding(.vertical, 1)
+                    .background(RoundedRectangle(cornerRadius: 3).fill(flash ? Color(red: 0.45, green: 0.31, blue: 0.16) : Color(red: 0.18, green: 0.13, blue: 0.10)))
+                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(s.lit ? brass : Color.gray.opacity(0.4), lineWidth: 1))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("시너지 \(s.name), \(s.have)명, " + (s.have >= 3 ? "3명 효과" : (s.have == 2 ? "2명 효과" : "꺼짐")))
                     .scaleEffect(flash ? 1.12 : 1)
                     .animation(.easeOut(duration: 0.25), value: flash)
                     .contentShape(Rectangle())

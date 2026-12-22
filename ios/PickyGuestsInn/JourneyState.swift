@@ -202,8 +202,9 @@ final class JourneyState: ObservableObject {
 
     /// One chip on the synergy bar: lit from two members on.
     struct SynProgress: Identifiable {
-        let name: String, text: String, have: Int, need: Int
+        let theme: InnTheme, name: String, text: String, have: Int, need: Int
         var id: String { name }
+        var icon: String { "synergy_\(theme.rawValue)_\(have >= 3 ? 3 : (have == 2 ? 2 : 0))" }
         var lit: Bool { have >= 2 }
         var label: String { "\(name) \(min(have, need))/\(need)" }      // a fourth member adds nothing: 3/3, not 4/3
     }
@@ -219,7 +220,7 @@ final class JourneyState: ObservableObject {
             case 2: next = t.textTwo + " 1명 더 모이면: " + t.textThree
             default: next = t.text(count: n)
             }
-            return SynProgress(name: t.name, text: next, have: n, need: n >= 2 ? 3 : 2)
+            return SynProgress(theme: t, name: t.name, text: next, have: n, need: n >= 2 ? 3 : 2)
         }
         return all.sorted { $0.have > $1.have }
     }
