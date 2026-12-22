@@ -33,10 +33,11 @@ enum JourneyCheck {
         }
         // Pool sanity: 16 guests, innkeeper not among them.
         precondition(JourneyState.guestPool.count == 16 && !JourneyState.guestPool.contains("innkeeper"))
-        // The first three guests are always three different people, and never the dragon.
+        // Four different first guests, never the dragon, and always two of them from one synergy group.
         for _ in 0..<500 {
             j.reset()
-            precondition(j.visitors.count == 3 && Set(j.visitors).count == 3, "same first guest twice")
+            precondition(j.visitors.count == 4 && Set(j.visitors).count == 4, "same first guest twice")
+            precondition(InnTheme.allCases.contains { t in j.visitors.filter { SkillBook.theme($0, front: true) == t }.count >= 2 }, "no pair among the first guests")
             precondition(!j.visitors.contains("dragon") && !j.visitors.contains("innkeeper"), "wrong first guest")
         }
         // docs/31: tables are complete and every guest belongs to exactly one synergy with four members.
@@ -46,7 +47,11 @@ enum JourneyCheck {
         }
         for t in InnTheme.allCases { precondition(SkillBook.members(of: t).count == 4, "four guests per synergy") }
 
-        // Lumière counts as 방벽 in front and as 불씨 in the back.
+        // Lumière counts as 방벽 and 온기 in front, as 불씨 and 발걸음 in the back.
+        precondition(JourneyState.has("온기", ["innkeeper", "cook", "hunter"]) && JourneyState.synergies(for: ["tailor", "cook", "innkeeper", "rabbit"]).map(\.name) == ["발걸음"])
+        precondition(JourneyState.synergies(for: ["innkeeper", "tailor", "cook", "hunter"]).map(\.name) == ["방벽", "온기"], "she must bridge two groups at once")
+        // A crest adds one member to a group that is there, and does nothing for a group that is not.
+        precondition(JourneyState.synergies(for: ["innkeeper", "tailor", "hunter"], cards: ["e_wall", "e_step"]).map(\.count) == [3])
         precondition(JourneyState.has("방벽", ["innkeeper", "tailor", "hunter"]) && !JourneyState.has("불씨", ["innkeeper", "tailor", "hunter"]))
         precondition(JourneyState.has("불씨", ["tailor", "cook", "innkeeper", "hunter"]) && !JourneyState.has("방벽", ["tailor", "cook", "innkeeper", "hunter"]))
 
@@ -94,7 +99,59 @@ enum JourneyCheck {
         precondition(Set(all).count == all.count, "duplicate card or relic id")
         let names = Set(InnTheme.allCases.map(\.name))
         for c in ShopData.allCards { if let s = c.needsSynergy { precondition(names.contains(s), "unknown synergy: " + s) } }
-        for id in JourneyState.guestPool + ["innkeeper"] { precondition(ShopData.card("gc_" + id)?.live == true, "no skill card: " + id) }
-        print("Journey rules passed: full-party swap waits for a choice; innkeeper cannot leave; cancel is safe; a guest who left never returns (500 draws).")
+        for id in JourneyState.guestPool + ["innkeeper"] { precondition(ShopData.card("gc_" + id) != nil, "no skill card: " + id) }
+
+        // docs/39 §3: grades, no two cards with the same text, epics at most twice, no epic on the first nights.
+        precondition(Set(ShopData.allCards.map(\.text)).count == ShopData.allCards.count && Set(ShopData.allRelics.map(\.text)).count == ShopData.allRelics.count, "two items do the same")
+        precondition(ShopData.epics.count == 8 && ShopData.epics.allSatisfy { $0.grade == .epic } && ShopData.allRelics.count == 30)
+        for n in 1...12 { precondition(ShopData.odds(night: n).reduce(0, +) == 100, "odds must add up") }
+        let full = ["e_bell", "e_table"]
+        precondition(!ShopData.offerable(ShopData.card("e_keys")!, guests: [], synergyNames: [], owned: full) && ShopData.offerable(ShopData.card("e_keys")!, guests: [], synergyNames: [], owned: ["e_bell"]))
+        let c = JourneyState()
+        c.party = ["innkeeper", "tailor", "hunter", "cook"].map { PartyMember(id: $0, hpFrac: 1) }
+        for n in 1...11 {
+            c.night = n
+            for _ in 0..<200 {
+                let o = c.makeRewardOptions()
+                precondition(o.count == c.rewardCount && Set(o).count == o.count, "reward count")
+                precondition(o.contains { ["c_blade", "c_coat", "c_gear"].contains($0) }, "one plain card is always there")
+                precondition(o.allSatisfy { ShopData.card($0) != nil || ShopData.relic($0) != nil }, "unknown reward")
+                if n <= 3 { precondition(!o.contains { ShopData.card($0)?.grade == .epic }, "epic too early") }
+                if n == 4 || n == 8 { precondition(o.contains { (ShopData.card($0)?.grade ?? .common) >= .rare }, "boss night without a 희귀") }
+            }
+        }
+
+        // docs/39 §4 배웅: gift for the rest of the journey, the newcomer's 소망 is met. Without a bond: half of the progress.
+        let f = JourneyState()
+        f.party = [PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "hunter", hpFrac: 1, grown: true), PartyMember(id: "tailor", hpFrac: 1, wish: 125), PartyMember(id: "cook", hpFrac: 1)]
+        let base = f.effectiveBuffs.attack
+        f.visitors = ["witch"]; f.accept("witch"); f.replace(at: 1)
+        precondition(f.gifts == ["ember"] && f.party[1].id == "witch" && f.party[1].hoped && !f.party[1].grown, "farewell must leave a gift")
+        precondition(abs(f.effectiveBuffs.attack - base - InnTheme.ember.giftSize) < 0.001, "불씨 gift is attack")
+        f.visitors = ["potter"]; f.accept("potter"); f.replace(at: 2)
+        precondition(f.gifts.count == 1 && !f.party[2].hoped && f.party[2].wish == (f.party[2].hopeGoal * 0.25).rounded(.down), "half of the progress (125/250) is handed on")
+
+        // Old relics become the closest one, twice the same is kept once.
+        precondition(JourneyState.current(["k_pot", "k_dice", "k_bell", "cc_vanguard", "gone"]) == ["k_dice", "k_bell", "k_front"])
+
+        precondition(JourneyState.offers(["k_pot", "c_blade", "cc_purse", "k_dice"], owned: ["k_cushion"]) == ["k_dice", "c_blade"])
+
+        // docs/39 §1 등불: as many as the reputation, spent on longer nights only after the first clear.
+        var m = try! JSONDecoder().decode(MetaProgress.self, from: Data("{\"reputation\":340,\"journeys\":3}".utf8))
+        precondition(m.lanterns == 340 && !m.openLevel(), "no early stage before the first clear")
+        m.record(nightsWon: 12, wishes: 3, cleared: true)
+        precondition(m.lanterns == 635 && m.reputation == 635 && m.maxLevel == 1 && m.nextLevelPrice == 300)
+        precondition(m.openLevel() && m.lanterns == 335 && m.reputation == 635 && m.maxLevel == 2 && !m.openLevel(), "reputation must not shrink")
+
+        // The books: every guest has three stories, a farewell and a seat; every foe a tip; every timed boss its moves.
+        for g in CodexBook.guests {
+            precondition(CodexNotes.guests[g.id]?.stories.count == 3 && CodexNotes.guests[g.id]?.seat.isEmpty == false, "no story: " + g.id)
+            precondition(g.id == "innkeeper" || !g.farewell.isEmpty, "no farewell: " + g.id)
+        }
+        for e in CodexBook.foes {
+            precondition(!CodexNotes.tip(e).isEmpty, "no tip: " + e.id)
+            if e.spec?.isBoss == true { precondition(!CodexNotes.moves(e.id).isEmpty, "no moves: " + e.id) }
+        }
+        print("Journey rules passed: full-party swap waits for a choice; innkeeper cannot leave; cancel is safe; a guest who left never returns (500 draws); grades, farewells, 등불 and both books.")
     }
 }

@@ -44,9 +44,10 @@ function fight(party, enc, hard, opt = {}) {
   const T = { ember:0, wall:0, step:0, warm:0 };
   if (!cur && !opt.noSyn) {
     for (const id of party) if (NEW.guests[id].theme) T[NEW.guests[id].theme]++;
-    T[lum ? 'ember' : 'wall']++;
+    for (const t of (NEW.num.keeperThemes || [['wall'], ['ember']])[lum]) T[t]++;      // 루미에 is the bridge: two groups per row
+    if (opt.crest) for (const t in T) if (T[t] && (opt.crest === 'top' ? T[t] === Math.max(...Object.values(T)) && !T.done : opt.crest === t)) { T[t]++; Object.defineProperty(T, 'done', { value: 1, enumerable: false }); }      // docs/39: 문장
   }
-  const N = NEW.num, KEEP = cur ? [[1.3, .7], [.8, 1.4]] : N.keeper;
+  const gift = opt.gift || {}, N = NEW.num, KEEP = cur ? [[1.3, .7], [.8, 1.4]] : N.keeper;
   let lit = null, fallen = 0, revived = false, clock = 0, song = [], chor = [], legacy = 1, clockT = 6, cookT = 12, casts = 0, first = 0;
   const dealt = {}, castBy = {}, M = { witch: [], bossBy: '', last: '', burn2: 0, burn3: 0, marks: 0, breaks: 0, taken: 0, win4: 99, song: 0, rescue: 0, low: 1, skillHits: 0, backHits: 0, lit: 0, given: 0, giantHits: 0, bossShots: 0, waveEnds: [] };   // M: what journey.js needs for 소망·소원
   const lastCast = {}; let songers = new Set(), b2 = 0, b3 = 0; const hopes = new Set(opt.hopes || []), up = id => hopes.has(id) ? (bd(id) ? N.wishUp : N.hopeUp) : 1;
@@ -56,7 +57,7 @@ function fight(party, enc, hard, opt = {}) {
     const st = cur ? CUR[id] : NEW.guests[id].stats;
     const r = i < 2 ? 0 : 1, k = id === 'innkeeper';
     const u = mk(id, true, st, i, hpB * (k ? KEEP[r][0] : 1), (k ? KEEP[r][1] : 1));
-    if (!cur) { u.cost = k ? NEW.guests[id].mana[r] : NEW.guests[id].mana; u.mana = N.start + (T.step >= 2 ? N.stepStart : 0); }
+    if (!cur) { u.cost = k ? NEW.guests[id].mana[r] : NEW.guests[id].mana; u.mana = N.start + (T.step >= 2 ? N.stepStart : 0) + 20 * (gift.step || 0); }
     if (opt.hp0 && opt.hp0[id] != null) u.hp = u.hpM * opt.hp0[id];
     return u; });
   const alive = L => L.filter(u => u.on); let F = [], wave = 0, gap = 0;
@@ -184,7 +185,7 @@ function fight(party, enc, hard, opt = {}) {
     if (u.id === 'innkeeper') { if (u.n % 4 === 0) bonds(u, t); if (u.n % 5 === 0) alive(A).forEach(a => a.hp = Math.min(a.hpM, a.hp + (S.warmth ? 6 : 5))); }
     if (u.id === 'tailor' && u.n % 3 === 0) low()[0].sh += 18; }
   function spawn() { F = enc.w[wave].map((w, i) => { const s = FO[w[0]], k = w[0] === 'king'; const u = mk(w[0], false, [s[0] * w[1], s[1] * w[2], s[2] * w[3], s[3]], i, fhp, fatk); if (k) { u.x = W - 170; u.y = 105; } if (mv && w[4]) { u.elite = w[4]; if (u.elite === 'barrier') u.sh = 40; } return u; });
-    for (const a of alive(A)) { if (cur && a.id === 'potter') a.sh = Math.max(a.sh, 25); if (S.bastion && !a.row) a.sh += 15; if (S.dash && !a.row) a.dodge = 1; if (T.wall >= 2) wall(a, a.hpM * N.wallWave); if (T.warm >= 2) heal(a, a.hpM * N.warmWave); } }
+    for (const a of alive(A)) { if (cur && a.id === 'potter') a.sh = Math.max(a.sh, 25); if (S.bastion && !a.row) a.sh += 15; if (S.dash && !a.row) a.dodge = 1; if (T.wall >= 2) wall(a, a.hpM * N.wallWave); if (gift.wall) wall(a, a.hpM * .05 * gift.wall); if (T.warm >= 2) heal(a, a.hpM * N.warmWave); if (gift.warm) heal(a, a.hpM * .06 * gift.warm); } }
   if (cur && has('bathkeeper')) A.forEach(a => a.hp = Math.min(a.hpM, a.hp * 1)); spawn();
   const dt = .05, lim = 240;
   while (clock < lim) { clock += dt; { let c = 0; for (const f of F) if (f.on && f.burn > 0) c++; b2 = c >= 2 ? b2 + dt : 0; b3 = c >= 3 ? b3 + dt : 0; if (b2 > M.burn2) M.burn2 = b2; if (b3 > M.burn3) M.burn3 = b3; }

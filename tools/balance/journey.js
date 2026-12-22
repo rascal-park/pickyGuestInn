@@ -57,21 +57,24 @@ function encounter(n, room, elite, O) {
   if (elite) { const e = waves[waves.length - 1][0]; e[1] *= 2.5; e[2] *= 1.3; e[4] = ['barrier', 'charge', 'summon', 'rage'][Math.floor(rnd() * 4)]; }
   const who = n === 12 ? 'dawn_guardian' : BOSS_OF[room], tune = O.plan && O.moves && O.moves.fix && O.plan.bosses && O.plan.bosses[who] || [1, 1];
   if (boss) waves.push([['king', boss[0] * over * tune[0], boss[1] * tune[1], 1]]);
-  return { n, boss: n === 12 ? 'dawn_guardian' : BOSS_OF[room], hard: (P ? P.k : O.hard ? O.hard(n) : 1.35 - .022 * (n - 1)), w: waves };
+  return { n, boss: n === 12 ? 'dawn_guardian' : BOSS_OF[room], hard: (P ? P.k : O.hard ? O.hard(n) : 1.45 - .022 * (n - 1)), w: waves };
 }
 /// One journey. The same three guests all the way (two on night 1). Records every night; `retry` keeps going after a lost night so late nights are measured too.
 function journey(trio, front, O) {
   const out = []; let hp = null, room = 'graveyard', dead = 0, seen = [];
+  const gift = {}; let sent = false; trio = trio.slice();
   for (let n = 1; n <= 12; n++) {
+    if (O.sendoff && n === 8) { const out = trio.shift(), t = NEW.guests[out].theme, left = G.filter(g => g !== out && !trio.includes(g)); gift[t] = 1; trio.push(left[Math.floor(rnd() * left.length)]); sent = true; if (hp) hp[trio[2]] = 1; }      // docs/39 §4: the first guest with a 인연 leaves after night 7
     const zone = Math.ceil(n / 4), pool = Object.keys(R).filter(k => R[k].z.includes(zone)), fresh = pool.filter(k => !seen.includes(k));
     if (!BOSS[n]) { room = (fresh.length > 1 ? fresh : pool)[Math.floor(rnd() * (fresh.length > 1 ? fresh.length : pool.length))]; seen.push(room); }
     const elite = ELITE.includes(n) && rnd() < .7 * .5;      // a red door is there 70% of the time; half of the players take it
     if (n > 2 && !BOSS[n] && !elite && rnd() < .1) { if (hp) for (const k in hp) hp[k] = Math.min(1, hp[k] + .7); out.push(null); continue; }      // candle room or mystery door: no fight
     const party = n === 1 ? trio.slice(0, 2) : trio, enc = encounter(n, room, elite, O);
     const buff = { atk: O.grow[0] * (n - 1), hp: O.grow[1] * (n - 1), haste: Math.min(.5, O.grow[2] * (n - 1)) };
-    const hopes = n >= 5 ? trio : [], bonds = n >= 10 ? trio.slice(0, 2) : n >= 7 ? trio.slice(0, 1) : [];
+    if (gift.ember) buff.atk += .10; if (O.table && n >= 5) { const T = {}; [...trio.map(g => NEW.guests[g].theme), ...(NEW.num.keeperThemes)[front ? 0 : 1]].forEach(t => T[t] = (T[t] || 0) + 1); const lit = Object.values(T).filter(x => x > 1).length; buff.atk += .08 * lit; buff.hp += .08 * lit; }
+    const hopes = n >= 5 ? trio : [], bonds = sent ? (n >= 11 && O.sendoff < 2 ? [trio[0], trio[2]] : n >= 10 ? [trio[0]] : []) : n >= 10 ? trio.slice(0, 2) : n >= 7 ? trio.slice(0, 1) : [];
     let f = null, tries = 0;
-    while (tries < (O.retry ? 4 : 1)) { tries++; f = fight(O.lead && party.includes(O.lead) ? ['innkeeper', O.lead, ...party.filter(x => x !== O.lead)] : lineup(party, front), enc, enc.hard, { grow: [0, 0], buff, hp0: tries > 1 ? null : hp, hopes, bonds, moves: O.moves }); if (f.win) break; }
+    while (tries < (O.retry ? 4 : 1)) { tries++; f = fight(O.lead && party.includes(O.lead) ? ['innkeeper', O.lead, ...party.filter(x => x !== O.lead)] : lineup(party, front), enc, enc.hard, { grow: [0, 0], buff, hp0: tries > 1 ? null : hp, hopes, bonds, gift, crest: n >= 5 && O.crest, moves: O.moves }); if (f.win) break; }
     if (tries > 1 || !f.win) dead = dead || n;
     if (!f.win && !O.retry) { out.push({ n, win: false, t: f.t }); break; }
     out.push(Object.assign({ n, win: f.win, first: tries === 1, t: f.t, elite, casts: f.casts, castBy: f.castBy, tally: f.tally, M: f.M, end: f.end, fallen: f.fallen, shields: f.shields, party: party.length + 1, who: BOSS[n] && (enc.boss || 'slime_king'), cuts: f.cuts, foes: enc.w.slice(0, 2).map(x => x.length), boss: !!BOSS[n] }));

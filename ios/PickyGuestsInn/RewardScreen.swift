@@ -18,33 +18,36 @@ struct RewardScreen: View {
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
 
 
-    private enum Kind { case common, rare, guest, curse, synergy }
+    private enum Kind { case common, uncommon, rare, epic, guest, curse, synergy, relic }
 
     private func kind(_ id: String) -> Kind {
         if let c = ShopData.card(id) {
             if c.cursed { return .curse }
             if c.needsGuest != nil { return .guest }
             if c.needsSynergy != nil { return .synergy }
-            return c.rare ? .rare : .common
+            return [.common, .uncommon, .rare, .epic][c.grade.rawValue]
         }
-        if ShopData.relic(id) != nil { return .rare }
+        if ShopData.relic(id) != nil { return .relic }
         return .common
     }
 
     private func palette(_ k: Kind) -> (rim: Color, base: Color, glow: Color, label: String) {
         switch k {
-        case .common: return (Color(hex: 0x8597AF), Color(hex: 0x1A2433), Color(hex: 0x2C425F), "카드")
+        case .common: return (Color(hex: 0x8597AF), Color(hex: 0x1A2433), Color(hex: 0x2C425F), "일반")
+        case .uncommon: return (Color(hex: 0x8CC58E), Color(hex: 0x17291F), Color(hex: 0x2C5138), "고급")
+        case .epic: return (Color(hex: 0xF08A4B), Color(hex: 0x33170F), Color(hex: 0x7A3420), "에픽")
+        case .relic: return (Color(hex: 0xC8A269), Color(hex: 0x152A2B), Color(hex: 0x35524A), "소품")
         case .rare: return (Color(hex: 0xC8A269), Color(hex: 0x152A2B), Color(hex: 0x35524A), "희귀")
-        case .guest: return (Color(hex: 0xCA8FA7), Color(hex: 0x2A1E35), Color(hex: 0x55324B), "손님 전용")
+        case .guest: return (Color(hex: 0xCA8FA7), Color(hex: 0x2A1E35), Color(hex: 0x55324B), "희귀 · 손님 전용")
         case .curse: return (Color(hex: 0xCE899C), Color(hex: 0x291C34), Color(hex: 0x523554), "저주")
-        case .synergy: return (Color(hex: 0xB39AF2), Color(hex: 0x1D1A38), Color(hex: 0x3A3170), "시너지")
+        case .synergy: return (Color(hex: 0xB39AF2), Color(hex: 0x1D1A38), Color(hex: 0x3A3170), "희귀 · 시너지")
         }
     }
 
     private func frameName(_ k: Kind) -> String {
         switch k {
-        case .common, .synergy: return "frame_common"
-        case .rare: return "frame_rare"
+        case .common, .uncommon, .synergy: return "frame_common"
+        case .rare, .epic, .relic: return "frame_rare"
         case .guest: return "frame_guest"
         case .curse: return "frame_curse"
         }
@@ -313,9 +316,8 @@ struct RewardScreen: View {
         let isPicked = picked == id
         let icon = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id)
         let guest = ShopData.card(id)?.needsGuest
-        let isRelic = ShopData.relic(id) != nil
-        let label = isRelic ? "소품" : p.label
-        let symbol: String = { switch k { case .curse: return "☠ "; case .rare: return "★ "; case .guest: return "♥ "; case .synergy: return "◆ "; default: return "" } }()
+        let label = p.label + (ShopData.relic(id).map { " · " + $0.kind } ?? "")
+        let symbol: String = { switch k { case .curse: return "☠ "; case .rare: return "★ "; case .epic: return "✦ "; case .guest: return "♥ "; case .synergy: return "◆ "; default: return "" } }()
         // 효과 본문에서 대가(저주) 줄을 14pt로 따로 보여 준다.
         let lines = info.text.components(separatedBy: "\n")
         return Button { picked = id } label: {
@@ -355,7 +357,7 @@ struct RewardScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(RoundedRectangle(cornerRadius: 7).fill(RadialGradient(colors: [p.glow, p.base], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 190)))
             .overlay(frameImage(frameName(k)).map { $0.resizable(capInsets: EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10), resizingMode: .stretch).allowsHitTesting(false) })
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(gold, lineWidth: isPicked ? 3 : 0))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(isPicked ? gold : p.rim, lineWidth: isPicked ? 3 : (k == .epic || k == .uncommon ? 1.5 : 0)))
             .clipShape(RoundedRectangle(cornerRadius: 7))
             .opacity(picked == nil || isPicked ? 1 : 0.78)
             .animation(.easeOut(duration: 0.12), value: picked)
@@ -372,7 +374,7 @@ struct RewardScreen: View {
     }
 }
 
-/// Stand-in for the six choices without art (강화 3종, 회복 3종) until GPT delivers the icons (docs/33).
+/// Stand-in for choices without art (회복, new cards of docs/39) until GPT delivers the icons.
 struct ItemGlyph: View {
     let id: String
     let size: CGFloat
@@ -381,6 +383,18 @@ struct ItemGlyph: View {
         case "s_attack": return "flame.fill"
         case "s_hp": return "heart.fill"
         case "s_haste": return "hare.fill"
+        case "cu_tip": return "dollarsign.circle.fill"
+        case "cu_lastcall": return "bell.fill"
+        case "cr_coin": return "circle.circle.fill"
+        case "sc_steam": return "cup.and.saucer.fill"
+        case "e_ember": return "flame.circle.fill"
+        case "e_wall": return "shield.fill"
+        case "e_step": return "figure.walk"
+        case "e_warm": return "sun.max.fill"
+        case "e_keys": return "key.fill"
+        case "e_table": return "fork.knife"
+        case "e_bell": return "bell.badge.fill"
+        case "e_promise": return "star.fill"
         default: return "cross.fill"
         }
     }
@@ -417,6 +431,7 @@ struct OwnedItemsPanel: View {
                         ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in guestRow(m, front: i < 2) }
                         heading("카드")
                         itemList(journey.ruleCards)
+                        if !journey.gifts.isEmpty { heading("배웅한 손님의 선물"); giftList }
                         heading("소품")
                         itemList(journey.relics)
                     }.frame(maxWidth: .infinity, alignment: .leading)
@@ -439,12 +454,18 @@ struct OwnedItemsPanel: View {
 
     private func guestRow(_ m: PartyMember, front: Bool) -> some View {
         let skill = SkillBook.skill(m.id, front: front)
-        let theme = SkillBook.theme(m.id, front: front)?.name ?? ""
+        let theme = SkillBook.themeNames(m.id, front: front)
         let title: String = [innDisplayName(m.id), theme, skill?.name ?? ""].joined(separator: " · ")
         return VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.system(size: 14, weight: .bold))
             Text(skill?.text ?? "").font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
             BondLine(member: m)
+        }
+    }
+
+    private var giftList: some View {
+        ForEach(InnTheme.allCases.filter { journey.giftPower[$0] != nil }, id: \.self) { t in
+            Text("\(t.giftName) · \(t.giftText(journey.giftPower[t] ?? 1))").font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
         }
     }
 

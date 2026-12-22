@@ -59,7 +59,7 @@ struct GuestBoard: View {
     }
 
     private func column(_ m: PartyMember, front: Bool) -> some View {
-        let theme = SkillBook.theme(m.id, front: front)?.name ?? ""
+        let theme = SkillBook.themeNames(m.id, front: front)
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 GuestIdleSprite(id: m.id, height: 44)
@@ -74,7 +74,7 @@ struct GuestBoard: View {
                 if m.hoped { small(m.grown ? "지금 스킬 위력 +60%" : "지금 스킬 위력 +30%", boardGold) }
             }
             if m.id == "innkeeper" {
-                small(front ? "뒷열에 서면 랜턴을 들고 적 전체를 공격합니다." : "앞열에 서면 열쇠를 들고 동료를 지킵니다.", boardDim)
+                small(front ? "뒷열에 서면 랜턴을 들고 적 전체를 공격합니다. 시너지는 불씨·발걸음으로 바뀝니다." : "앞열에 서면 열쇠를 들고 동료를 지킵니다. 시너지는 방벽·온기로 바뀝니다.", boardDim)
             } else if let w = SkillBook.wishes[m.id], let b = SkillBook.bonds[m.id] {
                 steps(m, w, b)
             }

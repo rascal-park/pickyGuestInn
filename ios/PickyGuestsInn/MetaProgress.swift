@@ -6,6 +6,7 @@ struct MetaProgress: Codable, Equatable {
     var version = 1
     var journeys = 0            // finished journeys (win or lose)
     var reputation = 0          // cumulative score
+    var lanterns = 0            // docs/39 §1: 등불, earned like the reputation and spent on longer nights (later on outfits)
     var claimed: [Int] = []     // reputation tiers already shown as unlocked
     var joins: [String: Int] = [:]  // docs/15 #3: journeys each guest has joined
     var maxLevel = 0            // docs/15 #4: highest "longer night" level unlocked (0 = locked, opens after the first clear)
@@ -17,6 +18,7 @@ struct MetaProgress: Codable, Equatable {
         version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
         journeys = try c.decodeIfPresent(Int.self, forKey: .journeys) ?? 0
         reputation = try c.decodeIfPresent(Int.self, forKey: .reputation) ?? 0
+        lanterns = try c.decodeIfPresent(Int.self, forKey: .lanterns) ?? reputation      // the first time: as many as the reputation so far
         claimed = try c.decodeIfPresent([Int].self, forKey: .claimed) ?? []
         joins = try c.decodeIfPresent([String: Int].self, forKey: .joins) ?? [:]
         maxLevel = try c.decodeIfPresent(Int.self, forKey: .maxLevel) ?? 0
@@ -27,6 +29,14 @@ struct MetaProgress: Codable, Equatable {
     static let levelStep = 0.08
     /// Enemy hp/attack multiplier of a level (+8% each, on top of the night growth).
     static func levelScale(_ level: Int) -> CGFloat { 1 + CGFloat(levelStep) * CGFloat(level) }
+    /// Price of opening 더 긴 밤 2...5 early. Stage 1 always comes with the first clear.
+    static func levelPrice(_ l: Int) -> Int? { (2...levelCap).contains(l) ? 100 + 100 * l : nil }
+    var nextLevelPrice: Int? { maxLevel >= 1 ? Self.levelPrice(maxLevel + 1) : nil }
+    mutating func openLevel() -> Bool {
+        guard let price = nextLevelPrice, lanterns >= price else { return false }
+        lanterns -= price; maxLevel += 1
+        return true
+    }
     static let regularSteps = [3, 6, 10]
     /// Regular stage 0...3 from the number of joins.
     static func regularStage(joins: Int) -> Int { regularSteps.filter { joins >= $0 }.count }
@@ -56,7 +66,8 @@ struct MetaProgress: Codable, Equatable {
         if cleared {   // first clear opens level 1; clearing level L opens L+1
             maxLevel = min(Self.levelCap, max(maxLevel, level + 1, 1))
         }
-        reputation += Self.score(nightsWon: nightsWon, wishes: wishes, cleared: cleared)
+        let earned = Self.score(nightsWon: nightsWon, wishes: wishes, cleared: cleared)
+        reputation += earned; lanterns += earned
         let reached = (1...max(1, Self.tiers.count)).filter { $0 <= tier && !claimed.contains($0) }
         claimed += reached
         return reached

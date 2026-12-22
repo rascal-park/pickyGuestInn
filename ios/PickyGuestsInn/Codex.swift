@@ -58,6 +58,42 @@ private struct Slot<Content: View>: View {
     }
 }
 
+/// Section names at the top of a right page. The open one is underlined in red ink.
+private struct PageTabs<T: Hashable>: View {
+    let items: [(T, String)]
+    @Binding var open: T
+    let unit: CGFloat
+
+    var body: some View {
+        HStack(spacing: 4 * unit) {
+            ForEach(items, id: \.0) { item in
+                Button { open = item.0; InnHaptic.fire(.select) } label: {
+                    VStack(spacing: 1 * unit) {
+                        Text(item.1).inkText(11 * unit, bold: true, color: innInk.opacity(open == item.0 ? 1 : 0.5))
+                        Rectangle().fill(open == item.0 ? innRedInk : Color.clear).frame(height: 1.5 * unit)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 24 * unit).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(open == item.0 ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// Red heading with ink text under it.
+private struct InkNote: View {
+    let head: String, text: String, unit: CGFloat
+    var dim = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1 * unit) {
+            Text(head).inkText(8.5 * unit, bold: true, color: innRedInk)
+            Text(text).inkText(9.5 * unit, color: innInk.opacity(dim ? 0.5 : 1)).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 // MARK: - Cut sprite
 
 /// A looping idle animation made from the cut PNGs (`b_<id>_idle_<n>`), or a dark shape if not found yet.
@@ -91,6 +127,9 @@ struct GuestbookScreen: View {
     @State private var selected = CodexBook.guests[1]
     @State private var zoomed = false
     @State private var pageIndex = 0
+    private enum Tab { case intro, fight, story }
+    @State private var tab = Tab.intro
+    private let joins = MetaProgress.load().joins
     private static let perPage = 4
     private var pageCount: Int { (CodexBook.guests.count + Self.perPage - 1) / Self.perPage }
     private let farewelled = CodexRecord.farewelled
@@ -104,8 +143,8 @@ struct GuestbookScreen: View {
                 rightPage(unit)
             }
             if zoomed {
-                GuestViewer(entry: selected, farewelled: farewelled.contains(selected.id)) { zoomed = false }
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                GuestViewer(entry: selected) { zoomed = false }
+                    .transition(.opacity)
             }
         }
         .animation(.easeOut(duration: 0.2), value: zoomed)
@@ -173,48 +212,90 @@ struct GuestbookScreen: View {
         .disabled(!enabled)
     }
 
-    /// Right page, top to bottom: photo + name/role/numbers, then wish and partner at full width (bigger type), then the farewell line.
+    /// Right page: name, three sections, and the open section. Everything the picture does not say stands here.
     private func rightPage(_ unit: CGFloat) -> some View {
         let entry = selected
-        return VStack(alignment: .leading, spacing: 5 * unit) {
-            HStack(alignment: .top, spacing: 12 * unit) {
-                Button { zoomed = true } label: {
-                    Polaroid(entry: entry, width: 80 * unit, unit: unit)
+        return VStack(alignment: .leading, spacing: 4 * unit) {
+            HStack(alignment: .firstTextBaseline, spacing: 6 * unit) {
+                Text(entry.name).inkText(16 * unit, bold: true)
+                Text(entry.role).inkText(8.5 * unit, color: innInk.opacity(0.65)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            PageTabs(items: [(Tab.intro, "소개"), (.fight, "전투"), (.story, "이야기")], open: $tab, unit: unit)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 6 * unit) {
+                    switch tab {
+                    case .intro: introPage(entry, unit)
+                    case .fight: fightPage(entry, unit)
+                    case .story: storyPage(entry, unit)
+                    }
                 }
+                .padding(.vertical, 4 * unit).frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .id(entry.id + "\(tab)")          // a new page starts at its top
+        }
+    }
+
+    private func introPage(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 12 * unit) {
+            Button { zoomed = true } label: { Polaroid(entry: entry, width: 88 * unit, unit: unit) }
                 .buttonStyle(.plain)
                 .rotationEffect(.degrees(-1.5))
-                .padding(.top, 4 * unit)
-                .accessibilityLabel(entry.name + " 사진 크게 보기")
+                .padding(.top, 4 * unit).padding(.leading, 4 * unit)
+                .accessibilityLabel(entry.name + " 그림 크게 보기")
                 .accessibilityIdentifier("codex.photo")
-                VStack(alignment: .leading, spacing: 5 * unit) {
-                    Text(entry.name).inkText(16 * unit, bold: true)
-                    Text(entry.role).inkText(9 * unit, color: innInk.opacity(0.7)).fixedSize(horizontal: false, vertical: true)
-                    PixelImage(name: "ui_rule", unit: unit * 0.7)
-                    if let spec = entry.spec {
-                        HStack(spacing: 10 * unit) {
-                            stat("체력", "\(Int(spec.hp))", unit)
-                            stat("공격", "\(Int(spec.atk))", unit)
-                            stat("간격", String(format: "%.1f초", spec.cooldown), unit)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    Text("사진이나 글을 누르면 크게 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45))
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+            VStack(alignment: .leading, spacing: 6 * unit) {
+                Text(entry.note).inkText(9.5 * unit).fixedSize(horizontal: false, vertical: true)
+                InkNote(head: "여관에 온 이유", text: entry.wish, unit: unit)
+                if entry.id != "innkeeper" { InkNote(head: "함께한 여정", text: "\(joins[entry.id] ?? 0)번", unit: unit) }
+                Text("그림을 누르면 화면 가득 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45)).fixedSize(horizontal: false, vertical: true)
             }
-            .frame(height: 148 * unit)
-            Button { zoomed = true } label: {
-                VStack(alignment: .leading, spacing: 4 * unit) {
-                    note("소원", entry.wish, unit)
-                    note("같은 시너지", SkillBook.partnerLine(entry.id), unit)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("codex.text")
-            Spacer(minLength: 0)
-            farewellNote(entry, unit: unit)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
+    }
+
+    /// Numbers come from the tables the battle uses, so this page is right after every balance change.
+    @ViewBuilder private func fightPage(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
+        let id = entry.id, notes = CodexNotes.guests[id]
+        if let spec = entry.spec {
+            HStack(spacing: 12 * unit) {
+                stat("체력", "\(Int(spec.hp))", unit)
+                stat("공격", String(format: "%g", Double(spec.atk)), unit)
+                stat("간격", String(format: "%.1f초", spec.cooldown), unit)
+                stat("거리", spec.ranged ? "원거리" : "근접", unit)
+            }
+        }
+        InkNote(head: "시너지", text: SkillBook.partnerLine(id), unit: unit)
+        if id == "innkeeper" {
+            skillNote(id, front: true, title: "앞열 스킬", unit)
+            skillNote(id, front: false, title: "뒷열 스킬", unit)
+        } else {
+            skillNote(id, front: true, title: "스킬", unit)
+        }
+        if let w = SkillBook.wishes[id], let b = SkillBook.bonds[id] {
+            InkNote(head: "소망 · 스킬 +30%", text: (notes.map { $0.hope + "\n" } ?? "") + SkillBook.hopeText(id, since: 1), unit: unit)
+            InkNote(head: "소원 · 스킬 +60%, 인연", text: (notes.map { $0.wish + "\n" } ?? "") + w.scene, unit: unit)
+            InkNote(head: "인연 · " + b.name, text: b.text, unit: unit)
+            if let t = SkillBook.theme(id, front: true) { InkNote(head: "배웅 선물 · " + t.giftName, text: t.giftText(), unit: unit) }
+        }
+        if let n = notes { InkNote(head: "어울리는 자리", text: n.seat, unit: unit) }
+    }
+
+    @ViewBuilder private func skillNote(_ id: String, front: Bool, title: String, _ unit: CGFloat) -> some View {
+        if let s = SkillBook.skill(id, front: front) {
+            InkNote(head: "\(title) · \(s.name) · 마나 \(Int(s.mana))", text: s.text + (CodexNotes.damageLine(id, front: front).map { "\n" + $0 } ?? ""), unit: unit)
+        }
+    }
+
+    /// Three short stories, one more after 1, 3 and 6 journeys together, then the farewell letter.
+    @ViewBuilder private func storyPage(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
+        let together = entry.id == "innkeeper" ? MetaProgress.load().journeys : (joins[entry.id] ?? 0)
+        let open = ProcessInfo.processInfo.arguments.contains("-revealAll")
+        ForEach(Array((CodexNotes.guests[entry.id]?.stories ?? []).enumerated()), id: \.offset) { i, story in
+            let need = CodexNotes.storySteps[min(i, CodexNotes.storySteps.count - 1)]
+            if open || together >= need { InkNote(head: "\(i + 1)번째 이야기", text: story, unit: unit) }
+            else { InkNote(head: "\(i + 1)번째 이야기", text: "여정을 \(need)번 함께하면 읽을 수 있어요. (\(together)/\(need))", unit: unit, dim: true) }
+        }
+        farewellNote(entry, unit: unit)
     }
 
     @ViewBuilder private func farewellNote(_ entry: CodexEntry, unit: CGFloat) -> some View {
@@ -222,18 +303,12 @@ struct GuestbookScreen: View {
             Text("이 여관의 주인. 떠나지 않고 아침을 기다립니다.")
                 .inkText(8.5 * unit, color: innInk.opacity(0.5))
         } else if farewelled.contains(entry.id) {
-            ZStack(alignment: .bottomTrailing) {
-                Text("“" + entry.farewell + "”")
-                    .inkText(9 * unit)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.trailing, 44 * unit)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                InkStamp(text: "다녀갑니다", unit: unit * 0.85)
-                    .offset(x: 2 * unit, y: 6 * unit)
+            VStack(alignment: .leading, spacing: 2 * unit) {
+                InkNote(head: "떠나며 남긴 글", text: "“" + entry.farewell + "”", unit: unit)
+                HStack { Spacer(); InkStamp(text: "다녀갑니다", unit: unit * 0.85) }
             }
         } else {
-            Text("소원을 이루고 떠나면 이 자리에 한마디를 남겨요.")
-                .inkText(8.5 * unit, color: innInk.opacity(0.5))
+            InkNote(head: "떠나며 남긴 글", text: "소원을 이룬 뒤 배웅하면 이 자리에 한마디를 남겨요.", unit: unit, dim: true)
         }
     }
 
@@ -244,12 +319,6 @@ struct GuestbookScreen: View {
         }
     }
 
-    private func note(_ head: String, _ body: String, _ unit: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 1 * unit) {
-            Text(head).inkText(8 * unit, bold: true, color: innRedInk)
-            Text(body).inkText(10 * unit).fixedSize(horizontal: false, vertical: true)
-        }
-    }
 }
 
 /// A taped instant photo of a character's illustration (`p_<id>`, 2:3), the name written under it.
@@ -291,74 +360,49 @@ private struct Polaroid: View {
     }
 }
 
-/// Full-screen portrait view. The app stays landscape, so the portrait page is drawn rotated 90 degrees:
-/// turn the phone to read it. Illustration on top, the whole record below; tap anywhere to close.
+/// The illustration alone, filling the whole phone. The app stays landscape, so the picture is turned 90 degrees: turn the phone upright to see it.
+/// The figure is always whole from head to feet; what is wider than the screen can be dragged into view. Tap to close.
 /// (No Android-side orientation change is needed when porting.)
 private struct GuestViewer: View {
     let entry: CodexEntry
-    let farewelled: Bool
     let close: () -> Void
+    @State private var pan: CGFloat = 0
+    @GestureState private var drag: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
-            // The portrait page has width = screen height and height = screen width.
+            // The upright page has width = screen height and height = screen width.
             let w = proxy.size.height, h = proxy.size.width
+            let limit = max(0, (h / 1.5 - w) / 2)
             ZStack {
-                Color.black.opacity(0.92).ignoresSafeArea()
-                portrait(width: w, height: h)
-                    .frame(width: w, height: h)
+                Color.black
+                if let picture = InnArt.image("p_" + entry.id) {
+                    ZStack {
+                        if h / 1.5 < w {        // wide screens (iPad): the sides show the same picture out of focus
+                            Image(uiImage: picture).resizable().scaledToFill().frame(width: w, height: h).clipped().blur(radius: 24).opacity(0.55)
+                        }
+                        Image(uiImage: picture).resizable().interpolation(.high).frame(width: h / 1.5, height: h)
+                            .offset(x: clamp(pan + drag, limit))
+                    }
+                    .frame(width: w, height: h).clipped()
                     .rotationEffect(.degrees(90))
                     .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-                    .allowsHitTesting(false)
-                Color.clear.contentShape(Rectangle()).onTapGesture(perform: close)
-            }
-            .overlay(alignment: .topTrailing) {
-                Button(action: close) { PixelImage(name: "ui_close", unit: 2.2) }
-                    .buttonStyle(.plain)
-                    .padding(14)
-                    .accessibilityLabel("닫기")
-                    .accessibilityIdentifier("codex.viewer.close")
-            }
-            .ignoresSafeArea()
-        }
-    }
-
-    private func portrait(width w: CGFloat, height h: CGFloat) -> some View {
-        let pictureHeight = h * 0.62
-        return VStack(spacing: 8) {
-            ZStack {
-                innNight
-                if let picture = InnArt.image("p_" + entry.id) {
-                    Image(uiImage: picture).resizable().interpolation(.high).scaledToFill()
+                    .accessibilityElement().accessibilityLabel(entry.name + " 전신 그림")
                 }
+                Color.clear.contentShape(Rectangle())
+                    .onTapGesture(perform: close)
+                    .gesture(DragGesture(minimumDistance: 8)
+                        .updating($drag) { v, s, _ in s = v.translation.height }          // down on the screen = right on the turned page
+                        .onEnded { v in pan = clamp(pan + v.translation.height, limit) })
             }
-            .frame(width: min(w - 24, pictureHeight / 1.5 * 1.0), height: min(pictureHeight, (w - 24) * 1.5))
-            .clipped()
-            .overlay(Rectangle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-            sheet.frame(width: w - 24)
-            Spacer(minLength: 0)
         }
-        .padding(.top, 10)
+        .ignoresSafeArea()
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("누르면 닫힙니다")
+        .accessibilityIdentifier("codex.viewer.close")
     }
 
-    private var sheet: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(entry.name).inkText(18, bold: true)
-                Text(entry.role).inkText(10, color: innInk.opacity(0.65))
-            }
-            if let spec = entry.spec {
-                Text("체력 \(Int(spec.hp)) · 공격 \(Int(spec.atk)) · 간격 \(String(format: "%.1f", spec.cooldown))초").inkText(10, bold: true)
-            }
-            Text(entry.note).inkText(10).fixedSize(horizontal: false, vertical: true)
-            Text("소원 · " + entry.wish).inkText(10, bold: true).fixedSize(horizontal: false, vertical: true)
-            Text("같은 시너지 · " + SkillBook.partnerLine(entry.id)).inkText(10, color: innRedInk)
-            if farewelled && !entry.farewell.isEmpty {
-                Text("“" + entry.farewell + "”").inkText(10).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .paper(padding: 10)
-    }
+    private func clamp(_ v: CGFloat, _ limit: CGFloat) -> CGFloat { min(limit, max(-limit, v)) }
 }
 
 // MARK: - Observation diary
@@ -370,6 +414,9 @@ struct BestiaryScreen: View {
     @State private var roomIndex = 0
     @State private var selected = CodexBook.rooms[0].foes[0]
     private let seen = CodexRecord.seen
+    private let beaten = CodexRecord.beaten
+    private enum Tab { case look, moves, tips }
+    @State private var tab = Tab.look
     private var room: CodexRoom { CodexBook.rooms[roomIndex] }
     private var roomCount: Int { CodexBook.rooms.count }
 
@@ -442,32 +489,23 @@ struct BestiaryScreen: View {
     @ViewBuilder private func rightPage(_ unit: CGFloat) -> some View {
         let entry = selected
         if seen.contains(entry.id), let spec = entry.spec {
-            VStack(alignment: .leading, spacing: 5 * unit) {
+            VStack(alignment: .leading, spacing: 4 * unit) {
                 HStack(alignment: .firstTextBaseline, spacing: 6 * unit) {
-                    Text(entry.name).inkText(17 * unit, bold: true)
+                    Text(entry.name).inkText(16 * unit, bold: true)
                     if !entry.role.isEmpty { trait(entry.role, unit) }
                 }
-                Text(entry.note).inkText(9.5 * unit, color: innInk.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                PixelImage(name: "ui_rule", unit: unit)
-                ZStack(alignment: .bottom) {
-                    PixelImage(name: "ui_stump", unit: unit * 1.2)
-                    CutSprite(id: entry.id, height: (50 + spec.height * 0.3) * unit)
-                        .padding(.bottom, 30 * unit)
-                }
-                .frame(maxWidth: .infinity)
-                HStack(spacing: 8 * unit) {
-                    stat("체력", "\(Int(spec.hp))", unit)
-                    stat("피해", "\(Int(spec.atk))", unit)
-                    stat("간격", String(format: "%.1f초", spec.cooldown), unit)
-                    stat("사거리", "\(Int(spec.range))", unit)
-                    trait(spec.ranged ? "원거리" : "근접", unit)
-                }
-                if !entry.tip.isEmpty {
-                    VStack(alignment: .leading, spacing: 1 * unit) {
-                        Text("대처 · " + entry.tip).inkText(9 * unit, bold: true, color: innRedInk)
-                        Rectangle().fill(innRedInk.opacity(0.6)).frame(height: 1.5 * unit)
+                PageTabs(items: [(Tab.look, "모습"), (.moves, "기술"), (.tips, "공략")], open: $tab, unit: unit)
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 6 * unit) {
+                        switch tab {
+                        case .look: lookPage(entry, spec, unit)
+                        case .moves: movesPage(entry, spec, unit)
+                        case .tips: tipsPage(entry, unit)
+                        }
                     }
+                    .padding(.vertical, 4 * unit).frame(maxWidth: .infinity, alignment: .topLeading)
                 }
+                .id(entry.id + "\(tab)")
             }
         } else {
             VStack(spacing: 8 * unit) {
@@ -485,6 +523,42 @@ struct BestiaryScreen: View {
         VStack(spacing: 1 * unit) {
             Text(head).inkText(7.5 * unit, color: innInk.opacity(0.6))
             Text(value).inkText(11 * unit, bold: true)
+        }
+    }
+
+    @ViewBuilder private func lookPage(_ entry: CodexEntry, _ spec: BattleScene.Spec, _ unit: CGFloat) -> some View {
+        Text(entry.note).inkText(9.5 * unit, color: innInk.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+        ZStack(alignment: .bottom) {
+            PixelImage(name: "ui_stump", unit: unit)
+            CutSprite(id: entry.id, height: (46 + spec.height * 0.26) * unit).padding(.bottom, 25 * unit)
+        }
+        .frame(maxWidth: .infinity)
+        HStack(spacing: 8 * unit) {
+            stat("체력", "\(Int(spec.hp))", unit)
+            stat("피해", "\(Int(spec.atk))", unit)
+            stat("간격", String(format: "%.1f초", spec.cooldown), unit)
+            trait(spec.ranged ? "원거리" : "근접", unit)
+        }
+    }
+
+    @ViewBuilder private func movesPage(_ entry: CodexEntry, _ spec: BattleScene.Spec, _ unit: CGFloat) -> some View {
+        InkNote(head: "기본 공격", text: (spec.ranged ? "떨어진 곳에서 쏨" : "다가와 때림") + String(format: " · %.1f초마다 %d 피해", spec.cooldown, Int(spec.atk)), unit: unit)
+        if spec.isBoss {
+            ForEach(CodexNotes.moves(entry.id)) { m in
+                InkNote(head: (m.late ? "분노 · " : "") + m.name, text: m.text, unit: unit)
+            }
+            InkNote(head: entry.id == "dawn_guardian" ? "체력 66% · 33%에서 단계가 바뀜" : "체력 절반에서 분노", text: BossMove.phaseNote(entry.id) + (entry.id == "dawn_guardian" ? ". 마지막 단계에는 모든 적이 빨라진다" : ""), unit: unit)
+        } else {
+            InkNote(head: "붉은 문에서", text: "방벽, 돌진, 소환, 격노 가운데 하나를 쓰는 정예로 나오기도 합니다. 돌진과 소환은 예고가 보일 때 끊을 수 있습니다.", unit: unit)
+        }
+        Text("밤이 깊어질수록 체력과 피해가 커집니다.").inkText(8 * unit, color: innInk.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private func tipsPage(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
+        if beaten.contains(entry.id) {
+            InkNote(head: "이렇게 상대했다", text: CodexNotes.tip(entry), unit: unit)
+        } else {
+            InkNote(head: "이렇게 상대했다", text: "이 몬스터가 나온 밤을 이기면 적어 둘 수 있어요.", unit: unit, dim: true)
         }
     }
 

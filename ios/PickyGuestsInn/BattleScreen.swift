@@ -67,8 +67,9 @@ struct BattleScreen: View {
         .onAppear {
             InnSound.music(.camp)
             battle.onFinish = { win, hp, hopes, wishes, progress in
-                let curfew = battle.curfewWon
-                DispatchQueue.main.asyncAfter(deadline: .now() + battle.partingTime) { if curfew { journey.gold += 25 }; journey.fightEnded(win: win, hp: hp, hopes: hopes, wishes: wishes, progress: progress) }
+                let extra = (battle.curfewWon ? 25 : 0) + battle.tipGold
+                if win { CodexRecord.beat(battle.metFoes) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + battle.partingTime) { if win { journey.gold += extra }; journey.fightEnded(win: win, hp: hp, hopes: hopes, wishes: wishes, progress: progress) }
             }
             if resume { journey.resume() }
             if let test { openTest(test) }
@@ -79,7 +80,7 @@ struct BattleScreen: View {
             if step == .fight {
                 var encounter = JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level)
                 if skipWaves { skipWaves = false; encounter.waves = Array(encounter.waves.suffix(1)) }
-                battle.start(party: journey.party, buffs: journey.effectiveBuffs, encounter: encounter, rules: Set(journey.ruleCards + journey.relics))
+                battle.start(party: journey.party, buffs: journey.effectiveBuffs, encounter: encounter, rules: Set(journey.ruleCards + journey.relics), gifts: journey.giftPower)
                 InnSound.music(.battle)
             } else {
                 InnSound.music(.camp)
@@ -162,7 +163,7 @@ struct BattleScreen: View {
 
     private var chipRow: some View {
         HStack(spacing: 6) {
-            synergyChips(JourneyState.synergyProgress(for: journey.ids), lit: battle.litSynergies, compact: true)
+            synergyChips(JourneyState.synergyProgress(for: journey.ids, cards: journey.ruleCards), lit: battle.litSynergies, compact: true)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -345,6 +346,12 @@ struct BattleScreen: View {
                                     Text("+\(journey.repGain)").font(.system(size: 25, weight: .bold)).monospacedDigit().foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
                                 }
                                 Text("누적 \(meta.reputation)" + (meta.nextTier.map { " · 다음 단계 \($0)" } ?? "")).font(.system(size: 12)).foregroundColor(Color(red: 0.92, green: 0.83, blue: 0.71))
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text("획득 등불").font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                                    Spacer()
+                                    Text("+\(journey.repGain)").font(.system(size: 20, weight: .bold)).monospacedDigit().foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
+                                }
+                                Text("가진 등불 \(meta.lanterns)" + (meta.nextLevelPrice.map { " · 더 긴 밤 \(meta.maxLevel + 1)단계 \($0)개" } ?? "")).font(.system(size: 12)).foregroundColor(Color(red: 0.92, green: 0.83, blue: 0.71))
                                 if let t = journey.newTiers.max() { Text("평판 \(t)단계 도달").font(.system(size: 12, weight: .semibold)).foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60)) }
                             }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         }

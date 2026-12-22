@@ -113,6 +113,12 @@ struct InnRoot: View {
                 }
                 .frame(width: 150 * unit)
                 .offset(x: max(x0 + 26 * unit, ins.leading + 16), y: max(y0 + 74 * unit, ins.top + 8))
+                if MetaProgress.load().showsReputation {
+                    Text("등불 \(MetaProgress.load().lanterns)  ·  평판 \(MetaProgress.load().reputation)")
+                        .font(.system(size: 13, weight: .bold)).foregroundStyle(Color(red: 1, green: 0.82, blue: 0.45)).shadow(color: .black, radius: 2)
+                        .padding(.trailing, ins.trailing + 16).padding(.bottom, ins.bottom + 12)
+                        .frame(width: fullW, height: fullH, alignment: .bottomTrailing).allowsHitTesting(false)
+                }
                 Color.clear.accessibilityLabel("Inn the Night").accessibilityAddTraits(.isHeader).frame(width: 1, height: 1)
             }
             .frame(width: fullW, height: fullH, alignment: .topLeading)

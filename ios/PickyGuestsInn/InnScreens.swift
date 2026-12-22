@@ -101,11 +101,14 @@ struct InnRecruitScreen: View {
     /// 만석이면 버튼에 나갈 손님 이름을 보여 줘서 잘못된 교체를 막는다 (docs/30 C-25).
     private var confirmTitle: String {
         guard full else { return "영입하기" }
-        return "교체하기"
+        return sendsOff ? "배웅하기" : "교체하기"
     }
+    /// The chosen guest's 소원 came true: they leave a gift behind (docs/39 §4).
+    private var sendsOff: Bool { leaving.map { $0 < journey.party.count && journey.party[$0].grown } ?? false }
     private var statusText: String {
         guard let p = picked else { return cands.isEmpty ? "더 찾아온 손님이 없습니다." : "합류할 손님을 고르세요." }
         if full && leaving == nil { return "오른쪽에서 떠날 손님을 고르세요." }
+        if sendsOff, let n = leavingName { return "\(n)을(를) 배웅하고 \(displayName(p))을(를) 맞이합니다." }
         if full, let n = leavingName { return "\(n) 대신 \(displayName(p))이(가) 합류합니다." }
         return "빈자리에 합류합니다."
     }
@@ -154,6 +157,7 @@ struct InnRecruitScreen: View {
     private var replacementList: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text("떠날 손님").font(.system(size: 13, weight: .bold)).foregroundColor(screenPaper)
+            Text("소원을 이룬 손님은 배웅하면 선물을 남깁니다.").font(.system(size: 11)).foregroundColor(.gray).fixedSize(horizontal: false, vertical: true)
             ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in
                 if m.id != "innkeeper" {
                     Button { leaving = (leaving == i) ? nil : i } label: {
@@ -180,12 +184,27 @@ struct InnRecruitScreen: View {
                 if full && leaving == nil { Text("떠날 손님을 고르면 변화가 보입니다.").font(.system(size: 12)).foregroundColor(.gray) }
                 else if d.gain.isEmpty && d.lose.isEmpty { Text("시너지 변화 없음").font(.system(size: 12)).foregroundColor(.gray) }
                 if !(full && leaving == nil) { BondLine(member: PartyMember(id: id, hpFrac: 1, since: journey.night + 1), showProgress: false) }
-                if full, let l = leaving, l < journey.party.count, journey.party[l].grown, let b = SkillBook.bonds[journey.party[l].id] { Text("▼ 열린 인연 · " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(.red) }
+                if full, let l = leaving, l < journey.party.count { farewellNote(id, leaving: journey.party[l]) }
                 ForEach(d.gain, id: \.self) { Text("▲ " + $0).font(.system(size: 12, weight: .bold)).foregroundColor(.green).fixedSize(horizontal: false, vertical: true) }
                 ForEach(d.lose, id: \.self) { Text("▼ " + $0).font(.system(size: 12, weight: .bold)).foregroundColor(.red) }
             }.frame(maxWidth: .infinity, alignment: .leading)
         } else {
             Text("후보를 탭하면 합류 효과가 보입니다.").font(.system(size: 12)).foregroundColor(.gray)
+        }
+    }
+}
+
+extension InnRecruitScreen {
+    /// What a 배웅 or a plain change does besides the synergies.
+    @ViewBuilder func farewellNote(_ id: String, leaving m: PartyMember) -> some View {
+        let next = JourneyState.newcomer(id, after: m, since: journey.night + 1)
+        if m.grown, let t = SkillBook.theme(m.id, front: true) {
+            Text("선물 · \(t.giftName)").font(.system(size: 13, weight: .heavy)).foregroundColor(screenGold)
+            Text("남은 여정 동안 " + t.giftText(journey.relics.contains("k_guestbook") ? 1.5 : 1)).font(.system(size: 12)).foregroundColor(screenPaper).fixedSize(horizontal: false, vertical: true)
+            Text("▲ \(innDisplayName(id))은(는) 소망을 이룬 채로 옵니다. 다음 밤부터 소원에 도전합니다.").font(.system(size: 12, weight: .bold)).foregroundColor(.green).fixedSize(horizontal: false, vertical: true)
+            if let b = SkillBook.bonds[m.id] { Text("▼ 인연 · " + b.name).font(.system(size: 12, weight: .bold)).foregroundColor(.red) }
+        } else if let w = next.wish, w > 0 {
+            Text("▲ 소망 절반을 이어받음 · \(Int(w))/\(Int(next.hopeGoal))에서 시작").font(.system(size: 12, weight: .bold)).foregroundColor(.green).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -314,7 +333,7 @@ struct InnLineupScreen: View {
     @State private var showGuests = false
 
     private var effectPanel: some View {
-        let effects = JourneyState.activeEffects(for: draft)
+        let effects = JourneyState.activeEffects(for: draft, cards: journey.ruleCards)
         let syn = effects.filter { $0.kind == .synergy }, bond = effects.filter { $0.kind == .bond }
         return ScrollView {
             VStack(alignment: .leading, spacing: 6) {
@@ -369,8 +388,8 @@ struct InnLineupScreen: View {
 
     /// Second line of a slot: the synergy, and for Lumière what this row makes her do.
     private func cellNote(_ m: PartyMember, front: Bool) -> String {
-        let theme = SkillBook.theme(m.id, front: front)?.name ?? ""
-        return m.id == "innkeeper" ? theme + " · " + (front ? "열쇠로 지킴" : "랜턴으로 공격") : "시너지 " + theme
+        let theme = SkillBook.themeNames(m.id, front: front)
+        return m.id == "innkeeper" ? theme + " · " + (front ? "열쇠" : "랜턴") : "시너지 " + theme
     }
 
     private func cell(_ s: Int) -> some View {
@@ -415,7 +434,7 @@ struct InnShopScreen: View {
     }
 
     var body: some View {
-        InnScaffold(title: "로벨의 가판", gold: journey.gold, subtitle: journey.relics.contains("k_ledger") ? "상점 문 할인 10%" : nil, balancePrefix: "보유", barColor: Color(hex: 0x231922).opacity(0.96), background: AnyView(Image("lobel_shop_counter").resizable().scaledToFill().ignoresSafeArea()), content: {
+        InnScaffold(title: "로벨의 가판", gold: journey.gold, subtitle: journey.relics.contains("k_ledger") ? "두꺼운 장부 할인 15%" : nil, balancePrefix: "보유", barColor: Color(hex: 0x231922).opacity(0.96), background: AnyView(Image("lobel_shop_counter").resizable().scaledToFill().ignoresSafeArea()), content: {
             GeometryReader { geo in
                 let usable = geo.size.width - 8
                 let panelW = usable * 0.2
@@ -492,7 +511,7 @@ struct InnShopScreen: View {
         let c = ShopData.card(id), r = ShopData.relic(id)
         let gid = id.hasPrefix("g_") ? String(id.dropFirst(2)) : nil
         let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? ((InnCandidateInfo.role[gid!] ?? "") + "\n" + InnCandidateInfo.skill(gid!)) : (c?.text ?? r?.text ?? "")))
-        let kind = gid != nil ? "손님" : (c != nil ? (c!.rare ? "희귀 카드" : "카드") : (r != nil ? "소품" : "회복"))
+        let kind = gid != nil ? "손님" : (c != nil ? (c!.grade.name + " 카드") : (r != nil ? "소품" : "회복"))
         let full = isFull(id), price = journey.price(id), list = journey.listPrice(id), ok = canBuy(id), sel = selected == id
         return Button { selected = id; result = nil } label: {
             VStack(spacing: 4) {
@@ -501,7 +520,7 @@ struct InnShopScreen: View {
                     if let gid { GuestIdleSprite(id: gid, height: 52) }
                     else if let img = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id) {
                         Image(decorative: img, scale: 1).interpolation(.high).resizable().scaledToFit().padding(4)
-                    } else if id.hasPrefix("heal") {
+                    } else {
                         ItemGlyph(id: id, size: 48)
                     }
                 }.frame(width: k > 1.3 ? 44 : 56, height: k > 1.3 ? 44 : 56)
@@ -535,6 +554,7 @@ struct InnPrepareScreen: View {
     @Binding var step: Int
     let back: () -> Void
     let start: () -> Void
+    @State private var askLevel = false
     @State private var detailId: String?
 
     private var recruitBackground: AnyView {
@@ -573,9 +593,11 @@ struct InnPrepareScreen: View {
     // MARK: step 0
     private var guestStep: some View {
         GeometryReader { g in
+            let n = CGFloat(max(1, journey.visitors.count))
+            let cardW = min(150, (g.size.width - 8 * (n - 1)) / n - 12)          // four guests fit on the narrowest screen too
             VStack(spacing: 6) {
                 HStack(alignment: .bottom, spacing: 8) {
-                    ForEach(journey.visitors, id: \.self) { id in guestCard(id, height: g.size.height - 46) }
+                    ForEach(journey.visitors, id: \.self) { id in guestCard(id, width: cardW, height: g.size.height - 46) }
                 }.frame(maxHeight: .infinity)
                 synergyInfo.frame(height: 40)
             }
@@ -583,19 +605,19 @@ struct InnPrepareScreen: View {
         }
     }
 
-    private func guestCard(_ id: String, height: CGFloat) -> some View {
+    private func guestCard(_ id: String, width: CGFloat, height: CGFloat) -> some View {
         let on = journey.ids.contains(id)
         let locked = !on && journey.startGuests >= JourneyState.maxStartGuests
         return InnCandidateCard(id: id, height: height, on: on, locked: locked,
-                                onTap: { journey.toggleStart(id) }, onDetail: { detailId = $0 })
+                                onTap: { journey.toggleStart(id) }, onDetail: { detailId = $0 }, width: width)
     }
 
-    /// Synergies of the party chosen so far. Lumière starts in the front row (방벽) and becomes 불씨 in the back row.
+    /// Synergies of the party chosen so far. Lumière starts in the front row (방벽, 온기); in the back row she counts as 불씨 and 발걸음.
     private var synergyInfo: some View {
         let list = JourneyState.synergyProgress(for: journey.ids)
         let lit = list.first { $0.lit }
         return VStack(alignment: .leading, spacing: 3) {
-            Text("시너지  " + list.map { $0.label }.joined(separator: "   ") + "   (루미에는 앞열이면 방벽, 뒷열이면 불씨)")
+            Text("시너지  " + list.map { $0.label }.joined(separator: "   ") + "   (루미에: 앞열 방벽·온기, 뒷열 불씨·발걸음)")
                 .font(.system(size: 12, weight: .bold)).foregroundColor(screenPaper).lineLimit(1).minimumScaleFactor(0.8)
             if let lit { Text("▲ \(lit.name) 켜짐 · \(lit.theme.text(count: lit.have))").font(.system(size: 12)).foregroundColor(.green).lineLimit(1).minimumScaleFactor(0.7) }
             else { Text("같은 시너지 손님이 2명이면 켜지고, 3명이면 더 강해집니다.").font(.system(size: 12)).foregroundColor(.gray) }
@@ -635,7 +657,7 @@ struct InnPrepareScreen: View {
                     if MetaProgress.load().maxLevel > 0 {
                         InnButton(title: "−") { journey.setLevel(journey.level - 1) }
                         Text(journey.level == 0 ? "보통의 밤" : "더 긴 밤 \(journey.level)단계").font(.system(size: 12, weight: .bold))
-                        InnButton(title: "+") { journey.setLevel(journey.level + 1) }
+                        levelUpButton
                     }
                     Spacer(minLength: 4)
                     Text(relicStatus).font(.system(size: 12)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2)
@@ -647,6 +669,19 @@ struct InnPrepareScreen: View {
             }
         }
         .foregroundColor(Color(red: 0.96, green: 0.91, blue: 0.84))
+    }
+
+    /// "+" up to the highest open stage, then the price of the next one in 등불.
+    @ViewBuilder private var levelUpButton: some View {
+        let meta = MetaProgress.load()
+        if journey.level < meta.maxLevel { InnButton(title: "+") { journey.setLevel(journey.level + 1) } }
+        else if let price = meta.nextLevelPrice {
+            InnButton(title: "\(meta.maxLevel + 1)단계 열기 · 등불 \(price)", enabled: meta.lanterns >= price) { askLevel = true }
+                .alert("더 긴 밤 \(meta.maxLevel + 1)단계", isPresented: $askLevel) {
+                    Button("등불 \(price)개로 열기") { journey.openLevel() }
+                    Button("취소", role: .cancel) {}
+                } message: { Text("가진 등불 \(meta.lanterns)개. \(meta.maxLevel)단계를 완주하면 등불 없이 열립니다.") }
+        }
     }
 
     private var relicStatus: String {

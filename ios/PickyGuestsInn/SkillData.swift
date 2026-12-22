@@ -35,6 +35,36 @@ enum InnTheme: String, CaseIterable {
     func text(count: Int) -> String { count >= 3 ? textTwo + " " + textThree : textTwo }
 }
 
+/// 배웅 (docs/39 §4): a guest whose 소원 came true may leave for good. The gift stays with the party for the rest of the journey.
+extension InnTheme {
+    var giftName: String {
+        switch self {
+        case .ember: return "꺼지지 않는 불씨"
+        case .wall: return "덧댄 문짝"
+        case .step: return "길들인 신발"
+        case .warm: return "식지 않는 찻주전자"
+        }
+    }
+    /// Size of the gift: attack share, ward share per wave, starting mana, heal share per wave.
+    var giftSize: CGFloat {
+        switch self {
+        case .ember: return 0.10
+        case .wall: return 0.05
+        case .step: return 20
+        case .warm: return 0.06
+        }
+    }
+    func giftText(_ times: CGFloat = 1) -> String {
+        let v = giftSize * times, pct = Int((v * 100).rounded())
+        switch self {
+        case .ember: return "전원 공격 +\(pct)%"
+        case .wall: return "파도가 시작될 때 전원 방벽 \(pct)%"
+        case .step: return "전원 마나 \(Int(v))을 더 가지고 밤을 시작"
+        case .warm: return "파도가 시작될 때 전원 체력 \(pct)% 회복"
+        }
+    }
+}
+
 struct SkillInfo {
     let name: String
     let text: String
@@ -71,17 +101,25 @@ enum SkillBook {
         "courier": .step, "rabbit": .step, "clockmaker": .step, "bard": .step,
         "cook": .warm, "bathkeeper": .warm, "guide": .warm, "ferryman": .warm,
     ]
-    /// Lumière counts as 방벽 with the key (front row) and as 불씨 with the lantern (back row).
+    /// Lumière is the bridge between the groups: with the key (front row) she counts as 방벽 and 온기, with the lantern (back row) as 불씨 and 발걸음.
+    static func themes(_ id: String, front: Bool) -> [InnTheme] {
+        if id == "innkeeper" { return front ? [.wall, .warm] : [.ember, .step] }
+        return themeTable[id].map { [$0] } ?? []
+    }
+    static func themeNames(_ id: String, front: Bool) -> String { themes(id, front: front).map { $0.name }.joined(separator: "·") }
+    /// The group whose skill is cast.
     static func theme(_ id: String, front: Bool) -> InnTheme? {
         if id == "innkeeper" { return front ? .wall : .ember }
         return themeTable[id]
     }
     /// `ids` in party order: the first two stand in the front row.
-    static func themeCounts(_ ids: [String]) -> [InnTheme: Int] {
+    /// `cards`: owned cards. A crest (e_ember ...) adds one member to a group that has at least one.
+    static func themeCounts(_ ids: [String], cards: [String] = []) -> [InnTheme: Int] {
         var out: [InnTheme: Int] = [:]
         for (i, id) in ids.enumerated() {
-            if let t = theme(id, front: i < 2) { out[t, default: 0] += 1 }
+            for t in themes(id, front: i < 2) { out[t, default: 0] += 1 }
         }
+        for t in InnTheme.allCases where cards.contains("e_" + t.rawValue) { if let n = out[t] { out[t] = n + 1 } }
         return out
     }
     static func members(of theme: InnTheme) -> [String] {
@@ -167,7 +205,7 @@ enum SkillBook {
 
     /// Guestbook line "같은 시너지": the other guests of the same synergy.
     static func partnerLine(_ id: String) -> String {
-        if id == "innkeeper" { return "앞열이면 방벽, 뒷열이면 불씨" }
+        if id == "innkeeper" { return "앞열이면 방벽과 온기, 뒷열이면 불씨와 발걸음" }
         guard let t = themeTable[id] else { return "" }
         let names = members(of: t).filter { $0 != id }.map { BattleScene.specs[$0]?.name ?? $0 }
         return t.name + " · " + names.joined(separator: ", ")

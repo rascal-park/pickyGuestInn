@@ -47,43 +47,43 @@ enum CodexBook {
                    farewell: "주문 없이 끓인 차도 맛있다는 걸 배웠어요.", tip: "", partner: ""),
         CodexEntry(id: "clockmaker", name: "시계공", role: "멈춘 시계를 고치는 지원가",
                    note: "여관의 멈춘 시계 앞에서 오래 서성인다. 태엽을 감아 동료의 손놀림을 재촉하고 적의 걸음을 멈춘다.",
-                   wish: "멈춘 시계를 다시 돌리는 것", farewell: "", tip: "", partner: ""),
+                   wish: "멈춘 시계를 다시 돌리는 것", farewell: "시계는 안 고쳤어요. 대신 언제든 움직일 수 있게 태엽만 감아 뒀습니다.", tip: "", partner: ""),
         CodexEntry(id: "bard", name: "음유시인", role: "끝나지 않는 노래를 짓는 지원가",
                    note: "후렴이 울리는 동안 동료의 공격이 세진다.",
-                   wish: "마지막 노래를 완성하는 것", farewell: "", tip: "", partner: ""),
+                   wish: "마지막 노래를 완성하는 것", farewell: "마지막 소절을 두고 가요. 문을 열 때마다 들릴 거예요.", tip: "", partner: ""),
         CodexEntry(id: "cook", name: "요리사", role: "따뜻한 밥을 차리는 회복가",
                    note: "든든한 체격으로 한 솥 가득 끓여 모두에게 나누고, 가장 지친 동료에게는 한 그릇 더 준다.",
-                   wish: "따뜻한 밥을 먹이는 것", farewell: "", tip: "", partner: ""),
+                   wish: "따뜻한 밥을 먹이는 것", farewell: "솥은 닦아 뒀고, 한 그릇 남겨 뒀어요. 식기 전에 드세요.", tip: "", partner: ""),
         CodexEntry(id: "swordsman", name: "검사", role: "승부를 청하는 근접 전사",
                    note: "가장 약해진 적을 찾아 단번에 끝낸다. 쓰러뜨리면 숨을 빨리 되찾는다.",
-                   wish: "사냥꾼과 겨뤄 보는 것", farewell: "", tip: "", partner: ""),
+                   wish: "사냥꾼과 겨뤄 보는 것", farewell: "승부는 비겼습니다. 다시 올 핑계가 생겼군요.", tip: "", partner: ""),
         CodexEntry(id: "librarian", name: "사서", role: "잃어버린 책장을 찾는 마법사",
                    note: "가장 튼튼한 적에게 먹물 책갈피를 꽂는다. 표식이 찍힌 적은 더 아프게 맞는다.",
-                   wish: "잃어버린 책의 마지막 장을 찾는 것", farewell: "", tip: "", partner: ""),
+                   wish: "잃어버린 책의 마지막 장을 찾는 것", farewell: "빌린 방명록은 제자리에. 빈 쪽에는 책갈피를 꽂아 두었습니다.", tip: "", partner: ""),
         CodexEntry(id: "potter", name: "도공", role: "깨지지 않는 그릇을 굽는 방어가",
                    note: "흙을 두 겹으로 구워 자신과 앞줄을 감싼다.",
-                   wish: "깨지지 않는 그릇을 굽는 것", farewell: "", tip: "", partner: ""),
+                   wish: "깨지지 않는 그릇을 굽는 것", farewell: "찻잔 하나를 두고 갑니다. 금이 가면 버리지 말고 불러 주세요.", tip: "", partner: ""),
         CodexEntry(id: "courier", name: "배달부", role: "누구보다 빠른 원거리 손님",
                    note: "공격 간격이 가장 짧다. 못 전한 편지를 가슴에 품고 있다.",
-                   wish: "못 전한 편지를 전하는 것", farewell: "", tip: "", partner: ""),
+                   wish: "못 전한 편지를 전하는 것", farewell: "배달 끝! 받는 분이 안 계셔서, 문 앞에 두고 갑니다.", tip: "", partner: ""),
         CodexEntry(id: "ferryman", name: "뱃사공", role: "강 건너를 그리워하는 손님",
                    note: "노를 저어 앞을 막는 것들을 밀어내고 지친 동료를 다독인다.",
-                   wish: "강 건너 옛 고향에 가는 것", farewell: "", tip: "", partner: ""),
+                   wish: "강 건너 옛 고향에 가는 것", farewell: "노에 눈금 하나 새겼습니다. 다음엔 반대쪽에 새기러 오지요.", tip: "", partner: ""),
         CodexEntry(id: "giant", name: "거인", role: "여관 문이 낮은 큰 손님",
                    note: "체력이 가장 높다. 발을 구르면 앞에 선 것들이 비틀거린다. 작은 의자에 앉아 보는 게 꿈이다.",
-                   wish: "작은 몸으로 여관에 앉아 보는 것", farewell: "", tip: "", partner: ""),
+                   wish: "작은 몸으로 여관에 앉아 보는 것", farewell: "작은 의자에 앉아 봤어요. 안 부서졌어요. 정말이에요.", tip: "", partner: ""),
         CodexEntry(id: "bathkeeper", name: "목욕탕지기", role: "따뜻한 물을 내어 주는 회복가",
                    note: "따뜻한 물로 모두의 몸을 천천히 데워 준다. 쉬는 시간에도 회복이 늘어난다.",
-                   wish: "마지막 손님께 따뜻한 물을 내주는 것", farewell: "", tip: "", partner: ""),
+                   wish: "마지막 손님께 따뜻한 물을 내주는 것", farewell: "물은 아직 따뜻해요. 다음 손님께 양보할게요.", tip: "", partner: ""),
         CodexEntry(id: "guide", name: "안내인", role: "길 잃은 이를 문 앞까지 데려다주는 손님",
                    note: "문 너머의 기척을 먼저 읽고, 가장 위험한 적을 가리킨다.",
-                   wish: "길 잃은 이들을 문 앞까지 데려다주는 것", farewell: "", tip: "", partner: ""),
+                   wish: "길 잃은 이들을 문 앞까지 데려다주는 것", farewell: "지도에 이 여관을 그려 넣었어요. ‘쉬어 갈 자리’ 맨 위에요.", tip: "", partner: ""),
         CodexEntry(id: "rabbit", name: "토끼", role: "달에서 온 날쌘 손님",
                    note: "높이 뛰어 뒤에 숨은 적을 찌르고 공격을 피한다. 달에 두고 온 절구를 찾는 중이다.",
-                   wish: "달에 두고 온 절구를 찾는 것", farewell: "", tip: "", partner: ""),
+                   wish: "달에 두고 온 절구를 찾는 것", farewell: "떡 두 개 놓고 가! 하나는 주인 거, 하나는 절구 빌려 간 사람 거.", tip: "", partner: ""),
         CodexEntry(id: "dragon", name: "용", role: "작아진 불꽃을 지닌 화력가",
                    note: "크게 숨을 들이마신 뒤 넓게 불꽃을 뿜는다. 불꽃은 아직 작지만 꺼지지 않았다.",
-                   wish: "작아진 불꽃을 다시 키우는 것", farewell: "", tip: "", partner: ""),
+                   wish: "작아진 불꽃을 다시 키우는 것", farewell: "벽난로에 내 불을 조금 나눠 뒀다. 꺼지지 않을 거야.", tip: "", partner: ""),
     ]
 
     static let legacyFoes: [CodexEntry] = [
@@ -130,8 +130,16 @@ enum CodexRecord {
         return Set(store.stringArray(forKey: farewellKey) ?? [])
     }
 
+    /// Foes the player has beaten at least once: opens 공략 in the diary.
+    private static let beatenKey = "inn.codex.beaten"
+    static var beaten: Set<String> {
+        if revealAll { return Set(CodexBook.foes.map(\.id)) }
+        return Set(store.stringArray(forKey: beatenKey) ?? [])
+    }
+    static func beat(_ ids: [String]) { for id in Set(ids) { add(id, to: beatenKey) } }
+
     static func see(_ id: String) { add(id, to: seenKey) }
-    /// Call when a guest leaves after their wish came true (the departure scene is not built yet).
+    /// 배웅 (docs/39 §4): the guest left after their 소원 came true.
     static func farewell(_ id: String) { add(id, to: farewellKey) }
 
     private static func add(_ id: String, to key: String) {
