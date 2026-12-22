@@ -21,8 +21,6 @@ struct InnScaffold<Body: View, Left: View, Mid: View, Right: View>: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.06, green: 0.05, blue: 0.10).ignoresSafeArea()
-            if let background { background }
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
                     Text(title).font(.system(size: subtitle == nil ? 18 : 19, weight: .heavy))
@@ -40,6 +38,9 @@ struct InnScaffold<Body: View, Left: View, Mid: View, Right: View>: View {
                 }.frame(height: 52).padding(.horizontal, barColor == nil ? 0 : 6).background(barColor ?? Color.clear)
             }
             .padding(.horizontal, 12).foregroundColor(.white)
+        }
+        .background {        // behind, not beside: a picture larger than the screen must not push the content under the camera
+            ZStack { Color(red: 0.06, green: 0.05, blue: 0.10); if let background { background } }.ignoresSafeArea()
         }
     }
 }
@@ -631,7 +632,7 @@ struct InnPrepareScreen: View {
     private var relicScreen: some View {
         ZStack {
             Color(hex: 0x120F14).ignoresSafeArea()
-            Image("lobel_shop_counter").resizable().scaledToFill().ignoresSafeArea()
+            Color.clear.overlay { Image("lobel_shop_counter").resizable().scaledToFill() }.clipped().ignoresSafeArea()      // must not widen the content under the camera
             LinearGradient(stops: [.init(color: Color(hex: 0x241620).opacity(0.26), location: 0), .init(color: Color(hex: 0x191618).opacity(0.68), location: 1)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
             VStack(spacing: 0) {

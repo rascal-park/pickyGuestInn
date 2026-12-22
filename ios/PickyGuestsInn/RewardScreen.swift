@@ -92,7 +92,7 @@ struct RewardScreen: View {
     var body: some View {
         ZStack {
             Color(hex: 0x120F14).ignoresSafeArea()
-            Image("lobel_shop_counter").resizable().scaledToFill().ignoresSafeArea()
+            Color.clear.overlay { Image("lobel_shop_counter").resizable().scaledToFill() }.clipped().ignoresSafeArea()      // must not widen the content under the camera
             LinearGradient(stops: [.init(color: Color(hex: 0x241620).opacity(0.26), location: 0), .init(color: Color(hex: 0x191618).opacity(0.68), location: 1)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
             VStack(spacing: 0) {

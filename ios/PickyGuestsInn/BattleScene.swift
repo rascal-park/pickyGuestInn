@@ -371,7 +371,7 @@ final class BattleScene: SKScene, ObservableObject {
     /// Front column nearer the centre. Lower on screen = closer to the camera = drawn larger and in front.
     private func stand(_ p: CGPoint, _ side: Side) -> CGPoint {
         let x = p.x * min(1, size.width / 844)
-        return CGPoint(x: side == .ally ? x : size.width - x, y: 130 + (p.y - 104) * 0.84)      // feet clear of the party cards
+        return CGPoint(x: side == .ally ? x : size.width - x, y: 138 + (p.y - 104) * 0.8)      // feet and warning rings clear of the synergy chips
     }
     private static let standPoints: [CGPoint] = [CGPoint(x: 290, y: 180), CGPoint(x: 246, y: 104), CGPoint(x: 176, y: 208), CGPoint(x: 112, y: 132)]
     private static let bossPoint = CGPoint(x: 170, y: 105)
@@ -981,14 +981,15 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     /// Place in front of the target: body edge to body edge, on the lane that covers the others least.
+    /// Never farther than a weapon reaches: a small overlap looks better than a blow that lands on somebody else.
     private func reachPoint(_ u: Unit, _ t: Unit) -> CGPoint {
         let at = ground(t), side: CGFloat = u.side == .ally ? -1 : 1
         let gap = u.front + t.front + 2
         let others = (allies + foes).filter { $0.alive && $0 !== u && $0 !== t }
         let boxes = others.map { o -> CGRect in let g = ground(o); return CGRect(x: g.x - o.front, y: g.y, width: o.front * 2, height: o.spec.top) }
         var best = CGPoint(x: at.x + side * gap, y: at.y - 4), low = CGFloat.infinity
-        for lane in [CGFloat(-4), -18, 12, -32, 28, 44, -48, -62, -76] {
-            for back in [CGFloat(0), 14, 28, 44] {
+        for lane in [CGFloat(-4), -14, 8, -24, 20] {
+            for back in [CGFloat(0), 10] {
                 let p = CGPoint(x: at.x + side * (gap + back), y: at.y + lane)
                 guard p.y >= 120, p.y <= 228 else { continue }
                 let me = CGRect(x: p.x - u.front, y: p.y, width: u.front * 2, height: u.spec.top)
@@ -1594,11 +1595,14 @@ final class BattleScene: SKScene, ObservableObject {
         }
         if u.side == .ally {
             if isMelee(u) {
-                if u.spec.id == "tailor" {
-                    sheetFx("fx_atk_tailor_hit", size: CGSize(width: 45, height: 45), at: CGPoint(x: t.x - t.front * 0.5, y: t.y + t.spec.top * 0.5),
-                            z: t.node.zPosition + 0.5, duration: 0.24, anchor: CGPoint(x: 40.0 / 64, y: 1 - 26.0 / 64))
-                }
+                let before = t.hp + t.shield
                 hurt(t, dmg, from: u, chain: 0)
+                if let b = Self.blows[u.spec.id], t.hp + t.shield != before {       // a blow that misses leaves no mark
+                    // On a tall boss the mark stays as high as the weapon reaches.
+                    sheetFx("fx_atk_" + u.spec.id + "_hit", size: CGSize(width: b.size, height: b.size),
+                            at: CGPoint(x: t.x - t.front * b.front, y: t.y + min(t.spec.top * 0.5, u.spec.top * 0.6)),
+                            z: t.node.zPosition + 0.5, duration: 0.25, anchor: b.anchor)
+                }
                 if u.spec.id == "innkeeper" { keeperHitFx(row: 0, at: t) }
             } else {
                 fly(UIColor(red: 1, green: 0.88, blue: 0.6, alpha: 1)) { [weak self] in
@@ -1628,7 +1632,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func hurt(_ u: Unit, _ amount: CGFloat, from: Unit?, chain: Int, color: UIColor = .white) {
         guard u.alive else { return }
-        if u.immuneUntil > clock { pop("무적", at: u, .gray); return }
+        if u.immuneUntil > clock { if clock - u.wordAt > 0.6 { pop("무적", at: u, .gray) }; return }
         if u.side == .foe, let a = from, a.side == .ally, foes.contains(where: { $0.alive && $0.phase2 && $0.spec.id == "abyss_being" }), Int.random(in: 0..<5) == 0 { pop("빗나감", at: u, .gray); return }   // 심연 2페이즈 암전
         if u.side == .ally, let atk = from, atk.side == .foe, tryDodge(u, attacker: atk) { return }
         var amount = amount
@@ -1859,6 +1863,13 @@ final class BattleScene: SKScene, ObservableObject {
         let size = row == 0 ? CGSize(width: 48, height: 48) : CGSize(width: 56, height: 56)
         sheetFx(name, size: size, at: CGPoint(x: t.x, y: t.y + t.spec.top * 0.45), z: t.node.zPosition + 0.5, duration: 0.35)
     }
+
+    /// Basic blows (docs/battle-preview/REMAINING_ATTACKS_HANDOFF.md): size of the hit, how far in front of the foe's middle it lands, contact point of the sheet.
+    private static let blows: [String: (size: CGFloat, front: CGFloat, anchor: CGPoint)] = [
+        "tailor": (45, 0.5, CGPoint(x: 40.0 / 64, y: 1 - 26.0 / 64)), "swordsman": (46, 0.25, CGPoint(x: 0.5, y: 0.5)),
+        "potter": (48, 0.5, CGPoint(x: 0.5, y: 0.5)), "giant": (54, 0.5, CGPoint(x: 0.5, y: 0.5)),
+        "cook": (45, 0.5, CGPoint(x: 0.5, y: 0.5)), "bathkeeper": (47, 0.5, CGPoint(x: 0.5, y: 0.5)),
+    ]
 
     /// Basic shots (docs/battle-preview/RANGED_ATTACKS_HANDOFF.md): where they leave the attack cut, size of the shot and of its hit.
     private static let muzzles: [String: (x: CGFloat, y: CGFloat, size: CGSize, hit: CGFloat)] = [
@@ -2148,7 +2159,9 @@ final class BattleScene: SKScene, ObservableObject {
         // Numbers may overlap a little, words may not: a word that follows another within 0.35 s starts one line higher.
         let number = text.first.map { $0.isNumber || $0 == "+" } ?? true
         if !number { u.wordStep = clock - u.wordAt < 0.35 ? (u.wordStep + 1) % 4 : 0; u.wordAt = clock }
-        l.position = CGPoint(x: u.x + (number ? CGFloat.random(in: -8...8) : 0), y: u.y + u.spec.top + 18 + (number ? 0 : CGFloat(u.wordStep) * 17))
+        // It rises 26 and must stay under the night title and the boss bar: over tall units the lines go down instead of up.
+        let top = u.y + u.spec.top + 18, limit = size.height - 94, step = number ? 0 : CGFloat(u.wordStep) * 17
+        l.position = CGPoint(x: u.x + (number ? CGFloat.random(in: -8...8) : 0), y: top + 51 <= limit ? top + step : min(top, limit) - step)
         l.zPosition = 900; world.addChild(l)
         l.run(.sequence([.group([.moveBy(x: 0, y: 26, duration: 0.7), .fadeOut(withDuration: 0.7)]), .removeFromParent()]))
     }
