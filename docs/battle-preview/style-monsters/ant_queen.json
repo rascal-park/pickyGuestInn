@@ -1,0 +1,1 @@
+{"id":"ant_queen","w":326,"h":244,"ox":163,"oy":241,"rows":{"attack":[0,4],"down":[1,4],"hit":[2,2],"idle":[3,2],"phase2":[4,4],"spit":[5,4],"summon":[6,4],"walk":[7,4]}}

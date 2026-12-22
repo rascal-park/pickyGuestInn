@@ -60,3 +60,11 @@ assets/
 - 고친 뒤 `node tools/art/bake_fx.js` → `assets/fx/baked/`의 그림과 표, `ios/native-assets.txt`의 `fxb_` 줄이 새로 써진다. `node tools/art/check_fx.js all`로 확인한다.
 - 앱에서 트는 코드는 `BattleFx.swift`(시트와 재생)와 `BattleScene.swift`의 `fx(...)`. `baked/` 안의 그림을 손으로 고치지 않는다.
 - 오크 전사·샤먼·대장의 `cuts/`는 동작마다 그린 시트다. 전사와 샤먼은 컷 안에 작게 그려져 있어 화면 키를 `tools/art/gen_monster_art.swift`의 `tall`에서 정한다.
+
+## 몬스터·문 화풍 시안 (Claude, 2026-12-22. 앱에는 아직 넣지 않음)
+
+- 보는 곳: `docs/battle-preview/style-compare.html` (지금과 시안을 나란히 재생). 몬스터 30종, 보스 11종, 방문 12종.
+- 슬라임 3종·슬라임킹과 문은 코드로 새로 그렸다: `style-draw.js`, `style-doors.js`.
+- 새벽 문 수호자는 입체로 깎아 도트로 굽는다: `node tools/art/guardian_render.js` (페이즈 3개, 전환 동작 2개, 약 1분).
+- 나머지 36종은 앱 원화를 손님과 같은 점 크기로 다시 찍는다: `node tools/art/restyle_monsters.js [이름…]`. 원화나 화면 높이(`MonsterArt.swift`)가 바뀌면 표의 `h`를 맞추고 다시 돌린다.
+- 구운 시트는 `docs/battle-preview/style-monsters/`. 손으로 고치지 않는다.
