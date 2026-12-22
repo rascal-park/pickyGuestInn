@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전투 이펙트 비교 시안</title>
+<style>
+@font-face { font-family: Galmuri; src: url(../../assets/fonts/galmuri/Galmuri11.ttf) }
+@font-face { font-family: Galmuri; src: url(../../assets/fonts/galmuri/Galmuri11-Bold.ttf); font-weight: 700 }
+:root { --bg: #1d1512; --panel: #2a1e19; --line: #5b4334; --text: #f6e6cc; --dim: #c4a88a; --gold: #f0b94e }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 Galmuri, "Malgun Gothic", sans-serif }
+main { max-width: 1560px; margin: 0 auto; padding: 20px clamp(12px, 2vw, 28px) 40px }
+h1 { font-size: 22px; margin: 0 0 2px } p { margin: 0 } .dim { color: var(--dim); font-size: 13px }
+button, select, input { font: inherit; color: inherit }
+button, select { background: var(--panel); border: 2px solid var(--line); padding: 6px 12px; cursor: pointer; min-height: 40px }
+button:hover { border-color: var(--dim) } button[aria-pressed=true] { background: var(--gold); border-color: #ffe6a4; color: #2a1608; font-weight: 700 }
+:focus-visible { outline: 2px solid #9fd6ff; outline-offset: 2px }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center } .who { margin: 16px 0 10px; gap: 10px 26px } .who > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center } .who span { color: var(--dim); font-size: 13px; margin-right: 4px }
+.who button { display: flex; align-items: center; gap: 6px; padding: 2px 12px 2px 4px } .who button i { width: 34px; height: 34px; background: center 12% / 190% no-repeat; image-rendering: pixelated } .who .syn button { padding-left: 12px }
+.stages { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 } .stages.big { grid-template-columns: 1fr } .stages.solo figure:first-child { display: none } .stages.solo { grid-template-columns: 1fr }
+figure { margin: 0; min-width: 0 } figcaption { display: flex; justify-content: space-between; gap: 10px; padding: 0 2px 4px; font-weight: 700 } figcaption span { color: var(--dim); font-weight: 400; font-size: 13px }
+canvas { display: block; width: 100%; background: #14101a; border: 2px solid var(--line) } .new canvas { border-color: var(--gold) }
+.bar { background: var(--panel); border: 2px solid var(--line); padding: 8px 10px; gap: 8px } .bar input { flex: 1; min-width: 160px; accent-color: var(--gold) }
+.note { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 18px } .note b { color: var(--gold) }
+#strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px } #strip canvas { cursor: pointer; border-width: 1px }
+@media (max-width: 860px) { .stages, .note { grid-template-columns: 1fr } #strip { grid-template-columns: repeat(3, 1fr) } }
+</style>
+</head>
+<body>
+<main>
+<h1>전투 이펙트 비교 시안</h1>
+<p class="dim">캐릭터 동작과 맞는 순간은 양쪽이 같습니다. 새 쪽에는 이펙트와 함께 맞을 때의 멈칫·번쩍임·화면 흔들림이 들어 있습니다. 앱에는 아직 넣지 않은 시안입니다.</p>
+<div class="row who" id="who"></div>
+<div class="row" id="modes"></div>
+<div class="stages" id="stages">
+  <figure><figcaption>지금 이펙트 <span>앱에 있는 그림</span></figcaption><canvas id="old" aria-label="지금 이펙트"></canvas></figure>
+  <figure class="new"><figcaption>새 이펙트 <span>코드로 새로 그림</span></figcaption><canvas id="new" aria-label="새 이펙트"></canvas></figure>
+</div>
+<div class="row bar">
+  <button id="play">멈춤</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+  <span class="row" id="speed"></span>
+  <button id="tour" aria-pressed="false">이어 보기</button>
+  <select id="view" aria-label="보기 방식"><option value="">나란히</option><option value="big">위아래로 크게</option><option value="solo">새 이펙트만 크게</option></select>
+  <select id="bg" aria-label="배경"><option value="graveyard">묘지</option><option value="slime">보라 숲</option><option value="plains">붉은 들판</option></select>
+</div>
+<div class="note"><p id="oldnote"></p><p id="newnote"></p></div>
+<p class="dim">새 이펙트 장면. 누르면 그 순간에서 멈춥니다.</p>
+<div id="strip"></div>
+</main>
+<script src="fx-engine.js"></script><script src="fx-new.js"></script><script src="fx-stage.js"></script>
+<script>
+const GUESTS = {
+  swordsman: ['검사', ['찌르기', '푸른 줄 하나', '초승달 칼자국과 가로지르는 섬광, 칼끝에서 튀는 불티'], ['마무리 베기', '칼 모양 그림이 잠깐 뜸', '칼끝에 빛이 모이고 푸른 잔상을 끌며 달려가 큰 칼자국을 남김'], ['이어 베기', '같은 칼 그림이 두 번', '푸른 베기 위에 금빛 베기가 엇갈려 X자로 터짐']],
+  giant: ['거인', ['망치질', '작은 돌 몇 개', '망치가 지나간 궤적, 금빛 충격, 굴러떨어지는 돌과 흙먼지'], ['쿵!', '오각형 돌 두 개와 금 하나', '땅이 적 쪽으로 갈라지고 앞열 발밑에서 바위가 솟음. 머리 위에 기절 별'], ['흔들리는 마루', '같은 돌 그림을 뒷열까지', '갈라짐이 뒷열까지 이어지고 바위가 더 크게 솟음. 기절 별도 오래 돎']],
+  potter: ['도공', ['그릇 밀치기', '주황 점과 조각', '그릇이 깨지며 흙 조각과 유약 조각이 튀고 가마 불티가 남음'], ['두 겹 굽기', '발밑에 흙 조각 세 개', '흙 조각이 돌며 모여 항아리 방벽이 되고, 가마 불빛이 아래에서 위로 훑음'], ['다시 굽는 그릇', '발밑 흙 조각 한 번 더', '깨진 조각이 금빛으로 되돌아와 금 간 자리를 금으로 이어 붙임. 푸른 마나가 감김']],
+  cook: ['요리사', ['국자 휘두르기', '주황 얼룩', '국물이 왕관처럼 튀고 방울과 잎이 흩어지며 김이 오름'], ['한 솥 가득', '머리 옆에 그릇 그림', '국물이 포물선으로 건너가 그릇에 담기고, 따뜻한 띠가 몸을 감고 오름'], ['한 숟갈만 더', '그릇 그림이 조금 크게', '빛기둥과 함께 금빛 숟가락이 내려와 쓰러지던 동료를 일으킴']],
+  hunter: ['사냥꾼', ['화살', '선으로 그린 화살, 맞는 표시 없음', '깃과 바람 자국이 보이는 화살, 맞은 자리에 섬광·나뭇조각·잎'], ['꿰뚫는 화살', '화살이 커지고 작은 불씨', '석궁에 불씨가 모여 불꼬리가 감긴 화살로 나가고, 맞으면 터진 뒤 계속 탐'], ['열쇠구멍 조준', '같은 불씨가 두 곳에', '열쇠구멍 조준점 두 개가 찍히고 화살 하나가 둘을 꿰뚫음']],
+  witch: ['마녀', ['별 마법', '분홍 마름모, 맞는 표시 없음', '보라 꼬리를 단 금빛 별이 날아가 보랏빛으로 터짐'], ['별똥 폭발', '보라 금 무늬와 원', '바닥에 마법진이 그려지고 별똥이 떨어져 폭발. 작은 별이 흩어짐'], ['두 번째 별똥', '원이 한 번 더', '금빛 마법진이 겹쳐지고 더 큰 별똥이 십자 섬광과 함께 한 번 더']],
+  dragon: ['용', ['불덩이', '주황 덩어리와 마름모', '일렁이는 불덩이가 바닥을 비추며 날아가 터지고 잔불과 연기를 남김'], ['한 모금 불', '가는 불길과 별 모양 타격', '숨을 들이마신 뒤 불길이 넓게 번지며 적 전체를 덮고, 적마다 불이 붙음'], ['꺼지지 않는 불', '스킬과 같은 그림', '더 희고 넓은 불길. 발밑에 불의 문양이 새겨져 불이 꺼지지 않음']],
+  bard: ['음유시인', ['음표 한 개', '분홍 음표와 마름모', '물결치는 악보 줄을 끌고 음표가 날아가 소리 고리로 퍼짐'], ['후렴', '분홍 물결선 하나', '오선이 머리 위로 흐르고 음표가 동료 몸을 감고 오름. 공격 강화 화살표'], ['문 앞 합창', '스킬과 같은 그림', '일행 뒤로 여관 문이 열리며 빛이 쏟아지고 금빛 악보가 온몸을 감음']],
+};
+const SYNS = { blaze: ['불씨', '불붙은 적이 쓰러지면 폭발', '고리와 불꽃 아이콘', '불씨가 한 점으로 빨려든 뒤 크게 터지고, 불덩이가 옆 적에게 날아가 옮겨붙음'], bastion: ['방벽', '파도가 시작될 때 전원 방벽', '한 명에게 푸른 육각형', '손님마다 발밑에서 성벽이 솟고 투명한 막과 방패 문장이 뜸'], dash: ['발걸음', '마나를 채우고 밤을 시작', '한 명에게 보라 고리와 줄', '빛나는 발자국이 지나가고 바람과 마나 구슬이 모두에게 감겨듦'], warmth: ['온기', '파도가 시작될 때 전원 회복', '한 명에게 주황 고리', '모닥불이 피어 온기가 바닥으로 퍼지고, 닿는 손님마다 김과 회복이 오름'] };
+const MODES = ['basic', 'skill', 'bond'], KIND = { basic: '평타', skill: '스킬', bond: '인연' }, $ = i => document.getElementById(i);
+const q = new URLSearchParams(location.search), st = { id: q.get('g') || 'swordsman', mode: q.get('m') || 'basic', T: 0, on: !q.has('t'), sp: 1, tour: false, bg: q.get('bg') || 'graveyard' };
+const A = new FXSTAGE.Stage($('old'), 'old'), B = new FXSTAGE.Stage($('new'), 'new'), S = new FXSTAGE.Stage(document.createElement('canvas'), 'new');
+const press = (box, k) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+const btn = (label, k, fn, pic) => { const b = document.createElement('button'); b.dataset.k = k; if (pic) { const i = document.createElement('i'); i.style.backgroundImage = `url(../../assets/characters/${k}/cuts/idle_0.png)`; b.append(i); } b.append(label); b.onclick = fn; return b; };
+for (const [title, ids, syn] of [['근거리', ['swordsman', 'giant', 'potter', 'cook']], ['원거리', ['hunter', 'witch', 'dragon', 'bard']], ['시너지', Object.keys(SYNS), 1]]) { const d = document.createElement('div'), s = document.createElement('span'); if (syn) d.className = 'syn'; s.textContent = title; d.append(s, ...ids.map(id => btn((GUESTS[id] || SYNS[id])[0], id, () => { tourOff(); pick(id, st.mode); }, !syn))); $('who').append(d); }
+[['1배', 1], ['0.5배', .5], ['0.2배', .2]].forEach(([l, v]) => $('speed').append(btn(l, String(v), () => { st.sp = v; press($('speed'), String(v)); }))); press($('speed'), '1');
+function pick(id, mode) {
+  Object.assign(st, { id, mode, T: 0 }); const syn = SYNS[id]; press($('who'), id); $('modes').replaceChildren();
+  if (syn) { const p = document.createElement('p'); p.textContent = `${syn[0]} 시너지: ${syn[1]}`; $('modes').append(p); } else MODES.forEach((m, i) => $('modes').append(btn(i ? `${KIND[m]} · ${GUESTS[id][i + 1][0]}` : "평타", m, () => { tourOff(); pick(id, m); }))); press($('modes'), mode);
+  const n = syn ? syn.slice(1) : GUESTS[id][MODES.indexOf(mode) + 1]; $('oldnote').innerHTML = '<b>지금</b> ' + n[1]; $('newnote').innerHTML = '<b>새로</b> ' + n[2];
+  A.set(id, mode); B.set(id, mode); strip(); paint();
+}
+const total = () => B.dur + B.p.stop.slice(0, B.p.h.length).reduce((a, b) => a + b, 0) + .25;
+function strip() { S.set(st.id, st.mode); const h = S.p.h, last = h[h.length - 1], add = S.p.stop.slice(0, h.length - 1).reduce((a, b) => a + b, 0), end = last + add; const ts = h.length > 1 ? [max0(h[0] - .1), h[0] + .06, h[0] + .24, end + .05, end + .2, end + .45] : [max0(h[0] - .14), h[0] + .04, h[0] + .16, h[0] + .27, h[0] + .42, h[0] + .62];
+  $('strip').replaceChildren(...ts.map(t => { S.draw(t, st.bg); const c = document.createElement('canvas'); c.width = 570; c.height = 300; c.getContext('2d').drawImage(S.cv, 0, 0, 570, 300); c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', t.toFixed(2) + '초 장면'); const go = () => { tourOff(); st.T = t; play(false); paint(); }; c.onclick = go; c.onkeydown = e => { if (e.key === 'Enter') go(); }; return c; })); }
+const max0 = v => Math.max(0, v);
+let cost = 0;
+function paint() { const t = Math.min(st.T, total()); A.draw(t, st.bg); const a = performance.now(); B.draw(t, st.bg); cost = cost * .9 + (performance.now() - a) * .1; $('seek').value = t / total() * 1000; }
+function play(v) { st.on = v; $('play').textContent = v ? '멈춤' : '재생'; }
+function tourOff() { st.tour = false; $('tour').setAttribute('aria-pressed', false); }
+function next() { const all = [...Object.keys(GUESTS).flatMap(g => MODES.map(m => [g, m])), ...Object.keys(SYNS).map(s => [s, st.mode])], i = all.findIndex(([g, m]) => g === st.id && (SYNS[g] || m === st.mode)); pick(...all[(i + 1) % all.length]); }
+$('play').onclick = () => play(!st.on); $('seek').oninput = e => { tourOff(); play(false); st.T = e.target.value / 1000 * total(); paint(); };
+$('tour').onclick = () => { st.tour = !st.tour; $('tour').setAttribute('aria-pressed', st.tour); if (st.tour) play(true); };
+$('view').onchange = e => { $('stages').className = 'stages ' + e.target.value; }; $('bg').onchange = e => { st.bg = e.target.value; strip(); paint(); };
+let was = 0, loops = 0; function tick(now) { const dt = Math.min(.05, (now - was) / 1000); was = now; if (st.on) { st.T += dt * st.sp; if (st.T > total()) { st.T = 0; if (st.tour && ++loops % 2 === 0) next(); } paint(); } requestAnimationFrame(tick); }
+FXSTAGE.preload().then(() => { $('bg').value = st.bg; pick(st.id, st.mode); if (q.has('t')) { st.T = +q.get('t'); play(false); paint(); } window.READY = 1; requestAnimationFrame(tick); });
+</script>
+</body>
+</html>
