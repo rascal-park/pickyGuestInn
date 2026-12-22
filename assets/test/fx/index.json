@@ -1,0 +1,342 @@
+{
+  "category": "fx",
+  "set": "ranged-attacks",
+  "assets": [
+    {
+      "file": "ranged-attacks/fx_atk_librarian@2x.png",
+      "width": 576,
+      "height": 48,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_librarian@3x.png",
+      "width": 864,
+      "height": 72,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_librarian_hit@2x.png",
+      "width": 576,
+      "height": 96,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_librarian_hit@3x.png",
+      "width": 864,
+      "height": 144,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_clockmaker@2x.png",
+      "width": 576,
+      "height": 48,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_clockmaker@3x.png",
+      "width": 864,
+      "height": 72,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_clockmaker_hit@2x.png",
+      "width": 576,
+      "height": 96,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_clockmaker_hit@3x.png",
+      "width": 864,
+      "height": 144,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_bard@2x.png",
+      "width": 576,
+      "height": 48,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_bard@3x.png",
+      "width": 864,
+      "height": 72,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_bard_hit@2x.png",
+      "width": 576,
+      "height": 96,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_bard_hit@3x.png",
+      "width": 864,
+      "height": 144,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_courier@2x.png",
+      "width": 576,
+      "height": 48,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_courier@3x.png",
+      "width": 864,
+      "height": 72,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_courier_hit@2x.png",
+      "width": 576,
+      "height": 96,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_courier_hit@3x.png",
+      "width": 864,
+      "height": 144,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_rabbit@2x.png",
+      "width": 576,
+      "height": 48,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_rabbit@3x.png",
+      "width": 864,
+      "height": 72,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_rabbit_hit@2x.png",
+      "width": 576,
+      "height": 96,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_rabbit_hit@3x.png",
+      "width": 864,
+      "height": 144,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_guide@2x.png",
+      "width": 576,
+      "height": 48,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_guide@3x.png",
+      "width": 864,
+      "height": 72,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_guide_hit@2x.png",
+      "width": 576,
+      "height": 96,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_guide_hit@3x.png",
+      "width": 864,
+      "height": 144,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_ferryman@2x.png",
+      "width": 576,
+      "height": 48,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_ferryman@3x.png",
+      "width": 864,
+      "height": 72,
+      "frames": 6,
+      "cell": [
+        48,
+        24
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_ferryman_hit@2x.png",
+      "width": 576,
+      "height": 96,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 2,
+      "status": "awaiting-approval"
+    },
+    {
+      "file": "ranged-attacks/fx_atk_ferryman_hit@3x.png",
+      "width": 864,
+      "height": 144,
+      "frames": 6,
+      "cell": [
+        48,
+        48
+      ],
+      "scale": 3,
+      "status": "awaiting-approval"
+    }
+  ]
+}

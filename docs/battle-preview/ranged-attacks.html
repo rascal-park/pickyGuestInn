@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일곱 손님 평타 비교 · Inn the Night</title>
+<link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="skill-samples.css">
+<link rel="stylesheet" href="ranged-attacks.css">
+<script defer src="hud.js"></script>
+<script defer src="ranged-attacks.js"></script>
+</head>
+<body data-fx-preview>
+<main>
+  <h1>일곱 손님의 원거리 평타</h1>
+  <div class="controls">
+    <label for="guest">손님</label>
+    <select id="guest"><option value="all">7명 연속 비교</option></select>
+    <button id="play" type="button">재생</button>
+    <button id="reset" type="button">처음부터</button>
+    <button id="speed" type="button" aria-pressed="true">2배속</button>
+    <button id="still" type="button" aria-pressed="false">동작 줄이기</button>
+  </div>
+  <div class="timeline">
+    <label for="seek">장면 탐색</label>
+    <input id="seek" type="range" min="0" max="13580" value="0" step="10">
+    <output id="time" for="seek">0.00초</output>
+  </div>
+  <p id="feedback" class="event-line" role="status"></p>
+  <figure><figcaption>소형 iPhone 가로 · 667 × 375</figcaption><div class="viewport"><section class="screen compact" aria-label="667 × 375 전투"></section></div></figure>
+  <figure><figcaption>노치 iPhone 가로 · 844 × 390</figcaption><div class="viewport"><section class="screen wide" aria-label="844 × 390 전투"></section></div></figure>
+  <table class="attack-board">
+    <thead><tr><th scope="col">손님</th><th scope="col">발사체</th><th scope="col">명중</th></tr></thead>
+    <tbody id="attack-board"></tbody>
+  </table>
+</main>
+</body>
+</html>

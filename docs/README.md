@@ -17,6 +17,7 @@
 | [38_BOSS_TELEGRAPH.md](38_BOSS_TELEGRAPH.md) | **보스 공격 예고**: 표시 4종, 보스별 표, 끊기·도발, 최종 보스 3단계 연출 (앱 미반영) | 전원 |
 | [36_UPDATE_ROADMAP.md](36_UPDATE_ROADMAP.md) | **출시 이후 업데이트**: 손님 30명, 시너지 6종 (출시 범위 아님) | 전원 |
 | [33_GPT_REQUEST_COMBAT_REWORK.md](33_GPT_REQUEST_COMBAT_REWORK.md) | **GPT 작업 요청서**: 스킬 이펙트, 체력·마나 바, 추가 작업 | GPT, 대표 |
+| [37_GPT_REQUEST_GUEST_REDRAW.md](37_GPT_REQUEST_GUEST_REDRAW.md) | **GPT 작업 요청서**: 음유시인·배달부·도공·뱃사공 도트 다시 그리기 | GPT, 대표 |
 | [34_DESIGN_ASSET_AUDIT.md](34_DESIGN_ASSET_AUDIT.md) | GPT의 에셋 정리 인계와 Claude 처리 결과 | GPT, 개발 |
 | [35_RELEASE_CONTENT_LIST.md](35_RELEASE_CONTENT_LIST.md) | **출시 콘텐츠 목록**: 카드·소품·선택지 ID, 쓸 그림과 새로 그릴 그림, 문 규격 | 전원 |
 | [08_ASSET_LAYOUT.md](08_ASSET_LAYOUT.md) | **폴더 구조와 Claude·GPT 공유 규칙** (시안 `test` → 승인 → 확정 `production`, 담당 구분) | 전원 |

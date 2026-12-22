@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시너지 아이콘 · Inn the Night</title>
+<link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="synergy-icons.css">
+<script defer src="hud.js"></script>
+<script defer src="synergy-icons.js"></script>
+</head>
+<body data-synergy-preview>
+<main>
+  <h1>시너지 아이콘</h1>
+  <table class="icon-board">
+    <thead><tr><th scope="col">시너지</th><th scope="col">꺼짐</th><th scope="col">2명</th><th scope="col">3명</th></tr></thead>
+    <tbody id="comparison"></tbody>
+  </table>
+  <div class="controls">
+    <label for="team">전투 HUD</label>
+    <select id="team">
+      <option value="emberWall">불씨 2명 · 방벽 2명</option>
+      <option value="emberThree">불씨 3명 · 방벽 1명</option>
+      <option value="stepWarm">발걸음 2명 · 온기 1명 · 방벽 1명</option>
+      <option value="warmThree">온기 3명 · 방벽 1명</option>
+    </select>
+    <button id="gray" type="button" aria-pressed="false">흑백</button>
+  </div>
+  <figure><figcaption>소형 iPhone 가로 · 667 × 375</figcaption><div class="viewport"><section class="screen compact" aria-label="667 × 375 전투 HUD"></section></div></figure>
+  <figure><figcaption>노치 iPhone 가로 · 844 × 390</figcaption><div class="viewport"><section class="screen wide" aria-label="844 × 390 전투 HUD"></section></div></figure>
+</main>
+</body>
+</html>

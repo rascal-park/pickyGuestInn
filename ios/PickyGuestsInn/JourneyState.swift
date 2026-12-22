@@ -205,7 +205,7 @@ final class JourneyState: ObservableObject {
         let name: String, text: String, have: Int, need: Int
         var id: String { name }
         var lit: Bool { have >= 2 }
-        var label: String { "\(name) \(have)/\(need)" }
+        var label: String { "\(name) \(min(have, need))/\(need)" }      // a fourth member adds nothing: 3/3, not 4/3
     }
 
     /// Groups with at least one member in the party, the strongest first.
