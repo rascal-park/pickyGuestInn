@@ -34,7 +34,7 @@ struct InnRoot: View {
             switch page {
             case .title:
                 title.overlay(alignment: .topTrailing) {
-                    if TestMode.available {
+                    if TestMode.available, TestMode.shot == nil {
                         Button("테스트") { page = .testMenu }.buttonStyle(WoodButtonStyle()).frame(width: 84)
                             .padding(.top, 12).padding(.trailing, 12)
                             .accessibilityIdentifier("title.test")
@@ -48,20 +48,31 @@ struct InnRoot: View {
                 TestMenuScreen(back: { page = .title }, open: { testStage = $0; TestMode.on = true; page = .testStage })
             case .testStage:
                 BattleScreen(back: closeTest, test: testStage)
-                TestExitTab(action: closeTest)
+                if TestMode.shot == nil { TestExitTab(action: closeTest) }
             }
         }
         .overlay {
             if diving { KeyholeTransition { page = .battle; diving = false }.transition(.identity) }
         }
         .statusBarHidden()
-        .onAppear { InnSound.music(.title) }
+        .onAppear { InnSound.music(.title); openShot() }
         .onChange(of: page) { next in
             if next != .battle && next != .testStage { InnSound.music(.title) }
         }
         .onChange(of: musicOn) { _ in InnSound.refreshMusic() }
         .onChange(of: scenePhase) { phase in
             if phase == .active { InnSound.resumeMusic() }
+        }
+    }
+
+    /// Screen captures (tools/capture/capture.sh).
+    private func openShot() {
+        guard let shot = TestMode.shot else { return }
+        switch shot {
+        case "guestbook": page = .guestbook
+        case "bestiary": page = .bestiary
+        case "settings": page = .settings
+        default: if let stage = TestStage.stage(shot: shot) { testStage = stage; TestMode.on = true; page = .testStage }
         }
     }
 

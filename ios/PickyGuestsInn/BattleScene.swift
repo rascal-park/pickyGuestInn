@@ -769,6 +769,7 @@ final class BattleScene: SKScene, ObservableObject {
         case nil: break
         }
         afterCast(u)
+        if TestMode.freezeOnCast { DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in if let self, !self.halted { self.togglePause() } } }
     }
 
     /// Rules that react to any skill.

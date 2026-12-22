@@ -62,7 +62,7 @@
 |---|---|---|---|
 | C-01 | Claude | 빌드 통과 상태 유지 (`xcodebuild`, `ios/verify-rules.sh`) | Mac에서 경고 없이 빌드 |
 | **C-44** ✅ | Claude | 쓰지 않는 옛 코드 삭제: `RunScreen`·`RunScene`(옛 3밤 여정), `InnScene`(옛 첫날 밤), `InnHubScreen`(허브 제거됨). 전체 공개 스위치를 실행 옵션 `-revealAll` 하나로 통일 (`InnRecord.revealAll` 제거) | 앱에 연결되지 않은 화면 0개 |
-| **C-45** | Claude | **화면 자동 캡처**: UI 테스트가 타이틀·첫 손님·첫 소품·전투·보상·영입·배치·상점·문 선택·이벤트·결산·방명록·관찰 일지를 고정 시드로 열고, 작은 iPhone·큰 iPhone·큰 글자 3가지로 캡처해 `output/screens/`에 저장 | 한 번 실행으로 화면 39장. GPT·Claude가 같은 캡처로 검수 |
+| **C-45** ▶ | Claude | iPhone 17 크기 71장은 `assets/screenshot_test/`에 있음 (`tools/capture/capture.sh`). 작은 화면과 큰 글자는 남음. **화면 자동 캡처**: UI 테스트가 타이틀·첫 손님·첫 소품·전투·보상·영입·배치·상점·문 선택·이벤트·결산·방명록·관찰 일지를 고정 시드로 열고, 작은 iPhone·큰 iPhone·큰 글자 3가지로 캡처해 `output/screens/`에 저장 | 한 번 실행으로 화면 39장. GPT·Claude가 같은 캡처로 검수 |
 | **C-46** | Claude | `01_GAME_DESIGN.md`를 현재 게임(12밤, 여관주인, 문·방, 영입·배치·상점, 카드·소품, 인연·시너지)으로 다시 씀. 옛 3밤 내용은 삭제 | 문서와 앱이 같은 게임을 설명 |
 | G-22 | GPT | 현행 화면 전수 점검을 C-45 캡처로 다시 기록 | 화면마다 결함 목록 |
 

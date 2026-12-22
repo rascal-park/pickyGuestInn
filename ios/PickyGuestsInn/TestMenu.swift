@@ -11,6 +11,18 @@ enum TestMode {
     #endif
     /// True while a test screen is open. JourneyState copies it at init, CodexRecord reads it before writing.
     static var on = false
+
+    /// tools/capture/capture.sh starts the app with `-shot <key>`: that screen opens by itself, without the test tab. Nil in Release builds.
+    static let shot: String? = {
+        guard available else { return nil }
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return nil }
+        return a[i + 1]
+    }()
+    /// `<key>+pause`, `<key>+detail`, `<key>+owned`: the same screen with that panel open.
+    static var shotPanel: String? { shot.flatMap { s in s.contains("+") ? s.components(separatedBy: "+").last : nil } }
+    /// Skill screens stop shortly after the first skill so that the picture shows it.
+    static var freezeOnCast: Bool { shot?.hasPrefix("skill") == true || shot?.hasPrefix("bond") == true }
 }
 
 enum TestStage: Hashable {
@@ -39,6 +51,7 @@ enum TestStage: Hashable {
     }
     struct Section: Identifiable {
         let name: String, items: [Item]
+        var key = ""        // capture key: "<key><1-based position>"
         var id: String { name }
     }
 
@@ -71,36 +84,47 @@ enum TestStage: Hashable {
             Item(name: "첫 손님 고르기", stage: .firstGuests),
             Item(name: "첫 소품", stage: .firstRelic),
             Item(name: "첫 번째 방", stage: .firstRoom),
-        ]),
+        ], key: "start"),
         Section(name: "카드·소품 보상", items: [
             Item(name: "보상 3장", stage: .rewardThree),
             Item(name: "보상 5장 (스크롤)", stage: .rewardFive),
             Item(name: "소품 3개 (정예)", stage: .rewardRelics),
-        ]),
+        ], key: "reward"),
         Section(name: "영입·배치·상점", items: [
             Item(name: "영입 (빈자리)", stage: .recruitFree),
             Item(name: "영입 (만석 교체)", stage: .recruitFull),
             Item(name: "배치", stage: .lineup),
             Item(name: "상점", stage: .shop),
             Item(name: "상점 (돈 부족·만석)", stage: .shopPoor),
-        ]),
+        ], key: "inn"),
         Section(name: "문 선택", items: [
             Item(name: "문 3개", stage: .doors),
             Item(name: "문 4개 (안내인 인연)", stage: .doorsFour),
             Item(name: "문지기 문", stage: .doorBoss),
-        ]),
+        ], key: "door"),
         Section(name: "여정 결과", items: [
             Item(name: "클리어", stage: .endCleared),
             Item(name: "패배", stage: .endDefeated),
             Item(name: "포기", stage: .endForfeited),
-        ]),
-        Section(name: "스킬 (인연 잠김)", items: skills),
-        Section(name: "스킬 (인연 열림)", items: bonds),
-        Section(name: "전투", items: slime + fights),
-        Section(name: "전투 · 정예", items: elites),
-        Section(name: "전투 · 보스", items: slimeKing + bosses + finale),
-        Section(name: "수상한 문 (이벤트)", items: events),
+        ], key: "end"),
+        Section(name: "스킬 (인연 잠김)", items: skills, key: "skill"),
+        Section(name: "스킬 (인연 열림)", items: bonds, key: "bond"),
+        Section(name: "전투", items: slime + fights, key: "fight"),
+        Section(name: "전투 · 정예", items: elites, key: "elite"),
+        Section(name: "전투 · 보스", items: slimeKing + bosses + finale, key: "boss"),
+        Section(name: "수상한 문 (이벤트)", items: events, key: "event"),
     ]
+}
+
+extension TestStage {
+    /// Stage of a capture key such as "reward2" or "boss1+pause".
+    static func stage(shot: String) -> TestStage? {
+        let name = shot.components(separatedBy: "+")[0]
+        for s in sections where name.hasPrefix(s.key) {
+            if let n = Int(name.dropFirst(s.key.count)), s.items.indices.contains(n - 1) { return s.items[n - 1].stage }
+        }
+        return nil
+    }
 }
 
 struct TestMenuScreen: View {

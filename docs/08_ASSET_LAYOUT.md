@@ -26,6 +26,7 @@
 assets/
   test/                    시안. 앱이 읽지 않음      [GPT]
   production/              대표 승인을 받은 확정안    [GPT]
+  screenshot_test/         앱 화면 캡처와 디자인 통일 점검표. 앱이 읽지 않음 [Claude, tools/capture로 자동 생성]
   STYLE.md                 24색·4등신 도트 규칙 (원화·도트 공통 기준)
   characters/<hunter|tailor|witch|innkeeper>/
       portrait.png         최종 원화(여관 배경)       [GPT]

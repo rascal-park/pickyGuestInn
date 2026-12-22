@@ -107,6 +107,14 @@ struct RewardScreen: View {
             if showOwned { OwnedItemsPanel(journey: journey) { showOwned = false } }
         }
         .foregroundColor(paper)
+        .onAppear {
+            switch TestMode.shotPanel {      // screen captures only
+            case "picked": picked = journey.rewardOptions.first
+            case "detail": detailId = journey.rewardOptions.first
+            case "owned": journey.relics = ["k_key", "k_bell", "k_dice"]; journey.ruleCards = ["cc_opener", "gc_hunter", "sc_fire"]; showOwned = true
+            default: break
+            }
+        }
     }
 
     /// Lines after the first one are the price of a card or relic.

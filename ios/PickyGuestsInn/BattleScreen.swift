@@ -97,6 +97,7 @@ struct BattleScreen: View {
         default: break
         }
         journey.loadTest(stage)
+        if TestMode.shotPanel == "pause" { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { battle.togglePause(); showPause = true } }
     }
 
     // MARK: HUD

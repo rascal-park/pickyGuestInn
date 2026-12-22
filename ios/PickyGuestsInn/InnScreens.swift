@@ -138,6 +138,7 @@ struct InnRecruitScreen: View {
             if picked != nil { detail.padding(.horizontal, 6).frame(maxWidth: .infinity, alignment: .leading) }
         }
         .overlay { if let d = detailId { detailOverlay(d) } }
+        .onAppear { if TestMode.shotPanel == "detail" { detailId = journey.visitors.first } }
     }
 
     private func candidateCard(_ id: String, height: CGFloat) -> some View {
