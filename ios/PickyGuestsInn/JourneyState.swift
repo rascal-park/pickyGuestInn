@@ -638,7 +638,7 @@ final class JourneyState: ObservableObject {
                                  reward: "소원 보상 3택1", isFight: true, healBonus: 0, extraChoice: true, zones: 2...3),
         .abyss: JourneyDoor(kind: .abyss, name: "심연 입구", hint: "발아래에서 차가운 바람이 분다. 바닥이 보이지 않는다.",
                             reward: "소원 보상 3택1 + 회복 +10%", isFight: true, healBonus: 0.1, extraChoice: true, zones: 3...3),
-        .dawn: JourneyDoor(kind: .dawn, name: "새벽 문", hint: "문틈으로 희미한 빛이 스며든다. 이 문 너머가 마지막이다.",
+        .dawn: JourneyDoor(kind: .dawn, name: "새벽 문", hint: BossMove.doorHint("dawn_guardian") + ". 이 문 너머가 마지막이다.",
                            reward: "여관에 아침이 온다", isFight: true, healBonus: 0, extraChoice: false, zones: 3...3),
         .mystery: JourneyDoor(kind: .mystery, name: "수상한 문", hint: "손잡이가 따뜻하다. 안에서 누군가 웃는 소리가 난다.",
                               reward: "싸움 없음 · 도박·거래·휴식 중 하나", isFight: false, healBonus: 0, extraChoice: false, zones: 1...3),
@@ -656,7 +656,7 @@ final class JourneyState: ObservableObject {
         if Self.roomBossNights.contains(next) {
             let area = visited.last ?? .graveyard
             let name = Self.doorTable[area]?.name ?? ""
-            return [JourneyDoor(kind: .guardian, name: "\(name)의 문지기", hint: "이 구역의 마지막 문. 지금까지 만난 것들의 주인이 기다린다.",
+            return [JourneyDoor(kind: .guardian, name: "\(name)의 문지기", hint: BossMove.doorHint(AreaData.bossId(for: area)) + ". 이 구역의 주인이 기다린다.",
                                 reward: "소원 보상 3택1", isFight: true, healBonus: 0.1, extraChoice: true, zones: 1...3, bossOf: area)]
         }
         let zone = Self.zone(of: next)
@@ -860,6 +860,7 @@ extension JourneyState {
             step = .fight
         case .boss(let kind):
             testNight(kind == .dawn ? Self.totalNights : [4, 8, 11][Self.firstZone(kind) - 1])
+            party = ["innkeeper", "giant", "witch", "hunter"].map { PartyMember(id: $0, hpFrac: 1) }       // 도발 and 끊기 can both be seen
             visited = [kind]
             door = drawDoors(night: night).first
             step = .fight

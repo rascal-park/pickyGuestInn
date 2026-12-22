@@ -133,7 +133,7 @@ function fight(party, enc, hard, opt = {}) {
           }
       } else if (S.farewell) { legacy *= 1.08; for (const a of alive(A)) a.hp = Math.min(a.hpM, a.hp + a.hpM * .1); }
       else { fallen++; }
-    } else if (u.busy <= 0) u.busy = .18; }
+    } else if (u.busy <= 0 && !u.wind) u.busy = .18; }
   function bonds(k, t) { if (opt.noBond) return; const tm = alive(A); const w = (a, p) => a.sh += a.hpM * p, h = (a, p) => a.hp = Math.min(a.hpM, a.hp + a.hpM * p);
     for (const g of tm) switch (g.id) { case 'tailor': w(g,.08); w(k,.08); break; case 'giant': w(g,.08); w(k,.08); if (alive(F)[0]) alive(F)[0].busy = Math.max(alive(F)[0].busy, .5); break;
       case 'potter': w(g, g.sh > 0 ? .12 : .08); w(k,.08); break; case 'swordsman': w(g,.08); w(k,.08); g.nb *= 1.2; break; case 'bathkeeper': w(g,.08); w(k,.08); h(low()[0],.03); break;

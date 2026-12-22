@@ -11,6 +11,7 @@
 		A00000000000000000000029 /* InnArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001F /* InnArt.swift */; };
 		A0000000000000000000F102 /* MonsterArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F101 /* MonsterArt.swift */; };
 		A0000000000000000000F1B2 /* BodyWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1B1 /* BodyWidth.swift */; };
+		A0000000000000000000F1D2 /* BossMoves.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1D1 /* BossMoves.swift */; };
 		A0000000000000000000F1C2 /* BattleHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1C1 /* BattleHUD.swift */; };
 		A00000000000000000000030 /* InnUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000026 /* InnUI.swift */; };
 		A00000000000000000000031 /* Codex.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000027 /* Codex.swift */; };
@@ -40,6 +41,7 @@
 		A0000000000000000000001E /* InnApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnApp.swift; sourceTree = "<group>"; };
 		A0000000000000000000F101 /* MonsterArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonsterArt.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1B1 /* BodyWidth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyWidth.swift; sourceTree = "<group>"; };
+		A0000000000000000000F1D1 /* BossMoves.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BossMoves.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1C1 /* BattleHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleHUD.swift; sourceTree = "<group>"; };
 		A0000000000000000000001F /* InnArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnArt.swift; sourceTree = "<group>"; };
 		A00000000000000000000026 /* InnUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnUI.swift; sourceTree = "<group>"; };
@@ -97,6 +99,7 @@
 				A0000000000000000000F101 /* MonsterArt.swift */,
 				A0000000000000000000F1B1 /* BodyWidth.swift */,
 				A0000000000000000000F1C1 /* BattleHUD.swift */,
+				A0000000000000000000F1D1 /* BossMoves.swift */,
 				A00000000000000000000026 /* InnUI.swift */,
 				A00000000000000000000027 /* Codex.swift */,
 				A000000000000000000000B0 /* ShopData.swift */,
@@ -209,6 +212,7 @@
 				A0000000000000000000F102 /* MonsterArt.swift in Sources */,
 				A0000000000000000000F1B2 /* BodyWidth.swift in Sources */,
 				A0000000000000000000F1C2 /* BattleHUD.swift in Sources */,
+				A0000000000000000000F1D2 /* BossMoves.swift in Sources */,
 				A00000000000000000000030 /* InnUI.swift in Sources */,
 				A00000000000000000000031 /* Codex.swift in Sources */,
 				A000000000000000000000B1 /* ShopData.swift in Sources */,

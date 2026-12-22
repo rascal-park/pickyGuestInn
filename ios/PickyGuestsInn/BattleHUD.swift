@@ -57,11 +57,12 @@ struct HudBar: View {
 /// Mana row bar: one 0.3 s flash when it fills up, then a diamond at the end for as long as it is full.
 private struct ManaBar: View {
     let ratio: Double, ready: Bool
+    var dim = false             // 거인 waits on purpose: the full bar blinks
     @State private var glow = false
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
         HudBar(track: "hud_mana_track", fill: ready ? "hud_mana_ready_fill" : "hud_mana_fill", ratio: ratio, height: 5)
-            .brightness(glow && ready ? 0.35 : 0)
+            .brightness(glow && ready ? 0.35 : (dim ? -0.3 : 0))
             .overlay(alignment: .trailing) {
                 if ready {
                     Rectangle().fill(Color(red: 1, green: 0.957, blue: 0.784)).frame(width: 5, height: 5)
@@ -94,14 +95,23 @@ struct BossBar: View {
             if boss.shield > 0 {
                 HudBar(track: "hud_ward_track", fill: "hud_ward_fill", ratio: Double(boss.shield) / max(1, Double(boss.maxHp) * 0.4), height: 6)
             }
-            Text(phase).font(.system(size: 9.5, weight: .bold)).foregroundColor(Color(red: 1, green: 0.875, blue: 0.667))
+            // one line of fixed height: the announced move with its filling line, otherwise the phase
+            HStack(spacing: 6) {
+                if boss.move.isEmpty {
+                    Text(phase).font(.system(size: 9.5, weight: .bold)).foregroundColor(Color(red: 1, green: 0.875, blue: 0.667)).lineLimit(1).minimumScaleFactor(0.8)
+                } else {
+                    Text("▶ " + boss.move).font(.system(size: 11, weight: .heavy)).foregroundColor(HudColor.urgent).fixedSize()
+                    HudBar(track: "hud_boss_track", fill: "hud_boss_fill", ratio: boss.fill, height: 5)
+                }
+            }
+            .frame(height: 13)
         }
         .padding(.horizontal, 10).padding(.top, 5).padding(.bottom, 6)
         .background(HudFrame(name: "hud_boss_frame"))
         .frame(width: min(264, max(220, UIScreen.main.bounds.width * 0.38)))
         .foregroundColor(HudColor.text)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("보스 \(boss.name), 체력 \(boss.hp) / \(boss.maxHp)" + (boss.shield > 0 ? ", 방벽 \(boss.shield)" : "") + ", " + phase)
+        .accessibilityLabel("보스 \(boss.name), 체력 \(boss.hp) / \(boss.maxHp)" + (boss.shield > 0 ? ", 방벽 \(boss.shield)" : "") + ", " + (boss.move.isEmpty ? phase : "준비 중인 기술 " + boss.move))
     }
 }
 
@@ -144,7 +154,7 @@ struct PartyBar: View {
                 HudBar(track: "hud_hp_track", fill: hp <= 0.3 ? "hud_hp_low_fill" : "hud_hp_fill", ratio: hp, height: 6)
             }
             row("마나", ready ? "완충" : (m.manaMax > 0 ? "\(m.mana)/\(m.manaMax)" : "—"), color: ready ? Color(red: 0.88, green: 0.93, blue: 1) : HudColor.text) {
-                ManaBar(ratio: Double(m.mana) / Double(max(1, m.manaMax)), ready: ready)
+                ManaBar(ratio: Double(m.mana) / Double(max(1, m.manaMax)), ready: ready, dim: m.blink)
             }
             row("방벽", m.shield > 0 ? "\(m.shield)" : "—", color: m.shield > 0 ? HudColor.ward : HudColor.dim, icon: m.shield > 0 ? "hud_ward" : nil) {
                 HudBar(track: "hud_ward_track", fill: "hud_ward_fill", ratio: Double(m.shield) / max(1, Double(m.maxHp) * 0.4), height: 6).opacity(m.shield > 0 ? 1 : 0.53)
@@ -180,9 +190,9 @@ struct PartyBar: View {
         .frame(height: 11.5)
     }
 
-    /// Trouble first, then the open bond, the wish, or the row.
+    /// Trouble (or 거인 waiting for the boss) first, then the open bond, the wish, or the row.
     private func note(_ m: BattleScene.PartySlot) -> some View {
-        let trouble = !m.alive ? "전투 불능" : (m.broke ? "방벽 파괴" : "")
+        let trouble = !m.alive ? "전투 불능" : (m.sealLeft > 0 ? "봉인 \(m.sealLeft)초" : (m.broke ? "방벽 파괴" : (m.holding ? "쿵! 아끼는 중" : "")))
         let place = m.row == 0 ? "앞열" : "뒷열"
         let text = !trouble.isEmpty ? trouble : (m.grown ? "인연 열림" : (m.wish.isEmpty ? place : m.wish))
         return HStack(spacing: 2) {
@@ -199,6 +209,7 @@ struct PartyBar: View {
         if m.shield > 0 { s.append("방벽 \(m.shield)") }
         s += m.states.compactMap { Self.stateNames[$0] }
         if !m.alive { s.append("전투 불능") } else if m.broke { s.append("방벽 파괴") }
+        if m.holding { s.append("보스 기술을 끊으려고 쿵을 아끼는 중") }
         if m.grown { s.append("인연 열림") } else if !m.wish.isEmpty { s.append(m.wish) }
         return s.joined(separator: ", ")
     }

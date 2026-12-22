@@ -284,6 +284,30 @@ const effects = {
   }),
 };
 
+// Boss warnings (docs/38): one shape of sound per mark, short enough for the 0.5 s warning at 2x. Kept last so that the noise of the sounds above does not change.
+Object.assign(effects, {
+  sfx_warn_hit: () => sfx(0.45, (b) => {            // two rising knocks
+    tone(b, 0, 0.09, { wave: 'saw', vol: 0.4, pitch: (t) => 170 + t * 500, decay: 0.05, sustain: 0.4, release: 0.05, lowpass: 1500 });
+    tone(b, 0.15, 0.16, { wave: 'saw', vol: 0.5, pitch: (t) => 230 + t * 700, decay: 0.08, sustain: 0.4, release: 0.08, lowpass: 1900 });
+  }),
+  sfx_warn_stop: () => sfx(0.5, (b) => {            // three ticks of a clock
+    for (let i = 0; i < 3; i++) tone(b, i * 0.13, 0.02, { wave: 'square', duty: 0.2, vol: 0.4, freq: hz(i === 2 ? 'E6' : 'B5'), decay: 0.02, sustain: 0.2, release: 0.05 });
+  }),
+  sfx_warn_spawn: () => sfx(0.5, (b) => {           // stone grinding open
+    tone(b, 0, 0.36, { wave: 'noise', vol: 0.5, pitch: (t) => 900 + t * 2200, attack: 0.05, decay: 0.2, sustain: 0.6, release: 0.1, lowpass: 900 });
+    tone(b, 0, 0.36, { wave: 'triangle', vol: 0.4, pitch: (t) => 70 + t * 40, attack: 0.04, decay: 0.2, sustain: 0.6, release: 0.1 });
+  }),
+  sfx_warn_shout: () => sfx(0.5, (b) => {           // horn call
+    tone(b, 0, 0.12, { wave: 'saw', vol: 0.35, freq: hz('G3'), attack: 0.02, decay: 0.05, sustain: 0.8, release: 0.03, lowpass: 1400 });
+    tone(b, 0.14, 0.26, { wave: 'saw', vol: 0.45, freq: hz('D4'), attack: 0.02, decay: 0.1, sustain: 0.8, release: 0.08, vibrato: 0.01, lowpass: 1700 });
+  }),
+  sfx_warn_break: () => sfx(0.5, (b) => {           // the move snaps
+    tone(b, 0, 0.05, { wave: 'noise', vol: 0.7, freq: 9000, decay: 0.03, sustain: 0.3, release: 0.12, lowpass: 5000 });
+    tone(b, 0, 0.1, { wave: 'square', vol: 0.35, pitch: (t) => 620 - t * 3200, decay: 0.05, sustain: 0.4, release: 0.05 });
+    tone(b, 0.1, 0.2, { wave: 'triangle', vol: 0.4, freq: hz('C6'), decay: 0.1, sustain: 0.3, release: 0.12 });
+  }),
+});
+
 for (const [name, make] of Object.entries(effects)) writeWav(name, make());
 
 // Music lives in tools/audio/make_music.js (node tools/audio/make_music.js).

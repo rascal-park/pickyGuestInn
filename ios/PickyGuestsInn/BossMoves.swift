@@ -1,0 +1,95 @@
+import CoreGraphics
+import Foundation
+
+/// Moves of the bosses and the red-door elites (docs/38 §4). Data only: BattleScene shows the warning, waits `lead` seconds of battle time and then lands it.
+/// Same numbers as tools/balance/sim.js (`--moves=plan`).
+struct BossMove {
+    /// Whom it is for. Chosen once, when the warning starts: whoever is marked is whoever is hit.
+    enum Aim { case front, firstFront, anyone, two, everyone, sealable, pack, places(Int) }
+    /// Shape of the warning on the floor.
+    enum Mark { case hit, stop, spawn, shout }
+
+    let name: String, lead: TimeInterval, aim: Aim, mark: Mark
+    let pose: String                    // move sheet: cut 0-1 wind up, cut 2 lands, cut 3 recovers
+    var mult: CGFloat = 0               // damage, times the boss's attack
+    var runs = false                    // steps up to the target so that contact falls on the landing
+    var minion = "", share: CGFloat = 1 // who is called, and its share of the usual HP
+
+    static let normal: TimeInterval = 1.0, heavy: TimeInterval = 1.4
+    var isHeavy: Bool { lead > Self.normal }
+    /// One guest takes the damage: a taunting guest stands in. 시간 정지 and 봉인 are not damage and go past.
+    var canBeTaunted: Bool {
+        guard mult > 0 else { return false }
+        switch aim { case .firstFront, .anyone: return true; default: return false }
+    }
+
+    private static func call(_ name: String, _ minion: String, _ share: CGFloat, count: Int = 1, pose: String = "summon") -> BossMove {
+        BossMove(name: name, lead: normal, aim: .places(count), mark: .spawn, pose: pose, minion: minion, share: share)
+    }
+
+    /// 슬라임킹 has no timer: every fourth attack is this one.
+    static let slam = BossMove(name: "내려치기", lead: normal, aim: .front, mark: .hit, pose: "attack", mult: 0.9, runs: true)
+    static let eliteCharge = BossMove(name: "돌진", lead: normal, aim: .firstFront, mark: .hit, pose: "attack", mult: 1.5, runs: true)
+    static func eliteCall(_ id: String) -> BossMove { call("졸개 소환", id, 1, pose: "attack") }
+
+    /// Seconds from one landing to the next. Nil = no timed move.
+    static func every(_ boss: String, phase2: Bool) -> TimeInterval? {
+        let t: [String: (TimeInterval, TimeInterval)] = [
+            "skeleton_captain": (9, 9), "ant_queen": (15, 10), "wolf_alpha": (12, 8), "mushroom_lord": (7, 6), "orc_chief": (10, 10),
+            "nol_captain": (10, 8), "clock_keeper": (12, 8), "dragon_king": (15, 15), "abyss_being": (8, 8), "dawn_guardian": (10, 20)]
+        return t[boss].map { phase2 ? $0.1 : $0.0 }
+    }
+
+    /// Warning length of the first move of a turn: the turn starts that much before the timer runs out.
+    static func lead(_ boss: String, phase2: Bool) -> TimeInterval { turn(boss, phase2: phase2, n: 1).first?.lead ?? normal }
+
+    /// Moves of one turn, one after the other. `n` counts the turns of the current phase from 1.
+    static func turn(_ boss: String, phase2: Bool, n: Int) -> [BossMove] {
+        switch boss {
+        case "skeleton_captain":
+            let sweep = BossMove(name: "방패 베기", lead: normal, aim: .front, mark: .hit, pose: "guard", mult: 1, runs: true)
+            return phase2 && n % 2 == 1 ? [sweep, call("해골 병사", "skeleton", 0.4)] : [sweep]
+        case "ant_queen":
+            let ants = call("일개미 호출", "ant", 0.7, count: 2)
+            return phase2 ? [ants, BossMove(name: "산성 침", lead: normal, aim: .anyone, mark: .hit, pose: "spit", mult: 0.8)] : [ants]
+        case "wolf_alpha": return [call("새끼 늑대", "wolf_pup", 0.8, pose: "howl")]
+        case "mushroom_lord": return [BossMove(name: "포자", lead: normal, aim: phase2 ? .everyone : .two, mark: .hit, pose: "spore", mult: 0.4)]
+        case "orc_chief": return [BossMove(name: "돌격", lead: heavy, aim: .firstFront, mark: .hit, pose: "charge", mult: 1.5, runs: true)]
+        case "nol_captain":
+            return phase2 ? [BossMove(name: "전원 돌격", lead: normal, aim: .pack, mark: .shout, pose: "rally")] : [call("지원 사격", "nol_archer", 0.7, pose: "throw")]
+        case "clock_keeper": return [BossMove(name: "시간 정지", lead: normal, aim: .anyone, mark: .stop, pose: "seal")]
+        case "dragon_king": return [BossMove(name: "브레스", lead: heavy, aim: phase2 ? .everyone : .front, mark: .hit, pose: "breath", mult: 1.2)]
+        case "abyss_being":
+            let tentacle = BossMove(name: "촉수", lead: heavy, aim: .anyone, mark: .hit, pose: "attack", mult: 1.3)
+            return n % 2 == 0 ? [tentacle, call("눈알", "eyeball", 0.7)] : [tentacle]
+        case "dawn_guardian":
+            return phase2 ? [BossMove(name: "봉인", lead: heavy, aim: .sealable, mark: .stop, pose: "seal")] : [call("문 수호 졸개", "skeleton", 0.7)]
+        default: return []
+        }
+    }
+
+    /// What changes in the second phase: one line under the boss bar.
+    static func phaseNote(_ boss: String) -> String {
+        ["slime_king": "작은 슬라임으로 갈라졌다", "skeleton_captain": "해골 병사를 부른다", "ant_queen": "산성 침을 뱉는다", "wolf_alpha": "새끼를 더 자주 부른다",
+         "mushroom_lord": "포자가 전원에게 퍼진다", "orc_chief": "공격이 빨라졌다", "nol_captain": "졸개들을 돌격시킨다", "clock_keeper": "시간을 더 자주 멈춘다",
+         "dragon_king": "브레스가 전원에게 닿는다", "abyss_being": "어둠 속이라 공격이 빗나간다", "dawn_guardian": "동료를 봉인한다"][boss] ?? "분노"
+    }
+
+    /// Gatekeeper door: what to prepare for, without the name.
+    static func doorHint(_ boss: String) -> String {
+        ["skeleton_captain": "방패에 쓸린 자국이 문 앞줄 바닥에 깊다", "ant_queen": "벽 안쪽에서 작은 발소리가 불어난다",
+         "wolf_alpha": "긴 울음 뒤로 어린 울음이 따라온다", "mushroom_lord": "숨을 쉴 때마다 목이 간지럽다. 피할 곳이 없다",
+         "orc_chief": "문 한가운데가 안쪽에서 밀려 불룩하다", "nol_captain": "뿔피리 소리에 발소리가 빨라진다",
+         "clock_keeper": "문고리를 잡은 손이 잠깐 움직이지 않았다", "dragon_king": "문틈으로 나온 열기에 앞줄 마루가 그을렸다",
+         "abyss_being": "등불이 한 번 꺼졌다 켜졌다", "dawn_guardian": "문이 손님의 이름을 하나씩 부른다"][boss] ?? "이 구역의 마지막 문이다"
+    }
+
+    /// 새벽 문 수호자 (docs/19): each line is said once per fight.
+    static let dawnLines: [String: [(who: String, text: String)]] = [
+        "open": [("새벽 문 수호자", "문에서 물러서세요. 새벽이 들면 이곳의 손님들은 사라집니다."), ("루미에", "그 말을 누가 전했죠? 새벽을 함께 본 적은 있나요?")],
+        "summon": [("새벽 문 수호자", "이 밤을 함께 지켜라.")],
+        "seal": [("새벽 문 수호자", "여기 계세요. 제가 지키겠습니다.")],
+        "haste": [("새벽 문 수호자", "빛이 새어 듭니다. 아직 문을 열어선 안 됩니다.")],
+        "fall": [("새벽 문 수호자", "그분은 새벽이 오면 모두 사라진다고 했습니다. …그런데 저 발소리는 누구의 것이죠?"), ("루미에", "짐 챙기는 소리예요. 아직 여기 계시잖아요.")],
+    ]
+}

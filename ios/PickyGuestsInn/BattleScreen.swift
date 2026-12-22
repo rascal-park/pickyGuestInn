@@ -62,7 +62,7 @@ struct BattleScreen: View {
             InnSound.music(.camp)
             battle.onFinish = { win, hp, hopes, wishes, progress in
                 let curfew = battle.curfewWon
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if curfew { journey.gold += 25 }; journey.fightEnded(win: win, hp: hp, hopes: hopes, wishes: wishes, progress: progress) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + battle.partingTime) { if curfew { journey.gold += 25 }; journey.fightEnded(win: win, hp: hp, hopes: hopes, wishes: wishes, progress: progress) }
             }
             if resume { journey.resume() }
             if let test { openTest(test) }
@@ -131,6 +131,7 @@ struct BattleScreen: View {
             Spacer()
             // 하단: 칩 줄(인연 + 시너지) 바로 아래에 파티 4칸. 칩 상세는 칩 위로 뜬다.
             VStack(spacing: 3) {
+                if let l = battle.line { bossLine(l) }
                 chipRow
                 PartyBar(party: battle.partyHUD)
             }
@@ -140,6 +141,15 @@ struct BattleScreen: View {
 
     @ViewBuilder private var bossBar: some View {
         if let b = battle.bossHUD { BossBar(boss: b).allowsHitTesting(false) }
+    }
+
+    /// 새벽 문 수호자 and 루미에 (docs/19). Read only: the fight goes on behind it.
+    private func bossLine(_ l: BattleScene.Line) -> some View {
+        (Text(l.who + "  ").font(.system(size: 11, weight: .bold)).foregroundColor(Color(red: 1, green: 0.85, blue: 0.6)) + Text(l.text).font(.system(size: 13, weight: .semibold)))
+            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 14).padding(.vertical, 6)
+            .background(Color.black.opacity(0.72)).cornerRadius(6)
+            .frame(maxWidth: 560).allowsHitTesting(false)
     }
 
     private var chipRow: some View {
