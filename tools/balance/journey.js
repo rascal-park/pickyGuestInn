@@ -6,8 +6,8 @@
    node tools/balance/journey.js value      how much stronger a party gets from 소망 and 소원
    node tools/balance/journey.js nights     win chance, time and which guests shine, night by night
    --plan uses the night plan of nights.json (docs/32 §5) in any mode
-   --moves=now|tele|rules|slim   boss moves and elite abilities: as in the app / with wind-up / + 끊기·도발 / + only 슬라임킹 slams (docs/37)
-   --moves=plan|wait   slim + bosses levelled with nights.json "bosses" [hp, atk], front-row moves reach the back when the front is empty / + 거인 holds 쿵! for a wind-up
+   --moves=now|tele|rules|slim   boss moves and elite abilities: as in the app / with wind-up / + 끊기·도발 / + only 슬라임킹 slams (docs/38)
+   --moves=plan|nowait   slim + bosses levelled with nights.json "bosses" [hp, atk], front-row moves reach the back when the front is empty + 거인 holds 쿵! for a wind-up / the same without holding
    Options: --hard=<enemy strength by night n>  --boss12=<final boss hp>  --blast=<witch radius>  --size=a,b  --quick  --scan  --lead=<guest in front>
    Candidate of docs/32: "--hard=n===1?1.1:1.5" --boss12=1.5 --blast=150. Without --hard and --boss12 the app's present numbers are used.
    Not modelled: items and rule cards, events, changing guests, player skill. */
@@ -44,8 +44,8 @@ function resize(waves, size, keep) {
     return out; });
 }
 const BOSS_OF = { graveyard: 'skeleton_captain', antNest: 'ant_queen', wolfDen: 'wolf_alpha', mushroom: 'mushroom_lord', plains: 'orc_chief', dock: 'nol_captain', clocktower: 'clock_keeper', mountain: 'dragon_king', abyss: 'abyss_being' }, BOSS_NAME = { slime_king: '슬라임킹', skeleton_captain: '해골 기사단장', ant_queen: '여왕개미', wolf_alpha: '우두머리 늑대', mushroom_lord: '버섯 군주', orc_chief: '오크 대장', nol_captain: '놀 대장', clock_keeper: '시계탑 관리자', dragon_king: '용왕', abyss_being: '심연의 존재', dawn_guardian: '새벽 문 수호자' };
-/// Boss moves: now = the app today, tele = wind-up of docs/37, rules = + 끊기 and 도발, slim = + only 슬라임킹 slams
-const MOVES = { now: {}, tele: { tele: 1 }, rules: { tele: 1, cut: 1, taunt: 1 }, slim: { tele: 1, cut: 1, taunt: 1, oneSlam: 1 }, plan: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1 }, wait: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1, wait: 1 } };
+/// Boss moves: now = the app today, tele = wind-up of docs/38, rules = + 끊기 and 도발, slim = + only 슬라임킹 slams
+const MOVES = { now: {}, tele: { tele: 1 }, rules: { tele: 1, cut: 1, taunt: 1 }, slim: { tele: 1, cut: 1, taunt: 1, oneSlam: 1 }, plan: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1, wait: 1 }, nowait: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1 } };
 function encounter(n, room, elite, O) {
   if (n === 1) return { n, hard: O.plan ? O.plan.first || 1 : 1, w: resize([[s(.96, .82, 1), s(.96, .82, 1), s(.96, .82, 1)], [s(.96, .82, 1), m(.96, .82, 1), m(.96, .82, 1)]], O.size, O.keep).concat([[['king', .96, .82, 1]]]) };
   const r = R[room], extra = (r && n !== 12 && r.hp || 1), B12 = O.boss12 || O.plan && O.plan.boss12, boss = n === 12 && B12 ? [B12, BOSS[12][1]] : BOSS[n];

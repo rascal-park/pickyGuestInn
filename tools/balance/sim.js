@@ -30,7 +30,7 @@ const PAIRS = { fire:['hunter','witch'], needle:['tailor'], warp:['clockmaker','
   shard:['potter','tailor'], express:['courier','hunter'], farewell:['ferryman'], bastion:['giant','potter'], warmth:['bathkeeper','cook'], beacon:['guide','ferryman'], dash:['rabbit','courier'],
   breath:['dragon','witch'], chime:['clockmaker','bard'], spring:['bathkeeper','rabbit'] };
 
-// Room-boss moves and elite abilities (docs/16, docs/37). Only used when opt.moves is set (journey.js --moves). Minion: [kind, hp x, atk x, cooldown x, hp share]
+// Room-boss moves and elite abilities (docs/16, docs/38). Only used when opt.moves is set (journey.js --moves). Minion: [kind, hp x, atk x, cooldown x, hp share]
 const MINION = { slime:['slime',1,1,1,.6], wolf_pup:['slime',.8,1,.8,.8], skeleton:['warrior',.95,1.1,.95,.8], gate:['warrior',.95,1.1,.95,.7], ant:['slime',.9,1,.8,.7], nol_archer:['mage',1.1,1.25,.95,.7], eyeball:['mage',1.3,1.5,.9,.7] };
 const EVERY = { skeleton_captain:[9,9], ant_queen:[15,10], wolf_alpha:[12,8], mushroom_lord:[7,6], orc_chief:[10,10], nol_captain:[10,8], clock_keeper:[12,8], dragon_king:[15,15], abyss_being:[8,8], dawn_guardian:[10,20] };
 function fight(party, enc, hard, opt = {}) {
