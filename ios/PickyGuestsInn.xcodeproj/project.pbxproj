@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A00000000000000000000028 /* InnApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001E /* InnApp.swift */; };
 		A00000000000000000000029 /* InnArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001F /* InnArt.swift */; };
+		A00000000000000000000E01 /* BattleFx.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000E00 /* BattleFx.swift */; };
 		A0000000000000000000F102 /* MonsterArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F101 /* MonsterArt.swift */; };
 		A0000000000000000000F1B2 /* BodyWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1B1 /* BodyWidth.swift */; };
 		A0000000000000000000F1D2 /* BossMoves.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1D1 /* BossMoves.swift */; };
@@ -52,6 +53,7 @@
 		A0000000000000000000F1F5 /* TalkLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkLines.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1C1 /* BattleHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleHUD.swift; sourceTree = "<group>"; };
 		A0000000000000000000001F /* InnArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnArt.swift; sourceTree = "<group>"; };
+		A00000000000000000000E00 /* BattleFx.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleFx.swift; sourceTree = "<group>"; };
 		A00000000000000000000026 /* InnUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnUI.swift; sourceTree = "<group>"; };
 		A00000000000000000000027 /* Codex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Codex.swift; sourceTree = "<group>"; };
 		A000000000000000000000B0 /* ShopData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopData.swift; sourceTree = "<group>"; };
@@ -104,6 +106,7 @@
 			children = (
 				A0000000000000000000001E /* InnApp.swift */,
 				A0000000000000000000001F /* InnArt.swift */,
+				A00000000000000000000E00 /* BattleFx.swift */,
 				A0000000000000000000F101 /* MonsterArt.swift */,
 				A0000000000000000000F1B1 /* BodyWidth.swift */,
 				A0000000000000000000F1C1 /* BattleHUD.swift */,
@@ -221,6 +224,7 @@
 			files = (
 				A00000000000000000000028 /* InnApp.swift in Sources */,
 				A00000000000000000000029 /* InnArt.swift in Sources */,
+				A00000000000000000000E01 /* BattleFx.swift in Sources */,
 				A0000000000000000000F102 /* MonsterArt.swift in Sources */,
 				A0000000000000000000F1B2 /* BodyWidth.swift in Sources */,
 				A0000000000000000000F1C2 /* BattleHUD.swift in Sources */,

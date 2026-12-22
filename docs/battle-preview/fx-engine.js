@@ -28,7 +28,7 @@ class Px {
   clear() { this.main.fill(0); this.b = this.main; this.box = null; }
   flush() { this.x.putImageData(this.img, 0, 0); return this.c; }
   dot(x, y, c) {
-    if (x < 0 || y < 0 || x >= this.W || y >= this.H) return;
+    if (this.mute || x < 0 || y < 0 || x >= this.W || y >= this.H) return;
     const i = y * this.W + x, a = c >>> 24; if (!a) return;
     if (this.box) { const o = this.box; if (x < o[0]) o[0] = x; if (y < o[1]) o[1] = y; if (x > o[2]) o[2] = x; if (y > o[3]) o[3] = y; }
     const p = this.b[i], pa = p >>> 24;
@@ -38,6 +38,7 @@ class Px {
   }
   // 외곽선이 있는 덩어리: layer(draw, 외곽색)
   layer(draw, out, a = 1) {
+    if (this.mute) return;
     if (this.box) { draw(); return; }
     this.b = this.tmp; this.box = [1e9, 1e9, -1, -1]; draw();
     const [x0, y0, x1, y1] = this.box, W = this.W, H = this.H, t = this.tmp; this.b = this.main; this.box = null;
@@ -51,6 +52,7 @@ class Px {
   }
   // 점마다 밝기 v(0~1)를 구해 색띠로 끊는다
   field(cx, cy, l, t, r, b, fn, ramp, dith = .55) {
+    if (this.mute) return;
     const n = ramp.length, x0 = max(0, floor((cx - l) * D)), x1 = min(this.W - 1, floor((cx + r) * D)), y0 = max(0, floor((cy - t) * D)), y1 = min(this.H - 1, floor((cy + b) * D));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const v = fn((x + .5) / D - cx, (y + .5) / D - cy); if (!(v > 0)) continue;
@@ -174,6 +176,7 @@ class Px {
   }
   // 색띠가 도는 리본. fn(u)->[x,y,폭]
   ribbon(fn, ramp, n = 90, u0 = 0, u1 = 1) {
+    if (this.mute) return;
     n *= 4;
     for (let i = 0; i < n; i++) {
       const u = lerp(u0, u1, i / n), [x, y, w] = fn(u), [x2, y2] = fn(u + .01), l = hypot(x2 - x, y2 - y) || 1, nx = -(y2 - y) / l, ny = (x2 - x) / l, m = max(1, Math.round(w * D * 1.4));

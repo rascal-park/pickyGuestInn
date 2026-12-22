@@ -1,5 +1,7 @@
 # 38. 보스 공격 예고와 최종 보스 연출
 
+> **2026-12-22: 바닥 표시와 보스 기술 이펙트는 Claude가 코드로 그려 앱에 넣었습니다** (`warn_*`, `boss_*`). §7의 `fx_warn_*`, `fx_boss_*` 그림은 필요 없습니다.
+
 작성 2026-12-22 (C-29, C-30, C-36 · G-24). 상태: **앱에 적용(2026-12-22). Mac 빌드와 플레이 확인 전.** 예고 표시 그림은 코드로 그린 임시 도형입니다.
 코드: `BossMoves.swift`(기술 표), `BattleScene.swift`의 "boss and elite moves"(예고 → 발동).
 보스별 주기와 배율은 [docs/16](16_BOSS_ELITE_RULES.md), 수호자 대사는 [docs/19](19_BACKSTORY_ORIGINAL_OWNER.md)가 원본입니다.

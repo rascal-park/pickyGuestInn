@@ -53,3 +53,11 @@ assets/
 5. 새 에셋 종류가 필요하면 위 구조에 먼저 한 줄 추가하고 만든다.
 6. 시트를 바꾸면 Claude가 `swift tools/art/slice_sheets.swift`를 다시 돌린다.
 7. `_archive/guests`는 삭제·이동 금지(대표 지시).
+
+## 전투 이펙트 (Claude 담당, 2026-12-22부터)
+
+- 그림은 코드로 그린다: `docs/battle-preview/fx-engine.js`(붓), `fx-new.js`·`fx-guests.js`(손님·시너지), `fx-foes.js`(몬스터·보스·상태), `fx-scene.js`(누가 언제 어디서).
+- 눈으로 보는 곳: `docs/battle-preview/fx-compare.html` (기존과 새것을 나란히 재생).
+- 고친 뒤 `node tools/art/bake_fx.js` → `assets/fx/baked/`의 그림과 표, `ios/native-assets.txt`의 `fxb_` 줄이 새로 써진다. `node tools/art/check_fx.js all`로 확인한다.
+- 앱에서 트는 코드는 `BattleFx.swift`(시트와 재생)와 `BattleScene.swift`의 `fx(...)`. `baked/` 안의 그림을 손으로 고치지 않는다.
+- 오크 전사·샤먼·대장의 `cuts/`는 비교판의 확정 원화를 `tools/art/orc_from_roster.js`로 굽혀 만든 임시 동작이다. 정식 동작 시트가 오면 바꾸고 스크립트를 지운다.
