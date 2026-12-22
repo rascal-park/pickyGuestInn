@@ -1,0 +1,52 @@
+{
+  "image": "title_key_night.png",
+  "canvas": {
+    "width": 2688,
+    "height": 1512
+  },
+  "origin": "top-left",
+  "menuSafeArea": {
+    "x": 0,
+    "y": 0,
+    "width": 1075,
+    "height": 1512
+  },
+  "lights": [
+    {
+      "id": "porch_lantern",
+      "x": 1937,
+      "y": 502,
+      "radius": 74
+    },
+    {
+      "id": "door_transom",
+      "x": 1790,
+      "y": 562,
+      "radius": 41
+    },
+    {
+      "id": "small_sconce",
+      "x": 1875,
+      "y": 557,
+      "radius": 22
+    },
+    {
+      "id": "loft_window",
+      "x": 2212,
+      "y": 336,
+      "radius": 45
+    },
+    {
+      "id": "narrow_window",
+      "x": 2153,
+      "y": 657,
+      "radius": 49
+    },
+    {
+      "id": "right_window",
+      "x": 2318,
+      "y": 659,
+      "radius": 74
+    }
+  ]
+}

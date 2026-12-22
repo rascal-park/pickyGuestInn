@@ -1,0 +1,36 @@
+{
+  "status": "awaiting-screen-approval",
+  "origin": "top-left",
+  "safeInsets": {
+    "left": 120,
+    "right": 120,
+    "top": 60,
+    "bottom": 60
+  },
+  "files": [
+    {
+      "file": "guestbook_mockup.png",
+      "width": 2688,
+      "height": 1512,
+      "alpha": false,
+      "containsText": true,
+      "sample": "hunt",
+      "slotCount": 16,
+      "logicalDotUpscale": 2,
+      "detailDotUpscale": 3
+    },
+    {
+      "file": "bestiary_mockup.png",
+      "width": 2688,
+      "height": 1512,
+      "alpha": false,
+      "containsText": true,
+      "sample": "slime",
+      "slotCount": 8,
+      "logicalDotUpscale": 2,
+      "detailDotUpscale": 3
+    }
+  ],
+  "nineSlice": null,
+  "transparentInterior": null
+}
