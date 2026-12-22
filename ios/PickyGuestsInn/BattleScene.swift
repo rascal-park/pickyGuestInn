@@ -418,7 +418,7 @@ final class BattleScene: SKScene, ObservableObject {
     func start(party: [PartyMember], buffs: Buffs, encounter: Encounter, rules: Set<String> = []) {
         self.rules = rules; curfewWon = false; bellT = 30; vanT = 0; waveFirst = false; sharing = false; lamping = false
         world.children.filter { $0.zPosition > -5 }.forEach { $0.removeFromParent() }
-        links = []; litSynergies = []; allies = []; foes = []; wave = 0; waveGap = 0; clock = 0; lastUpdate = 0; chainText = ""
+        links = []; bolts = []; litSynergies = []; allies = []; foes = []; wave = 0; waveGap = 0; clock = 0; lastUpdate = 0; chainText = ""
         self.encounter = encounter; laidWidth = size.width
         InnSound.area = encounter.area
         setArea(encounter.area, boss: encounter.boss)
@@ -658,7 +658,8 @@ final class BattleScene: SKScene, ObservableObject {
     override func update(_ currentTime: TimeInterval) {
         guard phase == .fight, !halted else {
             if phase != .ready, !halted, lastUpdate > 0 {      // the fight is decided: whoever is still out walks home
-                clock += min(currentTime - lastUpdate, 0.05) * Double(speedMultiplier)
+                let dt = min(currentTime - lastUpdate, 0.05) * Double(speedMultiplier)
+                clock += dt; moveBolts(dt, hits: false)
                 for u in allies + foes where u.alive { moveBody(u) }
             }
             lastUpdate = currentTime; return
@@ -738,6 +739,7 @@ final class BattleScene: SKScene, ObservableObject {
             bellT -= dt
             if bellT <= 0 { bellT = 30; for f in foes where f.alive { f.busy = max(f.busy, 1); f.pending = nil }; banner("놋쇠 종!"); InnSound.play("phase", volume: 0.3) }
         }
+        moveBolts(dt)
         allies.forEach { $0.refreshBars() }; foes.forEach { $0.refreshBars() }
         // wave logic
         if foes.allSatisfy({ !$0.alive }) {
@@ -1224,18 +1226,39 @@ final class BattleScene: SKScene, ObservableObject {
         } else {
             let dot = SKShapeNode(circleOfRadius: 6); dot.fillColor = .yellow; dot.strokeColor = .clear; node = dot
         }
-        node.position = start; node.zPosition = 500; world.addChild(node)
-        let time = max(0.08, TimeInterval(hypot(end.x - start.x, end.y - start.y) / 760))
-        node.run(.sequence([follow(f, inset: 14, from: start, time: time, turn: node is SKSpriteNode), .removeFromParent()]), completion: done)
+        launch(node, from: start, at: f, speed: 760, turn: node is SKSpriteNode, done: done)
     }
 
-    /// Flight to the chest of a target that may be running.
-    private func follow(_ t: Unit, inset: CGFloat, from start: CGPoint, time: TimeInterval, turn: Bool) -> SKAction {
-        .customAction(withDuration: time) { n, s in
-            let to = CGPoint(x: t.x + (t.side == .foe ? -inset : inset), y: t.y + t.spec.top * 0.5), k = min(1, s / CGFloat(time))
-            n.position = CGPoint(x: start.x + (to.x - start.x) * k, y: start.y + (to.y - start.y) * k)
-            if turn { n.zRotation = atan2(to.y - start.y, to.x - start.x) }
+    /// A shot in the air. It flies at its own speed toward the chest of a target that may be running, and never backwards:
+    /// a target that runs into it, or past it, is hit there.
+    private struct Bolt { let node: SKNode, target: Unit, speed: CGFloat, turn: Bool, done: () -> Void; var left: TimeInterval = 1.5 }
+    private var bolts: [Bolt] = []
+
+    private func chest(_ t: Unit) -> CGPoint { CGPoint(x: t.x + (t.side == .foe ? -14 : 14), y: t.y + t.spec.top * 0.5) }
+
+    private func launch(_ node: SKNode, from start: CGPoint, at t: Unit, speed: CGFloat, turn: Bool, done: @escaping () -> Void) {
+        node.position = start; node.zPosition = 500; world.addChild(node)
+        bolts.append(Bolt(node: node, target: t, speed: speed, turn: turn, done: done))
+    }
+
+    private func moveBolts(_ dt: TimeInterval, hits: Bool = true) {
+        guard dt > 0, !bolts.isEmpty else { return }
+        var flying: [Bolt] = [], landed: [Bolt] = []
+        for var b in bolts {
+            let p = b.node.position, to = chest(b.target), way = hypot(to.x - p.x, to.y - p.y), go = b.speed * CGFloat(dt)
+            b.left -= dt
+            let ahead = (to.x - p.x) * (b.target.side == .foe ? 1 : -1)
+            if ahead <= go * 0.5 || way <= go || b.left <= 0 { b.node.removeFromParent(); landed.append(b); continue }
+            b.node.position = CGPoint(x: p.x + (to.x - p.x) / way * go, y: p.y + (to.y - p.y) / way * go)
+            if b.turn {                                 // the head swings round, it does not snap
+                var d = atan2(to.y - p.y, to.x - p.x) - b.node.zRotation
+                d = atan2(sin(d), cos(d))
+                b.node.zRotation += d * min(1, CGFloat(dt) * 14)
+            }
+            flying.append(b)
         }
+        bolts = flying
+        if hits { landed.forEach { $0.done() } }
     }
 
     private func ring(at p: CGPoint, radius: CGFloat) {
@@ -1316,10 +1339,7 @@ final class BattleScene: SKScene, ObservableObject {
                 dot.fillColor = color; dot.strokeColor = .clear
                 p = dot
             }
-            p.position = start; p.zPosition = 500
-            self.world.addChild(p)
-            let time = max(0.08, TimeInterval(hypot(to.x - start.x, to.y - start.y) / 520))
-            p.run(.sequence([self.follow(t, inset: 14, from: start, time: time, turn: p is SKSpriteNode && u.spec.id != "witch"), .removeFromParent()]), completion: done)
+            self.launch(p, from: start, at: t, speed: 520, turn: p is SKSpriteNode && u.spec.id != "witch", done: done)
         }
         if u.side == .ally {
             if isMelee(u) {
