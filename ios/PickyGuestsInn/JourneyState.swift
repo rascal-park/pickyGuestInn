@@ -93,6 +93,9 @@ final class JourneyState: ObservableObject {
 
     /// Opened from the test menu: nothing is written to the save, reputation or clear count.
     private let sandbox = TestMode.on
+    // for InnTalk only, not saved
+    var lastKiller: String?, lastSpeaker: String?
+    private(set) var revenge = false
     @Published var step = Step.prepare { didSet { autosave() } }
     @Published var night = 1                       // 1...12
     @Published var party: [PartyMember] = []       // order: first two = front row, rest = back row
@@ -139,7 +142,7 @@ final class JourneyState: ObservableObject {
     func forfeit() {
         dropSave(); step = .ended; cleared = false; endKind = .forfeited; endNight = night
         recordMeta(won: max(0, night - 1))
-        log.append("\(night)번째 밤에 여정을 포기했다")
+        log.append("\(night)번째 밤, 등불을 거두고 돌아왔다")
     }
 
     func reset() {
@@ -337,43 +340,43 @@ final class JourneyState: ObservableObject {
                              waves: [["slime", "slime", "slime"],
                                      ["slime", "slime_mage", "slime_mage"],
                                      ["slime_king"]],
-                             foeHp: 0.96, foeAtk: 0.82, intro: "슬라임이 몰려온다", area: "first")
+                             foeHp: 0.96, foeAtk: 0.82, intro: "웅덩이들이 일제히 눈을 떴다", area: "first")
         }
         let kind = door?.bossOf ?? door?.kind ?? .graveyard
         var waves: [[String]]
         var hp: CGFloat = 1, atk: CGFloat = 1
-        var intro = "적이 몰려온다"
+        var intro = "문이 등 뒤에서 닫혔다"
         switch kind {
         case .graveyard:
             waves = [["skeleton", "skeleton", "ghost"], ["skeleton", "zombie", "zombie", "ghost"]]
-            intro = "묘비 사이에서 뼈가 일어선다"
+            intro = "묘비가 하나씩 기울기 시작한다"
         case .antNest:
             waves = [["ant", "ant", "ant", "ant_winged"], ["ant", "ant", "ant_soldier", "ant_winged"]]
-            intro = "굴 안쪽에서 개미 떼가 쏟아진다"; hp = 0.9
+            intro = "벽인 줄 알았던 것이 줄지어 움직인다"; hp = 0.9
         case .wolfDen:
             waves = [["wolf", "wolf_pup", "bat"], ["wolf", "wolf", "wolf_pup", "bat"]]
-            intro = "어둠 속에서 눈이 빛난다"
+            intro = "어둠 속에서 눈이 둘, 넷, 여섯"
         case .mushroom:
             waves = [["mushroom", "mushroom_toxic", "mushroom_vine"], ["mushroom", "mushroom_toxic", "mushroom_vine", "mushroom_vine"]]
-            intro = "포자가 눈처럼 내려앉는다"
+            intro = "포자가 눈처럼 내린다. 숨을 참아라"
         case .plains:
             waves = [["orc", "orc_warrior", "orc_shaman"], ["orc", "orc_warrior", "orc_warrior", "orc_shaman"]]
-            intro = "노을 속에서 거친 발소리가 몰려온다"
+            intro = "북소리가 멎었다. 도착했다는 뜻이다"
         case .mountain:
             waves = [["dragon_red", "dragon_red", "dragon_blue"], ["dragon_red", "dragon_black", "dragon_blue", "dragon_blue"]]
-            intro = "붉은 암벽 위로 큰 그림자가 진다"
+            intro = "바위가 숨을 쉬었다"
         case .dock:
             waves = [["nol", "nol_soldier", "nol_archer"], ["nol", "nol_soldier", "nol_soldier", "nol_archer"]]
-            intro = "젖은 밧줄 끝에서 무언가 올라온다"
+            intro = "젖은 밧줄이 아래에서 당겨진다"
         case .clocktower:
             waves = [["gear", "gear_soldier", "gear_knight"], ["gear", "gear_soldier", "gear_soldier", "gear_knight"]]
-            intro = "멎었던 초침이 한 칸 움직인다"
+            intro = "멎었던 초침이 한 칸 움직였다"
         case .abyss:
             waves = [["shade", "tentacle", "eyeball"], ["shade", "shade", "tentacle", "eyeball"]]
-            intro = "아래에서 부는 바람이 등불을 흔든다"
+            intro = "던진 돌이 되돌아왔다"
         case .dawn:
             waves = [["gear_soldier", "shade", "nol_archer", "eyeball"], ["wolf", "skeleton", "mushroom_vine", "shade"]]
-            intro = "문틈으로 희미한 빛이 새어 든다"
+            intro = "지나온 밤들이 문 앞을 막아선다"
         case .rest, .guardian, .mystery:
             waves = []
         }
@@ -395,6 +398,8 @@ final class JourneyState: ObservableObject {
         for i in party.indices { if let p = progress[party[i].id] { party[i].wish = p } }
         for i in party.indices { party[i].hpFrac = hp[party[i].id] ?? 0 }
         newWishes = []; newHopes = []
+        revenge = win && bossTonight != nil && InnTalk.lostTo == bossTonight
+        if let boss = bossTonight { if !win { InnTalk.lostTo = boss } else if revenge { InnTalk.lostTo = nil } }
         if win {
             for i in party.indices where hopes.contains(party[i].id) && !party[i].hoped {
                 party[i].hope = true; newHopes.append(party[i].id)
@@ -406,8 +411,8 @@ final class JourneyState: ObservableObject {
                 log.append("\(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다. 인연이 열렸다")
             }
         }
-        if !win { dropSave(); step = .ended; cleared = false; endKind = .defeated; endNight = night; recordMeta(won: night - 1); log.append("\(night)번째 밤에 여관의 불이 꺼졌다"); return }
-        log.append("\(night)번째 밤을 넘겼다")
+        if !win { dropSave(); step = .ended; cleared = false; endKind = .defeated; endNight = night; recordMeta(won: night - 1); log.append("\(night)번째 밤, 등불이 꺼졌다"); return }
+        log.append("\(night)번째 밤을 넘겼다. 찻잔 수는 그대로다")
         lastGain = Self.goldGain(night: night, wishes: newWishes.count)
         if door?.elite != nil { lastGain = Int((Double(lastGain) * 1.5).rounded()) }   // red door: gold +50%
         if relics.contains("k_key") { lastGain = Int((Double(lastGain) * 1.25).rounded()) }
@@ -668,13 +673,13 @@ final class JourneyState: ObservableObject {
         picking = nil
         if d.kind == .mystery {
             eventId = EventData.events.randomElement()?.id; eventResult = nil
-            log.append("\(night - 1)번째 밤은 수상한 문 너머에서 보냈다")
+            log.append("\(night - 1)번째 밤은 손잡이가 따뜻한 문 너머에서 보냈다")
             step = .event
         } else if d.isFight { step = .fight }
         else {
             // resting room: no fight, big heal, then straight to the next doors
             for i in party.indices { party[i].hpFrac = min(1, party[i].hpFrac + 0.7) }
-            log.append("\(night - 1)번째 밤은 촛불 켜진 방에서 쉬어 갔다")
+            log.append("\(night - 1)번째 밤은 촛불 켜진 방에서 쉬었다. 아무도 코를 골지 않았다고 우겼다")
             openDoors()
         }
     }
@@ -869,16 +874,16 @@ final class JourneyState: ObservableObject {
         var r = ""
         switch (id, o.id) {
         case ("roulette", 0):
-            if Bool.random() { gold += 60; r = "구슬이 금빛 칸에 멈췄다. 60골드를 땄다." } else { r = "구슬이 빈 칸에 멈췄다. 20골드를 잃었다." }
+            if Bool.random() { gold += 60; r = "구슬이 금빛 칸에서 멈췄다. 60골드를 땄다. 한 판 더 하자는 눈빛은 못 본 척했다." } else { r = "구슬이 금빛 칸을 스치고 빈 칸에 앉았다. 20골드를 잃었다." }
         case ("peddler", 0):
             if let rel = offerableRelics.randomElement() {
-                relics.append(rel.id); healAll(-0.25); r = "소품 '\(rel.name)'을(를) 받았다. 전원 체력이 25% 줄었다."
+                relics.append(rel.id); healAll(-0.25); r = "소품 '\(rel.name)'을(를) 받았다. 짐이 무거워진 만큼 몸도 무겁다. 전원 체력이 25% 줄었다."
             }
-        case ("peddler", 1): gold += 35; r = "35골드를 받았다."
-        case ("bed", 0): healAll(0.5); r = "푹 잤다. 전원 체력 50% 회복."
-        case ("bed", 1): buffs.attack += 0.06; r = "눈을 붙이지 않고 칼을 갈았다. 공격 +6%."
+        case ("peddler", 1): gold += 35; r = "떠돌이는 웃으며 35골드를 쥐여 주었다. 돌아보니 발자국이 없다."
+        case ("bed", 0): healAll(0.5); r = "꿈도 없이 잤다. 일어나니 이불이 한 겹 더 덮여 있었다. 전원 체력 50% 회복."
+        case ("bed", 1): buffs.attack += 0.06; r = "숫돌 소리에 침대 밑의 무언가가 조용해졌다. 공격 +6%."
         case ("well", 0):
-            if Bool.random() { buffs.hp += 0.10; r = "우물이 따뜻해졌다. 체력 +10%." } else { healAll(-0.2); r = "차가운 손이 발목을 잡았다. 전원 체력이 20% 줄었다." }
+            if Bool.random() { buffs.hp += 0.10; r = "우물물이 찻물처럼 따뜻해졌다. 체력 +10%." } else { healAll(-0.2); r = "대답 대신 차가운 손이 발목을 잡았다. 전원 체력이 20% 줄었다." }
         case ("cards", 0):
             if let c = offerableCards.filter({ $0.grade < .rare && !$0.cursed }).randomElement() { applyCard(c); r = "\(c.grade.name) 카드 '\(c.name)' · \(c.line)" }
         case ("cards", 1):
@@ -887,13 +892,13 @@ final class JourneyState: ObservableObject {
             if let g = Self.guestPool.filter({ !ids.contains($0) }).randomElement() {
                 visitors = [g]; accept(g); visitors = []; r = "\(BattleScene.specs[g]?.name ?? g)이(가) 파티에 합류했다."
             }
-        case ("lost", 1): gold += 20; r = "손님은 감사 인사와 함께 20골드를 두고 갔다."
+        case ("lost", 1): gold += 20; r = "손님은 20골드를 두고 갔다. 알려 준 길의 반대쪽으로."
         case ("mirror", 0):
             if let c = offerableCards.filter({ $0.cursed }).randomElement() { applyCard(c); r = "저주 카드 '\(c.name)' · \(c.line)" }
-        case ("mirror", 1): gold += 40; healAll(-0.15); r = "거울을 깼다. 40골드가 쏟아졌고 전원 체력이 15% 줄었다."
-        case ("campfire", 0): healAll(0.3); gold += 20; r = "이야기를 들으며 쉬었다. 체력 30% 회복, 20골드."
-        case ("campfire", 1): buffs.haste = max(Self.hasteFloor, buffs.haste - 0.04); r = "불씨를 얻었다. 공격 간격 -4%."
-        default: r = "아무 일도 일어나지 않았다."
+        case ("mirror", 1): gold += 40; healAll(-0.15); r = "거울이 깨지며 40골드가 쏟아졌다. 유리 조각도 함께였다. 전원 체력이 15% 줄었다."
+        case ("campfire", 0): healAll(0.3); gold += 20; r = "이야기는 끝나지 않았는데 다들 잠들었다. 체력 30% 회복, 20골드."
+        case ("campfire", 1): buffs.haste = max(Self.hasteFloor, buffs.haste - 0.04); r = "주머니 속에서 불씨가 두근거린다. 공격 간격 -4%."
+        default: r = "문을 조용히 닫았다. 안에서 누가 아쉬워하는 소리가 났다."
         }
         eventResult = r
         log.append("수상한 문: " + r)

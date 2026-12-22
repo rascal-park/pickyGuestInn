@@ -93,7 +93,7 @@ struct InnScaffold<Main: View, Left: View, Mid: View, Right: View>: View {
                         Text(title).font(.system(size: 19, weight: .heavy))
                         if let status { Text(status).font(.system(size: 13, weight: alert ? .bold : .regular)).foregroundColor(alert ? screenGold : screenPaper).lineLimit(1).minimumScaleFactor(0.8) }
                     }
-                    if let note { Text(note).font(.system(size: 13)).foregroundColor(Color(hex: 0xF0C381)) }
+                    if let note { Text(note).font(.system(size: 13)).foregroundColor(Color(hex: 0xF0C381)).lineLimit(2).minimumScaleFactor(0.8) }
                     Spacer(minLength: 8)
                     if let badge { InnBadge(text: badge) }
                 }
@@ -321,6 +321,7 @@ struct InnLineupScreen: View {
     var goBack: (() -> Void)? = nil
     var backTitle = "← 뒤로"
     @State private var flash = false
+    @State private var greeting: String?        // the newcomer's first words, beside the title
     @State private var box = DraftBox<[PartyMember]>([])
     @State private var from: Int?
     @State private var notice: String?
@@ -328,7 +329,7 @@ struct InnLineupScreen: View {
     private var draft: [PartyMember] { box.shown }
 
     var body: some View {
-        InnScaffold(title: "배치표", status: notice ?? hint, alert: notice != nil, backdrop: .board, bars: false, content: { bodyView }, left: {
+        InnScaffold(title: "배치표", note: greeting, status: notice ?? hint, alert: notice != nil, backdrop: .board, bars: false, content: { bodyView }, left: {
             if let goBack { InnButton(title: backTitle) { if box.isDirty { save() }; goBack() } }
             else { InnButton(title: nextTitle) { if box.isDirty { save() }; leave() } }
         }, mid: {
@@ -344,6 +345,8 @@ struct InnLineupScreen: View {
         .overlay { if showGuests { GuestBoard(party: draft, close: { showGuests = false }) } }
         .onAppear {
             box = DraftBox(journey.party); history = []
+            let newcomer = highlightId ?? (goBack == nil ? nil : journey.ids.filter { $0 != "innkeeper" }.randomElement())
+            if greeting == nil, let l = newcomer.flatMap({ InnTalk.greeting($0) }) { greeting = innDisplayName(l.who) + "  “" + l.text + "”" }
             if highlightId != nil {
                 flash = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { flash = false } }
@@ -544,7 +547,7 @@ private struct ArchShape: Shape {
 struct InnShopScreen: View {
     @ObservedObject var journey: JourneyState
     let leave: () -> Void
-    @State private var line = "천천히 둘러봐요."
+    @State private var line = InnVoice.lobelHello.randomElement()!
     @State private var shelf: [String] = []     // 진입 시 진열 순서 고정. 구매한 칸은 "품절"로 남겨 뒤 상품이 앞당겨지지 않게 한다.
     @State private var selected: String?        // 셀 탭 = 미리보기, 하단 버튼 = 확정
     @State private var result: String?
@@ -577,7 +580,7 @@ struct InnShopScreen: View {
                     .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x211824).opacity(0.95)))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x74513F), lineWidth: 1))
                     if shelf.isEmpty {
-                        Text("오늘 가져온 물건은 다 팔렸어요.").font(.system(size: 14 * k)).foregroundColor(screenPaper).frame(maxWidth: .infinity)
+                        Text("다 팔렸어요. 이제 귀밖에 안 남았는데, 귀는 안 팔아요.").font(.system(size: 14 * k)).foregroundColor(screenPaper).frame(maxWidth: .infinity)
                     } else {
                         ScrollView(.vertical, showsIndicators: false) {      // 큰 글자에서는 본문만 스크롤, 상·하단 바는 고정
                             ScrollView(.horizontal, showsIndicators: false) {
@@ -593,7 +596,7 @@ struct InnShopScreen: View {
                 }
             }
         }, left: {
-            InnButton(title: "다음 밤", action: { line = "돌아가는 길 조심해요."; leave() })
+            InnButton(title: "다음 밤", action: { line = "문 조심해요. 닫을 때 말고 열 때요."; leave() })
         }, mid: {
             Text(result ?? previewText).font(.system(size: 13 * k)).foregroundColor(Color(hex: 0xF3DECA)).lineLimit(2).multilineTextAlignment(.center)
         }, right: {
@@ -620,7 +623,7 @@ struct InnShopScreen: View {
         guard canBuy(id) else { return }
         let n = name(id)
         journey.buy(id)
-        selected = nil; result = "\(n) 구매 완료"; line = "잘 골랐어요."
+        selected = nil; result = "\(n) 구매 완료"; line = InnVoice.lobelThanks.randomElement()!
     }
     private func soldCell(width: CGFloat) -> some View {
         VStack(spacing: 6) {

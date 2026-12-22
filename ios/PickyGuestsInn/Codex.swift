@@ -300,7 +300,7 @@ struct GuestbookScreen: View {
 
     @ViewBuilder private func farewellNote(_ entry: CodexEntry, unit: CGFloat) -> some View {
         if entry.farewell.isEmpty {
-            Text("이 여관의 주인. 떠나지 않고 아침을 기다립니다.")
+            Text("이 칸은 비워 두었습니다. 루미에는 배웅하는 쪽이니까요.")
                 .inkText(8.5 * unit, color: innInk.opacity(0.5))
         } else if farewelled.contains(entry.id) {
             VStack(alignment: .leading, spacing: 2 * unit) {
@@ -308,7 +308,7 @@ struct GuestbookScreen: View {
                 HStack { Spacer(); InkStamp(text: "다녀갑니다", unit: unit * 0.85) }
             }
         } else {
-            InkNote(head: "떠나며 남긴 글", text: "소원을 이룬 뒤 배웅하면 이 자리에 한마디를 남겨요.", unit: unit, dim: true)
+            InkNote(head: "떠나며 남긴 글", text: "아직 빈칸이에요. 소원을 이룬 뒤 배웅하면 여기에 한마디를 남기고 가요.", unit: unit, dim: true)
         }
     }
 
@@ -366,6 +366,8 @@ private struct Polaroid: View {
 private struct GuestViewer: View {
     let entry: CodexEntry
     let close: () -> Void
+    /// false = the whole picture, true = no edges left empty (the sides are cut and can be dragged into view).
+    @State private var filled = false
     @State private var pan: CGFloat = 0
     @GestureState private var drag: CGFloat = 0
 
@@ -373,15 +375,20 @@ private struct GuestViewer: View {
         GeometryReader { proxy in
             // The upright page has width = screen height and height = screen width.
             let w = proxy.size.height, h = proxy.size.width
-            let limit = max(0, (h / 1.5 - w) / 2)
+            let picture = InnArt.image("p_" + entry.id)
+            let ratio = picture.map { $0.size.width / max(1, $0.size.height) } ?? 2 / 3
+            let pw = filled ? max(w, h * ratio) : min(w, h * ratio), ph = pw / ratio
+            let limit = max(0, (pw - w) / 2)
             ZStack {
                 Color.black
-                if let picture = InnArt.image("p_" + entry.id) {
+                if let picture {
                     ZStack {
-                        if h / 1.5 < w {        // wide screens (iPad): the sides show the same picture out of focus
-                            Image(uiImage: picture).resizable().scaledToFill().frame(width: w, height: h).clipped().blur(radius: 24).opacity(0.55)
-                        }
-                        Image(uiImage: picture).resizable().interpolation(.high).frame(width: h / 1.5, height: h)
+                        // Whatever the phone's shape, the rest of the screen is the same picture out of focus: no black bars.
+                        Image(uiImage: picture).resizable().scaledToFill().frame(width: w, height: h).clipped()
+                            .blur(radius: 26).scaleEffect(1.2).overlay(Color.black.opacity(0.38))
+                        Image(uiImage: picture).resizable().interpolation(.high).frame(width: pw, height: ph)
+                            .mask(LinearGradient(stops: softEdge(ph < h - 1), startPoint: .top, endPoint: .bottom))
+                            .mask(LinearGradient(stops: softEdge(pw < w - 1), startPoint: .leading, endPoint: .trailing))
                             .offset(x: clamp(pan + drag, limit))
                     }
                     .frame(width: w, height: h).clipped()
@@ -394,12 +401,28 @@ private struct GuestViewer: View {
                     .gesture(DragGesture(minimumDistance: 8)
                         .updating($drag) { v, s, _ in s = v.translation.height }          // down on the screen = right on the turned page
                         .onEnded { v in pan = clamp(pan + v.translation.height, limit) })
+                    .accessibilityElement().accessibilityAddTraits(.isButton)
+                    .accessibilityLabel("닫기").accessibilityHint("누르면 닫힙니다")
+                    .accessibilityIdentifier("codex.viewer.close")
+                // Lower corner of the upright page: the middle can be under the camera.
+                Button { withAnimation(.easeInOut(duration: 0.25)) { filled.toggle(); pan = 0 } } label: {
+                    Text(filled ? "전체 보기" : "꽉 채우기").font(.system(size: 13, weight: .bold)).foregroundColor(.white.opacity(0.9))
+                        .padding(.horizontal, 14).frame(minHeight: 34).background(Capsule().fill(Color.black.opacity(0.45)))
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("codex.viewer.fill")
+                .padding(.trailing, 22).padding(.bottom, 20)
+                .frame(width: w, height: h, alignment: .bottomTrailing)
+                .rotationEffect(.degrees(90))
+                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
             }
         }
         .ignoresSafeArea()
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint("누르면 닫힙니다")
-        .accessibilityIdentifier("codex.viewer.close")
+    }
+
+    private func softEdge(_ on: Bool) -> [Gradient.Stop] {
+        let edge = Color.black.opacity(on ? 0 : 1)
+        return [.init(color: edge, location: 0), .init(color: .black, location: 0.06), .init(color: .black, location: 0.94), .init(color: edge, location: 1)]
     }
 
     private func clamp(_ v: CGFloat, _ limit: CGFloat) -> CGFloat { min(limit, max(-limit, v)) }
