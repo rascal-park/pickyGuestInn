@@ -167,7 +167,7 @@ struct InnRecruitScreen: View {
         }
     }
 
-    private func detailOverlay(_ id: String) -> some View { InnCandidateDetail(id: id) }
+    private func detailOverlay(_ id: String) -> some View { InnCandidateDetail(id: id, since: journey.night + 1) }
 
     @ViewBuilder private var detail: some View {
         if let id = picked {
@@ -357,7 +357,7 @@ struct InnLineupScreen: View {
         let theme = SkillBook.theme(m.id, front: front)?.name ?? ""
         if m.id == "innkeeper" { return theme + " · " + (front ? "열쇠로 지킴" : "랜턴으로 공격") }
         if m.grown { return theme + " · 인연 열림" }
-        return theme + (JourneyState.wishProgress(m).map { " · 소원 " + $0 } ?? "")
+        return theme + (JourneyState.wishProgress(m).map { " · " + $0 } ?? "")
     }
 
     private func cell(_ s: Int) -> some View {
@@ -697,6 +697,7 @@ struct InnCandidateCard: View {
 
 struct InnCandidateDetail: View {
     let id: String
+    var since = 1        // first night the guest would fight in
     var body: some View {
         VStack(spacing: 4) {
             Text(innDisplayName(id)).font(.system(size: 14, weight: .bold)).foregroundColor(screenGold)
@@ -705,7 +706,7 @@ struct InnCandidateDetail: View {
                 Text("스킬 · \(s.name) (마나 \(Int(s.mana)))").font(.system(size: 13, weight: .bold)).foregroundColor(screenGold)
                 Text(s.text).font(.system(size: 12)).foregroundColor(screenPaper).fixedSize(horizontal: false, vertical: true)
             }
-            BondLine(id: id, open: false, progress: nil)
+            BondLine(member: PartyMember(id: id, hpFrac: 1, since: since), showProgress: false)
             if let t = SkillBook.theme(id, front: true) {
                 Text("시너지 " + t.name + " · 2명: " + t.textTwo).font(.system(size: 12)).foregroundColor(screenPaper).fixedSize(horizontal: false, vertical: true)
             }

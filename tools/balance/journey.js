@@ -5,7 +5,7 @@
    node tools/balance/journey.js wishes     when 소망 and 소원 come true (goals: wishes.json)
    node tools/balance/journey.js value      how much stronger a party gets from 소망 and 소원
    Options: --hard=<enemy strength by night n>  --boss12=<final boss hp>  --blast=<witch radius>  --size=a,b  --quick  --scan  --lead=<guest in front>
-   Candidate of docs/32: "--hard=n===1?1.1:1.5" --boss12=1.5 --blast=150. Without options the app's present numbers are used.
+   Candidate of docs/32: "--hard=n===1?1.1:1.5" --boss12=1.5 --blast=150. Without --hard and --boss12 the app's present numbers are used.
    Not modelled: room-boss moves (only the slam), elite abilities, items and rule cards, events, changing guests, player skill. */
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
 const S = require('./sim.js'), { G, NAME, NEW, trios, mean, fight, lineup } = S;

@@ -163,7 +163,10 @@ final class BattleScene: SKScene, ObservableObject {
         var lunarUntil: TimeInterval = 0, tableUsed = false   // sc_lunar / sc_table
         var guardUntil: TimeInterval = 0, softUntil: TimeInterval = 0, revengeAt: TimeInterval = 0   // 목욕탕지기 / cc_aftercare / cc_revenge
         var relayReady = false, firstDone = false          // cc_relay / k_solo (foe's first attack)
-        var grown = false                    // wish came true: the bond (인연) is open
+        var hoped = false                    // 작은 소망 reached: skill +30%
+        var wishReady = false                // hoped since an earlier night: the 소원 scene counts tonight
+        var grown = false                    // 소원 came true: skill +60%, the bond (인연) is open
+        var wasLow = false, booked = false   // 소원 scenes: fell below half HP / already marked by 사서
         var shieldBrokeUntil: TimeInterval = 0   // HUD 상태 자리에 `방벽 파괴`를 잠깐 보이는 시각
         var nextBonus: CGFloat = 1           // next basic attack only (랜턴 스킬, cc_revenge)
         var pose = "", poseTime: TimeInterval = 0
@@ -218,7 +221,7 @@ final class BattleScene: SKScene, ObservableObject {
     struct PartySlot: Equatable, Identifiable {
         let id: Int
         var name: String, row: Int, hp: Int, maxHp: Int, shield: Int, alive: Bool, sealed: Bool, broke: Bool = false
-        var mana = 0, manaMax = 0, grown = false, wish = ""      // docs/31: mana bar, open bond, wish progress ("3/5")
+        var mana = 0, manaMax = 0, grown = false, wish = ""      // docs/31: mana bar, open bond, "소망 3/6" or "소원 1/3"
     }
     @Published var partyHUD: [PartySlot] = []
     @Published var keeperText = ""                     // 루미에 열쇠/랜턴 배율 한 줄 (상시)
@@ -228,7 +231,7 @@ final class BattleScene: SKScene, ObservableObject {
             var s = PartySlot(id: i, name: u.spec.name, row: u.row, hp: Int(u.hp.rounded(.up)), maxHp: Int(u.maxHp.rounded()),
                               shield: Int(u.shield.rounded(.up)), alive: u.alive, sealed: u.alive && u.sealedBy != nil, broke: u.alive && clock < u.shieldBrokeUntil)
             s.mana = Int(u.mana); s.manaMax = Int(u.manaMax); s.grown = u.grown
-            if !u.grown, let w = SkillBook.wishes[u.spec.id] { s.wish = "\(Int(min(w.goal, wishProgress[u.spec.id] ?? 0)))/\(Int(w.goal))" }
+            s.wish = wishNote(u)
             slots.append(s)
         }
         if slots != partyHUD { partyHUD = slots }
@@ -244,8 +247,8 @@ final class BattleScene: SKScene, ObservableObject {
     struct BossSlot: Equatable { var name: String, hp: Int, maxHp: Int, shield: Int }
     @Published var bossHUD: BossSlot?
     @Published var halted = false
-    /// Called once when the fight is decided: (won, remaining hp fraction per ally id, wishes fulfilled tonight, wish progress per guest).
-    var onFinish: ((Bool, [String: CGFloat], Set<String>, [String: CGFloat]) -> Void)?
+    /// Called once when the fight is decided: (won, remaining hp fraction per ally id, 소망 reached tonight, 소원 fulfilled tonight, 소망 progress per guest).
+    var onFinish: ((Bool, [String: CGFloat], Set<String>, Set<String>, [String: CGFloat]) -> Void)?
     private var encounter = Encounter(title: "", waves: [])
     private var haste: CGFloat = 1
     private var rules: Set<String> = []          // docs/18 rule cards owned this run
@@ -277,8 +280,18 @@ final class BattleScene: SKScene, ObservableObject {
     private let groundY: CGFloat = 92
     private let world = SKNode()
     private var damageBonus: CGFloat = 1
-    // wishes (docs/31): progress of the whole journey, handed back to JourneyState when the night ends
-    private var wishProgress: [String: CGFloat] = [:]
+    // docs/31 §11: 소망 progress of the whole journey, handed back to JourneyState when the night ends
+    private var hopeProgress: [String: CGFloat] = [:], hopeGoals: [String: CGFloat] = [:]
+    private var hopesMet: Set<String> = []
+    private var tonight = SceneCount()            // (`scene` is taken by SKNode)
+    /// What happened in this fight, for the 소원 scenes. Same definitions as tools/balance/journey.js (WISH).
+    private struct SceneCount {
+        var bossShots = 0, marks = 0, giantHits = 0, dodged = 0, potBroke = false
+        var lowest: CGFloat = 1                       // lowest HP share any ally fell to
+        var burnThree: TimeInterval = 0               // seconds in a row with three burning foes
+        var lastCast: [String: TimeInterval] = [:], singers: Set<String> = []
+    }
+    private var songPower: CGFloat = 1.25             // attack bonus of the running 후렴
     private var fallen = 0, songFast = false, caught = false     // caught: 요리사 인연 used in this fight
     private var chainN = 0
     var wishesMet: Set<String> = []
@@ -364,15 +377,15 @@ final class BattleScene: SKScene, ObservableObject {
         setArea(encounter.area, boss: encounter.boss)
         prewarm(party.map { $0.id } + encounter.waves.flatMap { $0 })
         damageBonus = buffs.attack; haste = buffs.haste
-        fallen = 0; songFast = false; caught = false; chainN = 0; wishesMet = []; wishProgress = [:]
+        fallen = 0; songFast = false; caught = false; chainN = 0; wishesMet = []; hopesMet = []; hopeProgress = [:]; hopeGoals = [:]; tonight = SceneCount(); songPower = 1.25
         let ids = party.map { $0.id }
         themes = SkillBook.themeCounts(ids)
         for (i, m) in party.enumerated() {
             let p = slot(i, .ally)
             let u = Unit(Self.specs[m.id]!, .ally, x: p.x, y: p.y)
             u.row = i < 2 ? 0 : 1
-            u.grown = m.grown
-            wishProgress[m.id] = m.wish ?? 0
+            u.grown = m.grown; u.hoped = m.hoped; u.wishReady = m.hoped && !m.grown
+            hopeProgress[m.id] = m.wish ?? 0; hopeGoals[m.id] = m.hopeGoal
             u.theme = SkillBook.theme(m.id, front: u.row == 0)
             u.manaMax = manaCost(u)
             u.mana = has(.step, 2) ? 30 : 0
@@ -587,6 +600,8 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     private func step(_ dt: TimeInterval) {
+        tonight.burnThree = foes.filter({ $0.alive && $0.burn > 0 }).count >= 3 ? tonight.burnThree + dt : 0
+        if tonight.burnThree >= 3 { fulfil("dragon") }
         for u in allies + foes where u.alive {
             if u.burn > 0 {
                 u.burn -= dt; u.burnTick -= dt
@@ -689,17 +704,77 @@ final class BattleScene: SKScene, ObservableObject {
         u.mana = min(u.manaMax, u.mana + amount)
     }
 
-    /// Adds wish progress. The bond opens at once, in the middle of the fight, and the next skill already uses it.
-    private func wish(_ id: String, _ amount: CGFloat) {
-        guard amount > 0, let info = SkillBook.wishes[id], let u = ally(id), !u.grown else { return }
-        let now = (wishProgress[id] ?? 0) + amount
-        wishProgress[id] = min(info.goal, now)
-        guard now >= info.goal else { return }
+    private func guest(_ id: String) -> Unit? { allies.first { $0.spec.id == id } }     // fallen guests too
+    /// Skill strength from 소망 and 소원. Costs, number of targets and 검사's mana refund do not change.
+    private func growth(_ u: Unit) -> CGFloat { u.grown ? SkillBook.wishUp : (u.hoped ? SkillBook.hopeUp : 1) }
+
+    /// 작은 소망: adds up. The skill is stronger the moment it is reached.
+    private func hope(_ id: String, _ amount: CGFloat) {
+        guard amount > 0, let goal = hopeGoals[id], let u = guest(id), !u.hoped, SkillBook.wishes[id] != nil else { return }
+        let now = (hopeProgress[id] ?? 0) + amount
+        hopeProgress[id] = min(goal, now)
+        guard now >= goal else { return }
+        u.hoped = true; hopesMet.insert(id)
+        pop("작은 소망 · 스킬 +30%", at: u, .systemYellow)
+        if u.alive { bondMotif(u) }
+    }
+
+    /// 소원: its scene just happened. The bond opens at once, in the middle of the fight; `fightEnded` keeps it only after a win.
+    private func fulfil(_ id: String, atEnd: Bool = false) {
+        guard let u = guest(id), u.wishReady, !u.grown else { return }
         u.grown = true; wishesMet.insert(id)
-        banner(u.spec.name + "의 소원이 이루어졌다")
         pop("인연 · " + (SkillBook.bonds[id]?.name ?? ""), at: u, .systemYellow)
-        bondMotif(u)
+        if u.alive { bondMotif(u) }
+        guard !atEnd else { return }                 // at the end the result banner is up; the reward screen names the guest
+        banner(u.spec.name + "의 소원이 이루어졌다")
         InnSound.skillSound("innkeeper"); InnHaptic.fire(.phase)
+    }
+
+    /// Scenes that are judged when the fight is won.
+    private func judgeWin() {
+        let up = allies.filter { $0.alive }
+        let stands = { (id: String) in up.contains { $0.spec.id == id } }
+        let need = { (id: String) in SkillBook.wishes[id]?.need ?? 1 }
+        let safe = fallen == 0 && up.count == allies.count
+        if safe { hope("ferryman", 1); fulfil("cook", atEnd: true) }
+        if safe, tonight.lowest <= 0.4 { fulfil("ferryman", atEnd: true) }
+        if tonight.bossShots >= need("hunter") { fulfil("hunter", atEnd: true) }
+        if up.filter({ $0.shield > 0 }).count >= need("tailor") { fulfil("tailor", atEnd: true) }
+        if tonight.potBroke, stands("potter") { fulfil("potter", atEnd: true) }
+        if tonight.giantHits >= need("giant"), stands("giant") { fulfil("giant", atEnd: true) }
+        if tonight.dodged >= need("rabbit"), stands("rabbit") { fulfil("rabbit", atEnd: true) }
+        if clock <= SkillBook.promptDelivery { fulfil("courier", atEnd: true) }
+        if encounter.elite != nil { fulfil("guide", atEnd: true) }
+    }
+
+    /// HUD note of a guest whose bond is locked.
+    private func wishNote(_ u: Unit) -> String {
+        guard !u.grown, let w = SkillBook.wishes[u.spec.id], let goal = hopeGoals[u.spec.id] else { return "" }
+        if !u.hoped { return "소망 \(Int(min(goal, hopeProgress[u.spec.id] ?? 0)))/\(Int(goal))" }
+        guard u.wishReady else { return "소망 이룸" }
+        guard w.counted else { return "소원 도전" }
+        let now: Int
+        switch u.spec.id {
+        case "hunter": now = tonight.bossShots
+        case "librarian": now = tonight.marks
+        case "giant": now = tonight.giantHits
+        case "rabbit": now = tonight.dodged
+        default: return "소원 도전"
+        }
+        return "소원 \(min(w.need, now))/\(w.need)"
+    }
+
+    /// 소망 and 소원 that look at who casts and when.
+    private func noteCast(_ u: Unit) {
+        let id = u.spec.id
+        if ["hunter", "swordsman", "rabbit", "bard"].contains(id) { hope(id, 1) }
+        tonight.lastCast[id] = clock
+        if allies.count == 4, allies.allSatisfy({ clock - (tonight.lastCast[$0.spec.id] ?? -99) <= 2 }) { fulfil("clockmaker") }
+        if id == "bard" { tonight.singers = [] }
+        else if u.buffUntil > clock {
+            tonight.singers.insert(id)
+            if tonight.singers.count >= 2 { fulfil("bard") }
+        }
     }
 
     // MARK: shared effects
@@ -707,7 +782,7 @@ final class BattleScene: SKScene, ObservableObject {
     private func power(_ u: Unit) -> CGFloat {
         var p = u.spec.atk * damageBonus
         if u.spec.id == "innkeeper" { p *= JourneyState.keeperAtk(row: u.row) }
-        if u.buffUntil > clock { p *= rules.contains("gc_bard") ? 1.2 : 1.25 }
+        if u.buffUntil > clock { p *= songPower }
         if rules.contains("x_lone") { p *= allies.count == 1 ? 1.35 : 0.9 }
         if rules.contains("x_hush"), clock < 10 { p *= 1.4 }   // 숨죽인 밤: first 10s +40%
         return p
@@ -729,14 +804,17 @@ final class BattleScene: SKScene, ObservableObject {
         u.shield += v
         pop("방벽 +\(Int(v.rounded()))", at: u, .cyan)
     }
-    /// Healing. `from` gets the wish progress. With 온기 3 the overflow becomes a ward (up to 25% of max HP).
+    /// Healing. `from` gets the 소망 progress. With 온기 3 the overflow becomes a ward (up to 25% of max HP).
     private func restore(_ u: Unit, _ amount: CGFloat, from: Unit?) {
         guard u.alive else { return }
         let before = u.hp
         let full = amount * (has(.warm, 2) ? 1.3 : 1) * (rules.contains("cc_aftercare") ? 0.9 : 1)
         u.hp = min(u.maxHp, before + full)
         let healed = u.hp - before
-        if let f = from { wish(f.spec.id, healed) }
+        if let f = from {
+            if f.spec.id == "cook" || f.spec.id == "bathkeeper" { hope(f.spec.id, healed) }
+            if f.spec.id == "bathkeeper", u.wasLow, u.hp >= u.maxHp * 0.6 { u.wasLow = false; fulfil("bathkeeper") }
+        }
         let over = full - healed
         if has(.warm, 3), over > 0 { u.shield = max(u.shield, min(u.maxHp * 0.25, u.shield + over)) }
         guard healed > 0 else { return }
@@ -761,6 +839,7 @@ final class BattleScene: SKScene, ObservableObject {
         setPose(u, Self.attackPose(u))
         if let info = SkillBook.skill(u.spec.id, front: u.row == 0) { callout(info.name, at: u) }
         InnSound.skillSound(u.spec.id)
+        noteCast(u)
         switch u.theme {
         case .ember?: castEmber(u, target)
         case .wall?: castWall(u, target)
@@ -793,11 +872,15 @@ final class BattleScene: SKScene, ObservableObject {
         guard f.alive else { return }
         if u.theme == .ember, has(.ember, 2) { ignite(f, 1); flash(InnTheme.ember.name) }
         if burn > 0 { ignite(f, burn) }
+        let before = f.hp + f.shield
         hurt(f, dmg, from: u, chain: 0, color: UIColor(red: 1, green: 0.85, blue: 0.4, alpha: 1))
+        guard f.hp + f.shield < before else { return }          // missed or immune
+        if u.spec.id == "courier" { hope("courier", 1) }
+        if u.spec.id == "hunter", f.spec.isBoss { tonight.bossShots += 1 }
     }
 
     private func castEmber(_ u: Unit, _ target: Unit) {
-        let p = power(u), live = foes.filter { $0.alive }
+        let p = power(u) * growth(u), live = foes.filter { $0.alive }
         switch u.spec.id {
         case "innkeeper":                                   // 등불 올리기
             keeperStartFx(u)
@@ -817,11 +900,12 @@ final class BattleScene: SKScene, ObservableObject {
                 }
             }
         case "witch":                                       // 별똥 폭발
-            let radius: CGFloat = ru("witch", u) ? 182 : 130
+            let radius: CGFloat = ru("witch", u) ? 210 : 150      // 150 reaches all four places from the front foe (docs/32)
             let center = target.node.position
             let caught = live.filter { dist($0.node.position, center) <= radius }
             ring(at: center, radius: radius)
-            wish("witch", CGFloat(caught.count))
+            if caught.count >= 2 { hope("witch", 1) }
+            if caught.count >= 4 { fulfil("witch") }
             for f in caught {
                 footFx("fx_witch_rift", CGSize(width: 64, height: 64), on: f, duration: 0.36)
                 skillHit(u, f, p * 2.1)
@@ -838,23 +922,29 @@ final class BattleScene: SKScene, ObservableObject {
             dragonBreathFx(u); shake(3)
             var k: CGFloat = u.grown ? 1.7 * 1.25 : 1.7
             if ru("dragon", u) { k *= 1.35 }
+            hope("dragon", CGFloat(live.count))
             for f in live { skillHit(u, f, p * k, burn: u.grown ? 999 : 4) }
         case "librarian":                                   // 먹물 책갈피
             let time: TimeInterval = ru("librarian", u) ? 10 : 6
             let dmg = p * 2.4 * (ru("librarian", u) ? 0.75 : 1)
             let big = live.sorted { $0.hp > $1.hp }
+            if let f = big.first {
+                hope("librarian", 1)
+                if !f.booked { f.booked = true; tonight.marks += 1 }
+            }
             for (i, f) in big.prefix(u.grown ? 2 : 1).enumerated() {
                 skillHit(u, f, i == 0 ? dmg : dmg * 0.7)
                 f.markUntil = clock + time
                 pop("표식", at: f, .systemIndigo)
                 bodyFx("fx_librarian_bookmark", CGSize(width: 40, height: 50), on: f, yFrac: 0.95, duration: 0.5)
             }
+            if tonight.marks >= 3 { fulfil("librarian") }
         default: break
         }
     }
 
     private func castWall(_ u: Unit, _ target: Unit) {
-        let p = power(u), live = foes.filter { $0.alive }, team = allies.filter { $0.alive }
+        let up = growth(u), p = power(u) * up, live = foes.filter { $0.alive }, team = allies.filter { $0.alive }
         switch u.spec.id {
         case "innkeeper":                                   // 문단속
             keeperStartFx(u)
@@ -866,16 +956,16 @@ final class BattleScene: SKScene, ObservableObject {
         case "tailor":                                      // 꿰매기
             let card = ru("tailor", u)
             for a in weakest(card ? 3 : 2) {
-                ward(a, a.maxHp * (card ? 0.09 : 0.12)); tailorWardFx(from: u, to: a)
+                ward(a, a.maxHp * (card ? 0.09 : 0.12) * up); tailorWardFx(from: u, to: a)
                 if u.grown { gain(a, 18) }
             }
         case "potter":                                      // 두 겹 굽기
             let card = ru("potter", u)
-            ward(u, u.maxHp * (card ? 0.12 : 0.16)); bondMotif(u)
-            for a in team where a !== u && a.row == 0 { ward(a, a.maxHp * (card ? 0.12 : 0.06)); footFx("fx_potter_clay", CGSize(width: 56, height: 32), on: a) }
+            ward(u, u.maxHp * (card ? 0.12 : 0.16) * up); bondMotif(u)
+            for a in team where a !== u && a.row == 0 { ward(a, a.maxHp * (card ? 0.12 : 0.06) * up); footFx("fx_potter_clay", CGSize(width: 56, height: 32), on: a) }
         case "giant":                                       // 쿵!
             u.tauntUntil = clock + 4; shake(6)
-            var time: TimeInterval = u.grown ? 1.6 : 0.8
+            var time: TimeInterval = u.grown ? 1.6 : 0.8 * Double(up)
             if ru("giant", u) { time += 0.5 }
             for f in live where f.row == 0 || u.grown {
                 stun(f, time, cancel: true); footFx("fx_giant_stone", CGSize(width: 64, height: 54), on: f)
@@ -897,7 +987,7 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     private func castStep(_ u: Unit, _ target: Unit) {
-        let p = power(u), live = foes.filter { $0.alive }, team = allies.filter { $0.alive }
+        let up = growth(u), p = power(u) * up, live = foes.filter { $0.alive }, team = allies.filter { $0.alive }
         switch u.spec.id {
         case "courier":                                     // 급행 배달
             let card = ru("courier", u)
@@ -918,13 +1008,14 @@ final class BattleScene: SKScene, ObservableObject {
             if u.grown { for a in team where a.row == 0 { a.dodges = max(a.dodges, 1); footFx("fx_rabbit_step", CGSize(width: 48, height: 40), on: a) } }
         case "clockmaker":                                  // 태엽 감기
             let card = ru("clockmaker", u)
-            bondMotif(u); wish("clockmaker", 1)
-            for a in team where a !== u { gain(a, card ? 16 : 22); footFx("fx_clockmaker_gear", CGSize(width: 56, height: 32), on: a) }
+            let mana = (card ? 16 : 22) * up
+            bondMotif(u); hope("clockmaker", mana * CGFloat(team.count - 1))
+            for a in team where a !== u { gain(a, mana); footFx("fx_clockmaker_gear", CGSize(width: 56, height: 32), on: a) }
             if u.grown, let k = ally("innkeeper") { gain(k, 50) }
-            for f in live { stun(f, card ? 1 : 0.5); pop("멈칫", at: f, .cyan) }
+            for f in live { stun(f, (card ? 1 : 0.5) * Double(up)); pop("멈칫", at: f, .cyan) }
         case "bard":                                        // 후렴
-            wish("bard", 1)
             songFast = u.grown
+            songPower = 1 + (ru("bard", u) ? 0.2 : 0.25) * up
             let time: TimeInterval = ru("bard", u) ? 9 : 6
             for a in team { a.buffUntil = clock + time; bodyFx("fx_bard_note", CGSize(width: 48, height: 48), on: a, yFrac: 0.7, duration: 0.5) }
         default: break
@@ -932,20 +1023,20 @@ final class BattleScene: SKScene, ObservableObject {
     }
 
     private func castWarm(_ u: Unit, _ target: Unit) {
-        let p = power(u), live = foes.filter { $0.alive }, team = allies.filter { $0.alive }
+        let up = growth(u), p = power(u) * up, live = foes.filter { $0.alive }, team = allies.filter { $0.alive }
         switch u.spec.id {
         case "cook":                                        // 한 솥 가득
             let k: CGFloat = ru("cook", u) ? 1.4 : 1
             let low = weakest(1).first
             for a in team {
-                restore(a, a.maxHp * (a === low ? 0.15 : 0.07) * k, from: u)
+                restore(a, a.maxHp * (a === low ? 0.15 : 0.07) * k * up, from: u)
                 bodyFx("fx_cook_meal", CGSize(width: 48, height: 48), on: a, yFrac: 0.9, duration: 0.45)
             }
         case "bathkeeper":                                  // 따뜻한 물
             let card = ru("bathkeeper", u)
             let time: TimeInterval = (u.grown ? 7 : 4) + (card ? 2 : 0)
             for a in team {
-                a.regenLeft = Int(time * 2); a.regenAt = clock + 0.5; a.regenRate = card ? 0.02 : 0.025
+                a.regenLeft = Int(time * 2); a.regenAt = clock + 0.5; a.regenRate = (card ? 0.02 : 0.025) * up
                 a.guardUntil = clock + 4
                 footFx("fx_bathkeeper_steam", CGSize(width: 56, height: 56), on: a, duration: 0.5)
                 if u.grown, a !== u, a.busy > 0.6 { a.busy = 0; a.sealedBy = nil; pop("풀려났다", at: a, .systemTeal) }
@@ -954,11 +1045,12 @@ final class BattleScene: SKScene, ObservableObject {
             let card = ru("guide", u)
             let time: TimeInterval = card ? 8 : 5
             if let f = live.max(by: { $0.spec.atk / CGFloat($0.spec.cooldown) < $1.spec.atk / CGFloat($1.spec.cooldown) }) {
+                hope("guide", 1)
                 f.focusUntil = clock + time; f.markUntil = max(f.markUntil, clock + time)
                 footFx("fx_guide_waymark", CGSize(width: 64, height: 42), on: f, duration: 0.6); pop("여기!", at: f, .yellow)
                 skillHit(u, f, p * 1.2)
             }
-            for a in weakest(1) { restore(a, a.maxHp * (card ? 0.06 : 0.12), from: u) }
+            for a in weakest(1) { restore(a, a.maxHp * (card ? 0.06 : 0.12) * up, from: u) }
         case "ferryman":                                    // 노 젓기
             let card = ru("ferryman", u)
             let near = live.sorted { dist($0.node.position, u.node.position) < dist($1.node.position, u.node.position) }
@@ -967,7 +1059,7 @@ final class BattleScene: SKScene, ObservableObject {
                 if u.grown { stun(f, 0.8) }
                 skillHit(u, f, p * 1.6 * (card ? 0.8 : 1))
             }
-            for a in (u.grown ? team : weakest(1)) { restore(a, a.maxHp * (card ? 0.18 : 0.1), from: u) }
+            for a in (u.grown ? team : weakest(1)) { restore(a, a.maxHp * (card ? 0.18 : 0.1) * up, from: u) }
         default: break
         }
     }
@@ -1007,13 +1099,13 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func finish(_ win: Bool) {
         guard phase == .fight else { return }
-        if win { if fallen == 0 { wish("ferryman", 1) }; curfewWon = rules.contains("x_curfew") && clock <= 60 }
+        if win { judgeWin(); curfewWon = rules.contains("x_curfew") && clock <= 60 }
         phase = win ? .won : .lost
         banner(win ? "밤이 한 번 지났다" : "여관의 불이 꺼졌다")
         InnSound.play(win ? "victory" : "defeat"); InnHaptic.fire(win ? .win : .lose)
         var left: [String: CGFloat] = [:]
         for a in allies { left[a.spec.id] = a.alive ? max(0.05, a.hp / a.maxHp) : 0 }
-        onFinish?(win, left, wishesMet, wishProgress)
+        onFinish?(win, left, hopesMet, wishesMet, hopeProgress)
     }
 
     // MARK: combat
@@ -1121,14 +1213,18 @@ final class BattleScene: SKScene, ObservableObject {
         if u.shield > 0 {
             let soak = min(u.shield, left); u.shield -= soak; left -= soak
             if u.side == .ally {
-                wish("tailor", soak)
-                if u.spec.id == "potter" { wish("potter", soak) }
+                hope("tailor", soak)
+                if u.spec.id == "potter" { hope("potter", soak); if u.shield <= 0 { tonight.potBroke = true } }
                 if rules.contains("sc_gate"), let atk = from, atk.side == .foe, atk.alive { hurt(atk, 5 * damageBonus, from: nil, chain: 9, color: .cyan) }
             }
             if u.shield <= 0 && u.side == .ally { shieldBroke(u) }
         }
         u.hp -= left
-        if u.side == .ally, u.spec.id == "giant" { wish("giant", left) }
+        if u.side == .ally {
+            if u.spec.id == "giant" { hope("giant", left); if from?.side == .foe { tonight.giantHits += 1 } }
+            tonight.lowest = min(tonight.lowest, u.hp / u.maxHp)
+            if u.hp < u.maxHp * 0.5 { u.wasLow = true }
+        }
         if u.side == .ally, u.hp <= 0 {
             if rules.contains("cc_grit"), !u.gritUsed { u.gritUsed = true; u.hp = 1; pop("버텼다", at: u, .white) }
             else if rules.contains("k_ticket"), u.grown, !u.ticketUsed { u.ticketUsed = true; u.hp = u.maxHp * 0.2; pop("쪽지", at: u, .white) }
@@ -1391,20 +1487,18 @@ final class BattleScene: SKScene, ObservableObject {
     private func tryDodge(_ u: Unit, attacker: Unit) -> Bool {
         guard u.dodges > 0 else { return false }
         u.dodges -= 1
+        if u.spec.id == "rabbit" { tonight.dodged += 1 }
         pop("회피", at: u, .white); footFx("fx_rabbit_step", CGSize(width: 48, height: 40), on: u)
         return true
     }
 
     private func onFoeDown(_ u: Unit, by: Unit?) {
         if rules.contains("x_blood") { for a in allies where a.alive { restore(a, a.maxHp * 0.03, from: nil) } }   // 붉은 계약
-        if u.burn > 0 { wish("dragon", 1) }
-        if u.markUntil > clock { wish("librarian", 1) }
+        if by?.spec.id == "swordsman", !foes.contains(where: { $0.alive }) { fulfil("swordsman") }
         if u.focusUntil > clock {
-            wish("guide", 1)
             if let g = ally("guide"), g.grown { for a in allies where a.alive { gain(a, 15) }; bondMotif(g); pop("마나 +15", at: g, .systemBlue) }
         }
         if let k = by, k.side == .ally {
-            if ["hunter", "swordsman", "courier", "rabbit"].contains(k.spec.id) { wish(k.spec.id, 1) }
             if rules.contains("cc_relay"), let near = allies.filter({ $0.alive }).min(by: { dist($0.node.position, k.node.position) < dist($1.node.position, k.node.position) }) { near.relayReady = true; pop("이어달리기", at: near, .yellow) }
         }
         if rules.contains("k_fire"), u.burn > 0, let f = foes.filter({ $0.alive && $0 !== u }).min(by: { dist($0.node.position, u.node.position) < dist($1.node.position, u.node.position) }) {

@@ -28,7 +28,7 @@ enum TestMode {
 enum TestStage: Hashable {
     case firstGuests, firstRelic, firstRoom
     case firstNight(boss: Bool)
-    case skills([String], bond: Bool)
+    case skills([String], bond: Bool, hope: Bool)
     case fight(DoorKind), elite(String), boss(DoorKind)
     case rewardThree, rewardFive, rewardRelics
     case recruitFree, recruitFull, lineup
@@ -76,8 +76,9 @@ enum TestStage: Hashable {
         ("사서·검사·음유시인", ["innkeeper", "swordsman", "librarian", "bard"]),
         ("뱃사공·거인(뒷열)", ["innkeeper", "ferryman", "giant", "hunter"]),
     ]
-    private static let skills: [Item] = teams.map { Item(name: $0.name, stage: .skills($0.ids, bond: false)) }
-    private static let bonds: [Item] = teams.map { Item(name: $0.name, stage: .skills($0.ids, bond: true)) }
+    private static let skills: [Item] = teams.map { Item(name: $0.name, stage: .skills($0.ids, bond: false, hope: false)) }
+    private static let hopes: [Item] = teams.map { Item(name: $0.name, stage: .skills($0.ids, bond: false, hope: true)) }
+    private static let bonds: [Item] = teams.map { Item(name: $0.name, stage: .skills($0.ids, bond: true, hope: true)) }
 
     static let sections: [Section] = [
         Section(name: "출발", items: [
@@ -108,6 +109,7 @@ enum TestStage: Hashable {
             Item(name: "포기", stage: .endForfeited),
         ], key: "end"),
         Section(name: "스킬 (인연 잠김)", items: skills, key: "skill"),
+        Section(name: "소원 도전 (소망 이룸)", items: hopes, key: "hope"),
         Section(name: "스킬 (인연 열림)", items: bonds, key: "bond"),
         Section(name: "전투", items: slime + fights, key: "fight"),
         Section(name: "전투 · 정예", items: elites, key: "elite"),

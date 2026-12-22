@@ -214,6 +214,10 @@ struct RewardScreen: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(journey.night)번째 밤 · 전투 보상").font(.system(size: 12)).opacity(0.8)
                 Text(allRelics ? "소품 선택" : "카드 선택").font(.system(size: 20, weight: .heavy))
+                ForEach(journey.newHopes, id: \.self) { id in
+                    Text("✓ \(BattleScene.specs[id]?.name ?? id)의 작은 소망이 이루어졌다 · 스킬 +30%")
+                        .font(.system(size: 12, weight: .bold)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.8)
+                }
                 ForEach(journey.newWishes, id: \.self) { id in
                     Text("✓ \(BattleScene.specs[id]?.name ?? id)의 소원이 이루어졌다 · 인연 \(SkillBook.bonds[id]?.name ?? "")")
                         .font(.system(size: 12, weight: .bold)).foregroundColor(gold).lineLimit(1).minimumScaleFactor(0.8)
@@ -437,7 +441,7 @@ struct OwnedItemsPanel: View {
         return VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.system(size: 14, weight: .bold))
             Text(skill?.text ?? "").font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-            BondLine(id: m.id, open: m.grown, progress: JourneyState.wishProgress(m))
+            BondLine(member: m)
         }
     }
 
@@ -460,20 +464,29 @@ struct OwnedItemsPanel: View {
     }
 }
 
-/// Wish and bond of one guest: locked with progress, or open in gold.
+/// 소망, 소원 and bond of one guest. The step in progress is bright, what comes later is dim, an open bond is gold.
 struct BondLine: View {
-    let id: String
-    let open: Bool
-    let progress: String?
+    let member: PartyMember
+    var showProgress = true
+    private var dim: Color { Color(white: 0.72) }
+    private var hopeLine: String {
+        let goal = Int(member.hopeGoal), now = Int(min(member.hopeGoal, member.wish ?? 0))
+        return "작은 소망 · " + SkillBook.hopeText(member.id, since: member.since ?? 1) + (showProgress ? " (\(now)/\(goal))" : "") + " → 스킬 +30%"
+    }
     var body: some View {
-        if let bond = SkillBook.bonds[id], let wish = SkillBook.wishes[id] {
+        if let bond = SkillBook.bonds[member.id], let wish = SkillBook.wishes[member.id] {
             VStack(alignment: .leading, spacing: 1) {
-                if !open { Text("소원 · " + wish.text + (progress.map { " (" + $0 + ")" } ?? "")).font(.system(size: 12)) }
-                Text((open ? "인연 · " : "잠긴 인연 · ") + bond.name + ": " + bond.text).font(.system(size: 12, weight: open ? .bold : .regular))
-                    .foregroundColor(open ? Color(red: 0.96, green: 0.81, blue: 0.51) : Color(white: 0.72))
+                if !member.hoped { line(hopeLine, nil) }
+                else if !member.grown { line("✓ 작은 소망 · 스킬 +30%", dim) }
+                if !member.grown { line("소원 · " + wish.scene + " → 스킬 +60%, 인연", member.hoped ? nil : dim) }
+                Text((member.grown ? "인연 · " : "잠긴 인연 · ") + bond.name + ": " + bond.text).font(.system(size: 12, weight: member.grown ? .bold : .regular))
+                    .foregroundColor(member.grown ? Color(red: 0.96, green: 0.81, blue: 0.51) : dim)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+    private func line(_ text: String, _ color: Color?) -> some View {
+        Text(text).font(.system(size: 12)).foregroundColor(color).fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// docs/31: one guest = one synergy group (시너지) + one mana skill + one wish that opens its bond (인연).
+/// docs/31: one guest = one synergy group (시너지) + one mana skill + 작은 소망 (stronger skill) + 소원 that opens its bond (인연).
 /// Names are first drafts until GPT confirms them. Numbers come from tools/balance/design.json; change both together.
 enum InnTheme: String, CaseIterable {
     case ember, wall, step, warm
@@ -41,9 +41,13 @@ struct SkillInfo {
     let mana: CGFloat
 }
 
+/// Two steps (docs/31 §11). 작은 소망: `hope` adds up over the journey ("#" = goal). 소원: one scene inside one fight, from the night after the 소망.
 struct WishInfo {
-    let text: String
+    let hope: String
     let goal: CGFloat
+    let scene: String
+    var need: Int = 1          // how many times / how many units the scene asks for
+    var counted = false        // the battle HUD shows "1/3" instead of "도전"
 }
 
 struct BondInfo {
@@ -108,25 +112,36 @@ enum SkillBook {
         return skillTable[id]
     }
 
-    // MARK: wishes. Progress adds up over the whole journey (about 2-3 nights after joining).
+    // MARK: wishes. Goals and scenes were measured with tools/balance/journey.js; keep them equal to tools/balance/wishes.json.
+    static let hopeUp: CGFloat = 1.3             // skill strength after the 소망
+    static let wishUp: CGFloat = 1.6             // after the 소원 (소망 included)
+    static let promptDelivery: TimeInterval = 21 // 배달부: win within this many battle seconds
     static let wishes: [String: WishInfo] = [
-        "hunter": WishInfo(text: "적 5마리를 쓰러뜨린다", goal: 5),
-        "witch": WishInfo(text: "폭발로 적을 5번 맞힌다", goal: 5),
-        "dragon": WishInfo(text: "불붙은 적 8마리가 쓰러진다", goal: 8),
-        "librarian": WishInfo(text: "표식이 찍힌 적 3마리가 쓰러진다", goal: 3),
-        "tailor": WishInfo(text: "동료들의 방벽으로 피해 150을 막는다", goal: 150),
-        "potter": WishInfo(text: "자기 방벽으로 피해 20을 막는다", goal: 20),
-        "giant": WishInfo(text: "피해 150을 버틴다", goal: 150),
-        "swordsman": WishInfo(text: "적 5마리를 쓰러뜨린다", goal: 5),
-        "courier": WishInfo(text: "적 6마리를 쓰러뜨린다", goal: 6),
-        "rabbit": WishInfo(text: "적 4마리를 쓰러뜨린다", goal: 4),
-        "clockmaker": WishInfo(text: "스킬을 3번 쓴다", goal: 3),
-        "bard": WishInfo(text: "스킬을 3번 쓴다", goal: 3),
-        "cook": WishInfo(text: "체력 60을 회복시킨다", goal: 60),
-        "bathkeeper": WishInfo(text: "체력 50을 회복시킨다", goal: 50),
-        "guide": WishInfo(text: "가리킨 적 3마리가 쓰러진다", goal: 3),
-        "ferryman": WishInfo(text: "아무도 쓰러지지 않은 밤을 2번 보낸다", goal: 2),
+        "hunter": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "보스를 스킬 화살로 2번 맞히고 이긴다", need: 2, counted: true),
+        "witch": WishInfo(hope: "한 폭발로 2마리 이상을 #번 맞힌다", goal: 3, scene: "한 폭발로 4마리를 맞힌다", need: 4),
+        "dragon": WishInfo(hope: "스킬로 적에게 불을 #번 붙인다", goal: 10, scene: "적 3마리를 동시에 3초 동안 태운다", need: 3),
+        "librarian": WishInfo(hope: "표식을 #번 찍는다", goal: 6, scene: "한 전투에서 서로 다른 적 3마리에게 표식을 찍는다", need: 3, counted: true),
+        "tailor": WishInfo(hope: "동료들의 방벽으로 피해 #을 막는다", goal: 250, scene: "3명 이상이 방벽을 두른 채 이긴다", need: 3),
+        "potter": WishInfo(hope: "자기 방벽으로 피해 #을 막는다", goal: 60, scene: "방벽이 깨지고도 끝까지 서서 이긴다"),
+        "giant": WishInfo(hope: "피해 #을 버틴다", goal: 300, scene: "공격을 6번 맞고도 끝까지 서서 이긴다", need: 6, counted: true),
+        "swordsman": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "한 파도의 마지막 적을 직접 벤다"),
+        "courier": WishInfo(hope: "스킬로 적을 #번 맞힌다", goal: 18, scene: "정시 배달: 21초 안에 이긴다"),
+        "rabbit": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "공격을 3번 피하고 끝까지 서서 이긴다", need: 3, counted: true),
+        "clockmaker": WishInfo(hope: "동료 마나를 #만큼 채운다", goal: 200, scene: "네 명이 2초 안에 모두 스킬을 쓴다", need: 4),
+        "bard": WishInfo(hope: "후렴을 #번 부른다", goal: 6, scene: "후렴 한 번 동안 동료 2명이 스킬을 쓴다", need: 2),
+        "cook": WishInfo(hope: "체력 #을 회복시킨다", goal: 100, scene: "아무도 쓰러지지 않고 이긴다"),
+        "bathkeeper": WishInfo(hope: "체력 #을 회복시킨다", goal: 100, scene: "절반 아래로 다친 동료를 60%까지 데운다"),
+        "guide": WishInfo(hope: "적을 #번 가리킨다", goal: 6, scene: "붉은 문(정예)을 골라 이긴다"),
+        "ferryman": WishInfo(hope: "아무도 쓰러지지 않은 밤을 #번 보낸다", goal: 2, scene: "체력 40% 아래로 다친 동료까지 모두 살려 이긴다"),
     ]
+    /// Guests who join late need less. `since` = first night they fight in.
+    static func hopeGoal(_ id: String, since: Int) -> CGFloat {
+        guard let w = wishes[id] else { return 0 }
+        return max(1, (w.goal * (since > 8 ? 0.4 : (since > 4 ? 0.6 : 1))).rounded())
+    }
+    static func hopeText(_ id: String, since: Int) -> String {
+        (wishes[id]?.hope ?? "").replacingOccurrences(of: "#", with: "\(Int(hopeGoal(id, since: since)))")
+    }
 
     // MARK: bonds. Locked until the guest's wish comes true; then that guest's own skill changes.
     static let bonds: [String: BondInfo] = [
