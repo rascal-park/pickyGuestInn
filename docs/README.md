@@ -13,6 +13,8 @@
 | [07_GPT_REQUESTS.md](07_GPT_REQUESTS.md) | GPT 디자인 요청서(배경·이펙트·UI 규격, 수락 기준) | GPT, 대표 |
 | [30_RELEASE_PLAN.md](30_RELEASE_PLAN.md) | **출시 총괄 계획**: 역할, 출시 품질 기준, 단계별 작업과 통과 기준 | 전원 |
 | [31_SKILL_SYNERGY_REWORK.md](31_SKILL_SYNERGY_REWORK.md) | **마나·스킬·시너지·인연과 카드·소품 규칙** (승인, 코드 반영), 수치 원본은 `tools/balance/design.json` | 전원 |
+| [32_NIGHT_LEVEL_BALANCE.md](32_NIGHT_LEVEL_BALANCE.md) | **난이도와 몬스터 수**: 계산 결과와 앱 적용 후보 | 개발, 대표 |
+| [36_UPDATE_ROADMAP.md](36_UPDATE_ROADMAP.md) | **출시 이후 업데이트**: 손님 30명, 시너지 6종 (출시 범위 아님) | 전원 |
 | [33_GPT_REQUEST_COMBAT_REWORK.md](33_GPT_REQUEST_COMBAT_REWORK.md) | **GPT 작업 요청서**: 스킬 이펙트, 체력·마나 바, 추가 작업 | GPT, 대표 |
 | [34_DESIGN_ASSET_AUDIT.md](34_DESIGN_ASSET_AUDIT.md) | GPT의 에셋 정리 인계와 Claude 처리 결과 | GPT, 개발 |
 | [35_RELEASE_CONTENT_LIST.md](35_RELEASE_CONTENT_LIST.md) | **출시 콘텐츠 목록**: 카드·소품·선택지 ID, 쓸 그림과 새로 그릴 그림, 문 규격 | 전원 |

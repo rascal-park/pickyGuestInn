@@ -1,0 +1,18 @@
+{
+  "hunter": { "hope": 6, "wish": 2 },
+  "witch": { "hope": 3, "wish": 4 },
+  "dragon": { "hope": 10, "wish": 3 },
+  "librarian": { "hope": 6, "wish": 3 },
+  "tailor": { "hope": 250, "wish": 3 },
+  "potter": { "hope": 60, "wish": 1 },
+  "giant": { "hope": 300, "wish": 6 },
+  "swordsman": { "hope": 6, "wish": 1 },
+  "courier": { "hope": 18, "wish": -21 },
+  "rabbit": { "hope": 6, "wish": 3 },
+  "clockmaker": { "hope": 200, "wish": -2 },
+  "bard": { "hope": 6, "wish": 2 },
+  "cook": { "hope": 100, "wish": 0.01 },
+  "bathkeeper": { "hope": 100, "wish": 1 },
+  "guide": { "hope": 6, "wish": 1 },
+  "ferryman": { "hope": 2, "wish": 0.6 }
+}
