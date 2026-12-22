@@ -1,9 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 밤 보상창 — GPT 시안(reward-design-preview/index.html, README)을 그대로 옮긴 전체 화면.
-/// 구성: 상단(제목·소원·골드) / 카드 3열(틀 9분할·아이콘 64·초상 44×64) / 파티 4칸 / 선택 효과 / 하단 바(넘기기·다시 뽑기·받기).
-/// 글씨: 효과 16, 적용 범위 15, 저주 대가 14, 버튼 높이 44 이상. 틀은 90px 원본을 3배 스케일로 보고 네 변 10pt 고정.
+/// 밤 보상창 — docs/selection-preview/rewards.html. 어두운 나무색 카드로 통일하고, 등급과 종류는 테두리와 이름표 색으로 구분한다.
 struct RewardScreen: View {
     @ObservedObject var journey: JourneyState
     @State private var picked: String?
@@ -18,53 +16,10 @@ struct RewardScreen: View {
     private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
 
 
-    private enum Kind { case common, uncommon, rare, epic, guest, curse, synergy, relic }
-
-    private func kind(_ id: String) -> Kind {
-        if let c = ShopData.card(id) {
-            if c.cursed { return .curse }
-            if c.needsGuest != nil { return .guest }
-            if c.needsSynergy != nil { return .synergy }
-            return [.common, .uncommon, .rare, .epic][c.grade.rawValue]
-        }
-        if ShopData.relic(id) != nil { return .relic }
-        return .common
-    }
-
-    private func palette(_ k: Kind) -> (rim: Color, base: Color, glow: Color, label: String) {
-        switch k {
-        case .common: return (Color(hex: 0x8597AF), Color(hex: 0x1A2433), Color(hex: 0x2C425F), "일반")
-        case .uncommon: return (Color(hex: 0x8CC58E), Color(hex: 0x17291F), Color(hex: 0x2C5138), "고급")
-        case .epic: return (Color(hex: 0xF08A4B), Color(hex: 0x33170F), Color(hex: 0x7A3420), "에픽")
-        case .relic: return (Color(hex: 0xC8A269), Color(hex: 0x152A2B), Color(hex: 0x35524A), "소품")
-        case .rare: return (Color(hex: 0xC8A269), Color(hex: 0x152A2B), Color(hex: 0x35524A), "희귀")
-        case .guest: return (Color(hex: 0xCA8FA7), Color(hex: 0x2A1E35), Color(hex: 0x55324B), "희귀 · 손님 전용")
-        case .curse: return (Color(hex: 0xCE899C), Color(hex: 0x291C34), Color(hex: 0x523554), "저주")
-        case .synergy: return (Color(hex: 0xB39AF2), Color(hex: 0x1D1A38), Color(hex: 0x3A3170), "희귀 · 시너지")
-        }
-    }
-
-    private func frameName(_ k: Kind) -> String {
-        switch k {
-        case .common, .uncommon, .synergy: return "frame_common"
-        case .rare, .epic, .relic: return "frame_rare"
-        case .guest: return "frame_guest"
-        case .curse: return "frame_curse"
-        }
-    }
-
-    /// 9분할 틀: 원본 90px, 3x 스케일 → 네 변 10pt 고정.
-    private func frameImage(_ name: String) -> Image? {
-        guard let cg = PixelArt.cgImage(name) else { return nil }
-        let ui = UIImage(cgImage: cg, scale: 3, orientation: .up)
-            .resizableImage(withCapInsets: UIEdgeInsets(top: 10, left: 10, bottom: 10, right: 10), resizingMode: .stretch)
-        return Image(uiImage: ui)
-    }
-
     private let stripGap: CGFloat = 8
 
     /// Inner padding of the strip: cards never touch or cross the box line.
-    private let stripInset: CGFloat = 10
+    private let stripInset: CGFloat = 8
 
     /// 목록 오른쪽 경계보다 2pt 넘게 가려진 후보 (일부만 보여도 포함). 카드마다 실제 화면 위치로 센다.
     private var hiddenIndices: [Int] {
@@ -91,22 +46,18 @@ struct RewardScreen: View {
 
     var body: some View {
         ZStack {
-            Color(hex: 0x120F14).ignoresSafeArea()
-            Image("lobel_shop_counter").resizable().scaledToFill().ignoresSafeArea()
-            LinearGradient(stops: [.init(color: Color(hex: 0x241620).opacity(0.26), location: 0), .init(color: Color(hex: 0x191618).opacity(0.68), location: 1)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+            InnBackdrop(kind: .counter)
             VStack(spacing: 0) {
                 header
-                Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
+                Rectangle().fill(InnInk.line).frame(height: 1).ignoresSafeArea(edges: .horizontal)
                 optionStrip.frame(maxHeight: .infinity)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.3)))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(gold.opacity(0.6), lineWidth: 1.5).allowsHitTesting(false))
-                    .padding(.horizontal, 8).padding(.vertical, 6)
-                Rectangle().fill(gold.opacity(0.35)).frame(height: 1)
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0xA87951), lineWidth: 1).allowsHitTesting(false))
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                Rectangle().fill(InnInk.line).frame(height: 1).ignoresSafeArea(edges: .horizontal)
                 footer
             }
-            if let id = detailId { detailOverlay(id) }
+            if let id = detailId { OfferDetail(id: id) { detailId = nil } }
             if showOwned { OwnedItemsPanel(journey: journey) { showOwned = false } }
         }
         .foregroundColor(paper)
@@ -117,30 +68,6 @@ struct RewardScreen: View {
             case "owned": journey.relics = ["k_key", "k_bell", "k_dice"]; journey.ruleCards = ["cc_opener", "gc_hunter", "sc_fire"]; showOwned = true
             default: break
             }
-        }
-    }
-
-    /// Lines after the first one are the price of a card or relic.
-    static func isCost(_ line: String, of text: String) -> Bool { line != text.components(separatedBy: "\n").first }
-
-    private func detailOverlay(_ id: String) -> some View {
-        let info = JourneyState.rewardInfo(id)
-        return ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea().onTapGesture { detailId = nil }
-            VStack(alignment: .leading, spacing: 8) {
-                Text(info.name).font(.system(size: 19, weight: .heavy))
-                ForEach(Array(info.text.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
-                    Text(line).font(.system(size: 16)).foregroundColor(Self.isCost(line, of: info.text) ? Color(hex: 0xFFC1C6) : paper).fixedSize(horizontal: false, vertical: true)
-                }
-                Button { detailId = nil } label: {
-                    Text("닫기").font(.system(size: 15, weight: .bold)).frame(maxWidth: .infinity, minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x30262A)))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x856D56), lineWidth: 1))
-                }.buttonStyle(.plain)
-            }
-            .padding(18).frame(maxWidth: 360)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x231922)))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(gold, lineWidth: 1))
         }
     }
 
@@ -155,13 +82,14 @@ struct RewardScreen: View {
         GeometryReader { geo in
             let ids = journey.rewardOptions
             let inner = max(0, geo.size.width - stripInset * 2)
-            let w = ids.count > 3 ? inner * 0.31 : max(0, (inner - stripGap * 2) / 3)
+            let w = ids.count > 3 ? inner * 0.29 : max(0, (inner - stripGap * 2) / 3)
             let h = max(0, geo.size.height - stripInset * 2)
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: stripGap) {
                         ForEach(Array(ids.enumerated()), id: \.element) { i, id in
-                            cardView(id, height: h).frame(width: w, height: h).id(id)
+                            OfferCard(id: id, height: h, selected: picked == id, dimmed: picked != nil && picked != id, onTap: { picked = id }, onDetail: { detailId = id })
+                                .frame(width: w, height: h).id(id)
                                 .background(GeometryReader { g in
                                     Color.clear.preference(key: CardFramesKey.self, value: [i: g.frame(in: .global)])
                                 })
@@ -230,147 +158,133 @@ struct RewardScreen: View {
             if journey.rewardOptions.count > 3 {
                 Text("후보 \(journey.rewardOptions.count)\(allRelics ? "개" : "장")").font(.system(size: 13, weight: .bold)).foregroundColor(Color(hex: 0xFFE4AC))
             }
-            Text("보유 \(journey.gold)G").font(.system(size: 15, weight: .bold)).foregroundColor(gold)
-                .padding(.horizontal, 12).frame(minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.25)))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x856D56), lineWidth: 1))
+            InnBadge(text: "보유 \(journey.gold)G")
         }
-        .padding(.horizontal, 16).padding(.vertical, 6).frame(minHeight: 49)
-        .background(Color(hex: 0x231922).opacity(0.96))
+        .padding(.horizontal, 24).padding(.vertical, 4).frame(minHeight: 48)
+        .background(InnInk.bar, ignoresSafeAreaEdges: .all)
     }
 
     private var footer: some View {
         HStack(spacing: 8) {
-            action("넘기기 (+\(journey.skipGold)G)", enabled: true) { picked = nil; journey.skipReward() }
-            action("다시 뽑기 (\(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G"))", enabled: journey.canReroll) { picked = nil; journey.rerollReward() }
-            action("가진 것 \(journey.ruleCards.count + journey.relics.count)", enabled: true) { showOwned = true }
+            InnButton(title: "넘기기 +\(journey.skipGold)G") { picked = nil; journey.skipReward() }
+            InnButton(title: "다시 뽑기 · \(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G")", enabled: journey.canReroll) { picked = nil; journey.rerollReward() }
+            InnButton(title: "가진 것 \(journey.ruleCards.count + journey.relics.count)") { showOwned = true }
             Spacer(minLength: 4)
             Text(previewText).font(.system(size: 13)).foregroundColor(paper).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
             Spacer(minLength: 4)
-            Button {
+            InnButton(title: picked.map { "\(JourneyState.rewardInfo($0).name) 선택" } ?? "선택 확정", kind: .primary, enabled: picked != nil) {
                 if let id = picked { picked = nil; journey.pickReward(id) }
-            } label: {
-                Text(picked == nil ? (allRelics ? "소품을 먼저 고르세요" : "카드를 먼저 고르세요") : "\(JourneyState.rewardInfo(picked!).name) 선택").font(.system(size: 16, weight: .bold))
-                    .padding(.horizontal, 18).frame(minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0xE6BD78)))
-                    .foregroundColor(Color(hex: 0x292019))
-            }
-            .disabled(picked == nil).opacity(picked == nil ? 0.55 : 1)
-        }
-        .padding(.horizontal, 10).padding(.vertical, 6).frame(minHeight: 54)
-        .background(Color(hex: 0x231922).opacity(0.96))
-    }
-
-    private func action(_ title: String, enabled: Bool, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) {
-            Text(title).font(.system(size: 14)).padding(.horizontal, 12).frame(minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x30262A)))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x856D56), lineWidth: 1))
-        }
-        .disabled(!enabled).opacity(enabled ? 1 : 0.55)
-    }
-
-    // MARK: party
-
-    private var targetGuest: String? { picked.flatMap { ShopData.card($0)?.needsGuest } }
-
-    private var partyRow: some View {
-        HStack(spacing: 6) {
-            ForEach(journey.party, id: \.id) { m in
-                let hit = m.id == targetGuest
-                HStack(spacing: 4) {
-                    if let p = InnArt.portrait(m.id) {
-                        Image(uiImage: p).resizable().scaledToFit().frame(width: 22, height: 32)
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(BattleScene.specs[m.id]?.name ?? m.id).font(.system(size: 13, weight: hit ? .heavy : .regular)).lineLimit(1).minimumScaleFactor(0.8)
-                        if let wish = JourneyState.wishNote(m) { Text(wish).font(.system(size: 10)).opacity(0.8).lineLimit(1).minimumScaleFactor(0.7) }
-                    }
-                }
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 8).fill(hit ? Color(hex: 0x383044) : Color(hex: 0x222434)))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(hit ? gold : Color(hex: 0x695B65), lineWidth: hit ? 2 : 1))
-                .foregroundColor(hit ? Color(hex: 0xFFE4AC) : paper)
-                .opacity(targetGuest == nil || hit ? 1 : 0.6)
             }
         }
-        .accessibilityElement(children: .contain)
+        .padding(.horizontal, 18).frame(height: 52)
+        .background(InnInk.bar, ignoresSafeAreaEdges: .all)
     }
 
     private var previewText: String {
-        guard let id = picked else { return allRelics ? "소품을 눌러 효과를 확인하세요." : "카드를 눌러 효과를 확인하세요." }
+        guard let id = picked else { return "\(journey.rewardOptions.count)\(allRelics ? "개" : "장") 중 하나를 골라 주세요." }
         let info = JourneyState.rewardInfo(id)
         let first = info.text.components(separatedBy: "\n").first ?? ""
         if let g = ShopData.card(id)?.needsGuest { return "\(info.name) · \(BattleScene.specs[g]?.name ?? g) · \(first)" }
         return "\(info.name) · \(first)"
     }
 
-    // MARK: card
+}
 
-    private func cardView(_ id: String, height: CGFloat) -> some View {
-        let iconSize = max(34, min(64, height * 0.24))
-        let roomy = height > 250
+/// One card or relic to choose from: kind, picture, name, effect, price, and a separate `상세` row. Night rewards and the first relic share it.
+struct OfferCard: View {
+    let id: String
+    let height: CGFloat
+    let selected: Bool
+    let dimmed: Bool
+    let onTap: () -> Void
+    let onDetail: () -> Void
+
+    /// Label, colour of the rim and the label, card colour. Shape signs keep the kinds apart without colour.
+    private var look: (label: String, rim: Color, fill: [Color]) {
+        if let c = ShopData.card(id) {
+            if c.cursed { return ("☠ 저주 카드", Color(hex: 0xCE899C), [Color(hex: 0x462D40), Color(hex: 0x251B2A)]) }
+            if c.needsGuest != nil { return ("♥ 희귀 · 손님 전용", Color(hex: 0xE0A3BB), InnInk.wood) }
+            if c.needsSynergy != nil { return ("◆ 희귀 · 시너지", Color(hex: 0xBBA6F2), InnInk.wood) }
+            switch c.grade {
+            case .common: return ("일반 카드", InnInk.rim, InnInk.wood)
+            case .uncommon: return ("고급 카드", Color(hex: 0x8CC58E), InnInk.wood)
+            case .rare: return ("★ 희귀 카드", Color(hex: 0x8DB4E2), InnInk.wood)
+            case .epic: return ("✦ 에픽 카드", Color(hex: 0xF08A4B), InnInk.wood)
+            }
+        }
+        if let relic = ShopData.relic(id) { return ("소품 · " + relic.kind, Color(hex: 0xA3B59A), [Color(hex: 0x313C34), Color(hex: 0x211D26)]) }
+        return ("보상", InnInk.rim, InnInk.wood)
+    }
+
+    var body: some View {
         let info = JourneyState.rewardInfo(id)
-        let k = kind(id)
-        let p = palette(k)
-        let isPicked = picked == id
-        let icon = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id)
-        let guest = ShopData.card(id)?.needsGuest
-        let label = p.label + (ShopData.relic(id).map { " · " + $0.kind } ?? "")
-        let symbol: String = { switch k { case .curse: return "☠ "; case .rare: return "★ "; case .epic: return "✦ "; case .guest: return "♥ "; case .synergy: return "◆ "; default: return "" } }()
-        // 효과 본문에서 대가(저주) 줄을 14pt로 따로 보여 준다.
         let lines = info.text.components(separatedBy: "\n")
-        return Button { picked = id } label: {
-            VStack(spacing: 4) {
-                HStack {
-                    Text(symbol + label).font(.system(size: 12, weight: .heavy)).foregroundColor(p.rim)
-                    Spacer()
-                    if isPicked { Text("✓").font(.system(size: 14, weight: .heavy)).foregroundColor(gold) }
-                }
-                HStack(alignment: .top) {
-                    Spacer(minLength: 0).frame(maxWidth: .infinity)
-                    if let icon { Image(decorative: icon, scale: 1).interpolation(.high).resizable().scaledToFit().frame(width: iconSize, height: iconSize) }
-                    else { ItemGlyph(id: id, size: iconSize) }
-                    ZStack(alignment: .topTrailing) {
-                        Color.clear.frame(maxWidth: .infinity)
-                        if let guest, let pic = InnArt.portrait(guest) {
-                            Image(uiImage: pic).resizable().scaledToFit().frame(width: iconSize * 0.69, height: iconSize)
-                                .padding(2).background(RoundedRectangle(cornerRadius: 6).fill(p.base))
-                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(p.rim, lineWidth: 1))
-                        }
-                    }
-                }
-                Text(info.name).font(.system(size: roomy ? 17 : 15, weight: .bold)).lineLimit(roomy ? 2 : 1).minimumScaleFactor(0.7)
-                VStack(spacing: 2) {
+        let look = self.look
+        let plain = look.rim == InnInk.rim
+        VStack(spacing: 0) {
+            Button(action: onTap) {
+                VStack(spacing: 4) {
+                    Text((selected ? "✓ " : "") + look.label).font(.system(size: 12, weight: plain ? .regular : .bold))
+                        .foregroundColor(selected ? Color(hex: 0xFFDDA0) : (plain ? Color(hex: 0xEBC6A2) : look.rim)).lineLimit(1).minimumScaleFactor(0.8)
+                    art
+                    Text(info.name).font(.system(size: 16, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                     ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
-                        Text(line).font(.system(size: i > 0 ? 14 : 15, weight: .semibold))
-                            .foregroundColor(i > 0 ? Color(hex: 0xFFC1C6) : paper)
-                            .lineLimit(roomy ? 3 : 2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                        Text(line).font(.system(size: i > 0 ? 13 : 14, weight: i > 0 ? .regular : .bold))
+                            .foregroundColor(Color(hex: i > 0 ? 0xFFC4A8 : 0xFFF0D9))
+                            .lineLimit(3).minimumScaleFactor(0.75).multilineTextAlignment(.center)
                     }
+                    Spacer(minLength: 0)
                 }
-                .layoutPriority(-1)
-                Spacer(minLength: 0)
-                Rectangle().fill(p.rim.opacity(0.5)).frame(height: 1)
-                Color.clear.frame(height: 36)
+                .padding(.horizontal, 9).padding(.top, 8).padding(.bottom, 4)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 12).padding(.vertical, roomy ? 12 : 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 7).fill(RadialGradient(colors: [p.glow, p.base], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 190)))
-            .overlay(frameImage(frameName(k)).map { $0.resizable(capInsets: EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10), resizingMode: .stretch).allowsHitTesting(false) })
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(isPicked ? gold : p.rim, lineWidth: isPicked ? 3 : (k == .epic || k == .uncommon ? 1.5 : 0)))
-            .clipShape(RoundedRectangle(cornerRadius: 7))
-            .opacity(picked == nil || isPicked ? 1 : 0.78)
-            .animation(.easeOut(duration: 0.12), value: picked)
-        }
-        .buttonStyle(.plain)
-        .overlay(alignment: .bottom) {
-            Button { detailId = id } label: {
-                Text("상세 ↗").font(.system(size: 14)).frame(maxWidth: .infinity, minHeight: 36)
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(look.label) \(info.name). \(info.text)" + (selected ? " 선택됨" : ""))
+            Rectangle().fill(Color(hex: 0x6B4B44)).frame(height: 1).padding(.horizontal, 7)
+            Button(action: onDetail) {
+                Text("상세 ↗").font(.system(size: 13)).foregroundColor(Color(hex: 0xDEC6AE)).frame(maxWidth: .infinity, minHeight: 40).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).padding(.horizontal, 10).padding(.bottom, 4)
-            .accessibilityLabel("\(info.name) 상세 보기")
+            .buttonStyle(.plain).accessibilityLabel("\(info.name) 상세 보기")
         }
-        .accessibilityLabel("\(label) \(info.name). \(info.text)" + (isPicked ? " 선택됨" : ""))
+        .foregroundColor(InnInk.cream)
+        .modifier(OfferFrame(selected: selected, fill: look.fill, rim: look.rim))
+        .opacity(dimmed ? 0.8 : 1)
+        .animation(.easeOut(duration: 0.12), value: selected)
+    }
+
+    /// The picture on its lit tile; a card made for one guest shows that guest beside it.
+    private var art: some View {
+        let size = max(40, min(66, height * 0.27))
+        return HStack(spacing: 6) {
+            ZStack {
+                if let img = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id) {
+                    Image(decorative: img, scale: 1).interpolation(.high).resizable().scaledToFit().padding(4)
+                } else { ItemGlyph(id: id, size: size * 0.8, tile: false) }
+            }
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: 9).fill(RadialGradient(colors: [Color(hex: 0x594033), Color(hex: 0x221920)], center: UnitPoint(x: 0.5, y: 0.65), startRadius: 0, endRadius: size * 0.7)))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color(hex: 0x84604B), lineWidth: 1))
+            if let guest = ShopData.card(id)?.needsGuest, let pic = InnArt.portrait(guest) {
+                Image(uiImage: pic).resizable().scaledToFill().frame(width: size * 0.69, height: size)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(hex: 0xE0A3BB), lineWidth: 1))
+            }
+        }
+    }
+}
+
+/// Full text of a card or relic.
+struct OfferDetail: View {
+    let id: String
+    let close: () -> Void
+    var body: some View {
+        let info = JourneyState.rewardInfo(id)
+        InnNote(title: info.name, close: close) {
+            ForEach(Array(info.text.components(separatedBy: "\n").enumerated()), id: \.offset) { i, line in
+                Text(line).font(.system(size: 16)).foregroundColor(Color(hex: i > 0 ? 0xFFC4A8 : 0xFFF0D9)).fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 
@@ -378,6 +292,7 @@ struct RewardScreen: View {
 struct ItemGlyph: View {
     let id: String
     let size: CGFloat
+    var tile = true          // false where the caller already draws the tile
     private var symbol: String {
         switch id {
         case "s_attack": return "flame.fill"
@@ -400,8 +315,8 @@ struct ItemGlyph: View {
     }
     var body: some View {
         Image(systemName: symbol).resizable().scaledToFit().padding(size * 0.2)
-            .foregroundColor(Color(hex: 0xE6BD78)).frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: 0x201720)))
+            .foregroundColor(Color(hex: symbol == "cross.fill" ? 0xA6C69A : 0xE6BD78)).frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: 0x201720)).opacity(tile ? 1 : 0))
     }
 }
 
@@ -517,74 +432,5 @@ struct BondLine: View {
 extension Color {
     init(hex: UInt32) {
         self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
-    }
-}
-
-/// 첫밤 소품 단계용 카드. docs/selection-preview/rewards.html 의 `.offer` 구조:
-/// 선택 영역(종류·아이콘·이름·효과) + 분리된 `상세 ↗` 영역. 폭은 목록 폭에서 받는다.
-struct RelicChoiceCard: View {
-    let id: String
-    let width: CGFloat
-    let selected: Bool
-    let anySelected: Bool
-    let onTap: () -> Void
-    @State private var showDetail = false
-
-    private let paper = Color(red: 0.96, green: 0.91, blue: 0.84)
-    private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
-
-    private var frame: Image? {
-        guard let cg = PixelArt.cgImage("frame_rare") else { return nil }
-        let ui = UIImage(cgImage: cg, scale: 3, orientation: .up)
-            .resizableImage(withCapInsets: UIEdgeInsets(top: 10, left: 10, bottom: 10, right: 10), resizingMode: .stretch)
-        return Image(uiImage: ui)
-    }
-
-    var body: some View {
-        let r = ShopData.relic(id)
-        let tint: [Color] = selected ? [Color(hex: 0x50362E), Color(hex: 0x2B2029)] : [Color(hex: 0x313C34), Color(hex: 0x211D26)]
-        VStack(spacing: 0) {
-            Button(action: onTap) {
-                VStack(spacing: 4) {
-                    Text((selected ? "✓ " : "") + "소품").font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(selected ? Color(hex: 0xFFDDA0) : Color(hex: 0xEBC6A2))
-                    ZStack {
-                        if let img = PixelArt.cgImage("relic_" + id) {
-                            Image(decorative: img, scale: 1).interpolation(.high).resizable().scaledToFit().padding(4)
-                        }
-                    }
-                    .frame(minWidth: 36, maxWidth: 66, minHeight: 36, maxHeight: 66)
-                    .aspectRatio(1, contentMode: .fit)
-                    .background(RoundedRectangle(cornerRadius: 9).fill(RadialGradient(colors: [Color(hex: 0x594033), Color(hex: 0x221920)], center: UnitPoint(x: 0.5, y: 0.65), startRadius: 0, endRadius: 46)))
-                    .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(hex: 0x84604B), lineWidth: 1))
-                    Text(r?.name ?? id).font(.system(size: 17, weight: .bold)).multilineTextAlignment(.center)
-                        .lineLimit(2).minimumScaleFactor(0.7)
-                    Text(r?.text ?? "").font(.system(size: 14, weight: .bold)).foregroundColor(Color(hex: 0xFFF0D9))
-                        .multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.6)
-                        .layoutPriority(-1)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 10).padding(.top, 9).padding(.bottom, 6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            Rectangle().fill(Color(hex: 0x6B4B44)).frame(height: 1).padding(.horizontal, 7)
-            Button { showDetail = true } label: {
-                Text("상세 ↗").font(.system(size: 14)).foregroundColor(Color(hex: 0xDBC3AE))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(r?.name ?? id) 상세 보기")
-        }
-        .frame(width: width).frame(maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: tint, startPoint: .topLeading, endPoint: .bottomTrailing)))
-        .overlay(frame.map { $0.resizable(capInsets: EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10), resizingMode: .stretch).allowsHitTesting(false) })
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(gold, lineWidth: selected ? 2 : 0).allowsHitTesting(false))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .opacity(!anySelected || selected ? 1 : 0.85)
-        .animation(.easeOut(duration: 0.12), value: selected)
-        .alert(r?.name ?? id, isPresented: $showDetail) { Button("닫기", role: .cancel) {} } message: { Text(r?.text ?? "") }
-        .accessibilityElement(children: .contain)
     }
 }
