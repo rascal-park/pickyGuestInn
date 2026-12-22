@@ -18,7 +18,7 @@
 | [36_UPDATE_ROADMAP.md](36_UPDATE_ROADMAP.md) | **출시 이후 업데이트**: 손님 30명, 시너지 6종 (출시 범위 아님) | 전원 |
 | [33_GPT_REQUEST_COMBAT_REWORK.md](33_GPT_REQUEST_COMBAT_REWORK.md) | **GPT 작업 요청서**: 스킬 이펙트, 체력·마나 바, 추가 작업 | GPT, 대표 |
 | [39_PLAYTEST_REWORK.md](39_PLAYTEST_REWORK.md) | **플레이 의견 개편안**: 등불, 방명록·관찰일지, 카드 4등급, 소품, 배웅, 루미에 시너지 2개 (승인, 코드 반영) | 전원 |
-| [40_SKIN_SHOP_PLAN.md](40_SKIN_SHOP_PLAN.md) | **스킨샵 구성안**: 파는 곳 비교, 화면, 가격, 정할 것 (승인 대기) | 대표, 전원 |
+| [40_SKIN_SHOP_PLAN.md](40_SKIN_SHOP_PLAN.md) | **스킨샵 구성안**: 파는 곳 비교, 화면, 가격, 정할 것 (출시 직전 단계로 미룸) | 대표, 전원 |
 | [37_GPT_REQUEST_GUEST_REDRAW.md](37_GPT_REQUEST_GUEST_REDRAW.md) | **GPT 작업 요청서**: 음유시인·배달부·도공·뱃사공 도트 다시 그리기 | GPT, 대표 |
 | [34_DESIGN_ASSET_AUDIT.md](34_DESIGN_ASSET_AUDIT.md) | GPT의 에셋 정리 인계와 Claude 처리 결과 | GPT, 개발 |
 | [35_RELEASE_CONTENT_LIST.md](35_RELEASE_CONTENT_LIST.md) | **출시 콘텐츠 목록**: 카드·소품·선택지 ID, 쓸 그림과 새로 그릴 그림, 문 규격 | 전원 |
