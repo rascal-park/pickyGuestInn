@@ -1,0 +1,6 @@
+.attack-board { border-collapse: collapse; color: #f8e8cc; width: min(100%, 430px); background: #251b18; border: 1px solid #72543d }
+.attack-board th, .attack-board td { border-bottom: 1px solid #51392e; text-align: center; padding: 6px; font-size: 12px }
+.attack-board tbody th { text-align: left; padding-left: 10px }
+.attack-board span { display: block; color: #dfc5a8; line-height: 1.25 }
+.attack-board .sample { width: 48px; height: 24px; margin: auto; image-rendering: pixelated; background: var(--sheet) -96px center / 288px auto no-repeat }
+.attack-board .sample.hit { height: 48px }

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전투 HUD · Inn the Night</title>
+<link rel="stylesheet" href="hud.css">
+<script defer src="hud.js"></script>
+</head>
+<body>
+<main>
+  <h1>전투 HUD</h1>
+  <div class="controls">
+    <label for="scenario">전투 상황</label>
+    <select id="scenario">
+      <option value="dawn">새벽 문 수호자 · 2페이즈</option>
+      <option value="ward">방벽 유지 · 방 보스</option>
+      <option value="broken">방벽 파괴 · 마지막 페이즈</option>
+      <option value="first">첫날 밤 · 빈자리</option>
+    </select>
+    <button id="mana" type="button">마나 완충 재생</button>
+    <button id="speed" type="button" aria-pressed="false">2배속</button>
+    <button id="monochrome" type="button" aria-pressed="false">흑백</button>
+    <button id="large" type="button" aria-pressed="false">큰 글자</button>
+    <button id="still" type="button" aria-pressed="false">동작 줄이기</button>
+    <output id="feedback" class="sr-only" aria-live="polite"></output>
+  </div>
+  <figure><figcaption>소형 iPhone 가로 · 667 × 375</figcaption><div class="viewport"><section class="screen compact" aria-label="667 × 375 전투 HUD"></section></div></figure>
+  <figure><figcaption>노치 iPhone 가로 · 844 × 390</figcaption><div class="viewport"><section class="screen wide" aria-label="844 × 390 전투 HUD"></section></div></figure>
+  <aside aria-labelledby="legend-title"><h2 id="legend-title">상태 아이콘 · 16×16</h2><ul id="legend"></ul></aside>
+</main>
+</body>
+</html>

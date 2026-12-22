@@ -30,6 +30,17 @@ Inn the Night iOS 첫 출시 작업표입니다. 완료 기준은 검수 계획�
 
 첫 점검의 재현 경로, 현재 코드에서 확인한 동작, 방문 레이아웃은 [현행 UI/UX 점검표](GPT_CURRENT_UX_AUDIT.md)에 기록합니다. 개발 연계는 방문 분기·전환, 확정 상태, 재현용 빌드와 로그, 성능·저장 구현을 기준으로 맞춥니다.
 
+### 전투 아트 진행
+
+| 작업 | 상태 | 다음 확인 |
+|---|---|---|
+| G-05 전투 HUD | 대표 승인 | Claude 앱 연동, 실기기 확인 |
+| G-06·G-07 재단사·용 스킬 | 대표 승인 · [확정 에셋과 적용 타이밍](battle-preview/SKILL_SAMPLES_HANDOFF.md) | Claude 앱 연동, 2배속과 실제 판정 동기화, 첫 플레이 검수 |
+| 시너지 4종 아이콘 | 대표 승인 · [12개 확정 아이콘과 적용 규격](battle-preview/SYNERGY_ICONS_HANDOFF.md) | Claude 연동 |
+| 손님 평타 | [재단사·용 평타 확정](battle-preview/BASIC_ATTACKS_HANDOFF.md) · [원거리 손님 7명 시안](battle-preview/ranged-attacks.html) | 재단사·용 Claude 연동, 원거리 7명 대표 검토 |
+| G-08 나머지 손님 스킬 | 제작·검수 대상 | 루미에 앞·뒷열과 나머지 손님, 인연이 열린 변형까지 [docs/33](33_GPT_REQUEST_COMBAT_REWORK.md) 기준 확인 |
+| 원거리 몬스터 투사체 | 손님 평타와 별도 작업 | [docs/33](33_GPT_REQUEST_COMBAT_REWORK.md)와 출시 총괄 계획 6번 작업 |
+
 ### 12밤 새벽 문 수호자 · 전환 연출 명세
 
 [보스 규칙](16_BOSS_ELITE_RULES.md)과 [대사 원문](19_BACKSTORY_ORIGINAL_OWNER.md)을 기준으로 합니다. 입장 안내는 `졸개 소환 → 동료 봉인 → 새벽 재촉`이며, 봉인 대상은 전투에서 실제로 걸린 칸에 표시합니다.
