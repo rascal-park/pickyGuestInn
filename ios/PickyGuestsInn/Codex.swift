@@ -67,7 +67,7 @@ private struct PageTabs<T: Hashable>: View {
     var body: some View {
         HStack(spacing: 4 * unit) {
             ForEach(items, id: \.0) { item in
-                Button { open = item.0; InnHaptic.fire(.select) } label: {
+                Button { open = item.0; InnHaptic.fire(.select); InnSound.play("page", volume: 0.6) } label: {
                     VStack(spacing: 1 * unit) {
                         Text(item.1).inkText(11 * unit, bold: true, color: innInk.opacity(open == item.0 ? 1 : 0.5))
                         Rectangle().fill(open == item.0 ? innRedInk : Color.clear).frame(height: 1.5 * unit)
@@ -160,7 +160,7 @@ struct GuestbookScreen: View {
                 ForEach(pageGuests) { entry in
                     let known = met.contains(entry.id)
                     Button {
-                        if known { selected = entry; InnHaptic.fire(.select) }
+                        if known { selected = entry; InnHaptic.fire(.select); InnSound.play("page", volume: 0.6) }
                     } label: {
                         HStack(spacing: 8 * unit) {
                             Slot(found: known, chosen: selected.id == entry.id, size: size) {
@@ -202,7 +202,7 @@ struct GuestbookScreen: View {
 
     private func pageButton(_ label: String, enabled: Bool, unit: CGFloat, action: @escaping () -> Void) -> some View {
         Button {
-            InnHaptic.fire(.select)
+            InnHaptic.fire(.select); InnSound.play("page", volume: 0.6)
             action()
         } label: {
             Text(label).inkText(13 * unit, bold: true, color: innInk.opacity(enabled ? 0.9 : 0.25))
@@ -456,7 +456,7 @@ struct BestiaryScreen: View {
     private func turn(_ step: Int) {
         roomIndex = min(max(roomIndex + step, 0), roomCount - 1)
         selected = room.foes.first { seen.contains($0.id) } ?? room.foes[0]
-        InnHaptic.fire(.select)
+        InnHaptic.fire(.select); InnSound.play("page", volume: 0.6)
     }
 
     private func leftPage(_ unit: CGFloat) -> some View {
@@ -477,7 +477,7 @@ struct BestiaryScreen: View {
                     let known = seen.contains(entry.id)
                     Button {
                         selected = entry
-                        InnHaptic.fire(.select)
+                        InnHaptic.fire(.select); InnSound.play("page", volume: 0.6)
                     } label: {
                         Slot(found: known, chosen: selected.id == entry.id, size: size) {
                             CutSprite(id: entry.id, height: size * (entry.role == "보스" ? 0.82 : 0.6), silhouette: !known)

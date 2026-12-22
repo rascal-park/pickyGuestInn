@@ -26,6 +26,9 @@ enum InnSound {
 
     private static let musicVolume: Float = 0.5
     private static var pools: [String: [AVAudioPlayer]] = [:]
+    #if INN_TEST
+    static let logging = ProcessInfo.processInfo.arguments.contains("-soundlog")       // one line per sound
+    #endif
     private static var lastPlayed: [String: TimeInterval] = [:]
     private static var musicPlayer: AVAudioPlayer?
     private static var track: Track?
@@ -65,6 +68,9 @@ enum InnSound {
         let now = ProcessInfo.processInfo.systemUptime
         if let last = lastPlayed[file], now - last < 0.06 { return }
         lastPlayed[file] = now
+        #if INN_TEST
+        if logging { print("[sound] play " + file) }
+        #endif
         var pool = pools[file] ?? []
         if let idle = pool.first(where: { !$0.isPlaying }) {
             idle.volume = volume * sfxGain
@@ -72,7 +78,13 @@ enum InnSound {
             idle.play()
             return
         }
-        guard pool.count < 4, let url = url(file), let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        guard pool.count < 4 else { return }
+        guard let url = url(file), let player = try? AVAudioPlayer(contentsOf: url) else {
+            #if INN_TEST
+            print("[sound] missing \(file)")
+            #endif
+            return
+        }
         player.volume = volume * sfxGain
         player.play()
         pool.append(player)
@@ -164,7 +176,7 @@ enum FightSound {
     private static let most = 5, step = 0.05, wait = 0.1, same = 0.22, hushTime = 0.45, hushTo: Float = 0.35
     /// Every monster attack lands this far into its file.
     static let biteHit: TimeInterval = 0.18
-    /// Bosses have no voice of their own yet: the family's, slower and deeper.
+    /// Bosses enter and strike with a voice of their own; they fall with the family's, slower and deeper.
     private static let kin = ["slime_king": "slime_warrior", "skeleton_captain": "skeleton", "ant_queen": "ant_soldier", "wolf_alpha": "wolf", "mushroom_lord": "mushroom",
                               "orc_chief": "orc_warrior", "nol_captain": "nol_soldier", "clock_keeper": "gear_knight", "dragon_king": "dragon_black",
                               "abyss_being": "tentacle", "dawn_guardian": "shade"]
@@ -185,7 +197,6 @@ enum FightSound {
     private static var last: [String: TimeInterval] = [:]
     private static var front: TimeInterval = 0, hush: TimeInterval = 0, boom: TimeInterval = 0
     #if INN_TEST
-    private static let logging = ProcessInfo.processInfo.arguments.contains("-soundlog")       // one line per sound
     private static var asked: [String: Int] = [:], heard: [String: Int] = [:], missing: Set<String> = [], peak = 0
     /// One line per fight: how many sounds were asked for, how many were let through.
     static func report() {
@@ -203,8 +214,12 @@ enum FightSound {
     /// Reads the sounds of a fight ahead of time, away from the main thread.
     static func prepare(guests: [String], foes: [String]) {
         guard InnSound.effectsOn else { return }
-        let names = guests.flatMap { g in ["swing", "land", "cast", "burst"].map { "sfx_\($0)_\(g)" } + ["sfx_ouch_" + (g.hasPrefix("innkeeper") ? "innkeeper" : g)] }
-            + foes.flatMap { f in ["bite", "down"].map { "sfx_\($0)_\(kin[f] ?? f)" } }
+        var names: [String] = []
+        for g in guests {
+            names += ["swing", "land", "cast", "burst"].map { "sfx_\($0)_\(g)" }
+            names.append("sfx_ouch_" + (g.hasPrefix("innkeeper") ? "innkeeper" : g))
+        }
+        for f in foes { names += ["sfx_bite_" + f, "sfx_down_" + (kin[f] ?? f)] }
         let need = Set(names).filter { buffers[$0] == nil }
         DispatchQueue.global(qos: .userInitiated).async {
             let ready = need.compactMap { n in load(n).map { (n, $0) } }
@@ -221,6 +236,21 @@ enum FightSound {
         return engine.isRunning
     }
 
+    private static var quiet: TimeInterval = 0
+    /// Small signs of the fight: a ward, a heal, a dodge. They come at most once per `gap`, and stay out when the fight is loud.
+    /// `major` ones (a wish, a boss, a synergy) are always heard and keep the small ones away for a moment.
+    static func cue(_ name: String, volume: Float, gap: TimeInterval = 0.5, major: Bool = false) {
+        let now = ProcessInfo.processInfo.systemUptime
+        if let l = last[name], now - l < gap { return }
+        if !major, now < quiet || channels.filter({ $0.start <= now && $0.end > now }).count >= 4 { return }
+        last[name] = now
+        if major { quiet = now + 0.5 }
+        #if INN_TEST
+        if InnSound.logging { print(String(format: "[sound] %.3f cue %@", now, name)) }
+        #endif
+        InnSound.play(name, volume: volume * (now < hush && !major ? 0.5 : 1))
+    }
+
     /// Outside a fight nothing runs.
     static func rest() { if engine.isRunning { channels.forEach { $0.player.stop(); $0.end = 0 }; engine.pause() } }
 
@@ -228,7 +258,7 @@ enum FightSound {
     /// `rate`: speed and pitch, on top of the small change every blow gets.
     static func play(_ kind: Kind, _ id: String, lead: TimeInterval? = nil, rate: Float = 1, file name: Kind? = nil) {
         guard InnSound.effectsOn, InnSound.sfxGain > 0 else { return }
-        let relative = kin[id], file = "sfx_\((name ?? kind).rawValue)_\(relative ?? id)"
+        let boss = kin[id], relative = kind == .down ? boss : nil, file = "sfx_\((name ?? kind).rawValue)_\(relative ?? id)"
         #if INN_TEST
         asked[kind.rawValue, default: 0] += 1
         #endif
@@ -240,7 +270,7 @@ enum FightSound {
         }
         buffers[file] = whole
         let now = ProcessInfo.processInfo.systemUptime, foe = kind == .bite || kind == .down, big = kind.rank >= 3
-        var t = now, gain = kind.gain
+        var t = now, gain = kind.gain * (kind == .bite && boss != nil ? 1.4 : 1)
         let busy = channels.filter { $0.start <= t && $0.end > t }
         if kind.rank == 1, let l = last[file], now - l < same { return }                    // one pack, one voice
         if kind == .swing, busy.count >= 3 || now < hush { return }                         // the hit matters, not the swing
@@ -267,7 +297,7 @@ enum FightSound {
         c.rank = kind.rank; c.start = t; c.end = t + (length - skip) / Double(speed) * 0.7; c.gain = min(1, gain * InnSound.sfxGain * 1.4); c.use += 1
         #if INN_TEST
         heard[kind.rawValue, default: 0] += 1; peak = max(peak, channels.filter { $0.start <= t && $0.end > t }.count)
-        if logging { print(String(format: "[sound] %.3f %@ skip %.2f length %.2f", t, file, skip, length)) }
+        if InnSound.logging { print(String(format: "[sound] %.3f %@ skip %.2f length %.2f", t, file, skip, length)) }
         #endif
         let use = c.use
         let begin = {

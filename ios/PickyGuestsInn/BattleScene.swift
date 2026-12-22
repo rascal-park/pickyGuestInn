@@ -561,9 +561,12 @@ final class BattleScene: SKScene, ObservableObject {
         if has(.wall, 2), let a = allies.first(where: { $0.alive && $0.themes.contains(.wall) }) { synFx("bastion", at: a, name: InnTheme.wall.name) }
         if has(.warm, 2), let a = allies.first(where: { $0.alive && $0.themes.contains(.warm) }) { synFx("warmth", at: a, name: InnTheme.warm.name) }
         if rules.contains("cc_hush") { for f in foes where f.alive { f.cd += 2 } }   // 느린 발소리
-        if boss { banner((Self.specs[ids.first ?? ""]?.name ?? "보스") + " 등장!") ; shake(6); InnSound.play("boss_roar"); InnHaptic.fire(.boss)
+        if boss { banner((Self.specs[ids.first ?? ""]?.name ?? "보스") + " 등장!") ; shake(6); FightSound.cue("boss_" + (ids.first ?? ""), volume: 0.95, major: true); InnHaptic.fire(.boss)
             if ids.first == "dawn_guardian" { say("open") } else { talkSoon("fight.boss", chance: 0.5) } }
-        else if wave == 0 { banner(encounter.intro); talkSoon("fight", chance: 0.35) }
+        else {
+            FightSound.cue("wave_in", volume: 0.5)
+            if wave == 0 { banner(encounter.intro); talkSoon("fight", chance: 0.35) }
+        }
     }
 
     /// Red-door elite: hp x2.5, attack x1.3 (in `strike`), 25% bigger, red tint, one ability (docs/16 #1).
@@ -575,7 +578,7 @@ final class BattleScene: SKScene, ObservableObject {
         u.eliteT = ability == "charge" ? 10 : 15
         if ability == "barrier" { u.shield = 40 }
         let names = ["barrier": "방벽", "charge": "돌진", "summon": "소환", "rage": "격노"]
-        InnSound.play("elite"); InnHaptic.fire(.elite); banner("정예 " + u.spec.name + " · " + (names[ability] ?? ""))
+        FightSound.cue("elite", volume: 0.8, major: true); InnHaptic.fire(.elite); banner("정예 " + u.spec.name + " · " + (names[ability] ?? ""))
         shake(4)
     }
 
@@ -692,7 +695,7 @@ final class BattleScene: SKScene, ObservableObject {
         u.busy = max(u.busy, 0.3)
         switch m.mark {
         case .hit:
-            FightSound.play(.bite, u.spec.id, lead: 0)
+            FightSound.play(.bite, u.spec.id, lead: 0, rate: m.isHeavy ? 0.88 : 1)
             shake(m.isHeavy ? 6 : 4)
             if m.isHeavy { InnHaptic.fire(.elite) }
             let boost = encounter.foeAtk * (u.spec.isBoss ? encounter.bossAtk : 1) * (u.elite != nil ? 1.3 : 1)
@@ -950,12 +953,13 @@ final class BattleScene: SKScene, ObservableObject {
         }
         if rules.contains("k_bell") {                                           // 놋쇠 종: every 25s all foes stunned 1s
             bellT -= dt
-            if bellT <= 0 { bellT = 25; for f in foes where f.alive { f.busy = max(f.busy, 1); f.pending = nil }; notice("k_bell", "놋쇠 종 · 적 1초 기절"); InnSound.play("phase", volume: 0.3) }
+            if bellT <= 0 { bellT = 25; for f in foes where f.alive { f.busy = max(f.busy, 1); f.pending = nil }; notice("k_bell", "놋쇠 종 · 적 1초 기절") }
         }
         moveBolts(dt)
         allies.forEach { $0.refreshBars() }; foes.forEach { $0.refreshBars() }
         // wave logic
         if foes.allSatisfy({ !$0.alive }) {
+            if waveGap == 0, wave + 1 < encounter.waves.count { FightSound.cue("wave_clear", volume: 0.6, major: true) }
             waveGap += dt
             if waveGap > 1.0 {
                 waveGap = 0; wave += 1
@@ -1047,7 +1051,9 @@ final class BattleScene: SKScene, ObservableObject {
     }
     private func gain(_ u: Unit, _ amount: CGFloat) {
         guard u.alive, u.manaMax > 0 else { return }
-        u.mana = min(u.manaMax, u.mana + amount)
+        let before = u.mana
+        u.mana = min(u.manaMax, before + amount)
+        if u.side == .ally, before < u.manaMax, u.mana >= u.manaMax { FightSound.cue("mana", volume: 0.35, gap: 0.4) }
     }
 
     private func guest(_ id: String) -> Unit? { allies.first { $0.spec.id == id } }     // fallen guests too
@@ -1062,7 +1068,7 @@ final class BattleScene: SKScene, ObservableObject {
         guard now >= goal else { return }
         u.hoped = true; hopesMet.insert(id)
         if rules.contains("e_promise") { u.wishReady = true }       // 이른 약속
-        pop("작은 소망 · 스킬 +30%", at: u, .systemYellow)
+        pop("작은 소망 · 스킬 +30%", at: u, .systemYellow); FightSound.cue("hope", volume: 0.65, major: true)
         if u.alive { bondMotif(u) }
     }
 
@@ -1075,7 +1081,7 @@ final class BattleScene: SKScene, ObservableObject {
         guard !atEnd else { return }                 // at the end the result banner is up; the reward screen names the guest
         banner(u.spec.name + "의 소원이 이루어졌다")
         run(.sequence([.wait(forDuration: 0.9), .run { [weak self, weak u] in self?.talk(u, "fight.wish", chance: 1, always: true) }]), withKey: "talk")
-        InnSound.play("skill_innkeeper", volume: 0.75); InnHaptic.fire(.phase)
+        FightSound.cue("wish", volume: 0.9, major: true); InnHaptic.fire(.phase)
     }
 
     /// Scenes that are judged when the fight is won.
@@ -1161,13 +1167,13 @@ final class BattleScene: SKScene, ObservableObject {
         guard f.alive else { return }
         f.burn = max(f.burn, time + (has(.ember, 2) ? 2 : 0))
         if f.burnTick <= 0 { f.burnTick = 1 }
-        if f.embers == nil { dragonEmbers(on: f) }
+        if f.embers == nil { dragonEmbers(on: f); FightSound.cue("ignite", volume: 0.4, gap: 0.6) }
     }
     private func ward(_ u: Unit, _ amount: CGFloat) {
         guard u.alive else { return }
         let v = amount * (has(.wall, 2) ? 1.25 : 1)
         u.shield += v
-        pop("방벽 +\(Int(v.rounded()))", at: u, .cyan)
+        pop("방벽 +\(Int(v.rounded()))", at: u, .cyan); FightSound.cue("ward", volume: 0.45, gap: 0.6)
     }
     /// Healing. `from` gets the 소망 progress. With 온기 3 the overflow becomes a ward (up to 25% of max HP).
     private func restore(_ u: Unit, _ amount: CGFloat, from: Unit?) {
@@ -1185,7 +1191,7 @@ final class BattleScene: SKScene, ObservableObject {
         guard healed > 0 else { return }
         if rules.contains("cc_aftercare") { u.softUntil = clock + 3 }
         if rules.contains("k_lamp"), !lamping, let mate = partners(of: u).first(where: { $0.alive }) { lamping = true; restore(mate, amount * 0.5, from: nil); lamping = false }
-        if healed >= 1 { pop("+\(Int(healed.rounded()))", at: u, .green) }
+        if healed >= 1 { pop("+\(Int(healed.rounded()))", at: u, .green); FightSound.cue("heal", volume: 0.4, gap: 1.2) }
     }
     private func weakest(_ n: Int) -> [Unit] {
         let live = allies.filter { $0.alive }.sorted { $0.hp / $0.maxHp < $1.hp / $1.maxHp }
@@ -1635,7 +1641,7 @@ final class BattleScene: SKScene, ObservableObject {
         #if INN_TEST
         FightSound.report()
         #endif
-        InnSound.play(win ? "victory" : "defeat"); InnHaptic.fire(win ? .win : .lose)
+        InnSound.play(win ? (foes.contains { $0.spec.isBoss } ? "boss_down" : "win") : "fail", volume: 0.95); InnHaptic.fire(win ? .win : .lose)
         var left: [String: CGFloat] = [:]
         for a in allies { left[a.spec.id] = a.alive ? max(0.05, a.hp / a.maxHp) : 0 }
         onFinish?(win, left, hopesMet, wishesMet, hopeProgress)
@@ -1840,7 +1846,7 @@ final class BattleScene: SKScene, ObservableObject {
         clearWarning(u); u.queue = []; u.turn = 0
         u.immuneUntil = clock + 1.5; u.busy = 1.5; u.pending = nil
         if rules.contains("k_knob") { for a in allies where a.alive { ward(a, a.maxHp * 0.1); gain(a, 20) }; notice("k_knob", "튼튼한 문고리 · 전원 방벽") }
-        shake(8); InnSound.play("phase"); InnHaptic.fire(.phase)
+        shake(8); FightSound.cue("boss_" + u.spec.id, volume: 0.85, major: true); InnHaptic.fire(.phase)
     }
     private func phaseShow(_ u: Unit, pose: String, title: String) {
         let dawn = u.spec.id == "dawn_guardian"
@@ -2071,7 +2077,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     // MARK: synergy fx (assets/fx/synergy.md: 6 cuts of 128px, 75ms each, drawn behind HP bars)
     private func synFx(_ id: String, at u: Unit, name: String) {
-        flash(name)
+        flash(name); FightSound.cue("synergy", volume: 0.5, gap: 1.2)
         guard let sheet = InnArt.image("fx_synergy_" + id)?.cgImage else { return }
         let n = max(1, sheet.width / 128)
         let cuts = (0..<n).compactMap { InnArt.texture("fx_synergy_" + id, crop: CGRect(x: $0 * 128, y: 0, width: 128, height: sheet.height)) }
@@ -2113,7 +2119,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     // MARK: synergy helpers
     private func shieldBroke(_ u: Unit) {
-        u.shieldBrokeUntil = clock + 1.2
+        u.shieldBrokeUntil = clock + 1.2; FightSound.cue("ward_break", volume: 0.5)
         if let s = u.stitch {                       // only a ward that 재단사 sewed comes apart in threads
             s.removeFromParent(); u.stitch = nil
             sheetFx("fx_skill_tailor_break", size: CGSize(width: 34, height: 34), at: CGPoint(x: u.x, y: u.y + u.spec.top * 0.25), z: u.node.zPosition + 0.5, duration: 0.44)
@@ -2131,7 +2137,7 @@ final class BattleScene: SKScene, ObservableObject {
         guard u.dodges > 0 else { return false }
         u.dodges -= 1
         if u.spec.id == "rabbit" { tonight.dodged += 1 }
-        pop("회피", at: u, .white); footFx("fx_rabbit_step", CGSize(width: 48, height: 40), on: u)
+        pop("회피", at: u, .white); FightSound.cue("dodge", volume: 0.5, gap: 0.2); footFx("fx_rabbit_step", CGSize(width: 48, height: 40), on: u)
         return true
     }
 
@@ -2179,7 +2185,7 @@ final class BattleScene: SKScene, ObservableObject {
         u.overhead?.isHidden = true; u.swingAt = nil; u.dashTo = nil; u.shadow?.position.y = 0      // falls where it stands
         setPose(u, "down")
         u.node.zPosition = 0
-        if u.side == .foe { FightSound.play(.down, u.spec.id) }
+        if u.side == .foe { FightSound.play(.down, u.spec.id) } else { FightSound.cue("fallen", volume: 0.75, gap: 0.2, major: true) }
         if u.spec.isBoss { shake(8) }
         u.node.run(.sequence([.wait(forDuration: 1.1), .fadeOut(withDuration: 0.5), .removeFromParent()]))
     }
@@ -2277,7 +2283,7 @@ final class BattleScene: SKScene, ObservableObject {
     private var showing: [Bool: SKNode] = [:], waiting: [Bool: [News]] = [:]       // key: true = small item
 
     private func banner(_ text: String) { announce(News(text: text, icon: nil), item: false) }
-    private func notice(_ relic: String, _ text: String) { announce(News(text: text, icon: "relic_" + relic), item: true) }
+    private func notice(_ relic: String, _ text: String) { announce(News(text: text, icon: "relic_" + relic), item: true); FightSound.cue("item", volume: 0.45) }
 
     private func announce(_ news: News, item: Bool) {
         guard showing[item] != nil else { show(news, item: item); return }

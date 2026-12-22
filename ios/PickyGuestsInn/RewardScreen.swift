@@ -44,6 +44,11 @@ struct RewardScreen: View {
         return !ids.isEmpty && ids.allSatisfy { ShopData.relic($0) != nil }
     }
 
+    private func epicSound() {
+        guard journey.rewardOptions.contains(where: { ShopData.card($0)?.grade == .epic }) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { InnSound.play("epic", volume: 0.8) }
+    }
+
     var body: some View {
         ZStack {
             InnBackdrop(kind: .counter)
@@ -61,7 +66,10 @@ struct RewardScreen: View {
             if showOwned { OwnedItemsPanel(journey: journey) { showOwned = false } }
         }
         .foregroundColor(paper)
+        .onChange(of: picked) { p in if p != nil { InnSound.play("card", volume: 0.6) } }
+        .onChange(of: journey.rewardOptions) { _ in epicSound() }
         .onAppear {
+            epicSound()
             switch TestMode.shotPanel {      // screen captures only
             case "picked": picked = journey.rewardOptions.first
             case "detail": detailId = journey.rewardOptions.first
@@ -173,8 +181,8 @@ struct RewardScreen: View {
             Spacer(minLength: 4)
             Text(previewText).font(.system(size: 13)).foregroundColor(paper).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
             Spacer(minLength: 4)
-            InnButton(title: picked.map { "\(JourneyState.rewardInfo($0).name) 선택" } ?? "선택 확정", kind: .primary, enabled: picked != nil) {
-                if let id = picked { picked = nil; journey.pickReward(id) }
+            InnButton(title: picked.map { "\(JourneyState.rewardInfo($0).name) 선택" } ?? "선택 확정", kind: .primary, enabled: picked != nil, sound: nil) {
+                if let id = picked { picked = nil; InnSound.play("choice", volume: 0.7); journey.pickReward(id) }
             }
         }
         .padding(.horizontal, 18).frame(height: 52)
