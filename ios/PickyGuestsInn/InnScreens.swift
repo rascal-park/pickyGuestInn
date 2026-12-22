@@ -121,10 +121,12 @@ struct InnButton: View {
     let title: String
     var kind: Kind = .normal
     var enabled = true
+    /// nil when the action itself makes the sound.
+    var sound: String? = "tap"
     let action: () -> Void
     enum Kind { case normal, primary }
     var body: some View {
-        Button(action: action) {
+        Button { if let sound { InnSound.play(sound, volume: 0.6) }; action() } label: {
             Text(title).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75).foregroundColor(ink).padding(.horizontal, 12)
                 .frame(minWidth: 72, minHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 6).fill(fill))
@@ -157,9 +159,9 @@ struct InnRecruitScreen: View {
         }, mid: {
             Text(statusText).font(.system(size: 13)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
         }, right: {
-            InnButton(title: confirmTitle, kind: .primary, enabled: canConfirm, action: confirm)
+            InnButton(title: confirmTitle, kind: .primary, enabled: canConfirm, sound: nil, action: confirm)
         })
-        .onChange(of: picked) { _ in leaving = nil }
+        .onChange(of: picked) { p in leaving = nil; if p != nil { InnSound.play("card", volume: 0.6) } }
         .overlay { if let d = detailId { InnCandidateDetail(id: d, since: journey.night + 1) { detailId = nil } } }
         .onAppear { if TestMode.shotPanel == "detail" { detailId = journey.visitors.first } }
     }
@@ -187,6 +189,7 @@ struct InnRecruitScreen: View {
 
     private func confirm() {
         guard let id = picked else { return }
+        InnSound.play(full && sendsOff ? "farewell" : "join", volume: 0.8)
         if full, let i = leaving { journey.accept(id); journey.replace(at: i) } else if !full { journey.accept(id) }
         // 영입은 1회에 딱 1명: 나머지 후보는 떠난다 (재방문 금지 목록에는 넣지 않음).
         journey.visitors.removeAll()
@@ -228,7 +231,7 @@ struct InnRecruitScreen: View {
             ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in
                 if m.id != "innkeeper" {
                     let on = leaving == i
-                    Button { leaving = on ? nil : i } label: {
+                    Button { leaving = on ? nil : i; InnSound.play("tap", volume: 0.6) } label: {
                         VStack(spacing: 1) {
                             Text((on ? "✓ " : "") + displayName(m.id)).font(.system(size: 13, weight: .bold)).foregroundColor(on ? screenGold : InnInk.cream)
                             Text(JourneyState.wishNote(m) ?? "").font(.system(size: 11)).foregroundColor(m.grown ? screenGold : screenPaper).lineLimit(1).minimumScaleFactor(0.7)
@@ -445,7 +448,7 @@ struct InnLineupScreen: View {
     }
 
     private func panelButton(_ title: String, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) {
+        Button { InnSound.play("tap", volume: 0.6); run() } label: {
             Text(title).font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 7).fill(Color(hex: 0x392B24)))
                 .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(hex: 0x8F7056), lineWidth: 1))
@@ -491,7 +494,7 @@ struct InnLineupScreen: View {
         let on = from == s, fresh = flash && m != nil && m?.id == highlightId
         let rim: UInt32 = on || fresh ? 0xF2C573 : (target ? 0xA9D7A8 : 0x705547)
         let shut = s >= journey.partyCap
-        return Button { tap(s) } label: {
+        return Button { InnSound.play("tap", volume: 0.6); tap(s) } label: {
             HStack(spacing: 8) {
                 if let m {
                     GuestIdleSprite(id: m.id, height: 62)
@@ -601,7 +604,7 @@ struct InnShopScreen: View {
             Text(result ?? previewText).font(.system(size: 13 * k)).foregroundColor(Color(hex: 0xF3DECA)).lineLimit(2).multilineTextAlignment(.center)
         }, right: {
             if let id = selected, journey.stock.contains(id) {
-                InnButton(title: "\(journey.price(id))G에 구매", kind: .primary, enabled: canBuy(id)) { buy(id) }
+                InnButton(title: "\(journey.price(id))G에 구매", kind: .primary, enabled: canBuy(id), sound: nil) { buy(id) }
             } else { InnButton(title: "구매", kind: .primary, enabled: false) {} }
         })
         .onAppear { if shelf.isEmpty { shelf = journey.shelfOrder.isEmpty ? journey.stock : journey.shelfOrder } }
@@ -622,7 +625,7 @@ struct InnShopScreen: View {
     private func buy(_ id: String) {
         guard canBuy(id) else { return }
         let n = name(id)
-        journey.buy(id)
+        journey.buy(id); InnSound.play("buy", volume: 0.8)
         selected = nil; result = "\(n) 구매 완료"; line = InnVoice.lobelThanks.randomElement()!
     }
     private func soldCell(width: CGFloat) -> some View {
@@ -642,7 +645,7 @@ struct InnShopScreen: View {
         let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? ((InnCandidateInfo.role[gid!] ?? "") + "\n" + InnCandidateInfo.skill(gid!)) : (c?.text ?? r?.text ?? "")))
         let kind = gid != nil ? "손님" : (c != nil ? (c!.grade.name + " 카드") : (r != nil ? "소품" : "회복"))
         let full = isFull(id), price = journey.price(id), list = journey.listPrice(id), ok = canBuy(id), sel = selected == id
-        return Button { selected = id; result = nil } label: {
+        return Button { selected = id; result = nil; InnSound.play(ok ? "card" : "nope", volume: 0.6) } label: {
             VStack(spacing: 4) {
                 Text((sel ? "✓ " : "") + kind).font(.system(size: 12 * k)).foregroundColor(Color(hex: 0xE6BD96))
                 ZStack {
@@ -730,7 +733,7 @@ struct InnPrepareScreen: View {
         let on = journey.ids.contains(id)
         let locked = !on && journey.startGuests >= JourneyState.maxStartGuests
         return InnCandidateCard(id: id, width: width, height: height, on: on, locked: locked,
-                                onTap: { journey.toggleStart(id) }, onDetail: { detailId = id })
+                                onTap: { InnSound.play("card", volume: 0.6); journey.toggleStart(id) }, onDetail: { detailId = id })
     }
 
     /// Synergies of the party chosen so far. Lumière starts in the front row (방벽, 온기); in the back row she counts as 불씨 and 발걸음.
@@ -800,7 +803,7 @@ struct InnPrepareScreen: View {
                     HStack(spacing: 8) {
                         ForEach(journey.startRelics, id: \.self) { id in
                             OfferCard(id: id, height: g.size.height, selected: journey.relics.contains(id), dimmed: pickedRelic != nil && !journey.relics.contains(id),
-                                      onTap: { journey.toggleStartRelic(id) }, onDetail: { relicDetail = id })
+                                      onTap: { InnSound.play("card", volume: 0.6); journey.toggleStartRelic(id) }, onDetail: { relicDetail = id })
                                 .frame(width: max(0, w), height: g.size.height)
                         }
                     }

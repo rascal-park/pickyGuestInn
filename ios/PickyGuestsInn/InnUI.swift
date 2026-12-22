@@ -116,6 +116,7 @@ private struct WoodButton: View {
             .offset(y: configuration.isPressed ? 2 : 0)
             .background(NineSlice(name: art, inset: large ? 8 : 7))
             .contentShape(Rectangle())
+            .onChange(of: configuration.isPressed) { down in if down { InnSound.play("tap", volume: 0.6) } }
     }
 }
 

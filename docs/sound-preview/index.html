@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inn the Night 소리 확인</title>
+<style>
+:root { --night:#17121a; --wood:#2a1f22; --wood2:#382a2b; --line:#5a4338; --paper:#f1dfc4; --dim:#b39f8b; --gold:#f0c069; --new:#8fd3b6; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--night); color:var(--paper); font:16px/1.55 "Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif; padding-bottom:128px; word-break:keep-all; }
+header, main { max-width:1080px; margin:0 auto; padding:0 20px; }
+header { padding-top:32px; }
+h1 { font-size:28px; margin:0 0 4px; }
+header p { margin:0; color:var(--dim); max-width:62ch; }
+nav { position:sticky; top:0; z-index:2; background:var(--night); border-bottom:1px solid var(--line); margin-top:20px; }
+nav > div { max-width:1080px; margin:0 auto; padding:0 20px; display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+#tabs { display:flex; flex-wrap:wrap; }
+[role=tab] { background:none; border:0; border-bottom:3px solid transparent; border-radius:0; padding:12px 14px; font-size:17px; font-weight:700; color:var(--dim); }
+[role=tab][aria-selected=true] { color:var(--gold); border-color:var(--gold); }
+nav label { margin-left:auto; padding:10px 0; font-size:15px; color:var(--dim); cursor:pointer; }
+button { font:inherit; color:var(--paper); background:var(--wood2); border:1px solid var(--line); border-radius:6px; padding:8px 14px; min-height:42px; cursor:pointer; text-align:left; }
+button:hover { border-color:var(--gold); }
+:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+button.main { background:var(--gold); border-color:var(--gold); color:#2a1a0a; font-weight:700; }
+button.on { outline:2px solid var(--new); outline-offset:1px; }
+section { padding-top:20px; }
+h2 { font-size:19px; margin:28px 0 8px; }
+.intro { color:var(--dim); margin:0 0 16px; max-width:66ch; }
+.row { display:grid; grid-template-columns:88px 1fr; gap:4px 18px; padding:16px 0; border-top:1px solid var(--line); }
+.row .pic { width:88px; height:88px; object-fit:contain; object-position:bottom; grid-row:span 3; }
+.row h3 { margin:0; font-size:18px; display:flex; flex-wrap:wrap; gap:0 10px; align-items:baseline; }
+.row h3 small { font-size:14px; font-weight:400; color:var(--dim); }
+.set { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding-top:8px; }
+.set > span { width:72px; font-size:14px; color:var(--dim); }
+.new > span { color:var(--new); font-weight:700; }
+.wait { color:var(--dim); font-size:15px; }
+.song { display:grid; grid-template-columns:1fr auto; gap:0 16px; }
+.duo { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px 28px; padding-top:8px; }
+.duo b { display:block; font-size:16px; } .duo p { margin:0; color:var(--dim); font-size:14px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.todo { color:var(--dim); font-size:15px; margin:10px 0 0; max-width:70ch; }
+body.only .old, body.only .row:not(.has), body.only .group:not(.has), body.only .wait, body.only .todo { display:none; }
+footer { position:fixed; inset:auto 0 0; background:var(--wood); border-top:1px solid var(--line); }
+footer > div { max-width:1080px; margin:0 auto; padding:10px 20px; display:flex; flex-wrap:wrap; gap:6px 20px; align-items:center; }
+#now { flex:1 1 260px; min-width:0; } #now b { display:block; } #now progress { width:100%; height:6px; accent-color:var(--gold); }
+footer label { display:flex; gap:8px; align-items:center; font-size:14px; color:var(--dim); } footer input { width:110px; accent-color:var(--gold); }
+@media (max-width:560px) { .row { grid-template-columns:60px 1fr; } .row .pic { width:60px; height:60px; } footer label { flex:1; } footer input { width:100%; min-width:60px; } }
+.stage { display:grid; grid-template-columns:1fr 1fr; gap:12px 24px; background:var(--wood); border:1px solid var(--line); border-radius:8px; padding:16px; margin:16px 0; }
+.stage > div { display:flex; flex-wrap:wrap; gap:4px; align-content:flex-start; min-height:150px; } .stage .foes { justify-content:flex-end; }
+.stage img { width:72px; height:72px; object-fit:contain; image-rendering:pixelated; } .stage .foes img { transform:scaleX(-1); } .stage img.gone { opacity:.25; }
+.picks { display:flex; flex-wrap:wrap; gap:8px 14px; } .picks label { display:flex; gap:6px; align-items:center; font-size:14px; color:var(--dim); }
+select { font:inherit; color:var(--paper); background:var(--wood2); border:1px solid var(--line); border-radius:6px; min-height:42px; padding:0 8px; }
+.runs { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 8px; } .rules { margin:8px 0 0; padding-left:20px; max-width:68ch; } .rules li { margin:4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>소리 확인</h1>
+  <p>초록색 “새 소리”가 이번에 만든 소리입니다. 음악을 틀어 둔 채로 효과음을 누르면 전투 중에 섞여 들리는 느낌을 볼 수 있습니다.</p>
+</header>
+<nav><div><div role="tablist" id="tabs" aria-label="소리 분류"></div></div></nav>
+<main id="main"></main>
+<footer><div>
+  <div id="now"><b>재생 중인 음악 없음</b><progress max="1" value="0" aria-label="재생 위치"></progress></div>
+  <button id="stop">음악 멈춤</button>
+  <label>음악 <input id="vm" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+  <label>효과음 <input id="vs" type="range" min="0" max="1" step="0.05" value="0.55"></label>
+</div></footer>
+<script src="mixer.js"></script>
+<script>
+const NEW = '../../assets/audio/', OLD = '../../assets/audio/', CH = '../../assets/characters/', MO = '../../assets/monsters/';
+// Lumière has two sets of sounds and one set of pictures; the bat's pictures are in cave_bat.
+const face = (id) => id.startsWith('innkeeper') ? 'innkeeper' : id === 'bat' ? 'cave_bat' : id;
+// 손님: id, 이름, 스킬, 새 견본의 [휘두름→명중, 스킬 시작→명중] 간격(ms)
+const GUESTS = [
+  ['hunter', '사냥꾼', '꿰뚫는 화살', [190, 430], ['쇠뇌 발사', '화살 박힘', '밧줄 팽팽하게 당김', '꿰뚫고 불붙음']],
+  ['giant', '거인', '쿵!', [250, 530], ['무겁게 휘두름', '통나무로 내리침', '힘껏 들어 올림', '바닥이 깨지고 돌이 튐']],
+  ['swordsman', '검사', '마무리 베기', [110, 520], ['바람 가르는 칼', '베기', '칼집에서 뽑음', '크게 한 번 베기']],
+  ['witch', '마녀', '별똥 폭발', [260, 560], ['별 조각 날림', '유리 깨짐', '별똥이 떨어짐', '폭발과 유리 파편']],
+  ['dragon', '용', '한 모금 불', [260, 500], ['짧은 불길', '불이 붙음', '숨을 깊게 들이마심', '길게 뿜는 불']],
+  ['ferryman', '뱃사공', '노 젓기', [260, 440], ['노로 물을 가름', '물이 철썩', '노가 삐걱', '큰 파도']],
+  ['innkeeper_key', '루미에 · 열쇠 (앞줄)', '문단속', [180, 400], ['열쇠 휘두름', '쇳덩이로 때림', '자물쇠 돌아감', '문이 쿵 닫힘']],
+  ['innkeeper_lantern', '루미에 · 랜턴 (뒷줄)', '등불 올리기', [280, 410], ['심지에 불붙음', '따뜻한 불빛', '불이 커짐', '빛이 퍼짐']],
+  ['librarian', '사서', '먹물 책갈피', [280, 410], ['책장 넘김', '먹물 철퍽', '책이 펼쳐짐', '도장 쾅']],
+  ['tailor', '재단사', '꿰매기', [180, 370], ['바늘 스침', '천이 찢어짐', '실 당김', '가위 두 번, 매듭']],
+  ['potter', '도공', '두 겹 굽기', [180, 430], ['팔 휘두름', '도자기 퍽', '가마 불', '그릇이 단단해짐']],
+  ['courier', '배달부', '급행 배달', [260, 420], ['편지 던짐', '봉투 탁', '자전거 따르릉', '봉인이 터짐 (3연타)']],
+  ['rabbit', '토끼', '달빛 뜀', [260, 350], ['폴짝', '떡메 콩', '높이 뛰어오름', '내려찍기와 달빛']],
+  ['clockmaker', '시계공', '태엽 감기', [280, 430], ['톱니 튕김', '금속 불꽃', '태엽 드르륵', '철컥, 모두 멈칫']],
+  ['bard', '음유시인', '후렴', [260, 440], ['류트 한 줄', '음표 퐁', '손장단과 시작 화음', '류트 화음']],
+  ['cook', '요리사', '한 솥 가득', [180, 440], ['국자 휘두름', '냄비로 때림', '보글보글', '그릇 셋, 김 오름']],
+  ['bathkeeper', '목욕탕지기', '따뜻한 물', [180, 440], ['바가지 휘두름', '물 철썩', '물 붓기', '김이 퍼짐']],
+  ['guide', '안내인', '이쪽이에요', [260, 410], ['등불 흔들림', '청록빛 퐁', '손종 두 번', '표적에 찍힘']],
+];
+// 몬스터: id, 이름, 성격, 지금 쓰는 소리, [공격, 쓰러짐], 명중 시점(ms)
+const FOES = [
+  ['slime', '슬라임', '말랑한 젤리', 'bite_slime', ['꿀렁, 철퍽', '녹아내림'], 180],
+  ['slime_warrior', '슬라임 전사', '무거운 젤리', 'bite_slime', ['묵직하게 철퍽', '퍼져서 녹음'], 180],
+  ['slime_mage', '슬라임 법사', '방울을 뱉음', 'bite_slime', ['보글보글 퉤', '방울져 흩어짐'], 180],
+  ['skeleton', '해골 병사', '마른 뼈. 때린 뒤 턱이 한 번 더 딸각', 'foe_bone', ['뼈 부딪침', '와르르 무너짐'], 180],
+  ['zombie', '좀비', '젖은 흙과 신음', 'foe_bone', ['으어, 철썩', '신음하다 털썩'], 180],
+  ['ghost', '유령', '숨소리뿐인 바람', 'foe_ghost', ['스쳐 가는 바람', '촛불처럼 꺼짐'], 180],
+  ['ant', '일개미', '잰걸음과 집게턱', 'foe_insect', ['사사삭, 딱', '껍질 바삭, 버둥'], 180],
+  ['ant_soldier', '병정개미', '커다란 턱', 'foe_insect', ['쿵쿵, 와작', '껍질이 크게 부서짐'], 180],
+  ['ant_winged', '날개개미', '날개 떨림과 침', 'foe_insect', ['부우웅, 톡', '날갯소리가 꺼짐'], 180],
+  ['wolf', '늑대', '으르렁, 턱을 딱', 'foe_beast', ['으르렁 덥석', '낑 하고 쓰러짐'], 180],
+  ['wolf_pup', '새끼 늑대', '작고 빠름', 'foe_beast', ['왕, 콱', '깨갱깨갱'], 180],
+  ['bat', '박쥐', '가죽 날개와 높은 소리', 'foe_insect', ['파닥파닥, 찍', '날개가 풀려 떨어짐'], 180],
+  ['mushroom', '포자 버섯', '눌리면 포자가 퐁', 'foe_spore', ['뽁, 포자 퍼짐', '갓이 꺼짐'], 180],
+  ['mushroom_toxic', '독버섯', '부글대는 독', 'foe_spore', ['뽁, 치이익', '녹으며 끓음'], 180],
+  ['mushroom_vine', '덩굴 버섯', '덩굴 채찍', 'foe_spore', ['우두둑, 찰싹', '덩굴이 끊어짐'], 180],
+  ['orc', '오크', '기합과 몽둥이', 'foe_club', ['기합, 퍽', '툴툴대며 쿵'], 180],
+  ['orc_warrior', '오크 전사', '낮은 기합과 도끼', 'foe_club', ['흐읍, 콰직', '쿵, 도끼가 떨어짐'], 180],
+  ['orc_shaman', '오크 샤먼', '중얼거림과 흙먼지', 'foe_club', ['중얼중얼, 후욱', '주문이 흩어짐'], 180],
+  ['nol', '놀', '젖은 털과 널빤지', 'foe_club', ['크르릉, 널빤지 쾅', '널빤지에 쓰러짐'], 180],
+  ['nol_soldier', '놀 병사', '방패', 'foe_club', ['방패로 밀침', '방패가 굴러감'], 180],
+  ['nol_archer', '놀 궁수', '활시위', 'foe_club', ['끼익, 퉁', '활이 부러짐'], 180],
+  ['gear', '톱니 인형', '태엽 감는 양철 장난감', 'foe_gear', ['드르륵, 철컥', '태엽 튀고 와장창'], 180],
+  ['gear_soldier', '톱니 병정', '발맞춤', 'foe_gear', ['하나 둘 찔러', '행진이 느려지다 멈춤'], 180],
+  ['gear_knight', '태엽 기사', '갑옷과 태엽 발사', 'foe_gear', ['감고, 철컥 발사', '갑옷이 무너짐'], 180],
+  ['dragon_blue', '푸른 용', '차가운 숨', 'foe_fire', ['날갯짓, 얼음 숨', '날개를 접고 쓰러짐'], 180],
+  ['dragon_red', '붉은 용', '발톱과 불티', 'foe_fire', ['그르렁, 세 번 할큄', '불이 꺼지며 쿵'], 180],
+  ['dragon_black', '검은 용', '가장 무거움', 'foe_fire', ['날갯짓, 내리누름', '크게 쿵'], 180],
+  ['shade', '그림자', '거꾸로 커지다 끊김', 'foe_abyss', ['스으윽 뚝', '바람 빠지듯 사라짐'], 180],
+  ['tentacle', '촉수', '빨판', 'foe_abyss', ['휘익 철썩, 뽁뽁', '빨판이 떨어짐'], 180],
+  ['eyeball', '눈알', '젖은 깜박임과 시선', 'foe_abyss', ['깜빡, 치이익', '퐁 하고 터짐'], 180],
+];
+// 방: 파일 이름, 방, 방 곡, 느낌, 보스 id, 보스, 보스 곡, 느낌, [3단계 곡, 느낌, 파일]
+const ROOMS = [
+  ['graveyard', '묘지', '안개 묘비', '느린 왈츠. 첼로, 하프, 먼 종소리', 'skeleton_captain', '해골 기사단장', '녹슨 맹세', '방 곡의 멜로디가 행진곡으로. 파이프 오르간과 군악 북'],
+  ['slime', '첫 번째 방', '물웅덩이 산책', '통통 튀는 실로폰', 'slime_king', '슬라임킹', '왕관 쓴 젤리', '튜바와 북의 우스꽝스러운 행진'],
+  ['anthill', '개미굴', '만 개의 발소리', '짧게 끊는 현과 나무 타악', 'ant_queen', '여왕개미', '여왕의 방', '같은 리듬에 낮은 금관'],
+  ['wolf', '늑대의 방', '푸른 숨소리', '북과 거친 바이올린', 'alpha_wolf', '우두머리 늑대', '보름의 우두머리', '큰북 연타와 울음 같은 활 소리'],
+  ['mushroom', '버섯 숲', '보랏빛 포자', '클라리넷과 하프', 'mushroom_lord', '버섯 군주', '큰 갓 아래', '삐걱대는 왈츠'],
+  ['plains', '거친 평야', '노을 흙먼지', '뿔피리와 말발굽', 'orc_chief', '오크 대장', '맨 앞줄', '전쟁 북과 합창'],
+  ['harbor', '선착장', '젖은 밧줄', '출렁이는 아코디언', 'nol_captain', '놀 대장', '부두의 난투', '빨라진 뱃노래와 발 구르기'],
+  ['clocktower', '시계탑', '멈춘 초침', '하프시코드와 똑딱 소리', 'clock_keeper', '시계탑 관리자', '열세 번째 종', '큰 종과 엇갈리는 박자'],
+  ['mountain', '거친 산', '붉은 암벽', '금관과 넓은 울림', 'dragon_king', '용왕', '용왕의 그림자', '합창과 대형 북'],
+  ['abyss', '심연 입구', '낮춘 등불', '숨소리 같은 합창', 'abyss_being', '심연의 존재', '어둠이 센 숫자', '불협화음과 심장 박동'],
+  ['dawn', '새벽 문', '문틈의 빛', '차가운 종과 높은 현', 'dawn_guardian', '새벽 문 수호자', '떠나지 못하게 (1·2단계)', '돌문 같은 저음 합창과 느린 큰북', ['새벽 재촉 (3단계)', '같은 멜로디가 두 배 빠르게. 종, 합창, 북이 함께 몰아침', 'bgm_boss_dawn_rush']],
+];
+const SCREENS = [
+  ['타이틀', 'bgm_title', '그대로 두는 곡입니다. 새 곡과 분위기를 견줘 보세요.'],
+  ['쉬어 가는 밤 (배치, 영입, 문 선택, 카드 보상)', 'bgm_camp', '피아노와 기타. 오래 들어도 편하게'],
+  ['로벨의 가판 (상점)', 'bgm_shop', '스윙 재즈. 콘트라베이스, 클라리넷, 장난스러운 오르골'],
+  ['문밖의 손님 (선택지)', 'bgm_event', '오르골과 낮은 현, 문 두드리는 소리. 조금 수상하게'],
+  ['새벽이 밝았습니다 (12밤 클리어)', 'bgm_clear', '여관으로 돌아오는 순간이라 타이틀 멜로디를 전체 악기로'],
+  ['꺼진 등불 (밤을 못 넘기고 실패)', 'bgm_fail', '타이틀 멜로디를 피아노 하나로 느리게'],
+];
+// 보스 id, 이름, 등장, 공격
+const BOSSES = [
+  ['slime_king', '슬라임킹', '떨어져 출렁이고 왕관이 늦게 떨어짐', '온몸으로 철퍽'],
+  ['skeleton_captain', '해골 기사단장', '뼈가 모이고 칼을 뽑아 발을 구름', '칼과 뼈의 무게'],
+  ['ant_queen', '여왕개미', '수많은 발소리, 큰 턱 두 번', '턱으로 딱'],
+  ['wolf_alpha', '우두머리 늑대', '올라가다 꺾이는 울음', '으르렁, 덥석'],
+  ['mushroom_lord', '버섯 군주', '줄기가 삐걱, 포자가 쏟아짐', '갓으로 누르고 포자'],
+  ['orc_chief', '오크 대장', '함성과 두 발 구르기', '기합과 내려침'],
+  ['nol_captain', '놀 대장', '낄낄 웃고 밧줄을 튕김', '밧줄 채찍'],
+  ['clock_keeper', '시계탑 관리자', '태엽이 감기고 잠기며 김이 샘', '쇳덩이 철컥'],
+  ['dragon_king', '용왕', '날갯짓 두 번, 불 섞인 포효', '발톱과 불길'],
+  ['abyss_being', '심연의 존재', '숨을 들이쉬고 심장이 뜀', '빨아들였다가 덮침'],
+  ['dawn_guardian', '새벽 문 수호자', '돌문이 갈리다 쿵, 빛이 샘', '돌주먹'],
+];
+const EFFECTS = [
+  ['전투 신호', [['ward', '방벽 생김'], ['ward_break', '방벽 깨짐'], ['heal', '회복'], ['mana', '마나 가득'], ['dodge', '회피'], ['ignite', '불붙음'], ['fallen', '손님 쓰러짐'], ['synergy', '시너지'], ['hope', '작은 소망'], ['wish', '소원 이룸'], ['item', '소품 발동'], ['wave_in', '무리 등장'], ['wave_clear', '무리 처치'], ['elite', '정예 등장']]],
+  ['화면', [['tap', '버튼'], ['page', '책장 넘김'], ['card', '카드 고름'], ['epic', '에픽 카드 등장'], ['buy', '구매'], ['nope', '살 수 없음'], ['join', '영입'], ['farewell', '배웅'], ['door', '문 열기'], ['choice', '선택 확정'], ['lantern', '등불 정산']]],
+  ['결과', [['win', '밤 승리'], ['boss_down', '보스 처치'], ['clear', '12밤 클리어'], ['fail', '여정 실패']]],
+  ['그대로 둔 소리', [['welcome', '여관 문 열림'], ['warn_hit', '예고 · 공격'], ['warn_stop', '예고 · 멈춤'], ['warn_spawn', '예고 · 소환'], ['warn_shout', '예고 · 외침'], ['warn_break', '예고 끊기']], true],
+];
+
+// listen.html carries every file inside itself (tools/audio/build_preview.js); index.html reads them from the project folders.
+const urls = {};
+function file(path) {
+  const data = window.EMBED?.[path]; if (!data) return path;
+  return urls[path] ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: path.endsWith('png') ? 'image/png' : path.endsWith('wav') ? 'audio/wav' : 'audio/mp4' }));
+}
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k != null)); return e; };
+
+// ---------- 재생 ----------
+const music = new Audio(); music.loop = true; let musicButton = null;
+function setNow(text) { $('now').firstElementChild.textContent = text; }
+function stopMusic() { music.pause(); music.removeAttribute('src'); musicButton?.classList.remove('on'); musicButton = null; setNow('재생 중인 음악 없음'); $('now').lastElementChild.value = 0; }
+function playMusic(btn, src, title) {
+  if (musicButton === btn) return stopMusic();
+  musicButton?.classList.remove('on'); musicButton = btn; btn.classList.add('on');
+  music.src = file(src); music.volume = +$('vm').value; setNow(title);
+  music.play().catch(() => { if (musicButton === btn) { stopMusic(); setNow('파일을 열지 못했습니다: ' + src.split('/').pop()); } });
+}
+music.ontimeupdate = () => { if (music.duration) $('now').lastElementChild.value = music.currentTime / music.duration; };
+$('stop').onclick = stopMusic; $('vm').oninput = () => { music.volume = +$('vm').value; };
+const pool = {};
+/** `gain` is the volume the game uses for that kind of sound; hits get a slightly different pitch every time. */
+function sfx(src, gain = 0.7, vary = false) {
+  const list = pool[src] ||= []; let a = list.find((x) => x.paused || x.ended);
+  if (!a) { a = new Audio(file(src)); list.push(a); }
+  a.volume = Math.min(1, +$('vs').value * gain * 1.4); a.preservesPitch = false; a.playbackRate = vary ? 0.95 + Math.random() * 0.1 : 1; a.currentTime = 0;
+  a.play().catch(() => setNow('파일을 열지 못했습니다: ' + src.split('/').pop()));
+}
+let timers = [];
+const later = (ms, f) => timers.push(setTimeout(f, ms));
+const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
+
+// ---------- 화면 ----------
+const btn = (text, run, cls = '') => { const b = el('button', { textContent: text, className: cls }); b.onclick = () => run(b); return b; };
+const song = (text, src, title, cls) => btn('♪ ' + text, (b) => playMusic(b, src, title), cls);
+const set = (label, cls, ...kids) => el('div', { className: 'set ' + cls }, el('span', { textContent: label }), ...kids);
+
+function guests() {
+  const s = el('section'); s.append(el('p', { className: 'intro', textContent: '손님 17명의 새 효과음입니다. 루미에는 앞줄 열쇠와 뒷줄 랜턴 소리가 다릅니다. 지금 앱에 들어 있는 소리입니다.' }));
+  for (const [id, name, skill, gap, parts] of GUESTS) {
+    const pic = el('img', { className: 'pic', alt: '', src: file(CH + face(id) + '/cuts/idle_0.png') });
+    const cuts = !parts ? [] : [0, 1, 2, 3].map((i) => { const x = new Image(); x.src = file(CH + face(id) + '/cuts/attack_' + i + '.png'); return x.src; });
+    // The hit cut is the third one: it shows exactly when the hit sounds.
+    const swing = (hitAt, start = 0) => { later(start, () => pic.src = cuts[0]); later(start + hitAt * 0.5, () => pic.src = cuts[1]); later(start + hitAt, () => pic.src = cuts[2]); later(start + hitAt + 130, () => pic.src = cuts[3]); later(start + hitAt + 260, () => pic.src = file(CH + face(id) + '/cuts/idle_0.png')); };
+    const row = el('div', { className: 'row' + (parts ? ' has' : '') }, pic, el('h3', {}, name, el('small', { textContent: '스킬 · ' + skill })));
+    if (parts) {
+      const one = (at) => { swing(gap[0], at); later(at, () => sfx(NEW + 'sfx_swing_' + id + '.wav', 0.6, true)); later(at + gap[0], () => sfx(NEW + 'sfx_land_' + id + '.wav', 0.8, true)); };
+      row.append(set('새 소리', 'new',
+        btn('▶ 평타', () => { clearAll(); one(0); }, 'main'), btn('▶ 평타 4번', () => { clearAll(); for (let i = 0; i < 4; i++) one(i * 1000); }, 'main'),
+        btn('▶ 스킬', () => { clearAll(); swing(gap[1]); sfx(NEW + 'sfx_cast_' + id + '.wav', 0.75); later(gap[1], () => sfx(NEW + 'sfx_burst_' + id + '.wav', 0.95)); }, 'main'),
+        ...['swing', 'land', 'cast', 'burst'].map((k, i) => btn(parts[i], () => sfx(NEW + 'sfx_' + k + '_' + id + '.wav', 0.8))), btn('맞을 때', () => sfx(NEW + 'sfx_ouch_' + face(id) + '.wav', 0.5))));
+    }
+    const old = set('예전', 'old', btn('평타', () => { clearAll(); swing(gap[0]); sfx(OLD + 'sfx_atk_' + id + '.wav', 0.7); }), btn('스킬', () => sfx(OLD + 'sfx_skill_' + face(id) + '.wav', 0.75)), btn('맞을 때', () => sfx(OLD + 'sfx_hit_' + face(id) + '.wav', 0.45)));
+    row.append(old); s.append(row);
+  }
+  return s;
+}
+function foes() {
+  const s = el('section'); s.append(el('p', { className: 'intro', textContent: '일반 몬스터 30종의 새 효과음입니다. 공격과 쓰러지는 소리가 따로 있습니다. 보스는 아직 무리의 소리를 낮고 느리게 냅니다.' }));
+  for (const [id, name, note, old, parts, at] of FOES) {
+    const cut = (c) => file(MO + face(id) + '/cuts/' + c + '.png'), pic = el('img', { className: 'pic', alt: '', src: cut('idle_0') });
+    const bite = (t) => { later(t, () => { pic.src = cut('attack_1'); sfx(NEW + 'sfx_bite_' + id + '.wav', 0.7, true); }); later(t + at, () => pic.src = cut('attack_2')); later(t + at + 220, () => pic.src = cut('idle_0')); };
+    s.append(el('div', { className: 'row has' }, pic, el('h3', {}, name, el('small', { textContent: note })),
+      set('새 소리', 'new', btn('▶ ' + parts[0], () => { clearAll(); bite(0); }, 'main'), btn('▶ 공격 4번', () => { clearAll(); for (let i = 0; i < 4; i++) bite(i * 700); }, 'main'),
+        btn('▶ ' + parts[1], () => { clearAll(); sfx(NEW + 'sfx_down_' + id + '.wav', 0.7, true); pic.src = cut('down_1'); later(260, () => pic.src = cut('down_2')); later(1100, () => pic.src = cut('idle_0')); }, 'main')),
+      set('예전', 'old', old === 'bite_slime' ? null : btn('공격', () => sfx(OLD + 'sfx_' + old + '.wav', 0.5)), btn('쓰러짐 (공용)', () => sfx(OLD + 'sfx_poof.wav', 0.5)))));
+  }
+  return s;
+}
+
+// ---------- 4인 전투 ----------
+let ctx = null, fightOut = null; const buffers = {}, LENGTH = 20;
+async function sound(ac, name) { return buffers[name] ||= await ac.decodeAudioData(await (await fetch(file(NEW + name))).arrayBuffer()); }
+/** Puts a mixed fight on an audio context, `at` seconds from its zero. */
+function lay(ac, out, voices, at) {
+  for (const v of voices) {
+    const src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(); src.buffer = buffers[v.file]; src.playbackRate.value = v.rate; p.pan.value = v.pan; g.gain.setValueAtTime(v.gain, 0);
+    for (const [t, level] of v.fades) g.gain.setTargetAtTime(v.gain * level, at + t, 0.025);
+    src.connect(g).connect(p).connect(out); src.start(at + v.t);
+  }
+}
+async function prepare(party, pack) {
+  const names = [...party.flatMap((id) => ['swing', 'land', 'cast', 'burst'].map((k) => 'sfx_' + k + '_' + id + '.wav')), ...pack.flatMap((id) => ['bite', 'down'].map((k) => 'sfx_' + k + '_' + id + '.wav'))];
+  ctx ||= new AudioContext(); await Promise.all(names.map((n) => sound(ctx, n)));
+  return makeFight(party, pack, Object.fromEntries(GUESTS.filter((g) => g[4]).map((g) => [g[0], g[3]])), Object.fromEntries(names.map((n) => [n, buffers[n].duration])), LENGTH, 20261222);
+}
+const most = (voices) => Math.max(...voices.map((v) => voices.filter((w) => w.t <= v.t && w.end > v.t).length));
+function battle() {
+  const s = el('section'), ready = GUESTS.filter((g) => g[4]), pick = (list, value) => { const x = el('select', {}, ...list.map(([v, t]) => el('option', { value: v, textContent: t }))); x.value = value; return x; };
+  const party = ['hunter', 'giant', 'swordsman', 'witch'].map((id) => pick(ready.map((g) => [g[0], g[1]]), id));
+  const pack = pick([['mix', '섞인 무리 (해골 3, 유령 2)'], ...FOES.map((f) => [f[0], f[1] + ' 5마리'])], 'mix');
+  const members = () => pack.value === 'mix' ? ['skeleton', 'skeleton', 'skeleton', 'ghost', 'ghost'] : Array(5).fill(pack.value);
+  const left = el('div'), right = el('div', { className: 'foes' }), note = el('p', { className: 'intro', textContent: '같은 20초 전투를 두 방식으로 들어 보세요. 손님 4명과 몬스터 5마리씩입니다.' });
+  const idle = () => { left.replaceChildren(...party.map((p) => el('img', { alt: '', src: file(CH + face(p.value) + '/cuts/idle_0.png') }))); right.replaceChildren(...members().map((id) => el('img', { alt: '', src: file(MO + face(id) + '/cuts/idle_0.png') }))); };
+  let marks = [], on = null; const stopFight = () => { marks.forEach(clearTimeout); marks = []; fightOut?.disconnect(); fightOut = null; on?.classList.remove('on'); on = null; music.volume = +$('vm').value; idle(); };
+  const go = async (b, mix, label) => {
+    const again = on === b; stopFight(); if (again) return; on = b; b.classList.add('on');
+    const ids = party.map((p) => p.value), fight = await prepare(ids, members()); if (on !== b) return; await ctx.resume();
+    const { voices, ducks, dropped } = mix(fight.sounds, fight.rnd), out = fightOut = ctx.createGain(); out.gain.value = Math.min(1, +$('vs').value * 1.4); out.connect(ctx.destination);
+    if (music.paused) { const roomSong = [...document.querySelectorAll('button')].find((x) => x.dataset.song === 'fight'); roomSong?.click(); }
+    lay(ctx, out, voices, ctx.currentTime + 0.1); const at = (t, f) => marks.push(setTimeout(f, 100 + t * 1000)), L = left.children, R = right.children;
+    for (const [t, kind, i, gap] of fight.acts) {
+      const g = ids[i], m = members()[i], show = (img, src) => () => { if (img) img.src = file(src); };
+      if (kind === 'wave') at(t, () => [...R].forEach((x, k) => { x.className = ''; x.src = file(MO + face(members()[k]) + '/cuts/idle_0.png'); }));
+      else if (kind === 'hit' || kind === 'skill') { at(t, show(L[i], CH + face(g) + '/cuts/attack_0.png')); at(t + gap / 1000, show(L[i], CH + face(g) + '/cuts/attack_2.png')); at(t + gap / 1000 + 0.22, show(L[i], CH + face(g) + '/cuts/idle_0.png')); }
+      else if (kind === 'bite') { at(t, show(R[i], MO + face(m) + '/cuts/attack_1.png')); at(t + 0.15, show(R[i], MO + face(m) + '/cuts/attack_2.png')); at(t + 0.35, () => { if (R[i].className !== 'gone') R[i].src = file(MO + face(m) + '/cuts/idle_0.png'); }); }
+      else if (kind === 'down') at(t, () => { R[i].className = 'gone'; R[i].src = file(MO + face(m) + '/cuts/down_2.png'); });
+    }
+    for (const [a, z] of ducks) { at(a, () => music.volume = +$('vm').value * 0.6); at(z, () => music.volume = +$('vm').value); }
+    at(LENGTH + 0.8, stopFight); note.textContent = label + ': 소리 ' + voices.length + '개 재생, ' + dropped + '개 생략. 한꺼번에 울린 소리는 가장 많을 때 ' + most(voices) + '개입니다.';
+  };
+  const roomSong = song('전투 음악만 켜기', NEW + 'bgm_room_graveyard.m4a', '묘지 · 안개 묘비'); roomSong.dataset.song = 'fight';
+  [...party, pack].forEach((x) => x.onchange = stopFight); idle();
+  s.append(el('div', { className: 'picks' }, ...party.map((p, i) => el('label', {}, '손님 ' + (i + 1), p)), el('label', {}, '몬스터', pack)), el('div', { className: 'runs' },
+    btn('▶ 정리한 전투', (b) => go(b, mixFight, '정리한 전투'), 'main'), btn('▶ 정리 안 한 전투', (b) => go(b, mixToday, '정리 안 한 전투')), roomSong), note, el('div', { className: 'stage' }, left, right),
+    el('h2', { textContent: '겹침을 정리하는 규칙' }), el('ol', { className: 'rules' }, ...['스킬, 손님 명중, 몬스터, 휘두르는 소리 순서로 먼저 들립니다. 한꺼번에 5개까지만 울리고, 자리가 없으면 덜 중요한 소리를 줄여 끕니다.', '같은 몬스터 여럿이 0.22초 안에 함께 때리면 한 번만 들립니다.', '거의 동시에 난 명중음은 0.05초 간격으로 줄을 세웁니다. 0.1초 넘게 밀리면 생략합니다.', '스킬이 터지는 0.45초 동안 다른 소리와 음악을 낮춥니다.', '손님은 약간 왼쪽, 몬스터는 약간 오른쪽에서 들립니다. 같은 소리도 매번 높낮이가 조금 다릅니다.'].map((t) => el('li', { textContent: t }))));
+  return s;
+}
+function rooms() {
+  const s = el('section'); s.append(el('p', { className: 'intro', textContent: '11개 방과 보스의 곡이 모두 새 곡입니다. 보스 곡은 그 방의 멜로디를 바꿔 쓴 곡이라 이어서 들으면 차이가 잘 들립니다. 최종 보스는 3단계에서 곡이 한 번 더 바뀝니다.' }));
+  for (const [f, room, t1, d1, boss, bossName, t2, d2, last] of ROOMS) {
+    const part = (title, note, file, label) => el('div', {}, el('b', { textContent: title }), el('p', { textContent: note }), set('새 소리', 'new', song('듣기', NEW + file + '.m4a', label + ' · ' + title, 'main')));
+    s.append(el('div', { className: 'row has' }, el('img', { className: 'pic', alt: '', src: file(MO + boss + '/cuts/idle_0.png') }), el('h3', {}, room, el('small', { textContent: '보스 · ' + bossName })),
+      el('div', { className: 'duo' }, part('방 · ' + t1, d1, 'bgm_room_' + f, room), part('보스 · ' + t2, d2, 'bgm_boss_' + f, bossName), last ? part('보스 · ' + last[0], last[1], last[2], bossName) : null)));
+  }
+  return s;
+}
+function screens() {
+  const s = el('section'); s.append(el('p', { className: 'intro', textContent: '타이틀을 뺀 5곡이 새 곡입니다. 화면마다 곡이 따로 나옵니다.' }));
+  for (const [name, f, note] of SCREENS) s.append(el('div', { className: 'group has' }, el('h2', { textContent: name }), el('p', { className: 'intro', style: 'margin:0', textContent: note }),
+    f === 'bgm_title' ? set('그대로', 'old', song('듣기', OLD + f + '.m4a', name)) : set('새 소리', 'new', song('듣기', NEW + f + '.m4a', name, 'main'))));
+  return s;
+}
+function effects() {
+  const s = el('section'); s.append(el('p', { className: 'intro', textContent: '보스 소리와 공용 효과음도 모두 새로 만들었습니다. 음정 없이 나무, 종이, 동전, 불씨 같은 재질 소리만 썼습니다.' }));
+  s.append(el('h2', { textContent: '보스' }));
+  for (const [id, name, inn, hit] of BOSSES) s.append(el('div', { className: 'row has' }, el('img', { className: 'pic', alt: '', src: file(MO + (id === 'wolf_alpha' ? 'alpha_wolf' : id) + '/cuts/idle_0.png') }), el('h3', { textContent: name }),
+    set('새 소리', 'new', btn('▶ 등장 · ' + inn, () => sfx(NEW + 'sfx_boss_' + id + '.wav', 0.95), 'main'), btn('▶ 공격 · ' + hit, () => sfx(NEW + 'sfx_bite_' + id + '.wav', 0.85), 'main'))));
+  for (const [name, list, old] of EFFECTS) s.append(el('div', { className: 'group' + (old ? '' : ' has') }, el('h2', { textContent: name }), set(old ? '그대로' : '새 소리', old ? 'old' : 'new', ...list.map(([f, t]) => btn(t, () => sfx(NEW + 'sfx_' + f + '.wav', 0.8))))));
+  return s;
+}
+const TABS = [['캐릭터', guests], ['몬스터', foes], ['4인 전투', battle], ['던전', rooms], ['화면 음악', screens], ['효과음', effects]];
+const panes = TABS.map(([name, build], i) => {
+  const pane = build(); pane.id = 'pane' + i; pane.setAttribute('role', 'tabpanel'); pane.setAttribute('aria-labelledby', 'tab' + i); $('main').append(pane);
+  const tab = btn(name, () => open(i)); tab.id = 'tab' + i; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', pane.id); $('tabs').append(tab);
+  tab.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { open((i + d + TABS.length) % TABS.length); $('tabs').querySelector('[aria-selected=true]').focus(); } };
+  return [tab, pane];
+});
+function open(i) { panes.forEach(([t, p], k) => { t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; p.hidden = k !== i; }); scrollTo(0, 0); }
+const only = el('input', { type: 'checkbox' }); only.onchange = () => document.body.classList.toggle('only', only.checked);
+$('tabs').parentElement.append(el('label', {}, only, ' 새 소리만 보기'));
+open(0);
+</script>
+</body>
+</html>

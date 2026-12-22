@@ -69,7 +69,7 @@ struct BattleScreen: View {
         }
         .background(Color.black)
         .onAppear {
-            InnSound.music(.camp)
+            if journey.step == .fight { InnSound.music(.camp) } else { innMusic() }
             battle.onFinish = { win, hp, hopes, wishes, progress in
                 let extra = (battle.curfewWon ? 25 : 0) + battle.tipGold
                 if win { CodexRecord.beat(battle.metFoes) }
@@ -82,18 +82,32 @@ struct BattleScreen: View {
         }
         .onChange(of: journey.step) { step in
             if step != .maintenance { hub = .home; newGuest = nil }
-            if step == .ended { endLines = journey.endTalk() }
+            if step == .ended {
+                endLines = journey.endTalk()
+                if journey.cleared { InnSound.play("clear", volume: 0.8) } else if journey.endKind == .forfeited { InnSound.play("fail", volume: 0.8) }      // a lost fight has already said so
+                if journey.repGain > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + (journey.cleared ? 2 : 1.2)) { if journey.step == .ended { InnSound.play("lantern", volume: 0.6) } } }
+            }
             if step == .fight {
                 var encounter = JourneyState.encounter(night: journey.night, door: journey.door, level: journey.level)
                 if skipWaves { skipWaves = false; encounter.waves = Array(encounter.waves.suffix(1)) }
                 battle.start(party: journey.party, buffs: journey.effectiveBuffs, encounter: encounter, rules: Set(journey.ruleCards + journey.relics), gifts: journey.giftPower)
                 InnSound.music(.battle)
-            } else {
-                InnSound.music(.camp)
-            }
+            } else { innMusic() }
         }
+        .onChange(of: hub) { _ in innMusic() }
         .onChange(of: battle.waveText) { text in
             if journey.step == .fight && battle.phase == .fight { InnSound.music(text.contains("보스") ? .boss : .battle) }
+        }
+    }
+
+    /// The song of the screen outside a fight: the shop, the stranger at the door, and the two endings have their own.
+    private func innMusic() {
+        switch journey.step {
+        case .fight: return
+        case .ended: InnSound.music(journey.cleared ? .clear : .fail)
+        case .event: InnSound.music(.event)
+        case .maintenance where hub == .shop: InnSound.music(.shop)
+        default: InnSound.music(.camp)
         }
     }
 
@@ -130,11 +144,11 @@ struct BattleScreen: View {
                 .shadow(color: .black.opacity(0.8), radius: 1.5)
                 Spacer()
                 HStack(spacing: 8) {
-                    Button { openPause() } label: {
+                    Button { InnSound.play("tap", volume: 0.6); openPause() } label: {
                         Text("Ⅱ").font(.system(size: 14, weight: .heavy)).frame(width: 28, height: 28)
                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }.accessibilityLabel("일시정지")
-                    Button { battle.toggleSpeed() } label: {
+                    Button { InnSound.play("tap", volume: 0.6); battle.toggleSpeed() } label: {
                         Text(battle.speedMultiplier == 1 ? "1x" : "2x").font(.system(size: 13, weight: .heavy)).frame(width: 36, height: 28)
                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }.accessibilityLabel("전투 속도 \(battle.speedMultiplier == 1 ? "1배" : "2배")")
@@ -226,16 +240,16 @@ struct BattleScreen: View {
                 Text(e.text).font(.system(size: 13)).multilineTextAlignment(.center)
                 if let r = journey.eventResult {
                     Text(r).font(.system(size: 13, weight: .bold)).foregroundColor(paper).multilineTextAlignment(.center)
-                    Button("다음 문으로") { journey.finishEvent() }.buttonStyle(.borderedProminent).tint(.brown)
+                    Button("다음 문으로") { InnSound.play("tap", volume: 0.6); journey.finishEvent() }.buttonStyle(.borderedProminent).tint(.brown)
                 } else {
                     ForEach(e.options) { o in
-                        Button(o.text) { journey.chooseEvent(o) }
+                        Button(o.text) { InnSound.play("choice", volume: 0.7); journey.chooseEvent(o) }
                             .buttonStyle(.borderedProminent).tint(.brown).disabled(!journey.eventEnabled(o))
                     }
                 }
                 Text("보유 \(journey.gold)G").font(.system(size: 13, weight: .bold)).foregroundColor(.gray)
             } else {
-                Button("다음 문으로") { journey.finishEvent() }.buttonStyle(.borderedProminent).tint(.brown)
+                Button("다음 문으로") { InnSound.play("tap", volume: 0.6); journey.finishEvent() }.buttonStyle(.borderedProminent).tint(.brown)
             }
         }
     }
@@ -378,14 +392,14 @@ struct BattleScreen: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     HStack(spacing: 8) {
-                        Button("여정 기록") { showJournal = true }
+                        Button("여정 기록") { InnSound.play("tap", volume: 0.6); showJournal = true }
                             .font(.system(size: 14, weight: .bold)).foregroundColor(cream).underline().frame(minWidth: 44, minHeight: 44)
                         Spacer()
-                        Button("타이틀로") { back() }
+                        Button("타이틀로") { InnSound.play("tap", volume: 0.6); back() }
                             .font(.system(size: 14, weight: .bold)).foregroundColor(cream).padding(.horizontal, 12).frame(minHeight: 44)
                             .background(RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.18, green: 0.13, blue: 0.09)))
                             .overlay(RoundedRectangle(cornerRadius: 6).stroke(brass, lineWidth: 1))
-                        Button("새 여정") { journey.reset() }
+                        Button("새 여정") { InnSound.play("tap", volume: 0.6); journey.reset() }
                             .font(.system(size: 14, weight: .bold)).foregroundColor(Color(red: 0.12, green: 0.08, blue: 0.04)).padding(.horizontal, 14).frame(minHeight: 44)
                             .background(RoundedRectangle(cornerRadius: 6).fill(accent))
                     }
@@ -427,7 +441,7 @@ struct BattleScreen: View {
                 HStack {
                     Text("여정 기록").font(.system(size: 16, weight: .bold)).foregroundColor(cream).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button("닫기") { showJournal = false }.font(.system(size: 14, weight: .bold)).foregroundColor(cream)
+                    Button("닫기") { InnSound.play("tap", volume: 0.6); showJournal = false }.font(.system(size: 14, weight: .bold)).foregroundColor(cream)
                         .padding(.horizontal, 12).frame(minHeight: 44)
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(brass, lineWidth: 1))
                 }
@@ -528,9 +542,9 @@ struct BattleScreen: View {
                     if confirmQuit {
                         Text("여기서 멈추면 이 여정은 이어 할 수 없어요. 얻은 평판은 그대로 남고, 여정 결산으로 갑니다.")
                             .font(.system(size: 12)).multilineTextAlignment(.center)
-                        Button("돌아가기") { confirmQuit = false }.buttonStyle(.borderedProminent).tint(.brown)
+                        Button("돌아가기") { InnSound.play("tap", volume: 0.6); confirmQuit = false }.buttonStyle(.borderedProminent).tint(.brown)
                             .frame(minHeight: 44)
-                        Button("여정 포기") { showPause = false; confirmQuit = false; journey.forfeit() }
+                        Button("여정 포기") { InnSound.play("tap", volume: 0.6); showPause = false; confirmQuit = false; journey.forfeit() }
                             .buttonStyle(.plain).font(.system(size: 13)).foregroundColor(.gray).frame(minHeight: 44)
                     } else if showSettings {
                         Toggle("배경 음악", isOn: $musicOn).toggleStyle(.switch)
@@ -538,20 +552,20 @@ struct BattleScreen: View {
                         Toggle("효과음", isOn: $effectsOn).toggleStyle(.switch)
                         Slider(value: $sfxVol, in: 0.1...1).disabled(!effectsOn)
                         Toggle("진동", isOn: $hapticOn).toggleStyle(.switch)
-                        Button("뒤로") { showSettings = false }.buttonStyle(.bordered).tint(brass).frame(minHeight: 44)
+                        Button("뒤로") { InnSound.play("tap", volume: 0.6); showSettings = false }.buttonStyle(.bordered).tint(brass).frame(minHeight: 44)
                     } else {
                         Text("\(journey.night)/\(JourneyState.totalNights)번째 밤").font(.system(size: 12)).foregroundColor(paper)
                         HStack(spacing: 16) {
-                            Button("계속하기") { closePause() }.buttonStyle(.borderedProminent).tint(brass)
-                            Button("설정") { showSettings = true }.buttonStyle(.bordered).tint(brass)
+                            Button("계속하기") { InnSound.play("tap", volume: 0.6); closePause() }.buttonStyle(.borderedProminent).tint(brass)
+                            Button("설정") { InnSound.play("tap", volume: 0.6); showSettings = true }.buttonStyle(.bordered).tint(brass)
                         }.frame(minHeight: 44)
                         HStack(spacing: 16) {
-                            Button("손님 정보") { showGuests = true }.buttonStyle(.bordered).tint(brass)
-                            Button("가진 것") { showOwned = true }.buttonStyle(.bordered).tint(brass)
+                            Button("손님 정보") { InnSound.play("tap", volume: 0.6); showGuests = true }.buttonStyle(.bordered).tint(brass)
+                            Button("가진 것") { InnSound.play("tap", volume: 0.6); showOwned = true }.buttonStyle(.bordered).tint(brass)
                         }.frame(minHeight: 44)
                         Divider().background(brass.opacity(0.5))
                         HStack { Spacer()
-                            Button("전투 나가기") { confirmQuit = true }
+                            Button("전투 나가기") { InnSound.play("tap", volume: 0.6); confirmQuit = true }
                                 .buttonStyle(.plain).font(.system(size: 13)).foregroundColor(.gray).frame(minHeight: 44)
                         }
                     }
@@ -641,7 +655,7 @@ struct KeyholeTransition: View {
             .ignoresSafeArea()
         }
         .background(Color.black.ignoresSafeArea())
-        .onAppear { start = Date(); InnSound.play("welcome", volume: 0.7) }
+        .onAppear { start = Date(); InnSound.play("door", volume: 0.8) }
         .allowsHitTesting(true)
     }
 }

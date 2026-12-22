@@ -24,6 +24,26 @@ struct CodexRoom: Identifiable {
     let foes: [CodexEntry]
 }
 
+/// Songs of a room, opened together once its boss has been beaten (docs/41_SOUND_PLAN.md §5).
+struct CodexSong: Identifiable {
+    let file: String, name: String, place: String
+    var id: String { file }
+
+    private static let names: [String: (room: String, boss: String)] = [
+        "first": ("물웅덩이 산책", "왕관 쓴 젤리"), "graveyard": ("안개 묘비", "녹슨 맹세"), "anthill": ("만 개의 발소리", "여왕의 방"),
+        "wolf": ("푸른 숨소리", "보름의 우두머리"), "mushroom": ("보랏빛 포자", "큰 갓 아래"), "plains": ("노을 흙먼지", "맨 앞줄"),
+        "harbor": ("젖은 밧줄", "부두의 난투"), "clocktower": ("멈춘 초침", "열세 번째 종"), "mountain": ("붉은 암벽", "용왕의 그림자"),
+        "abyss": ("낮춘 등불", "어둠이 센 숫자"), "dawn": ("문틈의 빛", "떠나지 못하게"),
+    ]
+
+    static func list(_ room: CodexRoom) -> [CodexSong] {
+        guard let name = names[room.id], let boss = room.foes.last else { return [] }
+        let key = room.id == "first" ? "slime" : room.id
+        return [CodexSong(file: "bgm_room_" + key, name: name.room, place: room.name), CodexSong(file: "bgm_boss_" + key, name: name.boss, place: boss.name)]
+            + (room.id == "dawn" ? [CodexSong(file: "bgm_boss_dawn_rush", name: "새벽 재촉", place: "마지막 단계")] : [])
+    }
+}
+
 enum CodexBook {
     /// Every monster in room order (rooms are in `CodexRooms.swift`, generated from docs/11).
     static var foes: [CodexEntry] { rooms.flatMap(\.foes) }
