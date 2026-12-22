@@ -417,6 +417,8 @@ struct BestiaryScreen: View {
     private let beaten = CodexRecord.beaten
     private enum Tab { case look, moves, tips }
     @State private var tab = Tab.look
+    @State private var playing: String?
+    @AppStorage(InnSound.musicKey) private var musicOn = true
     private var room: CodexRoom { CodexBook.rooms[roomIndex] }
     private var roomCount: Int { CodexBook.rooms.count }
 
@@ -464,6 +466,7 @@ struct BestiaryScreen: View {
                 }
             }
             .padding(.top, 4 * unit)
+            songs(unit).padding(.top, 5 * unit)
             Spacer(minLength: 0)
             HStack {
                 pageButton("◀", enabled: roomIndex > 0, unit: unit) { turn(-1) }
@@ -473,6 +476,41 @@ struct BestiaryScreen: View {
                 Spacer()
                 pageButton("▶", enabled: roomIndex < roomCount - 1, unit: unit) { turn(1) }
                     .accessibilityIdentifier("bestiary.next")
+            }
+        }
+    }
+
+    /// The songs of the room and its boss. A song keeps playing while the pages turn; tapping it again brings the title song back.
+    private func songs(_ unit: CGFloat) -> some View {
+        let open = room.foes.last.map { beaten.contains($0.id) } ?? false
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(CodexSong.list(room)) { song in
+                let on = playing == song.file
+                Button {
+                    playing = on ? nil : song.file
+                    InnSound.listen(playing)
+                    InnHaptic.fire(.select)
+                } label: {
+                    HStack(spacing: 5 * unit) {
+                        Text(on ? "■" : "♪").inkText(10 * unit, bold: true).frame(width: 12 * unit)
+                        Text(open ? song.name : "???").inkText(10 * unit, bold: true)
+                        Spacer(minLength: 4 * unit)
+                        Text(on ? "재생 중" : open || song.place == room.name ? song.place : "보스").inkText(8 * unit, color: innInk.opacity(0.65))
+                    }
+                    .lineLimit(1)
+                    .padding(.horizontal, 5 * unit).frame(height: 25 * unit)
+                    .background(innInk.opacity(on ? 0.12 : 0))
+                    .contentShape(Rectangle())
+                    .opacity(open && musicOn ? 1 : 0.45)
+                }
+                .buttonStyle(.plain)
+                .disabled(!open || !musicOn)
+                .accessibilityLabel(open ? song.name + (on ? " 멈추기" : " 듣기") : "잠긴 곡")
+                .accessibilityIdentifier("bestiary.song." + song.file)
+            }
+            if !open || !musicOn {
+                Text(open ? "설정에서 음악을 켜면 들을 수 있어요." : "이 방의 보스를 이기면 들을 수 있어요.")
+                    .inkText(8 * unit, color: innInk.opacity(0.6)).padding(.leading, 5 * unit)
             }
         }
     }

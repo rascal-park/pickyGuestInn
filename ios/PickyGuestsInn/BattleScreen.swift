@@ -68,7 +68,7 @@ struct BattleScreen: View {
         }
         .background(Color.black)
         .onAppear {
-            InnSound.music(.camp)
+            if journey.step == .fight { InnSound.music(.camp) } else { innMusic() }
             battle.onFinish = { win, hp, hopes, wishes, progress in
                 let extra = (battle.curfewWon ? 25 : 0) + battle.tipGold
                 if win { CodexRecord.beat(battle.metFoes) }
@@ -85,12 +85,22 @@ struct BattleScreen: View {
                 if skipWaves { skipWaves = false; encounter.waves = Array(encounter.waves.suffix(1)) }
                 battle.start(party: journey.party, buffs: journey.effectiveBuffs, encounter: encounter, rules: Set(journey.ruleCards + journey.relics), gifts: journey.giftPower)
                 InnSound.music(.battle)
-            } else {
-                InnSound.music(.camp)
-            }
+            } else { innMusic() }
         }
+        .onChange(of: hub) { _ in innMusic() }
         .onChange(of: battle.waveText) { text in
             if journey.step == .fight && battle.phase == .fight { InnSound.music(text.contains("보스") ? .boss : .battle) }
+        }
+    }
+
+    /// The song of the screen outside a fight: the shop, the stranger at the door, and the two endings have their own.
+    private func innMusic() {
+        switch journey.step {
+        case .fight: return
+        case .ended: InnSound.music(journey.cleared ? .clear : .fail)
+        case .event: InnSound.music(.event)
+        case .maintenance where hub == .shop: InnSound.music(.shop)
+        default: InnSound.music(.camp)
         }
     }
 

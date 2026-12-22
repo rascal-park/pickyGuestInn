@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 import UIKit
 
-/// Music and sound effects. Files are `Art/sfx_*.wav` and `Art/bgm_*.m4a` (AAC), made by tools/audio/make_audio.js and make_music.js.
+/// Music and sound effects. Files are `Art/sfx_*.wav` and `Art/bgm_*.m4a` (AAC), made by the scripts in tools/audio (songs: make_score.js, the title: make_music.js).
 /// Plays alongside other apps and stays quiet when the ring switch is on silent.
 enum InnSound {
     enum Track: String {
@@ -10,6 +10,10 @@ enum InnSound {
         case camp = "bgm_camp"
         case battle = "bgm_battle"
         case boss = "bgm_boss"
+        case shop = "bgm_shop"
+        case event = "bgm_event"
+        case clear = "bgm_clear"
+        case fail = "bgm_fail"
     }
 
     static let musicKey = "inn.music"
@@ -27,13 +31,16 @@ enum InnSound {
     private static var track: Track?
     private static var playingFile: String?
     /// Battle area (AreaData id). Set when a fight starts so the battle and boss tracks follow the room.
-    static var area = "first"
+    static var area = "first" { didSet { lastPhase = false } }
+    /// 새벽 문 수호자, 3단계: the boss track becomes the fast one until the next fight.
+    static var lastPhase = false
 
     /// File for a track: battle and boss music differ by room; unknown rooms use the generic track.
     private static func file(for track: Track) -> String {
         let key = area == "first" ? "slime" : area
         switch track {
         case .battle: return url("bgm_room_\(key)") != nil ? "bgm_room_\(key)" : track.rawValue
+        case .boss where lastPhase && url("bgm_boss_dawn_rush") != nil: return "bgm_boss_dawn_rush"
         case .boss: return url("bgm_boss_\(key)") != nil ? "bgm_boss_\(key)" : track.rawValue
         default: return track.rawValue
         }
@@ -43,6 +50,8 @@ enum InnSound {
         try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
     }()
+
+    static func openSession() { _ = session }
 
     private static func url(_ name: String) -> URL? {
         Bundle.main.url(forResource: name, withExtension: name.hasPrefix("bgm_") ? "m4a" : "wav", subdirectory: "Art")
@@ -70,53 +79,39 @@ enum InnSound {
         pools[file] = pool
     }
 
-    /// Fighters with their own attack, hit and skill sounds (`sfx_atk_<id>`, `sfx_hit_<id>`, `sfx_skill_<id>`).
-    static let voices: Set<String> = ["innkeeper", "hunter", "tailor", "witch", "clockmaker", "bard", "cook", "swordsman", "librarian",
-                                      "potter", "courier", "ferryman", "giant", "bathkeeper", "guide", "rabbit", "dragon"]
-
-    /// Hit sound of an ally: its own voice, or the shared one.
-    static func hurtSound(_ id: String) {
-        if voices.contains(id) { play("hit_" + id, volume: 0.45) } else { play("hit_ally", volume: 0.35) }
+    /// The music steps back for a moment while a skill lands.
+    static func dip(_ time: TimeInterval) {
+        guard let player = musicPlayer else { return }
+        player.setVolume(musicVolume * 0.6, fadeDuration: 0.05)
+        dips += 1
+        let mine = dips
+        DispatchQueue.main.asyncAfter(deadline: .now() + time) { if dips == mine, musicPlayer === player { player.setVolume(musicVolume, fadeDuration: 0.2) } }
     }
-
-    /// The sound of a character's special move.
-    static func skillSound(_ id: String) {
-        if voices.contains(id) { play("skill_" + id, volume: 0.75) }
-    }
-
-    /// Attack voice of a battle unit by id: guests keep their own sound, monsters are grouped by family.
-    static func strikeSound(_ id: String, base: String, ally: Bool) {
-        if ally {
-            if voices.contains(id) { play("atk_" + id, volume: 0.7); return }
-            switch base {
-            case "giant": play("giant", volume: 0.8)
-            case "dragon": play("dragon", volume: 0.8)
-            case "hunter": play("hunt", volume: 0.7)
-            case "courier": play("courier", volume: 0.6)
-            case "witch": play("witch", volume: 0.5)
-            case "ferryman": play("ferry", volume: 0.7)
-            case "bathkeeper", "cook", "potter", "tailor": play("sword", volume: 0.4)
-            default: play("sword", volume: 0.5)
-            }
-            return
-        }
-        let families: [(String, String)] = [
-            ("skeleton", "foe_bone"), ("zombie", "foe_bone"), ("knight", "foe_bone"), ("ghost", "foe_ghost"),
-            ("ant", "foe_insect"), ("queen", "foe_insect"), ("bat", "foe_insect"), ("moth", "foe_insect"),
-            ("wolf", "foe_beast"), ("mushroom", "foe_spore"), ("orc", "foe_club"), ("nol", "foe_club"),
-            ("gear", "foe_gear"), ("clock", "foe_gear"), ("dragon", "foe_fire"),
-            ("shade", "foe_abyss"), ("tentacle", "foe_abyss"), ("eyeball", "foe_abyss"), ("abyss", "foe_abyss"), ("dawn", "foe_abyss"),
-        ]
-        let key = families.first { id.contains($0.0) || base.contains($0.0) }?.1
-        play(key ?? "bite_slime", volume: 0.5)
-    }
+    private static var dips = 0
 
     /// Switches the background music, fading between tracks.
     static func music(_ next: Track) {
+        song = nil
+        if next != .battle, next != .boss { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if track != .battle, track != .boss { FightSound.rest() } } }
         let file = file(for: next)
         guard file != playingFile || musicPlayer?.isPlaying != true else { return }
         track = next
+        start(file)
+    }
+
+    /// A song picked in the observation diary. nil goes back to the title song; so does any call of `music`.
+    private static var song: String?
+    static func listen(_ file: String?) {
+        guard let file else { music(.title); return }
+        song = file
+        start(file)
+    }
+
+    private static func start(_ file: String) {
         playingFile = file
+        #if INN_TEST
+        print("[music] " + file)
+        #endif
         guard musicOn else {
             stopMusic()
             return
@@ -133,8 +128,8 @@ enum InnSound {
 
     /// Call when the app becomes active again: a call or Siri can leave the player paused.
     static func resumeMusic() {
-        guard musicOn, let track else { return }
-        if musicPlayer?.isPlaying != true { music(track) }
+        guard musicOn, let track, musicPlayer?.isPlaying != true else { return }
+        if let song { start(song) } else { music(track) }
     }
 
     /// Call after the music setting changes.
@@ -153,6 +148,151 @@ enum InnSound {
         musicPlayer = nil
         old.setVolume(0, fadeDuration: 0.6)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { old.stop() }
+    }
+}
+
+/// The fight's own mixer (docs/41_SOUND_PLAN.md): four guests and a pack of monsters share a few voices, so the blows that matter stay clear.
+/// Same rules as docs/sound-preview/mixer.js. Files: `sfx_<swing|land|cast|burst|ouch>_<guest>`, `sfx_<bite|down>_<monster>`, all 44.1 kHz mono.
+enum FightSound {
+    enum Kind: String {
+        case swing, down, bite, ouch, land, cast, burst
+        /// Who gives way to whom.
+        var rank: Int { switch self { case .swing: return 0; case .down, .bite, .ouch: return 1; case .land: return 2; case .cast: return 3; case .burst: return 4 } }
+        var gain: Float { switch self { case .swing: return 0.34; case .down, .bite: return 0.42; case .ouch: return 0.28; case .land: return 0.72; case .cast: return 0.6; case .burst: return 0.95 } }
+    }
+
+    private static let most = 5, step = 0.05, wait = 0.1, same = 0.22, hushTime = 0.45, hushTo: Float = 0.35
+    /// Every monster attack lands this far into its file.
+    static let biteHit: TimeInterval = 0.18
+    /// Bosses have no voice of their own yet: the family's, slower and deeper.
+    private static let kin = ["slime_king": "slime_warrior", "skeleton_captain": "skeleton", "ant_queen": "ant_soldier", "wolf_alpha": "wolf", "mushroom_lord": "mushroom",
+                              "orc_chief": "orc_warrior", "nol_captain": "nol_soldier", "clock_keeper": "gear_knight", "dragon_king": "dragon_black",
+                              "abyss_being": "tentacle", "dawn_guardian": "shade"]
+
+    private final class Channel {
+        let player = AVAudioPlayerNode(), pitch = AVAudioUnitVarispeed()
+        var rank = 0, start: TimeInterval = 0, end: TimeInterval = 0, gain: Float = 0, use = 0
+    }
+    private static let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
+    private static let engine = AVAudioEngine()
+    private static let channels: [Channel] = (0..<8).map { _ in
+        let c = Channel()
+        engine.attach(c.player); engine.attach(c.pitch)
+        engine.connect(c.player, to: c.pitch, format: format); engine.connect(c.pitch, to: engine.mainMixerNode, format: format)
+        return c
+    }
+    private static var buffers: [String: AVAudioPCMBuffer] = [:]
+    private static var last: [String: TimeInterval] = [:]
+    private static var front: TimeInterval = 0, hush: TimeInterval = 0, boom: TimeInterval = 0
+    #if INN_TEST
+    private static let logging = ProcessInfo.processInfo.arguments.contains("-soundlog")       // one line per sound
+    private static var asked: [String: Int] = [:], heard: [String: Int] = [:], missing: Set<String> = [], peak = 0
+    /// One line per fight: how many sounds were asked for, how many were let through.
+    static func report() {
+        print("[sound] " + asked.keys.sorted().map { "\($0) \(heard[$0] ?? 0)/\(asked[$0] ?? 0)" }.joined(separator: ", ") + " · most at once \(peak) · missing \(missing.sorted())")
+        asked = [:]; heard = [:]; peak = 0
+    }
+    #endif
+
+    private static func load(_ file: String) -> AVAudioPCMBuffer? {
+        guard let url = Bundle.main.url(forResource: file, withExtension: "wav", subdirectory: "Art"), let f = try? AVAudioFile(forReading: url),
+              f.processingFormat == format, let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(f.length)), (try? f.read(into: b)) != nil else { return nil }
+        return b
+    }
+
+    /// Reads the sounds of a fight ahead of time, away from the main thread.
+    static func prepare(guests: [String], foes: [String]) {
+        guard InnSound.effectsOn else { return }
+        let names = guests.flatMap { g in ["swing", "land", "cast", "burst"].map { "sfx_\($0)_\(g)" } + ["sfx_ouch_" + (g.hasPrefix("innkeeper") ? "innkeeper" : g)] }
+            + foes.flatMap { f in ["bite", "down"].map { "sfx_\($0)_\(kin[f] ?? f)" } }
+        let need = Set(names).filter { buffers[$0] == nil }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let ready = need.compactMap { n in load(n).map { (n, $0) } }
+            DispatchQueue.main.async { for (n, b) in ready { buffers[n] = b }; _ = wake() }
+        }
+    }
+
+    private static func wake() -> Bool {
+        if engine.isRunning { return true }
+        InnSound.openSession()
+        _ = channels
+        engine.prepare()
+        try? engine.start()
+        return engine.isRunning
+    }
+
+    /// Outside a fight nothing runs.
+    static func rest() { if engine.isRunning { channels.forEach { $0.player.stop(); $0.end = 0 }; engine.pause() } }
+
+    /// `lead`: seconds until the blow, for sounds that build up to one; a long build-up starts part of the way in.
+    /// `rate`: speed and pitch, on top of the small change every blow gets.
+    static func play(_ kind: Kind, _ id: String, lead: TimeInterval? = nil, rate: Float = 1, file name: Kind? = nil) {
+        guard InnSound.effectsOn, InnSound.sfxGain > 0 else { return }
+        let relative = kin[id], file = "sfx_\((name ?? kind).rawValue)_\(relative ?? id)"
+        #if INN_TEST
+        asked[kind.rawValue, default: 0] += 1
+        #endif
+        guard let whole = buffers[file] ?? load(file) else {
+            #if INN_TEST
+            missing.insert(file)
+            #endif
+            return
+        }
+        buffers[file] = whole
+        let now = ProcessInfo.processInfo.systemUptime, foe = kind == .bite || kind == .down, big = kind.rank >= 3
+        var t = now, gain = kind.gain
+        let busy = channels.filter { $0.start <= t && $0.end > t }
+        if kind.rank == 1, let l = last[file], now - l < same { return }                    // one pack, one voice
+        if kind == .swing, busy.count >= 3 || now < hush { return }                         // the hit matters, not the swing
+        if !big { t = max(t, front + step); if t - now > wait { return } }                  // hits line up one behind the other
+        if busy.count >= most {
+            guard let weak = busy.filter({ $0.rank < kind.rank }).min(by: { ($0.rank, $0.start) < ($1.rank, $1.start) }) else { return }
+            fade(weak, to: 0); weak.end = t
+        }
+        if !big, busy.count >= 3 { gain *= 0.78 }
+        if !big, now < hush { gain *= hushTo + (kind == .land ? 0.2 : 0) }
+        if kind == .burst {
+            if now - boom < 0.35 { gain *= 0.7 }
+            boom = now; hush = now + hushTime
+            for c in busy where c.rank < 3 && c.end > now { fade(c, to: hushTo) }
+            InnSound.dip(hushTime)
+        }
+        guard wake(), let c = channels.min(by: { $0.end < $1.end }) else { return }
+        // Start inside the file when there is less time than the build-up takes.
+        let length = Double(whole.frameLength) / 44100, top = kind == .bite ? biteHit : length * 0.88
+        let skip = lead.map { max(0, top - max(0, $0)) } ?? 0
+        guard let sound = skip > 0.004 ? tail(of: whole, from: skip) : whole else { return }
+        let speed = rate * (relative == nil ? 1 : 0.8) * (big ? 1 : Float.random(in: 0.94...1.06))
+        last[file] = t; if !big { front = t }
+        c.rank = kind.rank; c.start = t; c.end = t + (length - skip) / Double(speed) * 0.7; c.gain = min(1, gain * InnSound.sfxGain * 1.4); c.use += 1
+        #if INN_TEST
+        heard[kind.rawValue, default: 0] += 1; peak = max(peak, channels.filter { $0.start <= t && $0.end > t }.count)
+        if logging { print(String(format: "[sound] %.3f %@ skip %.2f length %.2f", t, file, skip, length)) }
+        #endif
+        let use = c.use
+        let begin = {
+            guard c.use == use, engine.isRunning else { return }
+            c.player.volume = c.gain; c.player.pan = foe ? 0.3 : -0.25; c.pitch.rate = speed
+            c.player.scheduleBuffer(sound, at: nil, options: .interrupts)
+            c.player.play()
+        }
+        if t - now < 0.004 { begin() } else { DispatchQueue.main.asyncAfter(deadline: .now() + (t - now), execute: begin) }
+    }
+
+    private static func tail(of b: AVAudioPCMBuffer, from skip: TimeInterval) -> AVAudioPCMBuffer? {
+        let from = Int(skip * 44100), n = Int(b.frameLength) - from
+        guard n > 200, let part = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(n)), let src = b.floatChannelData?[0], let dst = part.floatChannelData?[0] else { return nil }
+        part.frameLength = AVAudioFrameCount(n)
+        for i in 0..<n { dst[i] = src[from + i] * min(1, Float(i) / 130) }          // 3 ms fade in: no click
+        return part
+    }
+
+    /// Four short steps: no click.
+    private static func fade(_ c: Channel, to level: Float) {
+        let use = c.use, from = c.player.volume, to = c.gain * level
+        for i in 1...4 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.012 * Double(i)) { if c.use == use { c.player.volume = from + (to - from) * Float(i) / 4 } }
+        }
     }
 }
 
