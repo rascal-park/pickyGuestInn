@@ -89,7 +89,6 @@
 | 몬스터 슬라임 4종(시트·컷) | `assets/monsters/<id>/` |
 | 배경·이펙트·UI | `assets/backgrounds/`, `assets/fx/`, `assets/ui/` |
 | 타이틀·로고·열쇠구멍 | `assets/title/` |
-| 옛 손님 일러(삭제 금지) | `assets/_archive/guests/` |
 | 앱에 담을 파일 목록 | [ios/native-assets.txt](../ios/native-assets.txt) |
 
 전체 구조와 담당 규칙은 [08_ASSET_LAYOUT.md](08_ASSET_LAYOUT.md).

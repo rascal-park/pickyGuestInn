@@ -89,3 +89,9 @@ C-45 캡처를 만들 때 함께 드립니다.
 - 출시 목록, 문 규격, 슬라임킹 분열 결정, 오크 분리: [35 출시 콘텐츠 목록](35_RELEASE_CONTENT_LIST.md)
 - 슬라임킹은 `phase2` 그림이 없어 분열 때 아무 모션도 나오지 않았습니다. 이제 `split_0~3`을 재생합니다.
 - `README`와 `01_GAME_DESIGN.md` 현행화(C-46)는 아직입니다.
+
+## 추가 정리 (2026-12-22, 대표 확인)
+
+- 지운 것: 옛 전투 이펙트(`assets/fx/fx_*`, `assets/production/fx`, `assets/test/fx`)와 그것만 보여 주던 시안 페이지, 옛 손님 그림(`assets/_archive/guests`), 안 쓰는 시너지 아이콘·화면 부품·옛 효과음. 위 본문의 "보존" 안내는 이 정리로 끝났습니다.
+- 되살릴 때는 Git `6d48f1f`에서 꺼냅니다. `docs/battle-preview`의 옛 이펙트 인계 문서는 기록으로 남겼고, 안의 링크는 더 열리지 않습니다.
+- 앱의 전투 이펙트는 `assets/fx/baked/`이고, `docs/battle-preview/fx-compare.html`에서 볼 수 있습니다.

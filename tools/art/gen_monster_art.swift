@@ -10,6 +10,8 @@ let folders: [String: String] = ["wolf_alpha": "alpha_wolf", "bat": "cave_bat"]
 let bosses: Set<String> = ["skeleton_captain", "ant_queen", "wolf_alpha", "mushroom_lord", "orc_chief", "nol_captain",
                            "clock_keeper", "dragon_king", "abyss_being", "dawn_guardian"]
 let keepOld: Set<String> = ["slime", "slime_warrior", "slime_mage", "slime_king"]   // 이미 연결됨
+// 컷 안에 작게 그려진 그림: 화면 키(pt)를 직접 정한다. 일반 오크(95)와 비슷하거나 조금 크게.
+let tall: [String: Double] = ["orc_warrior": 100, "orc_shaman": 96]
 let fm = FileManager.default
 let dirs = (try! fm.contentsOfDirectory(atPath: "assets/monsters")).filter { fm.fileExists(atPath: "assets/monsters/\($0)/frames.json") }
 var ids: [String: String] = [:]   // id → folder
@@ -42,7 +44,7 @@ for id in ids.keys.sorted() {
         for i in 0..<n { lines.append("b_\(id)_\(m)_\(i).png assets/monsters/\(folder)/cuts/\(m)_\(i).png ##SIZE##") }
     }
     let h = Double(visibleHeight("assets/monsters/\(folder)/cuts/idle_0.png"))
-    let k = bosses.contains(id) ? min(170, max(110, h * 0.4)) / h : min(100, max(60, h * 0.24)) / h
+    let k = tall[id].map { $0 / h } ?? (bosses.contains(id) ? min(170, max(110, h * 0.4)) / h : min(100, max(60, h * 0.24)) / h)
     let body = (h * k * 10).rounded() / 10, frame = (512 * k * 10).rounded() / 10
     let px = min(512, Int((frame * 3 / 32).rounded(.up)) * 32)
     for j in lines.indices where lines[j].hasSuffix("##SIZE##") { lines[j] = lines[j].replacingOccurrences(of: "##SIZE##", with: "\(px)") }

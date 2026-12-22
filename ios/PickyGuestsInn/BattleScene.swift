@@ -1290,7 +1290,7 @@ final class BattleScene: SKScene, ObservableObject {
         case "witch":                                       // 별똥 폭발
             let radius: CGFloat = ru("witch", u) ? 210 : 150      // 150 reaches all four places from the front foe (docs/32)
             let center = target.spot, caught = live.filter { dist($0.spot, center) <= radius }
-            let middle = center(of: caught)
+            let middle = self.center(of: caught)
             if caught.count >= 2 { hope("witch", 1) }
             if caught.count >= 4 { fulfil("witch") }
             let lead = Self.castLead["witch"]!, burst = CGPoint(x: middle.x - 4, y: middle.y + 34)

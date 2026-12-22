@@ -17,6 +17,5 @@
 ## 폴더
 - `docs/` 기획 문서. [문서 안내](docs/README.md)에서 시작합니다. 폴더·에셋 공유 규칙은 [08_ASSET_LAYOUT.md](docs/08_ASSET_LAYOUT.md)
 - `assets/characters/` 주인공·손님 3명 / `assets/monsters/` 슬라임 4종 / `assets/backgrounds`, `ui`, `fx`, `title`, `audio`, `fonts`, `icon`
-- `assets/_archive/guests/` 옛 손님 일러(삭제 금지)
 - `tools/` 시트 슬라이서(`tools/art/slice_sheets.swift`), 음악·효과음 생성기
 - `ios/` iOS 앱(SwiftUI + SpriteKit)

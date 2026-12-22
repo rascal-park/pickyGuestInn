@@ -221,20 +221,18 @@ function guests() {
         btn('▶ 스킬', () => { clearAll(); swing(gap[1]); sfx(NEW + 'sfx_cast_' + id + '.wav', 0.75); later(gap[1], () => sfx(NEW + 'sfx_burst_' + id + '.wav', 0.95)); }, 'main'),
         ...['swing', 'land', 'cast', 'burst'].map((k, i) => btn(parts[i], () => sfx(NEW + 'sfx_' + k + '_' + id + '.wav', 0.8))), btn('맞을 때', () => sfx(NEW + 'sfx_ouch_' + face(id) + '.wav', 0.5))));
     }
-    const old = set('예전', 'old', btn('평타', () => { clearAll(); swing(gap[0]); sfx(OLD + 'sfx_atk_' + id + '.wav', 0.7); }), btn('스킬', () => sfx(OLD + 'sfx_skill_' + face(id) + '.wav', 0.75)), btn('맞을 때', () => sfx(OLD + 'sfx_hit_' + face(id) + '.wav', 0.45)));
-    row.append(old); s.append(row);
+    s.append(row);
   }
   return s;
 }
 function foes() {
-  const s = el('section'); s.append(el('p', { className: 'intro', textContent: '일반 몬스터 30종의 새 효과음입니다. 공격과 쓰러지는 소리가 따로 있습니다. 보스는 아직 무리의 소리를 낮고 느리게 냅니다.' }));
+  const s = el('section'); s.append(el('p', { className: 'intro', textContent: '일반 몬스터 30종의 새 효과음입니다. 공격과 쓰러지는 소리가 따로 있습니다. 보스 소리는 효과음 탭에 있습니다.' }));
   for (const [id, name, note, old, parts, at] of FOES) {
     const cut = (c) => file(MO + face(id) + '/cuts/' + c + '.png'), pic = el('img', { className: 'pic', alt: '', src: cut('idle_0') });
     const bite = (t) => { later(t, () => { pic.src = cut('attack_1'); sfx(NEW + 'sfx_bite_' + id + '.wav', 0.7, true); }); later(t + at, () => pic.src = cut('attack_2')); later(t + at + 220, () => pic.src = cut('idle_0')); };
     s.append(el('div', { className: 'row has' }, pic, el('h3', {}, name, el('small', { textContent: note })),
       set('새 소리', 'new', btn('▶ ' + parts[0], () => { clearAll(); bite(0); }, 'main'), btn('▶ 공격 4번', () => { clearAll(); for (let i = 0; i < 4; i++) bite(i * 700); }, 'main'),
-        btn('▶ ' + parts[1], () => { clearAll(); sfx(NEW + 'sfx_down_' + id + '.wav', 0.7, true); pic.src = cut('down_1'); later(260, () => pic.src = cut('down_2')); later(1100, () => pic.src = cut('idle_0')); }, 'main')),
-      set('예전', 'old', old === 'bite_slime' ? null : btn('공격', () => sfx(OLD + 'sfx_' + old + '.wav', 0.5)), btn('쓰러짐 (공용)', () => sfx(OLD + 'sfx_poof.wav', 0.5)))));
+        btn('▶ ' + parts[1], () => { clearAll(); sfx(NEW + 'sfx_down_' + id + '.wav', 0.7, true); pic.src = cut('down_1'); later(260, () => pic.src = cut('down_2')); later(1100, () => pic.src = cut('idle_0')); }, 'main'))));
   }
   return s;
 }

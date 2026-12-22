@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>전투 이펙트 전체 비교</title>
+<title>전투 이펙트 전체 보기</title>
 <style>
 @font-face { font-family: Galmuri; src: url(../../assets/fonts/galmuri/Galmuri11.ttf) }
 @font-face { font-family: Galmuri; src: url(../../assets/fonts/galmuri/Galmuri11-Bold.ttf); font-weight: 700 }
@@ -30,20 +30,18 @@ canvas { display: block; width: 100%; background: #14101a; border: 2px solid var
 </head>
 <body>
 <main>
-<h1>전투 이펙트 전체 비교</h1>
-<p class="dim">캐릭터 동작과 맞는 순간은 양쪽이 같습니다. 새 쪽에는 이펙트와 함께 맞을 때의 멈칫·번쩍임·화면 흔들림이 들어 있습니다. 앱은 새 쪽을 그림 시트로 구워 씁니다.</p>
+<h1>전투 이펙트 전체 보기</h1>
+<p class="dim">이펙트와 함께 맞을 때의 멈칫·번쩍임·화면 흔들림이 들어 있습니다. 앱은 이 그림을 시트로 구워 씁니다. 옛 이펙트는 비교가 끝나 지웠고, 아래에 설명만 남겼습니다.</p>
 <div class="row" id="cats"></div>
 <div class="row who" id="who"></div>
 <div class="row" id="modes"></div>
-<div class="stages" id="stages">
-  <figure><figcaption>예전 이펙트 <span>교체 전 앱</span></figcaption><canvas id="old" aria-label="예전 이펙트"></canvas></figure>
+<div class="stages big" id="stages">
   <figure class="new"><figcaption>새 이펙트 <span>코드로 새로 그림</span></figcaption><canvas id="new" aria-label="새 이펙트"></canvas></figure>
 </div>
 <div class="row bar">
   <button id="play">멈춤</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
   <span class="row" id="speed"></span>
   <button id="tour" aria-pressed="false">이어 보기</button>
-  <select id="view" aria-label="보기 방식"><option value="">나란히</option><option value="big">위아래로 크게</option><option value="solo">새 이펙트만 크게</option></select>
   <select id="bg" aria-label="배경"><option value="graveyard">묘지</option><option value="slime">슬라임 숲</option><option value="anthill">개미굴</option><option value="wolf">늑대 숲</option><option value="mushroom">버섯 숲</option><option value="plains">오크 들판</option><option value="harbor">놀 항구</option><option value="clocktower">시계탑</option><option value="mountain">용의 산</option><option value="abyss">심연</option><option value="dawn">새벽 문</option></select>
 </div>
 <div class="note"><p id="oldnote"></p><p id="newnote"></p></div>
@@ -85,7 +83,7 @@ for (const id in SYNS) ENT[id] = { name: SYNS[id][0], cat: 5, modes: [['skill', 
 for (const id in COMTXT) { const v = COMTXT[id], a = Array.isArray(v); ENT[id] = { name: FXFOE.COMMON[id][0], cat: ['shard', 'needle', 'express', 'meal', 'link'].includes(id) ? 5 : 6, modes: [['skill', FXFOE.COMMON[id][0], a ? v[0] : NONE, a ? v[1] : v]] }; }
 const BG = { slime_king: 'slime', ant_queen: 'anthill', wolf_alpha: 'wolf', mushroom_lord: 'mushroom', orc_chief: 'plains', nol_captain: 'harbor', clock_keeper: 'clocktower', dragon_king: 'mountain', abyss_being: 'abyss', dawn_guardian: 'dawn' };
 const q = new URLSearchParams(location.search), st = { id: ENT[q.get('g')] ? q.get('g') : 'swordsman', mode: q.get('m') || 'basic', T: 0, on: !q.has('t'), sp: 1, tour: false, bg: q.get('bg') || 'graveyard' };
-const A = new FXSTAGE.Stage($('old'), 'old'), B = new FXSTAGE.Stage($('new'), 'new'), S = new FXSTAGE.Stage(document.createElement('canvas'), 'new');
+const B = new FXSTAGE.Stage($('new')), S = new FXSTAGE.Stage(document.createElement('canvas'));
 const press = (box, k) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
 const btn = (label, k, fn, pic) => { const b = document.createElement('button'); b.dataset.k = k; if (pic) { const i = document.createElement('i'); i.style.backgroundImage = `url(../../assets/${pic}/cuts/idle_0.png)`; if (pic.startsWith('m')) i.className = 'mon'; b.append(i); } else b.className = 'txt'; b.append(label); b.onclick = fn; return b; };
 const inCat = c => Object.keys(ENT).filter(id => ENT[id].cat === c);
@@ -97,9 +95,9 @@ async function pick(id, mode) {
   if (BG[id] && st.id !== id) $('bg').value = st.bg = BG[id];
   Object.assign(st, { id, mode, T: 0 }); press($('cats'), cat); press($('who'), id);
   $('modes').replaceChildren(...e.modes.map(v => btn(v[1], v[0], () => { tourOff(); pick(id, v[0]); }))); press($('modes'), mode);
-  $('oldnote').innerHTML = '<b>예전</b> ' + m[2]; $('newnote').innerHTML = '<b>새로</b> ' + m[3] + (/^orc_/.test(id) ? '<br><span class="dim">몸동작은 비교판 원화 한 장을 굽혀 만든 임시 컷입니다. 정식 동작 시트가 오면 바꿉니다.</span>' : '');
+  $('oldnote').innerHTML = '<b>예전</b> ' + m[2]; $('newnote').innerHTML = '<b>새로</b> ' + m[3];
   await FXSTAGE.load(id, mode, st.bg); if (st.id !== id || st.mode !== mode) return;
-  A.set(id, mode); B.set(id, mode); ready = true; strip(); paint();
+  B.set(id, mode); ready = true; strip(); paint();
 }
 let ready = false;
 const total = () => B.dur + B.p.stop.slice(0, B.p.h.length).reduce((a, b) => a + b, 0) + .25;
@@ -107,15 +105,15 @@ function strip() { S.set(st.id, st.mode); const h = S.p.h, last = h[h.length - 1
   $('strip').replaceChildren(...ts.map(t => { S.draw(t, st.bg); const c = document.createElement('canvas'); c.width = 570; c.height = 300; c.getContext('2d').drawImage(S.cv, 0, 0, 570, 300); c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', t.toFixed(2) + '초 장면'); const go = () => { tourOff(); st.T = t; play(false); paint(); }; c.onclick = go; c.onkeydown = e => { if (e.key === 'Enter') go(); }; return c; })); }
 const max0 = v => Math.max(0, v);
 let cost = 0;
-function paint() { const t = Math.min(st.T, total()); A.draw(t, st.bg); const a = performance.now(); B.draw(t, st.bg); cost = cost * .9 + (performance.now() - a) * .1; $('seek').value = t / total() * 1000; }
+function paint() { const t = Math.min(st.T, total()); const a = performance.now(); B.draw(t, st.bg); cost = cost * .9 + (performance.now() - a) * .1; $('seek').value = t / total() * 1000; }
 function play(v) { st.on = v; $('play').textContent = v ? '멈춤' : '재생'; }
 function tourOff() { st.tour = false; $('tour').setAttribute('aria-pressed', false); }
 function next() { const all = Object.keys(ENT).flatMap(g => ENT[g].modes.map(m => [g, m[0]])), i = all.findIndex(([g, m]) => g === st.id && m === st.mode); pick(...all[(i + 1) % all.length]); }
 $('play').onclick = () => play(!st.on); $('seek').oninput = e => { tourOff(); play(false); st.T = e.target.value / 1000 * total(); paint(); };
 $('tour').onclick = () => { st.tour = !st.tour; $('tour').setAttribute('aria-pressed', st.tour); if (st.tour) play(true); };
-$('view').onchange = e => { $('stages').className = 'stages ' + e.target.value; }; $('bg').onchange = async e => { st.bg = e.target.value; await FXSTAGE.load(st.id, st.mode, st.bg); strip(); paint(); };
+$('bg').onchange = async e => { st.bg = e.target.value; await FXSTAGE.load(st.id, st.mode, st.bg); strip(); paint(); };
 let was = 0, loops = 0; function tick(now) { const dt = Math.min(.05, (now - was) / 1000); was = now; if (st.on && ready) { st.T += dt * st.sp; if (st.T > total()) { st.T = 0; if (st.tour && ++loops % 2 === 0) next(); } paint(); } requestAnimationFrame(tick); }
-FXSTAGE.preload().then(async () => { $('bg').value = st.bg; await pick(st.id, st.mode); if (q.has('t')) { st.T = +q.get('t'); play(false); paint(); } window.READY = 1; requestAnimationFrame(tick); });
+(async () => { $('bg').value = st.bg; await pick(st.id, st.mode); if (q.has('t')) { st.T = +q.get('t'); play(false); paint(); } window.READY = 1; requestAnimationFrame(tick); })();
 </script>
 </body>
 </html>

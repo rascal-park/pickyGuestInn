@@ -191,8 +191,8 @@ enum FxBook {
     static func needed(guests: [(voice: String, mayGrow: Bool)], foes: Set<String>, bosses: Set<String>, themes: [InnTheme: Int], rules: Set<String>, elite: String?) -> Set<String> {
         var out = Set(always)
         for g in guests {
-            let own = FxArt.names { $0.hasPrefix(own(g.voice) + "_") } + (extra[g.voice] ?? [])
-            out.formUnion(own.filter { g.mayGrow || !bond.contains($0) })
+            let sheets = FxArt.names { $0.hasPrefix(own(g.voice) + "_") } + (extra[g.voice] ?? [])
+            out.formUnion(sheets.filter { g.mayGrow || !bond.contains($0) })
         }
         for f in foes { if let k = kind[f] { out.formUnion(["foe_" + k, "foe_" + k + "_shot", "foe_" + k + "_pop"]) } }
         for b in bosses { out.formUnion(FxArt.names { $0.hasPrefix("boss_" + b + "_") }) }
