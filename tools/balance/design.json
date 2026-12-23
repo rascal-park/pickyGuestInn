@@ -1,22 +1,22 @@
 {
-  "num": {"keeperFree":true,"attack":10,"hit":5,"start":0,"burn":4,"mark":1.25,"guard":0.75,"haste":0.7,"song":1.25,"emberTime":2,"emberDmg":1.5,"emberDmg3":3.5,"emberPop":45,"wallUp":1.25,"wallWave":0.06,"shard":12,"warmHeal":1.3,"keeper":[[1.3,0.7],[1.15,2.2]],"warmWall":0.25,"stepStart":30,"stepCast":12,"warmWave":0.08,"blast":150,"bondHunter":1,"bondWitch":0.6,"bondSword":1,"bondPotter":40,"bondGuide":15,"bondTailor":18,"bondClock":50,"bondCook":0.15,"bondBook":0.7,"bondGiant":1.6,"bondFerry":0.8,"bondDragon":1.25,"bondBath":7,"hopeUp":1.3,"wishUp":1.6,"keeperThemes":[["wall","warm"],["ember","step"]]},
+  "num": {"keeperFree":true,"attack":10,"hit":5,"start":0,"burn":4,"mark":1.25,"guard":0.75,"haste":0.7,"song":1.25,"emberTime":2,"emberDmg":2,"emberDmg3":6,"emberPop":170,"wallUp":1.15,"wallWave":0.05,"shard":10,"warmHeal":1.3,"keeper":[[1.3,0.7],[1.15,2.2]],"warmWall":0.25,"stepStart":35,"stepCast":8,"warmWave":0.08,"warmWave3":0.11,"emberSkill":2,"blast":150,"bondHunter":1,"bondWitch":0.6,"bondSword":1,"bondPotter":40,"bondGuide":15,"bondTailor":18,"bondClock":50,"bondCook":0.15,"bondBook":0.7,"bondGiant":1.6,"bondFerry":0.8,"bondDragon":1.25,"bondBath":7,"hopeUp":1.3,"wishUp":1.6,"keeperThemes":[["wall","warm"],["ember","step"]]},
   "guests": {
     "innkeeper": {"stats":[120,8,1.2,1],"mana":[80,60],"k":[0.16,0.07,3,1.5]},
-    "hunter": {"stats":[80,14.5,1,1],"mana":80,"k":[3.4],"theme":"ember"},
+    "hunter": {"stats":[80,14.5,1,1],"mana":80,"k":[3.7],"theme":"ember"},
     "witch": {"stats":[70,20,1.6,1],"mana":60,"k":[2.1,0.8],"theme":"ember"},
     "dragon": {"stats":[80,20,1.8,1],"mana":60,"k":[1.7],"theme":"ember"},
-    "librarian": {"stats":[72,21,1.6,1],"mana":50,"k":[2.4],"theme":"ember"},
-    "swordsman": {"stats":[110,11.5,1.1,0],"mana":80,"k":[2.7,0.5],"theme":"wall"},
-    "courier": {"stats":[70,9.5,0.7,1],"mana":90,"k":[1.8],"theme":"step"},
-    "ferryman": {"stats":[88,11.5,1.1,1],"mana":70,"k":[1.6,0.1],"theme":"warm"},
-    "rabbit": {"stats":[58,9,0.9,1],"mana":80,"k":[1.8],"theme":"step"},
-    "tailor": {"stats":[84,6,1.3,0],"mana":60,"k":[0.12],"theme":"wall"},
-    "potter": {"stats":[116,5,1.4,0],"mana":80,"k":[0.16,0.06],"theme":"wall"},
-    "giant": {"stats":[140,5,1.9,0],"mana":90,"k":[0.8,1.2],"theme":"wall"},
-    "cook": {"stats":[112,9,1.4,0],"mana":70,"k":[0.07,0.08],"theme":"warm"},
-    "bathkeeper": {"stats":[108,8,1.4,0],"mana":60,"k":[0.025],"theme":"warm"},
+    "librarian": {"stats":[72,21,1.6,1],"mana":50,"k":[3.0],"theme":"ember"},
+    "swordsman": {"stats":[110,11.5,1.1,0],"mana":80,"k":[3.0,0.5],"theme":"wall"},
+    "courier": {"stats":[70,9.5,0.7,1],"mana":90,"k":[2.2],"theme":"step"},
+    "ferryman": {"stats":[88,11.5,1.1,1],"mana":70,"k":[1.6,0.07],"theme":"warm"},
+    "rabbit": {"stats":[80,11,0.9,1],"mana":80,"k":[3.2],"theme":"step"},
+    "tailor": {"stats":[84,6,1.3,0],"mana":60,"k":[0.14],"theme":"wall"},
+    "potter": {"stats":[116,5,1.4,0],"mana":80,"k":[0.17,0.07],"theme":"wall"},
+    "giant": {"stats":[155,7,1.9,0],"mana":90,"k":[1.0,2.4],"theme":"wall"},
+    "cook": {"stats":[112,9,1.4,0],"mana":70,"k":[0.05,0.06],"theme":"warm"},
+    "bathkeeper": {"stats":[100,8,1.4,0],"mana":60,"k":[0.015],"theme":"warm"},
     "bard": {"stats":[78,14.5,1,1],"mana":80,"k":[],"theme":"step"},
     "clockmaker": {"stats":[76,17,1.4,1],"mana":70,"k":[22,0.5],"theme":"step"},
-    "guide": {"stats":[88,12,1.1,1],"mana":60,"k":[0.12,1.2],"theme":"warm"}
+    "guide": {"stats":[88,12,1.1,1],"mana":60,"k":[0.08,1.2],"theme":"warm"}
   }
 }

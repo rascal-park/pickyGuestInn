@@ -54,11 +54,18 @@ assets/
 6. 시트를 바꾸면 Claude가 `swift tools/art/slice_sheets.swift`를 다시 돌린다.
 7. 옛 손님 그림과 옛 전투 이펙트는 대표 확인 뒤 지웠다(2026-12-22). 필요하면 Git `6d48f1f`에서 꺼낸다.
 
+## 백업과 픽셀랩 그림 (2026-12-23, 대표 지시)
+
+- `assets/ui/pixellab/`: 픽셀랩으로 만든 카드·소품 46개의 원본. `gen_ui.js`가 `assets/ui/skin/`으로 복사한다.
+- `assets/backup/effects/`: 지금 앱의 이펙트 전체(`baked/` 그림과 표, `code/` 그리는 코드). 앱에는 들어가지 않는다.
+- `assets/backup/items/`: 픽셀랩으로 바꾸기 전의 카드 그림 17장과 그때의 `gen_ui.js`.
+
 ## 전투 이펙트 (Claude 담당, 2026-12-22부터)
 
 - 그림은 코드로 그린다: `docs/battle-preview/fx-engine.js`(붓), `fx-new.js`·`fx-guests.js`(손님·시너지), `fx-foes.js`(몬스터·보스·상태), `fx-scene.js`(누가 언제 어디서).
 - 눈으로 보는 곳: `docs/battle-preview/fx-compare.html` (앱에 들어간 이펙트를 모두 재생).
 - 고친 뒤 `node tools/art/bake_fx.js` → `assets/fx/baked/`의 그림과 표, `ios/native-assets.txt`의 `fxb_` 줄이 새로 써진다. `node tools/art/check_fx.js all`로 확인한다.
+- 새 도트 이펙트(시안, 스킬과 시너지만): `node tools/art/bake_dot.js` → `assets/fx/dot/`(같은 조각 이름, `fxd_`). 앱 테스트 메뉴의 "새 도트 이펙트로 바꾸기"를 켜면 이쪽을 쓴다. 여기 없는 조각은 기존 그림을 쓴다.
 - 앱에서 트는 코드는 `BattleFx.swift`(시트와 재생)와 `BattleScene.swift`의 `fx(...)`. `baked/` 안의 그림을 손으로 고치지 않는다.
 
 ## 몬스터·문 화풍 시안 (Claude, 2026-12-22. 앱에 적용함)

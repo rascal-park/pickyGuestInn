@@ -1,6 +1,6 @@
 import Foundation
 
-/// Texts of the two books that are not rules: what a 소망 and a 소원 mean to the guest, the best place, three short stories (docs/39 §2), and how to deal with each foe.
+/// Texts of the two books that are not rules: what a 소망 and a 소원 mean to the guest, the best place, three short stories (docs/39 §2), and what each boss does.
 /// Every guest has a voice of their own: keep it when editing. Clue sentences come from docs/19 §7. Skill and move numbers are read from SkillBook, BossMove and BattleScene.
 struct GuestNote {
     let hope: String, wish: String, seat: String
@@ -18,7 +18,7 @@ enum CodexNotes {
             "열쇠를 물려받던 날, 문패에는 이미 다른 이름이 긁혀 있었다. 새로 파 주겠다는 말에 루미에는 고개를 저었다. 지워진 사람이 돌아왔을 때 제자리를 못 찾으면 곤란하니까.",
             "객실마다 차를 두 잔씩 놓는다. 한 잔은 손님 것이고, 다른 한 잔은 물려받은 규칙이다. 누구 몫인지는 장부 어디에도 없다. 두 번째 잔은 늘 식은 채 돌아온다. 딱 하룻밤만 빼고.",
             "“나가는 문도 제가 열어 드려요.” 가장 자주 하는 말이고, 아직 지키지 못한 약속이다. 그래서 매일 밤 그 문의 손잡이를 닦는다. 열리는 날 녹슬어 있으면 부끄러우니까."]),
-        "hunter": GuestNote(hope: "식은 활시위를 다시 손에 익힌다.", wish: "놓쳤던 큰 사냥감 앞에서 숨을 멈춘다.", seat: "뒷열. 보스 밤에 가장 빛납니다.", damage: 3.4, stories: [
+        "hunter": GuestNote(hope: "식은 활시위를 다시 손에 익힌다.", wish: "놓쳤던 큰 사냥감 앞에서 숨을 멈춘다.", seat: "뒷열. 보스 밤에 가장 빛납니다.", damage: 3.7, stories: [
             "방에 들어오면 창문부터 연다. 바람이 어디로 부는지 알아야 잠이 온다고 한다. 그런데 이 여관의 바람은 며칠째 한 방향으로만 분다. 사냥꾼은 말없이 화살깃만 하나 더 묶었다.",
             "화살통 맨 아래에 깃이 다 닳은 화살이 하나 있다. 빗나간 바로 그 화살이다. 왜 안 버리느냐고 물었더니 사흘 뒤에 답이 왔다. “맞혔으면 잊었을 거라서요.”",
             "“제가 말 한마디 없이 사흘을 묵은 적이 있어요. 그분은 사흘 내내 아침마다 차를 두 잔 내주셨죠. 나흘째에 제가 말했어요. 잘 마셨다고. 그게 뭐라고, 그분이 우시더라고요.”"]),
@@ -42,11 +42,11 @@ enum CodexNotes {
             "손님이 몇이든 한 그릇을 더 뜬다. 남으면 누가 먹느냐고 물었더니 남은 적이 없다고 했다. 정말로 아침이면 비어 있다. 부엌에는 요리사밖에 없었는데도.",
             "국자 손잡이에 눈금이 새겨져 있다. 간을 재는 게 아니다. 많이 다친 손님에게 더 줄 양이다. 가장 위의 눈금 옆에는 작게 “울었을 때”라고 적혀 있다.",
             "“맛있다는 말은 됐어요. 다 먹은 그릇 내려놓는 소리, 저는 그게 제일 좋아요. 어릴 때 우리 집 상에는 그 소리가 하나씩 줄었거든요. 그래서 한 그릇 더 뜨는 거예요.”"]),
-        "swordsman": GuestNote(hope: "흔들리는 상대를 끝까지 살핀다.", wish: "마지막 하나를 제 손으로 벤다.", seat: "앞열. 적이 약해졌을 때 마무리합니다.", damage: 2.7, stories: [
+        "swordsman": GuestNote(hope: "흔들리는 상대를 끝까지 살핀다.", wish: "마지막 하나를 제 손으로 벤다.", seat: "앞열. 적이 약해졌을 때 마무리합니다.", damage: 3.0, stories: [
             "식탁에서도 등을 벽에 붙이고 앉는다. 습관이라고 한다. 그런데 사냥꾼이 들어오면 벽 쪽 자리를 비워 준다. 그것도 습관이냐고 묻자 국이 식는다며 말을 돌렸다.",
             "칼집에 금이 하나 있다. 비긴 승부의 자국이라며 고치지 않고 매일 닦는다. 도공이 메워 주겠다고 하자 칼집을 꼭 끌어안았다. 칼을 뺏길 때도 저러지는 않을 것이다.",
             "“이겨도 져도 다음 날 같이 아침을 먹는다. 그런 승부를 하고 싶었습니다. 그날은 비겼습니다. 다음 날 식탁에는 저 혼자였고요.”"]),
-        "librarian": GuestNote(hope: "읽던 자리에 빠짐없이 표시한다.", wish: "흩어진 세 장을 하룻밤에 찾아낸다.", seat: "뒷열. 단단한 적이 많은 밤에 좋습니다.", damage: 2.4, stories: [
+        "librarian": GuestNote(hope: "읽던 자리에 빠짐없이 표시한다.", wish: "흩어진 세 장을 하룻밤에 찾아낸다.", seat: "뒷열. 단단한 적이 많은 밤에 좋습니다.", damage: 3.0, stories: [
             "방명록을 하룻밤 만에 다 읽고 돌려주었다. 쪽지가 한 장 끼워져 있었다. ‘47쪽과 48쪽 사이, 한 장이 없습니다. 찢은 사람은 아주 조심스러웠습니다.’",
             "귀퉁이가 접힌 책을 보면 한참 말이 없다. 화가 난 줄 알고 다들 숨을 죽였다. 알고 보니 그 사람이 왜 하필 거기서 멈췄을지 상상하는 중이었다. 가장 좋아하는 놀이란다.",
             "“마지막 장은 찢긴 게 아니었어요. 쓰다 만 거예요. 쓰던 사람이 끝내기 싫었던 거죠. 저도 그런 책이 한 권 있습니다. 반납일이 십 년 지났어요.”"]),
@@ -54,7 +54,7 @@ enum CodexNotes {
             "찻잔을 받으면 마시기 전에 두드려 본다. 이 여관의 잔은 모두 한 사람이 빚은 소리가 난다고 한다. “솜씨는 서툰데, 똑같은 잔을 백 개나 구웠어요. 늘 둘씩.”",
             "처음 구운 그릇을 아직 갖고 있다. 물이 새서 쓸 수 없지만 꽃은 꽂을 수 있다. 물이 새는데 꽃이 살겠느냐고 물었더니, 그래서 매일 물을 준다고 했다.",
             "“안 깨지는 그릇을 굽겠다고 스무 해를 보냈습니다. 그런 건 없더군요. 깨져도 다시 붙이면 되는 그릇, 이제 그걸 만듭니다. 사람도 비슷하지 않습니까.”"]),
-        "courier": GuestNote(hope: "밀린 편지를 한 통씩 돌린다.", wish: "종이 울리기 전에 마지막 편지를 전한다.", seat: "뒷열. 짧게 끝나는 밤에 가장 빠릅니다.", damage: 1.8, stories: [
+        "courier": GuestNote(hope: "밀린 편지를 한 통씩 돌린다.", wish: "종이 울리기 전에 마지막 편지를 전한다.", seat: "뒷열. 짧게 끝나는 밤에 가장 빠릅니다.", damage: 2.2, stories: [
             "복도에서도 뛴다. 계단은 열두 칸인데 발소리는 늘 네 번만 난다. 뛰지 말라고 써 붙였더니 그 종이까지 옆방에 배달해 버렸다.",
             "가슴 주머니의 편지는 받는 사람 칸이 번져 있다. 비 오는 날, 제 몸보다 편지를 먼저 덮었는데도 그랬다. 물이 하늘이 아니라 안에서 배어 나왔단다. 쓴 사람이 울었던 모양이다.",
             "“받는 분 이름이 읽혔어요. 주소는 이 여관이에요. 그런데 문패에 그 이름이 없더라고요. 긁힌 자국만 있었어요. 글자 수는 딱 맞던데요.”"]),
@@ -62,7 +62,7 @@ enum CodexNotes {
             "마룻바닥이 흔들리지 않으면 잠을 설친다. 그래서 침대 다리 하나 밑에 종이를 접어 넣는다. 다음 손님이 침대가 고장 났다고 하기에, 루미에는 그 방에 ‘강가 방’이라는 이름을 붙였다.",
             "노의 한쪽에는 건너 준 사람 수만큼 눈금이 있다. 돌아온 사람은 반대쪽에 새긴다. 두 쪽의 수가 다르다. 뱃사공은 매일 밤 두 번씩 센다. 잘못 세었기를 바라는 사람처럼.",
             "“첫배를 놓칠까 봐 깨워 달랬더니, 그분이 그러시더군요. ‘오늘은 새벽에 서두르지 않으셔도 돼요.’ 친절한 말이라고 생각했습니다. 그 뒤로 새벽이 없었지요.”"]),
-        "giant": GuestNote(hope: "작은 이들 앞에서 묵묵히 버틴다.", wish: "여섯 번을 맞고도 비켜서지 않는다.", seat: "앞열. 보스의 예고가 보이면 쿵!으로 끊습니다.", damage: 1.2, stories: [
+        "giant": GuestNote(hope: "작은 이들 앞에서 묵묵히 버틴다.", wish: "여섯 번을 맞고도 비켜서지 않는다.", seat: "앞열. 보스의 예고가 보이면 쿵!으로 끊습니다.", damage: 2.4, stories: [
             "문을 지날 때마다 문틀에 사과한다. 문틀에는 이마 자국이 세 개 있다. 루미에가 문을 높여 주겠다고 하자, 자국이 없어지면 서운할 것 같다고 했다.",
             "식당 구석의 작은 의자를 매일 닦아 둔다. 앉지는 않는다. 앉으면 부서질 테니까. 어느 날 의자 다리에 쇠테가 둘러져 있었다. 아무도 자기가 했다고 말하지 않았다.",
             "“발을 구르면 다들 멈춰요. 예전에는 무서워서 멈췄어요. 여기서는 달라요. 제가 앞에 있다는 걸 알고 멈춰요. 그 둘은 소리가 달라요. 정말로요.”"]),
@@ -74,7 +74,7 @@ enum CodexNotes {
             "처음 온 여관에서도 화장실 위치를 먼저 안다. 물어보는 사람이 제일 많아서란다. 두 번째로 많이 받는 질문은 “여기서 나가려면요?”다. 여기서는 아무도 그걸 묻지 않는다.",
             "지도에는 길보다 쉬어 갈 자리가 더 많이 그려져 있다. 여백에는 이름이 적혀 있다. 데려다준 사람들이다. 한 명만 연필로 적혀 있다. 아직 가는 중이라서.",
             "“나가는 길을 묻는 손님이 없어요. 이상하지 않아요? 여관인데. 그래서 제가 먼저 물어봤어요. 다들 웃더니, 내일 가겠대요. 어제도 그러셨거든요.”"]),
-        "rabbit": GuestNote(hope: "높이 뛰어 달까지의 거리를 잰다.", wish: "세 번을 피하고도 제자리에 내려앉는다.", seat: "뒷열. 뒤에 숨은 약한 적부터 노립니다.", damage: 1.8, stories: [
+        "rabbit": GuestNote(hope: "높이 뛰어 달까지의 거리를 잰다.", wish: "세 번을 피하고도 제자리에 내려앉는다.", seat: "뒷열. 뒤에 숨은 약한 적부터 노립니다.", damage: 3.2, stories: [
             "절구 이야기만 나오면 귀가 선다. 부엌의 절구를 보고 한참 냄새를 맡다가 고개를 저었다. “이건 마늘 냄새 나.” 요리사가 조금 상처받았다.",
             "보름달이 뜬 밤에는 지붕에 있다. 이 여관의 달이 며칠째 같은 모양이라는 것도 토끼가 먼저 알았다. 무섭지 않느냐고 하니 달은 원래 약속을 잘 지킨다고 했다. 이번만 빼고.",
             "“절구, 달에 두고 온 게 아닌 것 같아. 누가 빌려 간 거야. 떡은 혼자 먹으려고 찧는 거 아니잖아. 같이 먹을 사람을 기다리는 누가, 빌려 간 거야.”"]),
@@ -83,51 +83,6 @@ enum CodexNotes {
             "예전에는 산 하나를 밝혔다고 한다. 지금은 촛불 하나를 켜고 조금 으쓱한다. 루미에는 방마다 초를 한 자루씩 더 꽂아 두었다. 용은 밤마다 바쁘다.",
             "“큰 불은 다들 멀리서 보았다. 작은 불은 가까이 와서 쬐더구나. 산을 밝힐 때는 몰랐다. 사람 손이 이렇게 작고, 이렇게 자주 시리다는 것을.”"]),
     ]
-
-    private static let tips: [String: String] = [
-        "slime": "앞열에 튼튼한 동료를 세우면 뒤는 조용하다. 통통 튀는 소리에 속아 뒷열을 비워 두지 않는다.",
-        "slime_warrior": "방패 뒤로 돌아가려 하지 말고 멀리서 쏜다. 원거리 동료로 먼저 줄인다.",
-        "slime_mage": "몸이 약하고 모여 있다. 마녀의 폭발 한 번이면 한꺼번에 정리된다.",
-        "slime_king": "네 번째 공격마다 앞열을 내리친다. 세 번 맞았으면 다음이 그것이다. 방벽을 채우거나 거인의 쿵!으로 끊는다.",
-        "skeleton": "튼튼하지도 빠르지도 않다. 급할 것 없으니 뒤의 유령부터 줄인다.",
-        "zombie": "느리지만 오래 버틴다. 검사의 마무리는 마지막까지 아껴 둔다.",
-        "ghost": "몸이 약하고 멀리서 쏜다. 토끼가 먼저 뛰어들면 금세 사라진다.",
-        "skeleton_captain": "방패 베기는 앞열 모두를 벤다. 앞열 방벽을 채우고, 분노한 뒤에는 부른 병사부터 재운다.",
-        "ant": "빠르고 많다. 한 마리씩 세지 말고 여러 적을 맞히는 스킬로 한꺼번에 줄인다.",
-        "ant_soldier": "개미 가운데 가장 단단하다. 사서의 표식을 찍고 함께 때린다.",
-        "ant_winged": "뒤에서 쏜다. 앞의 개미에게 시간을 쓰는 만큼 뒷열이 아프다.",
-        "ant_queen": "일개미를 두 마리씩 부른다. 여왕만 보다가는 개미에 파묻힌다. 광역 스킬이 있으면 훨씬 쉽다.",
-        "wolf": "공격이 아프다. 루미에나 거인이 끌어오면 뒷열이 편해진다.",
-        "wolf_pup": "약하지만 빠르다. 귀엽다고 그냥 두면 앞열이 야금야금 깎인다.",
-        "bat": "뒤에서 자주 공격한다. 뒷열을 노리는 손님이 잘 잡는다.",
-        "wolf_alpha": "분노한 뒤 8초 동안 무리가 빨라진다. 그 전에 새끼들을 줄여 두고, 방벽이나 회복을 아껴 둔다.",
-        "mushroom": "느리고 통통하다. 불을 붙여 놓고 다음 적을 노린다. 냄새는 의외로 좋다.",
-        "mushroom_toxic": "버섯 가운데 가장 단단하다. 여러 명이 함께 때린다. 먹지는 않는다.",
-        "mushroom_vine": "멀리서도 닿는다. 앞열이 버티는 동안 먼저 줄인다.",
-        "mushroom_lord": "포자는 약하지만 자주 퍼지고, 분노하면 모두에게 닿는다. 한 명을 고치기보다 전원 회복이 낫다.",
-        "orc": "정면으로만 온다. 앞열이 받아 내면 어렵지 않다.",
-        "orc_warrior": "체력이 많고 묵직하다. 여기저기 때리지 말고 힘을 한 명에게 모은다.",
-        "orc_shaman": "뒤에서 가장 아프게 때린다. 안내인이 손가락으로 가리키기 딱 좋은 상대다.",
-        "orc_chief": "돌격은 앞열 한 명을 노리는 강한 한 방이다. 도발한 동료가 대신 맞거나, 거인의 쿵!으로 끊는다.",
-        "nol": "빠르게 붙는다. 첫 공격이 오기 전에 앞열 방벽을 채운다.",
-        "nol_soldier": "앞을 오래 막는다. 조급해지면 진다. 불과 표식으로 천천히 깎는다.",
-        "nol_archer": "뒤에서 쏜다. 놀 대장이 부르는 졸개도 이 궁수다. 얼굴을 익혀 둔다.",
-        "nol_captain": "궁수를 부르다가, 분노하면 졸개들을 돌격시킨다. 졸개가 없으면 돌격할 무리도 없다.",
-        "gear": "같은 박자로 움직인다. 멈추게 하는 스킬이 그 박자를 끊는다.",
-        "gear_soldier": "느리고 단단하다. 앞에서 막히면 뒤가 자유롭다. 여러 적을 맞히는 스킬을 쓴다.",
-        "gear_knight": "멀리서도 닿는 공격이 아프다. 셋 중에 가장 먼저 줄인다.",
-        "clock_keeper": "한 명의 시간을 3초 멈춘다. 도발로는 막을 수 없다. 목욕탕지기의 인연이나 약초 주머니가 풀어 준다.",
-        "dragon_blue": "뒤에서 멀리 쏜다. 토끼나 배달부가 빠르게 닿는다.",
-        "dragon_red": "앞에서 버티며 때린다. 다치고 나서 고치는 것보다 방벽이 잘 듣는다.",
-        "dragon_black": "용 가운데 가장 단단하다. 표식을 찍고 모두 함께 때린다.",
-        "dragon_king": "브레스는 앞열을, 분노한 뒤에는 모두를 태운다. 예고 1.4초 안에 쿵!으로 끊거나 방벽을 두른다.",
-        "shade": "단단하고 끈질기다. 불을 붙여 두고 약한 눈알부터 줄인다.",
-        "tentacle": "보기보다 멀리 닿는다. 앞열을 비우지 않는다.",
-        "eyeball": "몸은 약하지만 공격이 매섭다. 보이는 대로 먼저 감겨 준다.",
-        "abyss_being": "분노하면 다섯 번에 한 번은 공격이 빗나간다. 그 전에 센 스킬을 쏟아붓고, 눈알이 쌓이지 않게 한다.",
-        "dawn_guardian": "두 번째 단계부터 한 명을 10초 봉인한다. 한 사람에게만 기대지 말고, 마지막 단계가 오기 전에 마나를 모아 둔다.",
-    ]
-    static func tip(_ e: CodexEntry) -> String { tips[e.id] ?? e.tip }
 
     /// Damage of one hit of the skill: as it is, after the 소망, after the 소원.
     static func damageLine(_ id: String, front: Bool) -> String? {
@@ -143,15 +98,14 @@ enum CodexNotes {
     /// Moves of a boss for the diary: name, whom it hits, warning length, what stops it. The same table the battle uses.
     struct MoveLine: Identifiable { let id: Int, name: String, text: String, late: Bool }
     static func moves(_ boss: String) -> [MoveLine] {
-        if boss == "slime_king" { return [line(0, .slam, every: "네 번째 공격마다", late: false)] }
+        if boss == "slime_king" { return [line(0, .slam, every: "여덟 번째 공격마다", late: false), line(1, .leap, every: "여덟 번째 공격마다", late: false)] }
         var out: [MoveLine] = [], known: Set<String> = []
-        for phase2 in [false, true] {
-            guard let every = BossMove.every(boss, phase2: phase2) else { continue }
-            for n in 1...2 {
-                for m in BossMove.turn(boss, phase2: phase2, n: n) {
-                    let key = m.name + target(m.aim)
-                    if known.insert(key).inserted { out.append(line(out.count, m, every: "\(Int(every))초마다", late: phase2)) }
-                }
+        for (phase2, phase3) in [(false, false), (true, false), (true, true)] {
+            guard let every = BossMove.every(boss, phase2: phase2, phase3: phase3) else { continue }
+            let turns = (1...2).map { BossMove.turn(boss, phase2: phase2, phase3: phase3, n: $0) }
+            for m in turns.joined() where known.insert(m.name + target(m.aim)).inserted {
+                let both = turns.allSatisfy { $0.contains { $0.name == m.name } }
+                out.append(line(out.count, m, every: "\(Int(every) * (both ? 1 : 2))초마다", late: phase2))
             }
         }
         return out
@@ -159,18 +113,35 @@ enum CodexNotes {
     private static func line(_ i: Int, _ m: BossMove, every: String, late: Bool) -> MoveLine {
         var parts = [every, target(m.aim)]
         if m.mult > 0 { parts.append("공격의 \(Int((m.mult * 100).rounded()))%") }
-        parts.append(String(format: "예고 %.1f초", m.lead))
-        parts.append(m.canBeTaunted ? "쿵!으로 끊기 · 도발로 대신 맞기" : "쿵!으로 끊기")
+        let left = effect(m.after); if !left.isEmpty { parts.append(left) }
         return MoveLine(id: i, name: m.name, text: parts.joined(separator: " · "), late: late)
+    }
+    private static func effect(_ after: BossMove.After) -> String {
+        switch after {
+        case .none: return ""
+        case .melt: return "방벽을 녹이고 5초 동안 받는 피해 +20%"
+        case .venom: return "3초 중독"
+        case .burn: return "3초 화상"
+        case .grip: return "1.5초 붙잡음"
+        case .drink: return "체력 3% 회복"
+        case .smoke: return "5초 동안 공격이 두 번에 한 번 빗나감"
+        case .gust: return "마나 20 감소"
+        case .shield: return "체력 5%만큼 방벽"
+        case .rewind: return "체력 6% 회복"
+        }
     }
     private static func target(_ aim: BossMove.Aim) -> String {
         switch aim {
         case .front: return "앞열 전원"
-        case .firstFront: return "앞열 첫 번째"
+        case .firstFront: return "앞열 한 명"
+        case .line: return "앞열 한 명과 그 뒤 손님"
+        case .back: return "뒷열 한 명"
+        case .weakest: return "체력이 가장 적은 한 명"
+        case .own: return "자신"
         case .anyone: return "아무나 한 명"
         case .two: return "두 명"
         case .everyone: return "전원"
-        case .sealable: return "한 명 10초 봉인"
+        case .sealable: return "한 명을 10초 봉인"
         case .pack: return "졸개 공격 가속"
         case .places(let n): return "졸개 \(n)마리"
         }

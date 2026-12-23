@@ -22,6 +22,7 @@ struct InnRoot: View {
     @State private var resuming = false
     @State private var testStage = TestStage.firstGuests
     @State private var wardrobe = false
+    @State private var choosing = false         // the window for how hard the new journey is
     @AppStorage("inn.reduceMotion") private var reduceMotion = false
     @AppStorage(TitlePicture.testKey) private var concert = false       // test menu only
     @AppStorage(InnSound.musicKey) private var musicOn = true
@@ -34,7 +35,7 @@ struct InnRoot: View {
             switch page {
             case .title:
                 title.overlay(alignment: .topTrailing) {
-                    if TestMode.available, TestMode.shot == nil, !wardrobe {
+                    if TestMode.available, TestMode.shot == nil, !wardrobe, !choosing {
                         Button("테스트") { page = .testMenu }.buttonStyle(WoodButtonStyle()).frame(width: 84)
                             .padding(.top, 12).padding(.trailing, 12)
                             .accessibilityIdentifier("title.test")
@@ -70,6 +71,7 @@ struct InnRoot: View {
         guard let shot = TestMode.shot else { return }
         switch shot.components(separatedBy: "+")[0] {
         case "guestbook": page = .guestbook
+        case "night": choosing = true
         case "bestiary": page = .bestiary
         case "settings": page = .settings
         default: if let stage = TestStage.stage(shot: shot) { testStage = stage; TestMode.on = true; page = .testStage }
@@ -94,8 +96,9 @@ struct InnRoot: View {
                         .accessibilityLabel("Inn the Night").accessibilityAddTraits(.isHeader)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    if meta.showsReputation { Text("등불 \(meta.lanterns) · 평판 \(meta.reputation)").font(InnFont.ui(13)) }
-                    if JourneyState.clearCount > 0 { Text("아침 \(JourneyState.clearCount)번" + (meta.maxLevel > 0 ? " · 최고 \(meta.maxLevel)단계" : "")).font(InnFont.ui(11)).opacity(0.85) }
+                    if meta.showsLanterns { Text("등불 \(meta.lanterns)").font(InnFont.ui(13)) }
+                    if JourneyState.clearCount > 0 { Text("아침 \(JourneyState.clearCount)번" + (meta.bestCleared > 0 ? " · 난이도 \(meta.bestCleared) 완주" : "")).font(InnFont.ui(11)).opacity(0.85) }
+                    if let h = meta.honour { Text(h).font(InnFont.ui(12, bold: true)) }
                 }
                 .foregroundColor(Color(hex: 0xFFE2AC)).shadow(color: Color(hex: 0x1B0E1C), radius: 1).shadow(color: Color(hex: 0x1B0E1C), radius: 1)
                 .padding(.leading, 64).padding(.top, 14)
@@ -105,7 +108,7 @@ struct InnRoot: View {
                         Button("이어하기") { resuming = true; diving = true }.buttonStyle(TitleButtonStyle(gold: true, size: 20)).frame(width: 166)
                             .accessibilityIdentifier("title.resume")
                     }
-                    Button(JourneyState.hasSave ? "새 여정" : "여정 시작") { JourneyState.clearSave(); resuming = false; diving = true }
+                    Button(JourneyState.hasSave ? "새 여정" : "여정 시작") { if meta.journeys > 0 { choosing = true } else { newJourney() } }
                         .buttonStyle(TitleButtonStyle(gold: !JourneyState.hasSave, size: 20)).frame(width: JourneyState.hasSave ? 166 : 230)
                         .accessibilityIdentifier("title.start")
                 }
@@ -126,6 +129,7 @@ struct InnRoot: View {
                         Text("손님들의 새 옷을 준비하고 있어요.").font(InnFont.ui(14)).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                if choosing { NightChoice(close: { choosing = false }) { choosing = false; newJourney() } }
             }
             .frame(width: fullW, height: fullH)
             .background(Color.black)
@@ -133,12 +137,113 @@ struct InnRoot: View {
         }
     }
 
+    private func newJourney() { JourneyState.clearSave(); resuming = false; diving = true }
+
     private var settings: some View {
         ZStack {
             InnBackdrop(kind: .room)
             InnModal(title: "설정", note: "Inn the Night  v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1")", width: 460, close: { page = .title }) {
                 InnSettingsRows(motion: true)
             }
+        }
+    }
+}
+
+/// How hard the new journey is (docs/39 §1): one stage at a time between two arrows. 등불 open the next one here.
+private struct NightChoice: View {
+    let close: () -> Void
+    let start: () -> Void
+    @State private var meta: MetaProgress
+    @State private var shown: Int
+    @State private var asking = false
+
+    init(close: @escaping () -> Void, start: @escaping () -> Void) {
+        self.close = close; self.start = start
+        let m = MetaProgress.load()
+        _meta = State(initialValue: m); _shown = State(initialValue: TestMode.shot == nil ? min(m.level, m.maxLevel) : UserDefaults.standard.integer(forKey: "inn.testLevel"))
+    }
+
+    private var open: Bool { shown <= meta.maxLevel }
+    private var next: Bool { shown == meta.maxLevel + 1 }
+    private var price: Int { MetaProgress.levelPrice(shown) ?? 0 }
+    private var info: NightLevel { NightLevel.of(shown) }
+    private var name: String { NightLevel.title(shown) }
+
+    private func arrow(_ text: String, _ step: Int, _ label: String) -> some View {
+        let on = (0...MetaProgress.levelCap).contains(shown + step)
+        return InnButton(title: text, enabled: on) { shown += step }.accessibilityLabel(label).accessibilityIdentifier(step < 0 ? "night.prev" : "night.next")
+    }
+
+    var body: some View {
+        ZStack {
+            InnModal(title: "어떤 밤을 보낼까요?", note: "가진 등불 \(meta.lanterns)개", width: 600, close: close) {
+                VStack(spacing: 10) {
+                    HStack(spacing: 12) {
+                        arrow("◀", -1, "더 쉬운 밤")
+                        card
+                        arrow("▶", 1, "더 어려운 밤")
+                    }
+                    HStack(spacing: 6) {
+                        ForEach(0...MetaProgress.levelCap, id: \.self) { i in
+                            Rectangle().fill(i == shown ? InnInk.picked : InnInk.cream.opacity(i <= meta.maxLevel ? 0.6 : 0.2)).frame(width: 8, height: 8).rotationEffect(.degrees(45))
+                        }
+                    }
+                    .frame(maxWidth: .infinity).accessibilityHidden(true)
+                    main.frame(maxWidth: .infinity)
+                }
+            }
+            if asking {
+                InnAsk(title: "난이도 \(shown)을 해금할까요?", text: "등불 \(price)개를 씁니다. 지금 \(meta.lanterns)개를 가지고 있어요.\n한 번 열면 계속 남습니다.", yes: "해금하기", cancel: { asking = false }) {
+                    asking = false
+                    var m = meta
+                    if m.openLevel() { m.level = m.maxLevel; m.save(); meta = m; InnSound.play("lantern", volume: 0.7) }
+                }
+            }
+        }
+    }
+
+    /// What is new on this level: enemies on red, what the player gets on green.
+    private func column(_ title: String, _ lines: [String], _ ink: Color, _ back: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(InnFont.ui(12, bold: true)).foregroundColor(ink)
+            if shown > 1 { Text("이전 단계 효과 포함").font(InnFont.ui(11)).opacity(0.75) }
+            ForEach(lines, id: \.self) { Text(glued($0)).font(InnFont.ui(12)).fixedSize(horizontal: false, vertical: true) }
+        }
+        .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(NotchRect().fill(back))
+    }
+
+    private var card: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 6) {
+                if !open { PixelIcon(name: "hud_seal", size: 20) }
+                Text(name).font(InnFont.ui(19, bold: true)).foregroundColor(open ? InnInk.picked : InnInk.cream.opacity(0.75))
+            }
+            Text(info.say).font(InnFont.ui(12)).opacity(0.85)
+            HStack(spacing: 8) {
+                column("적 강화", info.foe.isEmpty ? ["없음"] : info.foe, Color(hex: 0xFF9C86), Color(hex: 0x4A1A1E).opacity(0.75))
+                column("추가 보상", info.gain + ["등불 ×" + String(format: "%g", info.lanterns)], Color(hex: 0xA8E0A0), Color(hex: 0x1E3A26).opacity(0.8))
+            }
+            if !open {
+                if next {
+                    HStack(spacing: 8) {
+                        HudBar(track: "hud_hp_track", fill: "hud_boss_fill", ratio: Double(meta.lanterns) / Double(max(1, price)), height: 8).frame(width: 160)
+                        Text("등불 \(min(meta.lanterns, price)) / \(price)").font(InnFont.ui(12, bold: true)).foregroundColor(Color(hex: 0xFFE2AC))
+                    }
+                } else { Text("앞 단계를 먼저 열어 주세요 · 등불 \(price)").font(InnFont.ui(12)).foregroundColor(InnInk.cream.opacity(0.7)) }
+            }
+        }
+        .foregroundColor(InnInk.cream)
+        .padding(12).frame(maxWidth: .infinity, minHeight: 184, maxHeight: 184).background(Skin("ui_card_wood"))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var main: some View {
+        if open {
+            InnButton(title: "이 밤으로 출발", kind: .primary) {
+                var m = meta; m.level = shown; m.save(); start()
+            }.accessibilityIdentifier("night.start")
+        } else {
+            InnButton(title: "해금하기", kind: .primary, enabled: next && meta.lanterns >= price) { asking = true }.accessibilityIdentifier("night.open")
         }
     }
 }

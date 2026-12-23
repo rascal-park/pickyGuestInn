@@ -3,6 +3,7 @@ import UIKit
 
 /// Battle effects. Every picture is drawn by code (docs/battle-preview/fx-*.js) and baked by `node tools/art/bake_fx.js` into
 /// `fxb_<name>.png` (in front of the body), `fxb_<name>_b.png` (behind it) and one table, `fxb_sheets.json`. One dot = 1/1.5 pt.
+/// A second set under the same names, `fxd_...` (tools/art/bake_dot.js), replaces the skills and synergies while the test menu's switch is on.
 enum FxArt {
     struct Cut { let texture: SKTexture, size: CGSize, anchor: CGPoint }
 
@@ -11,7 +12,7 @@ enum FxArt {
         let lead: TimeInterval                                // the blow lands this long after the first cut
         let front: [Cut?], back: [Cut?]
         fileprivate let atlases: [SKTexture]
-        fileprivate init(_ name: String, _ raw: Raw) {
+        fileprivate init(_ name: String, _ raw: Raw, _ set: String) {
             starts = raw.ms.dropLast().map { TimeInterval($0) / 1000 }
             length = TimeInterval(raw.ms.last ?? 0) / 1000
             lead = TimeInterval(raw.lead ?? 0) / 1000
@@ -27,25 +28,31 @@ enum FxArt {
                     return Cut(texture: t, size: CGSize(width: c[2] * FxArt.dot, height: c[3] * FxArt.dot), anchor: CGPoint(x: c[4] / c[2], y: 1 - c[5] / c[3]))
                 }
             }
-            front = layer(raw.front, "fxb_" + name)
-            back = layer(raw.back, "fxb_" + name + "_b")
+            front = layer(raw.front, set + name)
+            back = layer(raw.back, set + name + "_b")
             atlases = used
         }
         func index(at t: TimeInterval) -> Int { max(0, (starts.firstIndex { $0 > t } ?? starts.count) - 1) }
     }
 
-    fileprivate struct Raw: Decodable { let ms: [Int], lead: Int?, front: [[CGFloat]?]?, back: [[CGFloat]?]? }
+    fileprivate struct Raw: Decodable { let ms: [Int], lead: Int?, file: String?, front: [[CGFloat]?]?, back: [[CGFloat]?]? }
 
     static let dot: CGFloat = 1 / 1.5
     /// On a whole dot, so that the dots stay sharp.
     static func snap(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x / dot).rounded() * dot, y: (p.y / dot).rounded() * dot) }
 
-    private static let table: [String: Raw] = {
-        guard let url = Bundle.main.url(forResource: "fxb_sheets", withExtension: "json", subdirectory: "Art"),
+    /// Test menu: the new dot effects instead of the old ones. What the new set does not have stays old.
+    static let testKey = "inn.fx.dot"
+    static var dotted: Bool { TestMode.available && UserDefaults.standard.bool(forKey: testKey) }
+
+    private static let table = read("fxb_sheets"), dotTable = TestMode.available ? read("fxd_sheets") : [:]
+    private static func read(_ file: String) -> [String: Raw] {
+        guard let url = Bundle.main.url(forResource: file, withExtension: "json", subdirectory: "Art"),
               let data = try? Data(contentsOf: url), let t = try? JSONDecoder().decode([String: Raw].self, from: data) else { return [:] }
         return t
-    }()
-    private static var sheets: [String: Sheet] = [:]
+    }
+    private static var sheets: [String: Sheet] = [:]                 // the new ones under "dot " + name
+    private static func key(_ name: String) -> String { dotted && dotTable[name] != nil ? "dot " + name : name }
 
     fileprivate static func atlas(_ file: String) -> (texture: SKTexture, size: CGSize)? {
         guard let url = Bundle.main.url(forResource: file, withExtension: "png", subdirectory: "Art"),
@@ -56,15 +63,16 @@ enum FxArt {
     }
 
     static func sheet(_ name: String) -> Sheet? {
-        if let s = sheets[name] { return s }
-        guard let raw = table[name] else {
+        let key = key(name), new = key != name
+        if let s = sheets[key] { return s }
+        guard let raw = new ? dotTable[name] : table[name] else {
             #if INN_TEST
             print("[fx] no sheet:", name)
             #endif
             return nil
         }
-        let s = Sheet(name, raw)
-        sheets[name] = s
+        let s = Sheet(raw.file ?? name, raw, new ? "fxd_" : "fxb_")
+        sheets[key] = s
         return s
     }
 
@@ -73,7 +81,8 @@ enum FxArt {
 
     /// Loads the sheets of the coming fight and lets go of the others: all of them unpacked would take 400 MB.
     static func prepare(_ names: Set<String>) {
-        sheets = sheets.filter { names.contains($0.key) }
+        let keys = Set(names.map { key($0) })
+        sheets = sheets.filter { keys.contains($0.key) }
         SKTexture.preload(names.compactMap { sheet($0) }.flatMap { $0.atlases }) { }
     }
 }
@@ -188,6 +197,10 @@ enum FxBook {
         if !bosses.isEmpty { out.formUnion(["warn_hit", "warn_stop", "warn_spawn", "warn_shout", "spawn", "phase", "boss_down"]) }
         if bosses.contains("wolf_alpha") { out.insert("boss_howl") }
         if bosses.contains("wolf_alpha") || bosses.contains("nol_captain") { out.insert("howl") }
+        if bosses.contains("nol_captain") { out.insert("poof") }
+        if bosses.contains("dragon_king") { out.formUnion(["burn", "syn_dash_wind"]) }
+        if bosses.contains("wolf_alpha") || bosses.contains("clock_keeper") { out.insert("heal") }
+        if bosses.contains("skeleton_captain") { out.insert("ward") }
         if bosses.contains("dawn_guardian") { out.insert("phase_dawn") }
         if let elite { out.formUnion(elite == "charge" ? ["warn_hit", "boss_orc_chief_crash", "boss_orc_chief_dust"] : elite == "summon" ? ["warn_spawn", "spawn"] : elite == "rage" ? ["howl"] : []) }
         let n = { (t: InnTheme) in themes[t] ?? 0 }
@@ -200,7 +213,128 @@ enum FxBook {
         if n(.warm) >= 2 { out.formUnion(["syn_warmth", "syn_warmth_fire"]) }
         if rules.contains("sc_table") { out.insert("syn_meal") }
         if rules.contains("sc_needle") { out.formUnion(["syn_needle", "needle_bit"]) }
+        if rules.contains("e_gatekey") { out.insert("giant_spike") }
         if rules.contains("e_keys") { out.formUnion(["lantern_fall", "key_ward", "bless"]) }
         return out.filter { FxArt.has($0) }
+    }
+}
+
+/// HP and mana over the head (docs/42 §3): a small plate with a brass rim, for monsters an iron-red one with HP only.
+/// Every dot is one point. A ward goes on behind the HP in mint.
+final class Plate: SKNode {
+    static let guestSize = CGSize(width: 54, height: 14), foeSize = CGSize(width: 42, height: 9)
+    /// Room between the hat and the plate.
+    static let gap: CGFloat = 10
+    let size: CGSize
+    private let hp = SKSpriteNode(), ward = SKSpriteNode(), mana = SKSpriteNode()
+    private let guest: Bool
+    private var look = ""
+
+    private static func ink(_ hex: Int) -> UIColor { UIColor(red: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1) }
+    private static let dark = ink(0x170B10)
+    private static var pictures: [String: SKTexture] = [:]
+    private static func picture(_ key: String, _ size: CGSize, _ draw: (CGContext) -> Void) -> SKTexture {
+        if let t = pictures[key] { return t }
+        let f = UIGraphicsImageRendererFormat(); f.scale = 3; f.opaque = false
+        let t = SKTexture(image: UIGraphicsImageRenderer(size: size, format: f).image { draw($0.cgContext) })
+        t.filteringMode = .nearest; pictures[key] = t
+        return t
+    }
+    /// One column of a bar: a light line on top, a dark one at the bottom.
+    private static func fill(_ name: String, _ rows: Int) -> SKTexture {
+        let c: [Int] = ["hp": [0xC9EC8C, 0x86BF4E, 0x4F7F34], "low": [0xFFC09A, 0xE2694C, 0x9C3A30], "foe": [0xFFB09A, 0xD95A4C, 0x8F3034],
+                        "ward": [0xE4FFF4, 0x8FD9C4, 0x4F9C8C], "mana": [0xCFE2FF, 0x6D9DF0, 0x6D9DF0], "hot": [0xFFFFFF, 0xFFFFFF, 0xFFFFFF]][name]!
+        return picture("\(name)\(rows)", CGSize(width: 1, height: rows)) { g in
+            for y in 0..<rows { g.setFillColor(ink(y == 0 ? c[0] : (y == rows - 1 && rows > 3 ? c[2] : c[1])).cgColor); g.fill(CGRect(x: 0, y: y, width: 1, height: 1)) }
+        }
+    }
+    private static func frame(_ guest: Bool) -> SKTexture {
+        let s = guest ? guestSize : foeSize, w = s.width, h = s.height, rim = guest ? (ink(0x8F5A2C), ink(0xE0AA5C)) : (ink(0x8A4A42), ink(0xC9786A))
+        return picture(guest ? "guest" : "foes", CGSize(width: w + 6, height: h)) { g in
+            func put(_ c: UIColor, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) { g.setFillColor(c.cgColor); g.fill(CGRect(x: x + 3, y: y, width: w, height: h)) }
+            func box(_ i: CGFloat, _ c: UIColor) { put(c, i + 1, i, w - 2 * i - 2, h - 2 * i); put(c, i, i + 1, w - 2 * i, h - 2 * i - 2) }
+            box(0, dark); box(1, rim.0); put(rim.1, 2, 1, w - 4, 1); put(dark, 2, 2, w - 4, h - 4)
+            put(ink(0x3A2026), 3, 3, w - 6, guest ? 5 : 3)
+            if guest { put(ink(0x1D2440), 3, 9, w - 6, 2) }
+            for e in [-2, w - 2] {                                    // the two knobs
+                let m = (h / 2).rounded(.down)
+                put(dark, e, m - 3, 4, 6); put(dark, e - 1, m - 2, 6, 4); put(rim.1, e, m - 2, 4, 4); put(rim.0, e + 2, m, 2, 2)
+            }
+        }
+    }
+
+    init(guest: Bool) {
+        self.guest = guest; size = guest ? Self.guestSize : Self.foeSize
+        super.init()
+        zPosition = 380                                             // over every body, under the words
+        let back = SKSpriteNode(texture: Self.frame(guest)); back.size = CGSize(width: size.width + 6, height: size.height); addChild(back)
+        let rows: CGFloat = guest ? 5 : 3
+        for (n, y, h) in [(hp, CGFloat(3), rows), (ward, 3, rows), (mana, 9, 2)] {
+            n.anchorPoint = CGPoint(x: 0, y: 0.5); n.position = CGPoint(x: 3 - size.width / 2, y: size.height / 2 - y - h / 2); n.zPosition = 0.1
+            n.size = CGSize(width: 0, height: h); addChild(n)
+        }
+        mana.isHidden = !guest; ward.texture = Self.fill("ward", Int(rows)); ward.size = CGSize(width: 0, height: rows)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// Shares of the maximum. `hot`: mana has just gone up.
+    func show(hp h: CGFloat, ward w: CGFloat, mana m: CGFloat, hot: Bool) {
+        let full = size.width - 6, a = h <= 0 ? 0 : max(1, (full * min(1, h)).rounded()), b = w <= 0 ? 0 : min(full, max(2, (full * w).rounded())), c = (full * min(1, max(0, m))).rounded()
+        // A ward on full HP lies over the end of the bar, otherwise it would not be seen.
+        let from = min(a, full - b), name = guest ? (h < 0.35 ? "low" : "hp") : "foe", now = "\(a) \(b) \(c) \(name) \(hot)"
+        guard now != look else { return }
+        look = now
+        hp.texture = Self.fill(name, guest ? 5 : 3); hp.size.width = a
+        ward.size.width = b; ward.position.x = 3 - size.width / 2 + from
+        if guest { mana.texture = Self.fill(hot || m >= 1 ? "hot" : "mana", 2); mana.size.width = c }
+    }
+}
+
+/// A line of one point round the body: cream for guests, red for 강화 몬스터.
+enum BodyRim {
+    static func shader(_ color: UIColor, size: CGSize) -> SKShader {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0; color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let s = SKShader(source: """
+        void main() {
+            vec4 c = SKDefaultShading();
+            float n = max(max(texture2D(u_texture, v_tex_coord + vec2(u_dot.x, 0.0)).a, texture2D(u_texture, v_tex_coord - vec2(u_dot.x, 0.0)).a),
+                          max(texture2D(u_texture, v_tex_coord + vec2(0.0, u_dot.y)).a, texture2D(u_texture, v_tex_coord - vec2(0.0, u_dot.y)).a));
+            float k = n * (1.0 - texture2D(u_texture, v_tex_coord).a) * v_color_mix.a;
+            gl_FragColor = c + vec4(u_rim.rgb * k, k) * u_rim.a;
+        }
+        """)
+        s.uniforms = [SKUniform(name: "u_dot", vectorFloat2: vector_float2(Float(1 / size.width), Float(1 / size.height))),
+                      SKUniform(name: "u_rim", vectorFloat4: vector_float4(Float(r), Float(g), Float(b), Float(a)))]
+        return s
+    }
+}
+
+/// Speech bubble of the battle: dark line, brass rim and paper, like the frames of the game.
+enum BubbleArt {
+    static func box(_ size: CGSize) -> SKTexture {
+        draw(size) { put in
+            let w = size.width, h = size.height
+            func notch(_ g: CGFloat, _ c: Int) { put(c, 4 + g, g, w - 8 - 2 * g, h - 2 * g); put(c, 2 + g, 2 + g, w - 4 - 2 * g, h - 4 - 2 * g); put(c, g, 4 + g, w - 2 * g, h - 8 - 2 * g) }
+            notch(0, 0x2A1512); notch(1, 0xA86A35); notch(2, 0xFBEFD3); put(0xE8CFA0, 6, h - 4, w - 12, 2)
+        }
+    }
+    static let tailSize = CGSize(width: 12, height: 12)
+    /// Its first two rows lie over the lower rim of the box.
+    static func tail() -> SKTexture {
+        draw(tailSize) { put in
+            for (i, n) in [CGFloat(10), 8, 6, 4, 2].enumerated() { put(0x2A1512, 6 - n / 2 - 1, 2 + CGFloat(i) * 2, n + 2, 2) }
+            for (i, n) in [CGFloat(10), 8, 6, 4].enumerated() { put(0xFBEFD3, 6 - n / 2 + 1, CGFloat(i) * 2, n - 2, 2) }
+        }
+    }
+    private static func draw(_ size: CGSize, _ body: ((Int, CGFloat, CGFloat, CGFloat, CGFloat) -> Void) -> Void) -> SKTexture {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 3; f.opaque = false
+        let t = SKTexture(image: UIGraphicsImageRenderer(size: size, format: f).image { g in
+            body { c, x, y, w, h in
+                UIColor(red: CGFloat(c >> 16 & 255) / 255, green: CGFloat(c >> 8 & 255) / 255, blue: CGFloat(c & 255) / 255, alpha: 1).setFill()
+                g.fill(CGRect(x: x, y: y, width: w, height: h))
+            }
+        })
+        t.filteringMode = .nearest
+        return t
     }
 }

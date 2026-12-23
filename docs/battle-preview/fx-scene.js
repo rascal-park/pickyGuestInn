@@ -20,7 +20,7 @@ const MUZ = { dragon: [365, 77], bard: [305, 234], librarian: [329, 127], clockm
 const MELEE = { swordsman: 1, giant: 1, potter: 1, cook: 1, tailor: 1, bathkeeper: 1, innkeeper_key: 1 };
 // h = 맞는 시각, dash = 달려감, stop = 새 쪽 멈칫, push = 새 쪽 흔들림
 function plan(id, mode) {
-  if (FXNEW.SYN[id]) return { syn: id, dur: 2, h: [id === 'blaze' ? .5 : .3], hitFoes: id === 'blaze' ? [[0]] : [], stop: id === 'blaze' ? [.1] : [], push: id === 'blaze' ? 7 : id === 'bastion' ? 2 : 0 };
+  if (FXNEW.SYN[id]) return { syn: id, dur: 2, h: [id === 'blaze' ? .5 : .3], hitFoes: id === 'blaze' ? [[0]] : [], stop: id === 'blaze' ? [.1] : [], push: id === 'blaze' ? 7 : id === 'bastion' ? 2 : 0, ...(FXNEW.PLAN || {})[id] };
   if (FXFOE.COMMON[id]) return { common: id, dur: FXFOE.COMMON[id][1] ? 2.4 : 1.7, h: [.2] };
   if (FXFOE.MON[id]) return FXFOE.MON[id][2] ? { mir: 1, cast: .14, rel: .32, speed: 520, dur: 1.4, hitFoes: [[0]], stop: [.03], push: 2 } : { mir: 1, dash: 1, h: [.54], dur: 1.4, hitFoes: [[0]], stop: [.04], push: 3 };
   if (FXFOE.BOSS[id]) { if (mode === 'basic') return { mir: 1, boss: 1, dash: 1, h: [.54], dur: 1.6, hitFoes: [[0]], stop: [.07], push: 6 }; const m = FXFOE.BOSS[id].moves[mode === 'skill' ? 0 : mode === 'bond' ? 1 : 2].p; return { mir: 1, boss: 1, pose: 'attack', dur: m.h[0] + 1.25, tg: [], ...m, dash: m.run, hitFoes: m.frz ? [] : [m.tg || []], freeze: m.frz && m.tg }; }
@@ -40,7 +40,7 @@ class Scene {
   constructor(id, mode, o = {}) {
     this.id = id; this.mode = mode; const p = this.p = { stop: [], push: 0, hitFoes: [], ...plan(id, mode) }, dx = o.dx || 0, dy = o.dy || 0, U = (g, x, y, f) => unit(g, x + dx, y + dy, f);
     this.foes = p.mir ? [U('swordsman', 252, 164, 1), U('cook', 298, 184, 1), U('hunter', 334, 156, 1)] : [U('orc', 250, 162, 1), U('slime', 303, 182, 1), U('skeleton', 334, 154, 1)];
-    if (p.syn || p.common) { this.team = (TEAMS[id] || ['tailor', 'hunter', 'swordsman']).map((g, i) => U(g, [162, 42, 100][i], [158, 152, 184][i])); this.u = this.team[0]; this.ally = this.team[1]; if (id === 'boss_down' || id === 'phase') this.foes = [U('skeleton_captain', 270, 170, 1)]; }
+    if (p.syn || p.common) { this.team = (TEAMS[id] || (FXNEW.TEAMS || {})[id] || ['tailor', 'hunter', 'swordsman']).map((g, i) => U(g, [162, 42, 100][i], [158, 152, 184][i])); this.u = this.team[0]; this.ally = this.team[1]; if (id === 'boss_down' || id === 'phase') this.foes = [U('skeleton_captain', 270, 170, 1)]; }
     else if (p.mir) { this.u = U(id, p.boss ? 92 : p.dash ? 96 : 104, 168); this.ally = null; this.team = [this.u]; if (p.dash && !p.boss) this.u.x -= 8; }
     else { this.u = U(id, p.dash ? 84 : 98, 166); this.ally = U(id === 'hunter' ? 'cook' : id === 'clockmaker' ? 'innkeeper_lantern' : id === 'innkeeper_key' || id === 'innkeeper_lantern' ? 'swordsman' : 'hunter', 38, 152); this.team = [this.u, this.ally]; }
     this.home = { x: this.u.x, y: this.u.y }; this.muz = this.arcs(this.home);

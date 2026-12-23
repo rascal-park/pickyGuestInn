@@ -427,8 +427,7 @@ struct BestiaryScreen: View {
     @State private var roomIndex = 0
     @State private var selected = CodexBook.rooms[0].foes[0]
     private let seen = CodexRecord.seen
-    private let beaten = CodexRecord.beaten
-    private enum Tab { case look, moves, tips }
+    private enum Tab { case look, moves }
     @State private var tab = Tab.look
     @State private var playing: String?
     @AppStorage(InnSound.musicKey) private var musicOn = true
@@ -495,7 +494,7 @@ struct BestiaryScreen: View {
 
     /// The songs of the room and its boss. A song keeps playing while the pages turn; tapping it again brings the title song back.
     private func songs(_ unit: CGFloat) -> some View {
-        let open = room.foes.last.map { beaten.contains($0.id) } ?? false
+        let open = room.foes.last.map { CodexRecord.beaten.contains($0.id) } ?? false
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(CodexSong.list(room)) { song in
                 let on = playing == song.file
@@ -545,13 +544,12 @@ struct BestiaryScreen: View {
                     Text(entry.name).inkText(16 * unit, bold: true)
                     if !entry.role.isEmpty { trait(entry.role, unit) }
                 }
-                PageTabs(items: [(Tab.look, "모습"), (.moves, "기술"), (.tips, "공략")], open: $tab, unit: unit)
+                PageTabs(items: [(Tab.look, "모습"), (.moves, "기술")], open: $tab, unit: unit)
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 6 * unit) {
                         switch tab {
                         case .look: lookPage(entry, spec, unit)
                         case .moves: movesPage(entry, spec, unit)
-                        case .tips: tipsPage(entry, unit)
                         }
                     }
                     .padding(.vertical, 4 * unit).frame(maxWidth: .infinity, alignment: .topLeading)
@@ -600,17 +598,9 @@ struct BestiaryScreen: View {
             }
             InkNote(head: entry.id == "dawn_guardian" ? "체력 66% · 33%에서 단계가 바뀜" : "체력 절반에서 분노", text: BossMove.phaseNote(entry.id) + (entry.id == "dawn_guardian" ? ". 마지막 단계에는 모든 적이 빨라진다" : ""), unit: unit)
         } else {
-            InkNote(head: "붉은 문에서", text: "방벽, 돌진, 소환, 격노 가운데 하나를 쓰는 정예로 나오기도 합니다. 돌진과 소환은 예고가 보일 때 끊을 수 있습니다.", unit: unit)
+            InkNote(head: "붉은 문에서", text: "방벽, 돌진, 소환, 격노 가운데 하나를 쓰는 정예로 나오기도 합니다.", unit: unit)
         }
         Text("밤이 깊어질수록 체력과 피해가 커집니다.").inkText(8 * unit, color: innInk.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
-    }
-
-    @ViewBuilder private func tipsPage(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
-        if beaten.contains(entry.id) {
-            InkNote(head: "이렇게 상대했다", text: CodexNotes.tip(entry), unit: unit)
-        } else {
-            InkNote(head: "이렇게 상대했다", text: "이 몬스터가 나온 밤을 이기면 적어 둘 수 있어요.", unit: unit, dim: true)
-        }
     }
 
     private func trait(_ text: String, _ unit: CGFloat) -> some View {

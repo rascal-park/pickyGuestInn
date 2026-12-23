@@ -112,7 +112,14 @@ enum JourneyCheck {
 
         // docs/39 §3: grades, no two cards with the same text, epics at most twice, no epic on the first nights.
         precondition(Set(ShopData.allCards.map(\.text)).count == ShopData.allCards.count && Set(ShopData.allRelics.map(\.text)).count == ShopData.allRelics.count, "two items do the same")
-        precondition(ShopData.epics.count == 8 && ShopData.epics.allSatisfy { $0.grade == .epic } && ShopData.allRelics.count == 30)
+        precondition(ShopData.epics.count == 12 && ShopData.epics.allSatisfy { $0.grade == .epic } && ShopData.allCards.count == 90 && ShopData.allRelics.count == 42)
+        precondition(CardGrade.allCases.map { g in ShopData.allRelics.filter { $0.grade == g }.count } == [10, 14, 12, 6], "relic grades")
+        for n in 1...12 { precondition(ShopData.relicOdds(night: n).reduce(0, +) == 100, "relic odds must add up") }
+        for p in ShopData.pairs {      // only with both guests, and never twice
+            let two = p.pair!; precondition(two.count == 2 && two.allSatisfy(JourneyState.guestPool.contains) && p.quote != nil, "bad pair: " + p.id)
+            precondition(ShopData.offerable(p, guests: two, synergyNames: [], owned: []) && !ShopData.offerable(p, guests: [two[0]], synergyNames: [], owned: []) && !ShopData.offerable(p, guests: two, synergyNames: [], owned: [p.id]))
+        }
+        checkNewItems()
         for n in 1...12 { precondition(ShopData.odds(night: n).reduce(0, +) == 100, "odds must add up") }
         let full = ["e_bell", "e_table"]
         precondition(!ShopData.offerable(ShopData.card("e_keys")!, guests: [], synergyNames: [], owned: full) && ShopData.offerable(ShopData.card("e_keys")!, guests: [], synergyNames: [], owned: ["e_bell"]))
@@ -145,12 +152,84 @@ enum JourneyCheck {
 
         precondition(JourneyState.offers(["k_pot", "c_blade", "cc_purse", "k_dice"], owned: ["k_cushion"]) == ["k_dice", "c_blade"])
 
-        // docs/39 §1 등불: as many as the reputation, spent on longer nights only after the first clear.
-        var m = try! JSONDecoder().decode(MetaProgress.self, from: Data("{\"reputation\":340,\"journeys\":3}".utf8))
-        precondition(m.lanterns == 340 && !m.openLevel(), "no early stage before the first clear")
-        m.record(nightsWon: 12, wishes: 3, cleared: true)
-        precondition(m.lanterns == 635 && m.reputation == 635 && m.maxLevel == 1 && m.nextLevelPrice == 300)
-        precondition(m.openLevel() && m.lanterns == 335 && m.reputation == 635 && m.maxLevel == 2 && !m.openLevel(), "reputation must not shrink")
+        // docs/39 §1 등불: old saves turn their 평판 into 등불; every longer night costs 등불 and nothing else opens one.
+        var m = try! JSONDecoder().decode(MetaProgress.self, from: Data("{\"reputation\":190,\"journeys\":3}".utf8))
+        precondition(m.lanterns == 190 && m.nextLevelPrice == 200 && !m.openLevel(), "not enough 등불")
+        precondition(m.record(nightsWon: 12, wishes: 3, cleared: true) == 295)
+        precondition(m.lanterns == 485 && m.maxLevel == 0, "a clear must not open a stage: that is what 등불 are for")
+        precondition(m.openLevel() && m.lanterns == 285 && m.maxLevel == 1 && m.nextLevelPrice == 300 && !m.openLevel())
+        m.lanterns = 9999
+        while m.openLevel() {}
+        precondition(m.maxLevel == 5 && m.lanterns == 9999 - 1800 && m.nextLevelPrice == nil)
+
+        // docs/42 §1 난이도: only the enemies change, each level keeps the rules of the ones before.
+        let den = JourneyState.doorTable[.wolfDen]!
+        func night(_ n: Int, _ l: Int) -> Encounter { JourneyState.encounter(night: n, door: n == 12 ? JourneyState.doorTable[.dawn]! : den, level: l) }
+        for n in 1...12 {
+            let plain = JourneyState.encounter(night: n, door: n == 12 ? JourneyState.doorTable[.dawn]! : den), boss = JourneyState.isBossNight(n)
+            for l in 0...5 {
+                let e = night(n, l)
+                let t = NightLevel.tough[l], k = n == 1 ? 1 : (n < 5 ? (1 + t) / 2 : t)
+                precondition(abs(e.foeHp / plain.foeHp - k) < 0.001 && abs(e.foeAtk / plain.foeAtk - k.squareRoot()) < 0.001, "every foe a little tougher")
+                precondition(e.strong == (n <= 2 || boss || l == 0 ? 0 : (l == 5 ? 2 : 1)), "강화 몬스터")
+                precondition(abs(e.bossHp / plain.bossHp - (l >= 3 ? 1.15 : 1)) < 0.001 && abs(e.bossAtk / plain.bossAtk - (l >= 3 ? 1.1 : 1)) < 0.001, "문지기")
+                precondition(e.waves[0].count == plain.waves[0].count + (l >= 4 && n >= 5 ? 1 : 0) && e.waves.dropFirst().elementsEqual(plain.waves.dropFirst()) && e.waves[0].count <= 5, "불청객")
+            }
+        }
+        for l in 0...5 {
+            let j = JourneyState(); j.level = l
+            j.party = ["innkeeper", "hunter", "witch", "tailor"].map { PartyMember(id: $0, hpFrac: 1) }
+            for n in [3, 4, 8] {
+                j.night = n; j.door = den
+                precondition(j.rewardCount == (l >= 2 ? 4 : 3), "candidates")
+                let before = j.gold
+                j.fightEnded(win: true, hp: ["innkeeper": 0.1, "hunter": 0.1, "witch": 0.1, "tailor": 0.1])
+                precondition(j.gold - before == JourneyState.goldGain(night: n, wishes: 0) + (l >= 3 && n != 3 ? 30 : 0), "boss gold")
+                let want = l >= 4 && n != 3 ? 3 : 1
+                for k in 1...want {
+                    precondition(j.step == .reward && j.picksDone == k - 1 && j.rewardOptions.count == j.rewardCount, "pick \(k) of \(want)")
+                    if k > 1 { precondition(j.rewardOptions.allSatisfy { ShopData.card($0) != nil }, "extra picks are cards") }
+                    j.pickReward(j.rewardOptions.first { ["c_blade", "c_coat", "c_gear"].contains($0) }!)
+                }
+                precondition(j.step == .maintenance && abs(j.party[1].hpFrac - (l >= 2 ? 0.6 : 0.7)) < 0.001, "heal between the nights")
+            }
+        }
+        var h = MetaProgress()
+        precondition(h.record(nightsWon: 12, wishes: 3, cleared: false, level: 5) == 390 && h.honour == nil)
+        precondition(h.record(nightsWon: 12, wishes: 3, cleared: true, level: 4) == Int((295 * 1.7).rounded()) && h.honour == nil && h.bestCleared == 4)
+        _ = h.record(nightsWon: 12, wishes: 0, cleared: true, level: 5)
+        precondition(h.honour == "새벽을 본 사람" && NightLevel.all.count == MetaProgress.levelCap + 1)
+
+        // docs/39 §1-2: room rewards are dealt at random, never twice among the doors shown together, and stay in the save.
+        var seen: [DoorKind: Set<RoomGift>] = [:]
+        let d = JourneyState()
+        for n in [2, 3, 5, 6, 7, 9, 10] {
+            for _ in 0..<200 {
+                let doors = d.drawDoors(night: n, extra: 1), dealt = doors.compactMap(\.gift)
+                precondition(Set(dealt).count == dealt.count, "two doors with the same reward")
+                for x in doors {
+                    precondition(!x.reward.isEmpty && (x.gift != nil) == (x.isFight && x.elite == nil), "wrong reward: " + x.name)
+                    if let g = x.gift { seen[x.kind, default: []].insert(g) }
+                }
+            }
+        }
+        precondition(seen.count == 9 && seen.values.allSatisfy { $0.count == RoomGift.allCases.count }, "a room that cannot get every reward")
+        let kept = JourneyState.dealt(JourneyState.doorTable[.abyss]!, .rare, zone: 3)
+        let read = try! JSONDecoder().decode(JourneyDoor.self, from: JSONEncoder().encode(kept))
+        precondition(read.gift == .rare && read.tip == 30 && read.reward == kept.reward, "a reward must survive a restart")
+        for g in RoomGift.allCases {
+            let r = JourneyState(); r.party = ["innkeeper", "hunter", "witch", "dragon"].map { PartyMember(id: $0, hpFrac: 1) }
+            r.night = 9; r.door = JourneyState.dealt(JourneyState.doorTable[.plains]!, g, zone: 2)
+            precondition(r.rewardCount == 3 + (g == .choice ? 1 : g.sure.count) && r.rerollFree == (g == .choice))
+            for _ in 0..<40 {
+                let o = r.makeRewardOptions()
+                precondition(o.count == r.rewardCount && Set(o).count == o.count, "reward count of a room")
+                if g == .relic { precondition(o.contains { ShopData.relic($0) != nil }, "no relic") }
+                if g == .rare || g == .curse { precondition(o.contains { ShopData.card($0).map { $0.grade >= .rare } ?? false }, "no rare card") }
+                if g == .curse { precondition(o.contains { ShopData.card($0)?.cursed == true }, "no curse") }
+                if g == .fit { precondition(o.contains { ShopData.card($0)?.fits == true }, "no fitting card") }
+            }
+        }
 
         // The books: every guest has three stories, a farewell and a seat; every foe a tip; every timed boss its moves.
         for g in CodexBook.guests {
@@ -158,7 +237,6 @@ enum JourneyCheck {
             precondition(g.id == "innkeeper" || !g.farewell.isEmpty, "no farewell: " + g.id)
         }
         for e in CodexBook.foes {
-            precondition(!CodexNotes.tip(e).isEmpty, "no tip: " + e.id)
             if e.spec?.isBoss == true { precondition(!CodexNotes.moves(e.id).isEmpty, "no moves: " + e.id) }
         }
         // Lines: 100 for each of the 17, every situation covered, short enough for a bubble, never the same line twice in a row.
@@ -176,5 +254,52 @@ enum JourneyCheck {
             precondition(Set(a).count == 12 && InnTalk.pick(g.id, "night")?.text != a.last, "a line came back too early: " + g.id)
         }
         print("Journey rules passed: full-party swap waits for a choice; innkeeper cannot leave; cancel is safe; a guest who left never returns (500 draws); grades, farewells, 등불 and both books.")
+    }
+}
+
+extension JourneyCheck {
+    /// docs/42 §2: the relics and cards that change the journey itself.
+    static func checkNewItems() {
+        func inn(_ n: Int, _ ids: [String] = ["innkeeper", "tailor", "hunter", "cook"]) -> JourneyState {
+            let j = JourneyState(); j.party = ids.map { PartyMember(id: $0, hpFrac: 0.5) }; j.night = n; j.gold = 100; j.door = JourneyState.doorTable[.wolfDen]; return j
+        }
+        func after(_ j: JourneyState) -> [String: CGFloat] { Dictionary(uniqueKeysWithValues: j.ids.map { ($0, CGFloat(0.5)) }) }
+        // 되감는 태엽: the lost night starts again once, then it is gone.
+        let s = inn(5); s.relics = ["k_spring"]; s.step = .fight
+        s.fightEnded(win: false, hp: [:])
+        precondition(s.step == .fight && s.retries == 1 && s.relics.isEmpty && s.party.allSatisfy { $0.hpFrac == 0.5 }, "spring must give the night back")
+        // 난로, 빈 의자, 영수증, 지팡이
+        let h = inn(5); h.relics = ["k_stove"]; h.enterMaintenance()
+        precondition(h.party.allSatisfy { $0.hpFrac == 1 }, "stove")
+        let e = inn(5, ["innkeeper", "hunter"]), base = e.effectiveBuffs.attack; e.ruleCards = ["e_chair"]
+        precondition(abs(e.effectiveBuffs.attack - base - 0.2 * CGFloat(e.partyCap - 2)) < 0.001, "empty chairs")
+        func gain(_ cards: [String], _ relics: [String], red: Bool = false, down: Bool = false) -> Int {
+            let j = inn(5); j.ruleCards = cards; j.relics = relics; if red { j.door?.elite = "rage" }
+            var hp = after(j); if down { hp["cook"] = 0 }
+            j.fightEnded(win: true, hp: hp); return j.lastGain
+        }
+        precondition(gain(["cu_receipt"], []) == gain([], []) + 12 && gain(["cu_receipt"], [], down: true) == gain([], []), "receipt")
+        precondition(gain([], ["k_cane"], red: true) == gain([], [], red: true) + 20 && gain([], ["k_cane"]) == gain([], []), "cane")
+        // 보온병: the candle room offers three 고급 cards and then the doors.
+        let f = inn(5); f.relics = ["k_flask"]; f.choose(JourneyState.doorTable[.rest]!)
+        precondition(f.step == .reward && f.rewardOptions.count == 3 && f.rewardOptions.allSatisfy { ShopData.card($0)?.grade == .uncommon }, "flask")
+        f.pickReward(f.rewardOptions[0]); precondition(f.step == .doors, "after the flask come the doors")
+        // 두 개의 열쇠: one more pick, once in a zone.
+        let k = inn(5); k.relics = ["k_twokeys"]; k.fightEnded(win: true, hp: after(k))
+        precondition(k.canUseKeys && k.picks == 1); k.useKeys(); precondition(k.picks == 2 && !k.canUseKeys)
+        k.pickReward(k.rewardOptions[0]); precondition(k.step == .reward); k.pickReward(k.rewardOptions[0]); precondition(k.step == .maintenance, "two picks, no more")
+        // 로벨의 명함, 별이 보이는 창
+        let c = inn(5); c.relics = ["k_card"]; c.enterMaintenance()
+        precondition(c.shopOpen && c.canRestock); c.restock(); precondition(!c.canRestock && c.stock.contains("heal"), "one free change a shop")
+        let w = inn(5); w.relics = ["k_window"]
+        for _ in 0..<50 { for d in w.drawDoors(night: 6) where d.gift != nil { precondition(d.gift2 != nil && d.gift2 != d.gift, "two gifts") } }
+        // No 에픽 relic before the first guardian, and pairs do come up.
+        var pairs = 0
+        for n in [2, 6] { for _ in 0..<400 {
+            let j = inn(n, ["innkeeper", "hunter", "witch", "giant"]), o = j.makeRewardOptions()
+            if n < 4 { precondition(!o.contains { ShopData.relic($0)?.grade == .epic }, "epic relic too early") }
+            if o.contains("pc_fan") { pairs += 1 }
+        } }
+        precondition(pairs > 0, "a pair card never came up")
     }
 }

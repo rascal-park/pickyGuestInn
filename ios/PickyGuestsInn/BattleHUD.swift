@@ -33,9 +33,10 @@ private struct HudFrame: View {
 struct HudBar: View {
     let track: String, fill: String, ratio: Double, height: CGFloat
     var marks: [Double] = []
+    var ward = 0.0              // goes on behind the fill, in mint
     var body: some View {
         GeometryReader { g in
-            let inner = max(0, g.size.width - 4), k = CGFloat(min(1, max(0, ratio)))
+            let inner = max(0, g.size.width - 4), k = CGFloat(min(1, max(0, ratio))), more = CGFloat(min(1, max(0, ward)))
             ZStack(alignment: .leading) {
                 if let art = InnArt.image(track) {
                     Image(uiImage: art).resizable(capInsets: EdgeInsets(top: 1, leading: 2, bottom: 1, trailing: 2), resizingMode: .stretch).interpolation(.none)
@@ -43,6 +44,10 @@ struct HudBar: View {
                 if let art = InnArt.image(fill) {
                     Image(uiImage: art).resizable(resizingMode: fill == "hud_ward_fill" ? .tile : .stretch).interpolation(.none)
                         .frame(width: inner * k, height: height - 2).offset(x: 2)
+                }
+                if more > 0, let art = InnArt.image("hud_ward_fill") {      // on full HP it lies over the end of the bar
+                    Image(uiImage: art).resizable(resizingMode: .tile).interpolation(.none)
+                        .frame(width: inner * more, height: height - 2).offset(x: 2 + inner * min(k, 1 - more))
                 }
                 ForEach(marks, id: \.self) { m in
                     Rectangle().fill(Color(red: 1, green: 0.886, blue: 0.64)).frame(width: 2, height: height + 2).offset(x: 1 + inner * CGFloat(m))
@@ -95,42 +100,37 @@ struct BossBar: View {
             if boss.shield > 0 {
                 HudBar(track: "hud_ward_track", fill: "hud_ward_fill", ratio: Double(boss.shield) / max(1, Double(boss.maxHp) * 0.4), height: 6)
             }
-            // one line of fixed height: the announced move with its filling line, otherwise the phase
-            HStack(spacing: 6) {
-                if boss.move.isEmpty {
-                    Text(phase).font(InnFont.ui(9.5, bold: true)).foregroundColor(Color(red: 1, green: 0.875, blue: 0.667)).lineLimit(1).minimumScaleFactor(0.8)
-                } else {
-                    Text("▶ " + boss.move).font(InnFont.ui(11, bold: true)).foregroundColor(HudColor.urgent).fixedSize()
-                    HudBar(track: "hud_boss_track", fill: "hud_boss_fill", ratio: boss.fill, height: 5)
-                }
-            }
-            .frame(height: 13)
+            Text(phase).font(InnFont.ui(9.5, bold: true)).foregroundColor(Color(red: 1, green: 0.875, blue: 0.667)).lineLimit(1).minimumScaleFactor(0.8).frame(height: 13)
         }
         .padding(.horizontal, 10).padding(.top, 5).padding(.bottom, 6)
         .background(HudFrame(name: "hud_boss_frame"))
         .frame(width: min(264, max(220, UIScreen.main.bounds.width * 0.38)))
         .foregroundColor(HudColor.text)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("보스 \(boss.name), 체력 \(boss.hp) / \(boss.maxHp)" + (boss.shield > 0 ? ", 방벽 \(boss.shield)" : "") + ", " + (boss.move.isEmpty ? phase : "준비 중인 기술 " + boss.move))
+        .accessibilityLabel("보스 \(boss.name), 체력 \(boss.hp) / \(boss.maxHp)" + (boss.shield > 0 ? ", 방벽 \(boss.shield)" : "") + ", " + phase)
     }
 }
 
-/// Four fixed places: portrait, name and states / HP / mana / ward / note.
+/// Four fixed places (docs/42 §3): portrait, name, ward and HP / HP bar with the ward behind it / mana / 소망, 소원, 인연.
 struct PartyBar: View {
     let party: [BattleScene.PartySlot]
-    static let stateNames = ["stun": "기절", "seal": "봉인", "taunt": "도발", "evade": "회피"]
+    static let stateNames = ["stun": "기절", "seal": "봉인", "taunt": "도발", "evade": "회피", "venom": "중독", "blind": "연막", "melt": "녹음"]
 
     var body: some View {
         HStack(spacing: 5) {
             ForEach(0..<4, id: \.self) { i in
                 Group { if i < party.count { member(party[i]) } else { empty } }
-                    .padding(.horizontal, 8).padding(.top, 4).padding(.bottom, 4)
-                    .frame(maxWidth: .infinity, minHeight: 82, maxHeight: 82, alignment: .topLeading)
+                    .padding(.horizontal, 6).padding(.top, 5).padding(.bottom, 3)
+                    .frame(maxWidth: .infinity, minHeight: 58, maxHeight: 58, alignment: .topLeading)
                     .background(HudFrame(name: "hud_party_frame"))
+                    .overlay { if star(i) { NotchRect().strokeBorder(Color(red: 1, green: 0.83, blue: 0.35), lineWidth: 2) } }
+                    .offset(y: star(i) ? -4 : 0)
             }
         }
         .foregroundColor(HudColor.text)
     }
+
+    private func star(_ i: Int) -> Bool { i < party.count && party[i].star }
 
     private var empty: some View {
         HStack(spacing: 5) {
@@ -141,23 +141,25 @@ struct PartyBar: View {
 
     private func member(_ m: BattleScene.PartySlot) -> some View {
         let ready = m.alive && m.manaMax > 0 && m.mana >= m.manaMax
-        let hp = Double(m.hp) / Double(max(1, m.maxHp))
+        let hp = Double(m.hp) / Double(max(1, m.maxHp)), low = hp < 0.35
         return VStack(alignment: .leading, spacing: 1) {
-            HStack(spacing: 5) {
+            HStack(alignment: .top, spacing: 6) {
                 portrait(m)
-                Text(m.name).font(InnFont.ui(11.5, bold: true)).lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-                HStack(spacing: 0) { ForEach(m.states.prefix(2), id: \.self) { PixelIcon(name: "hud_" + $0, size: 16) } }
-            }
-            .padding(.bottom, 1)
-            row("체력", "\(m.hp)/\(m.maxHp)") {
-                HudBar(track: "hud_hp_track", fill: hp <= 0.3 ? "hud_hp_low_fill" : "hud_hp_fill", ratio: hp, height: 6)
-            }
-            row("마나", ready ? "완충" : (m.manaMax > 0 ? "\(m.mana)/\(m.manaMax)" : "—"), color: ready ? Color(red: 0.88, green: 0.93, blue: 1) : HudColor.text) {
-                ManaBar(ratio: Double(m.mana) / Double(max(1, m.manaMax)), ready: ready, dim: m.blink)
-            }
-            row("방벽", m.shield > 0 ? "\(m.shield)" : "—", color: m.shield > 0 ? HudColor.ward : HudColor.dim, icon: m.shield > 0 ? "hud_ward" : nil) {
-                HudBar(track: "hud_ward_track", fill: "hud_ward_fill", ratio: Double(m.shield) / max(1, Double(m.maxHp) * 0.4), height: 6).opacity(m.shield > 0 ? 1 : 0.53)
+                VStack(spacing: 3) {
+                    HStack(spacing: 3) {
+                        Text(m.name).font(InnFont.ui(12, bold: true)).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
+                        HStack(spacing: 0) { ForEach(m.states.prefix(2), id: \.self) { PixelIcon(name: "hud_" + $0, size: 14) } }
+                        Spacer(minLength: 0)
+                        if m.shield > 0 {
+                            PixelIcon(name: "hud_ward", size: 12)
+                            Text("\(m.shield)").font(InnFont.ui(10, bold: true).monospacedDigit()).foregroundColor(HudColor.ward).fixedSize()
+                        }
+                        Text("\(m.hp)").font(InnFont.ui(12, bold: true).monospacedDigit()).foregroundColor(low ? Color(red: 1, green: 0.6, blue: 0.49) : Color(red: 0.875, green: 0.953, blue: 0.72)).fixedSize()
+                    }
+                    .frame(height: 14)
+                    HudBar(track: "hud_hp_track", fill: low ? "hud_hp_low_fill" : "hud_hp_fill", ratio: hp, height: 8, ward: Double(m.shield) / Double(max(1, m.maxHp)))
+                    ManaBar(ratio: Double(m.mana) / Double(max(1, m.manaMax)), ready: ready, dim: m.blink)
+                }
             }
             note(m)
         }
@@ -166,47 +168,39 @@ struct PartyBar: View {
         .accessibilityLabel(spoken(m, ready))
     }
 
+    /// The upper half of the guest: at this size the face says who it is.
     @ViewBuilder private func portrait(_ m: BattleScene.PartySlot) -> some View {
-        ZStack {
-            NotchRect().fill(Color(red: 0.224, green: 0.145, blue: 0.114))
+        ZStack(alignment: .top) {
+            Color(red: 0.224, green: 0.145, blue: 0.114)
             if let art = InnArt.guest(m.artId) {
-                Image(uiImage: art).resizable().interpolation(.medium).scaledToFit().padding(1).opacity(m.alive ? 1 : 0.55)
+                Image(uiImage: art).resizable().interpolation(.medium).scaledToFit().frame(height: 62).offset(y: 1).opacity(m.alive ? 1 : 0.55)
             }
         }
-        .frame(width: 23, height: 23)
-        .overlay(NotchRect().stroke(Color(red: 0.44, green: 0.31, blue: 0.23), lineWidth: 1))
-    }
-
-    private func row<B: View>(_ title: String, _ value: String, color: Color = HudColor.text, icon: String? = nil, @ViewBuilder bar: () -> B) -> some View {
-        HStack(spacing: 3) {
-            Text(title).font(InnFont.ui(9.5, bold: true)).foregroundColor(HudColor.label).frame(width: 20, alignment: .leading).fixedSize()
-            bar()
-            HStack(spacing: 1) {
-                if let icon { PixelIcon(name: icon, size: 10) }
-                Text(value).font(InnFont.ui(9.5, bold: true).monospacedDigit()).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .frame(width: 46, alignment: .trailing)
-        }
-        .frame(height: 11.5)
+        .frame(width: 34, height: 34, alignment: .top).clipped()
+        .overlay(NotchRect().stroke(Color(red: 0.56, green: 0.35, blue: 0.17), lineWidth: 1))
     }
 
     /// Trouble (or 거인 waiting for the boss) first, then the open bond, the wish, or the row.
     private func note(_ m: BattleScene.PartySlot) -> some View {
         let trouble = !m.alive ? "전투 불능" : (m.sealLeft > 0 ? "봉인 \(m.sealLeft)초" : (m.broke ? "방벽 파괴" : (m.holding ? "쿵! 아끼는 중" : "")))
-        let place = m.row == 0 ? "앞열" : "뒷열"
+        let place = m.artId.hasPrefix("innkeeper") ? (m.row == 0 ? "앞열 · 열쇠" : "뒷열 · 랜턴") : (m.row == 0 ? "앞열" : "뒷열")
         let text = !trouble.isEmpty ? trouble : (m.grown ? "인연 열림" : (m.wish.isEmpty ? place : m.wish))
-        return HStack(spacing: 2) {
-            if trouble.isEmpty, m.grown { PixelIcon(name: "hud_bond", size: 11) }
-            Text(text).font(InnFont.ui(9.5, bold: !trouble.isEmpty).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.75)
-                .padding(.horizontal, 3)
-                .background(alignment: .leading) {      // 소망 progress fills the line behind the text
-                    if trouble.isEmpty, m.wishFill > 0 {
-                        GeometryReader { g in NotchRect().fill(Color(red: 0.8, green: 0.55, blue: 0.2).opacity(0.5)).frame(width: g.size.width * CGFloat(m.wishFill)) }
+        let icon = !trouble.isEmpty || m.wish.isEmpty && !m.grown ? nil : ["hud_mark", "hud_focus", "hud_bond"][m.wishStep]
+        return HStack(spacing: 3) {
+            if let icon { PixelIcon(name: icon, size: 13) }
+            Text(text).font(InnFont.ui(10, bold: !trouble.isEmpty || m.wishStep > 0).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
+                .foregroundColor(!trouble.isEmpty ? HudColor.urgent : (m.wishStep > 0 ? HudColor.bond : HudColor.label))
+            Spacer(minLength: 0)
+            if trouble.isEmpty, icon != nil, m.wishFill > 0 {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(Color(red: 0.09, green: 0.043, blue: 0.063))
+                        Rectangle().fill(Color(red: 0.88, green: 0.65, blue: 0.25)).frame(width: (g.size.width - 2) * CGFloat(m.wishFill), height: 3).offset(x: 1)
                     }
-                }
-                .foregroundColor(!trouble.isEmpty ? HudColor.urgent : (m.grown ? HudColor.bond : HudColor.note))
+                }.frame(minWidth: 16, maxWidth: 64).frame(height: 5)
+            }
         }
-        .frame(height: 11)
+        .frame(height: 13)
     }
 
     private func spoken(_ m: BattleScene.PartySlot, _ ready: Bool) -> String {
@@ -218,5 +212,50 @@ struct PartyBar: View {
         if m.holding { s.append("보스 기술을 끊으려고 쿵을 아끼는 중") }
         if m.grown { s.append("인연 열림") } else if !m.wish.isEmpty { s.append(m.wish) }
         return s.joined(separator: ", ")
+    }
+}
+
+/// The one place for words in a fight: our skills on a wooden tag, moves of the enemy on a red band that fills up.
+struct CaptionView: View {
+    let caption: BattleScene.Caption
+    var body: some View {
+        Group {
+            if caption.kind == .move {
+                VStack(spacing: 3) {
+                    (Text(caption.text).font(InnFont.ui(14, bold: true)) + Text(caption.note.isEmpty ? "" : "  ·  " + caption.note).font(InnFont.ui(12, bold: true)))
+                        .foregroundColor(Color(red: 1, green: 0.85, blue: 0.77)).lineLimit(1).minimumScaleFactor(0.8)
+                    HudBar(track: "hud_boss_track", fill: "hud_boss_fill", ratio: caption.fill, height: 6)
+                }
+                .padding(.horizontal, 8).padding(.top, 4).padding(.bottom, 5).frame(width: 240)
+                .background(NotchRect().fill(Color(red: 0.235, green: 0.04, blue: 0.055).opacity(0.94))).overlay(NotchRect().strokeBorder(Color(red: 0.79, green: 0.33, blue: 0.27), lineWidth: 1))
+            } else {
+                Text(caption.text).font(InnFont.ui(15, bold: true)).foregroundColor(caption.kind == .skill ? Color(red: 1, green: 0.914, blue: 0.66) : HudColor.text).lineLimit(1)
+                    .padding(.horizontal, 16).frame(height: 28).background(Skin("ui_tag", inset: 5, mode: .stretch))
+            }
+        }
+        .fixedSize().allowsHitTesting(false)
+        .accessibilityElement(children: .ignore).accessibilityLabel((caption.kind == .move ? "적이 준비 중인 기술 " : "") + caption.text + (caption.note.isEmpty ? "" : ", " + caption.note))
+    }
+}
+
+/// Red rim of the screen while a guest is about to fall. It breathes; with 동작 줄이기 it stays still.
+struct DangerEdge: View {
+    @AppStorage("inn.reduceMotion") private var reduceMotion = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var deep = false
+    private func side(_ from: UnitPoint, _ to: UnitPoint) -> some View {
+        LinearGradient(colors: [Color(red: 0.85, green: 0.08, blue: 0.08), Color(red: 0.85, green: 0.08, blue: 0.08).opacity(0)], startPoint: from, endPoint: to)
+    }
+    var body: some View {
+        ZStack {
+            side(.leading, .trailing).frame(width: 46).frame(maxWidth: .infinity, alignment: .leading)
+            side(.trailing, .leading).frame(width: 46).frame(maxWidth: .infinity, alignment: .trailing)
+            side(.top, .bottom).frame(height: 26).frame(maxHeight: .infinity, alignment: .top)
+        }
+        .opacity(deep ? 0.6 : 0.25).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+        .onAppear {
+            guard !reduceMotion, !still else { return }
+            withAnimation(.easeInOut(duration: 0.55).repeatForever(autoreverses: true)) { deep = true }
+        }
     }
 }

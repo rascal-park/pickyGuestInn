@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>이펙트 편차 줄이기 시안</title>
+<style>
+@font-face { font-family: Galmuri; src: url(../../assets/fonts/galmuri/Galmuri11.ttf) } @font-face { font-family: Galmuri; src: url(../../assets/fonts/galmuri/Galmuri11-Bold.ttf); font-weight: 700 }
+* { box-sizing: border-box } body { margin: 0; background: #1d1512; color: #f6e6cc; font: 15px/1.6 Galmuri, "Malgun Gothic", sans-serif } main { max-width: 1480px; margin: 0 auto; padding: 20px clamp(12px, 2vw, 28px) 48px }
+h1 { font-size: 22px; margin: 0 } h2 { font-size: 18px; margin: 30px 0 2px; color: #f0b94e } p { margin: 0 0 8px } .dim { color: #c4a88a }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 10px 0 18px } @media (max-width: 800px) { .pair { grid-template-columns: 1fr } } figure { margin: 0; min-width: 0 } figcaption { padding: 2px 0 4px; font-weight: 700 } figcaption span { font-weight: 400; color: #c4a88a }
+canvas { display: block; width: 100%; background: #14101a; border: 2px solid #5b4334; image-rendering: pixelated } .new canvas { border-color: #f0b94e } button { font: inherit; color: inherit; background: #2a1e19; border: 2px solid #5b4334; padding: 6px 14px; min-height: 40px; cursor: pointer } button[aria-pressed=true] { background: #f0b94e; color: #2a1608; font-weight: 700 }
+.bar { position: sticky; top: 0; z-index: 2; background: #1d1512ee; padding: 10px 0; display: flex; gap: 8px; flex-wrap: wrap }
+</style></head><body><main>
+<h1>이펙트 편차 줄이기 시안</h1><p class="dim">왼쪽은 지금 앱, 오른쪽은 시안입니다. 효과 수치는 그대로이고 그림만 달라집니다.</p>
+<div class="bar"><button id="play">멈춤</button><button data-v="1" aria-pressed="true">1배</button><button data-v="0.5">0.5배</button><button data-v="0.2">0.2배</button></div>
+<h2>시너지 3명 효과</h2><p class="dim">기준은 불씨 폭발입니다. 전투 중에 터질 때마다 나오되, 화면이 복잡하지 않게 시너지마다 3초에 한 번까지만 크게 나옵니다.</p><div id="syn"></div>
+<h2>약해 보이던 스킬 5개</h2><p class="dim">지금 그림은 그대로 두고 뒤에 큰 층을 하나 얹었습니다.</p><div id="skill"></div>
+</main>
+<script src="../battle-preview/fx-engine.js"></script><script src="../battle-preview/fx-new.js"></script><script src="../battle-preview/fx-guests.js"></script><script src="../battle-preview/fx-foes.js"></script><script src="../battle-preview/fx-big.js"></script><script src="../battle-preview/fx-scene.js"></script><script src="../battle-preview/fx-stage.js"></script>
+<script>
+const LIST = [['syn', '불씨 (기준, 그대로)', 'blaze', 'blaze', 'mountain', '불붙은 적이 쓰러지면 터집니다.'], ['syn', '방벽', 'shard', 'bulwark', 'graveyard', '방벽이 깨지는 순간 성벽이 솟아 공격을 막고, 부서진 돌이 적 2명을 덮칩니다.'], ['syn', '온기', 'warmth', 'hearth', 'mushroom', '넘친 회복이 방벽이 될 때 큰 벽난로가 열리고 온기가 파티 전체를 훑습니다.'], ['syn', '발걸음', 'express', 'gale', 'plains', '스킬이 이어질 때 돌풍이 전장을 가로지르고 동료마다 마나가 터집니다.'],
+  ['skill', '재단사 · 꿰매기', 'tailor', 'tailor', 'graveyard', '큰 바늘이 돌며 동료 둘레에 누빈 띠를 두릅니다.'], ['skill', '도공 · 두 겹 굽기', 'potter', 'potter', 'graveyard', '가마 불기둥이 오르고 흙과 유약 조각이 돌며 모입니다.'], ['skill', '목욕탕지기 · 따뜻한 물', 'bathkeeper', 'bathkeeper', 'mushroom', '온천이 솟아 물기둥이 둘러쌉니다.'], ['skill', '사서 · 먹물 책갈피', 'librarian', 'librarian', 'abyss', '적 뒤로 큰 책이 펼쳐졌다가 덮치며 책장이 흩날립니다.'], ['skill', '배달부 · 급행 배달', 'courier', 'courier', 'plains', '마지막 편지에 큰 봉랍 도장이 내리찍힙니다.']];
+const q = new URLSearchParams(location.search), all = []; let T = 0, on = !q.has('t'), sp = 1, was = 0; const seen = new Set(), io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+for (const [box, name, a, b, bg, txt] of LIST) { if (q.has('only') && q.get('only') !== b) continue; const d = document.createElement('div'); d.innerHTML = `<b>${name}</b> <span class="dim">${txt}</span><div class="pair"></div>`; const pair = d.lastChild; document.getElementById(box).append(d);
+  [[a, 0, '지금'], [b, 1, a === b && box === 'syn' ? '그대로' : '시안']].forEach(([id, big, cap]) => { const f = document.createElement('figure'), c = document.createElement('canvas'); f.className = big ? 'new' : ''; f.innerHTML = `<figcaption>${cap}</figcaption>`; c.setAttribute('aria-label', name + ' ' + cap); f.append(c); pair.append(f); const s = new FXSTAGE.Stage(c), o = { s, id, big, bg, c, skill: box === 'skill' }; io.observe(c); s.set(id, 'skill'); all.push(o); FXSTAGE.load(id, 'skill', bg).then(() => { o.ready = 1; draw(o); }); }); }
+function draw(o) { if (o.skill) FXNEW.NEW[o.id].skill = FXNEW.BIG[o.id][o.big ? 'big' : 'old']; const L = 2.7; o.s.draw(Math.min(T % L, o.s.dur + .3), o.bg); }
+const paint = () => all.forEach(o => { if (o.ready && (seen.has(o.c) || !on)) draw(o); });
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { sp = +b.dataset.v; document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+document.getElementById('play').onclick = e => { on = !on; e.target.textContent = on ? '멈춤' : '재생'; };
+if (q.has('t')) T = +q.get('t'); function tick(n) { const dt = Math.min(.05, (n - was) / 1000); was = n; if (on) { T += dt * sp; paint(); } requestAnimationFrame(tick); } requestAnimationFrame(tick);
+window.at = t => { on = false; T = t; paint(); };
+</script></body></html>

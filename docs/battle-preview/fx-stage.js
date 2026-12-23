@@ -44,7 +44,7 @@ class Stage {
   }
 }
 // 장면 하나에 필요한 그림만 읽는다
-function load(id, mode, bg) { const s = new Scene(id, mode), l = [`backgrounds/battle_${bg}.png`], add = (u, names) => names.forEach(n => l.push(`${u.mon ? 'monsters' : 'characters'}/${u.dir || u.id}/cuts/${n}.png`)), seq = (n, k) => Array.from({ length: k }, (_, i) => n + '_' + i);
+function load(id, mode, bg) { const s = new Scene(id, mode), l = [`backgrounds/battle_${bg}.png`], add = (u, names) => names.forEach(n => l.push(`${u.mon ? 'monsters' : 'characters/old'}/${u.dir || u.id}/cuts/${n}.png`)), seq = (n, k) => Array.from({ length: k }, (_, i) => n + '_' + i);
   for (const u of [...s.team, ...s.foes]) { add(u, [...seq('idle', 2), ...seq('hit', 2)]); if (u === s.u) { add(u, [...seq(u.atk || 'attack', 4), ...seq('walk', u.id.startsWith('slime') ? 3 : 4)]); if (s.p.pose && s.p.pose !== 'attack') add(u, seq(s.p.pose, s.p.pose === 'howl' ? 2 : 4)); if (s.p.breath) add(u, ['breath_2']); } if (['blaze', 'poof', 'boss_down', 'guide', 'fallen', 'cook'].includes(id)) add(u, seq('down', u.id === 'slime' ? 3 : 4)); }
   return Promise.all(l.map(n => { const i = img(n); return i.complete && i.naturalWidth ? 0 : i.decode().catch(() => console.error('그림을 못 읽음: ' + i.src)); })); }
 window.FXSTAGE = { Stage, load, W, H };

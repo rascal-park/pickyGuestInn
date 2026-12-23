@@ -164,7 +164,7 @@ enum CodexRecord {
         return Set(store.stringArray(forKey: farewellKey) ?? [])
     }
 
-    /// Foes the player has beaten at least once: opens 공략 in the diary.
+    /// Foes the player has beaten at least once: opens the songs of the room in the diary.
     private static let beatenKey = "inn.codex.beaten"
     static var beaten: Set<String> {
         if revealAll { return Set(CodexBook.foes.map(\.id)) }

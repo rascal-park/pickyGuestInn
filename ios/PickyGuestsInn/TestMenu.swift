@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 임시 테스트 메뉴 (docs/30 C-45의 앞 단계). 타이틀의 "테스트" 버튼 → 화면 목록 → 고른 화면으로 바로 이동.
 /// Shown only when the build defines INN_TEST (Debug configuration of the Xcode project); Release builds never show it.
-/// Nothing done here reaches the player's save, reputation, clear count or codex.
+/// Nothing done here reaches the player's save, 등불, clear count or codex.
 enum TestMode {
     #if INN_TEST
     static let available = true
@@ -30,7 +30,7 @@ enum TestStage: Hashable {
     case firstNight(boss: Bool)
     case skills([String], bond: Bool, hope: Bool)
     case fight(DoorKind), elite(String), boss(DoorKind)
-    case rewardThree, rewardFive, rewardRelics
+    case rewardThree, rewardFive, rewardRelics, rewardExtra, rewardPairs
     case recruitFree, recruitFull, lineup
     case shop, shopPoor
     case doors, doorsFour, doorBoss
@@ -91,6 +91,8 @@ enum TestStage: Hashable {
             Item(name: "보상 3장", stage: .rewardThree),
             Item(name: "보상 5장 (스크롤)", stage: .rewardFive),
             Item(name: "소품 3개 (정예)", stage: .rewardRelics),
+            Item(name: "난이도 4 · 카드 2/3장째", stage: .rewardExtra),
+            Item(name: "짝 카드·에픽", stage: .rewardPairs),
         ], key: "reward"),
         Section(name: "영입·배치·상점", items: [
             Item(name: "영입 (빈자리)", stage: .recruitFree),
@@ -112,7 +114,7 @@ enum TestStage: Hashable {
         Section(name: "스킬 (인연 잠김)", items: skills, key: "skill"),
         Section(name: "소원 도전 (소망 이룸)", items: hopes, key: "hope"),
         Section(name: "스킬 (인연 열림)", items: bonds, key: "bond"),
-        Section(name: "전투", items: slime + fights, key: "fight"),
+        Section(name: "전투", items: slime + fights + [Item(name: "새벽 문 파도", stage: .fight(.dawn))], key: "fight"),
         Section(name: "전투 · 정예", items: elites, key: "elite"),
         Section(name: "전투 · 보스", items: slimeKing + bosses + finale, key: "boss"),
         Section(name: "수상한 문 (이벤트)", items: events, key: "event"),
@@ -134,12 +136,13 @@ struct TestMenuScreen: View {
     let back: () -> Void
     let open: (TestStage) -> Void
     @AppStorage(TitlePicture.testKey) private var concert = false
+    @AppStorage(FxArt.testKey) private var dotFx = false
 
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 12) {
                 Text("테스트").nightText(20, bold: true)
-                Text("여기서 한 일은 저장·평판·방명록에 남지 않습니다.").nightText(11).opacity(0.7)
+                Text("여기서 한 일은 저장·등불·방명록에 남지 않습니다.").nightText(11).opacity(0.7)
                 Spacer(minLength: 0)
                 Button("타이틀로", action: back).buttonStyle(WoodButtonStyle()).frame(width: 110)
                     .accessibilityIdentifier("test.back")
@@ -151,6 +154,11 @@ struct TestMenuScreen: View {
                         InnSwitch(title: "1-1 난롯가 연주회로 바꾸기", on: $concert).frame(maxWidth: 380).accessibilityIdentifier("test.title")
                             .onChange(of: concert) { _ in InnSound.music(.title) }
                         Text(concert ? "지금 메인화면과 음악: 1-1 난롯가 연주회" : "지금 메인화면과 음악: 6번 네 사람의 밤").nightText(11).opacity(0.7)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("전투 이펙트").nightText(14, bold: true)
+                        InnSwitch(title: "새 도트 이펙트로 바꾸기", on: $dotFx).frame(maxWidth: 380).accessibilityIdentifier("test.fx")
+                        Text(dotFx ? "지금 스킬과 시너지: 새 도트 이펙트 (평타와 보스는 기존)" : "지금 스킬과 시너지: 기존 이펙트").nightText(11).opacity(0.7)
                     }
                     ForEach(TestStage.sections) { section in
                         VStack(alignment: .leading, spacing: 6) {

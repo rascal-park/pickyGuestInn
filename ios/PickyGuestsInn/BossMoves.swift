@@ -5,14 +5,20 @@ import Foundation
 /// Same numbers as tools/balance/sim.js (`--moves=plan`).
 struct BossMove {
     /// Whom it is for. Chosen once, when the warning starts: whoever is marked is whoever is hit.
-    enum Aim { case front, firstFront, anyone, two, everyone, sealable, pack, places(Int) }
+    /// `line`: one guest of the front row and whoever stands behind. `back`: the back row. `own`: the boss itself.
+    enum Aim { case front, firstFront, line, back, weakest, anyone, two, everyone, sealable, pack, own, places(Int) }
     /// Shape of the warning on the floor.
     enum Mark { case hit, stop, spawn, shout }
+    /// What is left behind when the move has landed. One per boss, so that each of them is remembered for something else.
+    enum After { case none, melt, venom, burn, grip, drink, smoke, gust, shield, rewind }
 
     let name: String, lead: TimeInterval, aim: Aim, mark: Mark
     let pose: String                    // move sheet: cut 0-1 wind up, cut 2 lands, cut 3 recovers
     var mult: CGFloat = 0               // damage, times the boss's attack
     var runs = false                    // steps up to the target so that contact falls on the landing
+    var splash: CGFloat = 1             // share of the damage for everyone after the first target
+    var after = After.none
+    var leaps = false                   // high arc on the way to the target
     var minion = "", share: CGFloat = 1 // who is called, and its share of the usual HP
 
     static let normal: TimeInterval = 1.0, heavy: TimeInterval = 1.4
@@ -20,49 +26,61 @@ struct BossMove {
     /// One guest takes the damage: a taunting guest stands in. 시간 정지 and 봉인 are not damage and go past.
     var canBeTaunted: Bool {
         guard mult > 0 else { return false }
-        switch aim { case .firstFront, .anyone: return true; default: return false }
+        switch aim { case .firstFront, .line, .back, .weakest, .anyone: return true; default: return false }
     }
 
     private static func call(_ name: String, _ minion: String, _ share: CGFloat, count: Int = 1, pose: String = "summon") -> BossMove {
         BossMove(name: name, lead: normal, aim: .places(count), mark: .spawn, pose: pose, minion: minion, share: share)
     }
 
-    /// 슬라임킹 has no timer: every fourth attack is this one.
+    /// 슬라임킹 has no timer: every fourth attack is one of these two, in turn.
     static let slam = BossMove(name: "내려치기", lead: normal, aim: .front, mark: .hit, pose: "attack", mult: 0.9, runs: true)
+    static let leap = BossMove(name: "깔아뭉개기", lead: normal, aim: .back, mark: .hit, pose: "attack", mult: 1, runs: true, leaps: true)
     static let eliteCharge = BossMove(name: "돌진", lead: normal, aim: .firstFront, mark: .hit, pose: "attack", mult: 1.5, runs: true)
     static func eliteCall(_ id: String) -> BossMove { call("졸개 소환", id, 1, pose: "attack") }
 
     /// Seconds from one landing to the next. Nil = no timed move.
-    static func every(_ boss: String, phase2: Bool) -> TimeInterval? {
+    static func every(_ boss: String, phase2: Bool, phase3: Bool = false) -> TimeInterval? {
+        if phase3, boss == "dawn_guardian" { return 10 }
         let t: [String: (TimeInterval, TimeInterval)] = [
-            "skeleton_captain": (9, 9), "ant_queen": (15, 10), "wolf_alpha": (12, 8), "mushroom_lord": (7, 6), "orc_chief": (10, 10),
-            "nol_captain": (10, 8), "clock_keeper": (12, 8), "dragon_king": (15, 15), "abyss_being": (8, 8), "dawn_guardian": (10, 20)]
+            "skeleton_captain": (9, 9), "ant_queen": (15, 10), "wolf_alpha": (8, 7), "mushroom_lord": (8, 7), "orc_chief": (10, 10),
+            "nol_captain": (8, 7), "clock_keeper": (10, 8), "dragon_king": (14, 11), "abyss_being": (8, 8), "dawn_guardian": (10, 20)]
         return t[boss].map { phase2 ? $0.1 : $0.0 }
     }
 
     /// Warning length of the first move of a turn: the turn starts that much before the timer runs out.
-    static func lead(_ boss: String, phase2: Bool) -> TimeInterval { turn(boss, phase2: phase2, n: 1).first?.lead ?? normal }
+    static func lead(_ boss: String, phase2: Bool, phase3: Bool = false, n: Int = 1) -> TimeInterval { turn(boss, phase2: phase2, phase3: phase3, n: n).first?.lead ?? normal }
 
     /// Moves of one turn, one after the other. `n` counts the turns of the current phase from 1.
-    static func turn(_ boss: String, phase2: Bool, n: Int) -> [BossMove] {
+    static func turn(_ boss: String, phase2: Bool, phase3: Bool = false, n: Int) -> [BossMove] {
+        let odd = n % 2 == 1
         switch boss {
         case "skeleton_captain":
             let sweep = BossMove(name: "방패 베기", lead: normal, aim: .front, mark: .hit, pose: "guard", mult: 1, runs: true)
-            return phase2 && n % 2 == 1 ? [sweep, call("해골 병사", "skeleton", 0.4)] : [sweep]
+            if !odd { return [BossMove(name: "방패 세우기", lead: normal, aim: .own, mark: .shout, pose: "guard", after: .shield)] }
+            return phase2 ? [sweep, call("해골 병사", "skeleton", 0.4)] : [sweep]
         case "ant_queen":
             let ants = call("일개미 호출", "ant", 0.7, count: 2)
-            return phase2 ? [ants, BossMove(name: "산성 침", lead: normal, aim: .anyone, mark: .hit, pose: "spit", mult: 0.8)] : [ants]
-        case "wolf_alpha": return [call("새끼 늑대", "wolf_pup", 0.8, pose: "howl")]
-        case "mushroom_lord": return [BossMove(name: "포자", lead: normal, aim: phase2 ? .everyone : .two, mark: .hit, pose: "spore", mult: 0.4)]
-        case "orc_chief": return [BossMove(name: "돌격", lead: heavy, aim: .firstFront, mark: .hit, pose: "charge", mult: 1.5, runs: true)]
+            return phase2 ? [ants, BossMove(name: "산성 침", lead: normal, aim: .anyone, mark: .hit, pose: "spit", mult: 0.7, after: .melt)] : [ants]
+        case "wolf_alpha":
+            let bite = BossMove(name: "목덜미 물기", lead: normal, aim: .weakest, mark: .hit, pose: "attack", mult: 1.2, runs: true, after: .drink)
+            return odd ? [call("새끼 늑대", "wolf_pup", 0.8, pose: "howl")] : [bite]
+        case "mushroom_lord": return [BossMove(name: "포자", lead: normal, aim: phase2 ? .everyone : .two, mark: .hit, pose: "spore", mult: 0.25, after: .venom)]
+        case "orc_chief": return [BossMove(name: "돌격", lead: heavy, aim: .line, mark: .hit, pose: "charge", mult: 1.4, runs: true, splash: 0.6)]
         case "nol_captain":
+            if !odd { return [BossMove(name: "연막탄", lead: normal, aim: .two, mark: .stop, pose: "throw", after: .smoke)] }
             return phase2 ? [BossMove(name: "전원 돌격", lead: normal, aim: .pack, mark: .shout, pose: "rally")] : [call("지원 사격", "nol_archer", 0.7, pose: "throw")]
-        case "clock_keeper": return [BossMove(name: "시간 정지", lead: normal, aim: .anyone, mark: .stop, pose: "seal")]
-        case "dragon_king": return [BossMove(name: "브레스", lead: heavy, aim: phase2 ? .everyone : .front, mark: .hit, pose: "breath", mult: 1.2)]
+        case "clock_keeper":
+            if phase2, !odd { return [BossMove(name: "태엽 되감기", lead: heavy, aim: .own, mark: .shout, pose: "wind", after: .rewind)] }
+            return [BossMove(name: "시간 정지", lead: normal, aim: .anyone, mark: .stop, pose: "seal")]
+        case "dragon_king":
+            if !odd { return [BossMove(name: "날갯짓", lead: normal, aim: .everyone, mark: .stop, pose: "phase2", after: .gust)] }
+            return [BossMove(name: "브레스", lead: heavy, aim: phase2 ? .everyone : .front, mark: .hit, pose: "breath", mult: 1.15, after: .burn)]
         case "abyss_being":
-            let tentacle = BossMove(name: "촉수", lead: heavy, aim: .anyone, mark: .hit, pose: "attack", mult: 1.3)
+            let tentacle = BossMove(name: "촉수", lead: heavy, aim: .anyone, mark: .hit, pose: "attack", mult: 1.1, after: .grip)
             return n % 2 == 0 ? [tentacle, call("눈알", "eyeball", 0.7)] : [tentacle]
         case "dawn_guardian":
+            if phase3, odd { return [BossMove(name: "닫히는 문", lead: heavy, aim: .everyone, mark: .hit, pose: "attack", mult: 0.6)] }
             return phase2 ? [BossMove(name: "봉인", lead: heavy, aim: .sealable, mark: .stop, pose: "seal")] : [call("문 수호 졸개", "skeleton", 0.7)]
         default: return []
         }

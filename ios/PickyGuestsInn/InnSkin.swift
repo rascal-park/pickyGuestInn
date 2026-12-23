@@ -57,7 +57,9 @@ struct ItemIcon: View {
     let id: String
     var size: CGFloat = 66
     var body: some View {
-        if let art = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id) ?? PixelArt.cgImage("card_heal") {
+        if let pair = ShopData.card(id)?.pair {
+            HStack(spacing: 0) { GuestIdleSprite(id: pair[0], height: size * 0.72); GuestIdleSprite(id: pair[1], height: size * 0.72).scaleEffect(x: -1) }.frame(width: size, height: size)
+        } else if let art = PixelArt.cgImage("card_" + id) ?? PixelArt.cgImage("relic_" + id) ?? PixelArt.cgImage("card_heal") {
             Image(decorative: art, scale: 1).interpolation(.none).resizable().scaledToFit().frame(width: size, height: size)
         }
     }
@@ -184,5 +186,114 @@ struct InnSettingsRows: View {
             InnSwitch(title: "진동", on: $hapticOn)
             if motion { InnSwitch(title: "화면 움직임 줄이기", on: $reduceMotion) }
         }
+    }
+}
+
+/// What makes a card "사냥꾼 전용" at a glance: the guest's own colour on the frame and one line in the guest's voice (docs/42 §2).
+enum GuestTone {
+    private static let table: [String: (rgb: UInt32, line: String)] = [
+        "innkeeper": (0xD8573F, "제 여관에서는 제 규칙대로 해요."),
+        "hunter": (0x6FAE5C, "세 번째가 제일 아픕니다."),
+        "witch": (0xB06AD8, "한 겹으로는 성에 안 차지."),
+        "tailor": (0xE58FB0, "두 번 꿰매면 안 터져요."),
+        "cook": (0xE8953F, "넉넉히 끓였어요. 드세요."),
+        "potter": (0xB98A5E, "구울수록 단단해집니다."),
+        "bard": (0x4E9ED8, "한 곡 더 할까요?"),
+        "courier": (0xD9B23C, "지름길은 저만 알아요."),
+        "rabbit": (0xD9C7B4, "무, 무서워서 빠른 거예요."),
+        "giant": (0xC2703A, "살살 걸은 건데요."),
+        "dragon": (0xE0483C, "숨부터 고르고."),
+        "clockmaker": (0x8AA0B8, "지금이 딱 좋은 시각이군요."),
+        "swordsman": (0x5F79D6, "한 번 더 벨 수 있다."),
+        "librarian": (0x5FAE9E, "그 책은 펴지 마세요."),
+        "ferryman": (0x4AA6B8, "이쪽 물길이 편하지요."),
+        "bathkeeper": (0x7FC4D8, "물 식기 전에 들어오세요."),
+        "guide": (0xE6C25A, "저만 따라오시면 돼요."),
+    ]
+    static func line(_ id: String) -> String { table[id]?.line ?? "" }
+    static func color(_ id: String) -> Color { Color(hex: table[id]?.rgb ?? 0xF0A8C6) }
+    /// The same colour, light enough to read on dark wood.
+    static func ink(_ id: String) -> Color {
+        let c = parts(id).map { Double($0 + (255 - $0) * 0.38) / 255 }
+        return Color(red: c[0], green: c[1], blue: c[2])
+    }
+    private static func parts(_ id: String) -> [CGFloat] {
+        let c = table[id]?.rgb ?? 0xF0A8C6
+        return [CGFloat(c >> 16 & 255), CGFloat(c >> 8 & 255), CGFloat(c & 255)]
+    }
+
+    private static var done: [String: CGImage] = [:]
+    /// Keeps light and shade of the art: coloured metal takes the guest's colour, the wood only a little of it.
+    static func painted(_ name: String, _ id: String) -> CGImage? {
+        if let hit = done[name + id] { return hit }
+        guard let art = InnArt.image(name)?.cgImage else { return nil }
+        let w = art.width, h = art.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let tone = parts(id)
+        let out: CGImage? = px.withUnsafeMutableBytes { raw in
+            guard let ctx = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            ctx.draw(art, in: CGRect(x: 0, y: 0, width: w, height: h))
+            for i in stride(from: 0, to: raw.count, by: 4) where raw[i + 3] == 255 {
+                let q = (0..<3).map { CGFloat(raw[i + $0]) }
+                let light = (0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2]) / 255
+                let metal = q.max()! - q.min()! > 34 && q[0] > 90
+                for k in 0..<3 {
+                    let from: CGFloat, to: CGFloat, t: CGFloat
+                    if !metal { (from, to, t) = (q[k], tone[k], 0.14) }
+                    else if light < 0.5 { (from, to, t) = ([18, 8, 14][k], tone[k], min(1, light / 0.46)) }
+                    else { (from, to, t) = (tone[k], [255, 250, 235][k], (light - 0.5) * 2) }
+                    raw[i + k] = UInt8(max(0, min(255, from + (to - from) * t)))
+                }
+            }
+            return ctx.makeImage()
+        }
+        done[name + id] = out
+        return out
+    }
+}
+
+/// The picture of a card made for one guest: guest and thing side by side in a corner of the inn, in the guest's light.
+/// 짝 카드: the two stand apart and face each other.
+struct PairPane: View {
+    let pair: [String]
+    var tall = true
+    var body: some View {
+        HStack(spacing: 0) {
+            GuestIdleSprite(id: pair[0], height: tall ? 74 : 46)
+            Spacer(minLength: 10)
+            GuestIdleSprite(id: pair[1], height: tall ? 74 : 46).scaleEffect(x: -1)
+        }
+        .padding(.horizontal, 14).frame(maxWidth: .infinity).frame(height: tall ? 84 : 54, alignment: .bottom)
+        .background {
+            GeometryReader { g in
+                if let room = PixelArt.cgImage("bg_room") {
+                    Image(decorative: room, scale: 1).interpolation(.none).resizable().scaledToFill().frame(width: g.size.width, height: g.size.height)
+                        .overlay(LinearGradient(colors: [GuestTone.color(pair[0]), GuestTone.color(pair[1])], startPoint: .leading, endPoint: .trailing).blendMode(.softLight)).overlay(Color.black.opacity(0.4)).clipped()
+                }
+            }
+        }
+        .padding(3).background(Skin("ui_tile", inset: 6, mode: .stretch))
+    }
+}
+
+struct GuestPane: View {
+    let id: String, guest: String
+    var tall = true
+    var body: some View {
+        HStack(spacing: tall ? 14 : 8) {
+            GuestIdleSprite(id: guest, height: tall ? 74 : 46)
+            ItemIcon(id: id, size: tall ? 66 : 44).shadow(color: .black.opacity(0.6), radius: 0, y: 2)
+        }
+        .frame(maxWidth: .infinity).frame(height: tall ? 84 : 54, alignment: .bottom)
+        .background {
+            GeometryReader { g in
+                if let room = PixelArt.cgImage("bg_room") {
+                    Image(decorative: room, scale: 1).interpolation(.none).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height)
+                        .overlay(GuestTone.color(guest).blendMode(.softLight)).overlay(Color.black.opacity(0.4)).clipped()
+                }
+            }
+        }
+        .padding(3).background(Skin("ui_tile", inset: 6, mode: .stretch))
     }
 }

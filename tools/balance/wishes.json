@@ -11,8 +11,8 @@
   "rabbit": { "hope": 6, "wish": 3 },
   "clockmaker": { "hope": 200, "wish": -2 },
   "bard": { "hope": 6, "wish": 2 },
-  "cook": { "hope": 100, "wish": 0.01 },
-  "bathkeeper": { "hope": 100, "wish": 1 },
+  "cook": { "hope": 75, "wish": 0.01 },
+  "bathkeeper": { "hope": 60, "wish": 1 },
   "guide": { "hope": 6, "wish": 1 },
   "ferryman": { "hope": 2, "wish": 0.6 }
 }

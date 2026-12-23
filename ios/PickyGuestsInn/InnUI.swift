@@ -62,7 +62,11 @@ enum PixelArt {
     /// Points per art pixel for UI pieces.
     static let unit: CGFloat = 1.5
 
-    static func cgImage(_ name: String) -> CGImage? { InnArt.image(name)?.cgImage }
+    /// "ui_card_pink@hunter" = that picture with its metal in the colour of 사냥꾼.
+    static func cgImage(_ name: String) -> CGImage? {
+        guard let at = name.firstIndex(of: "@") else { return InnArt.image(name)?.cgImage }
+        return GuestTone.painted(String(name[..<at]), String(name[name.index(after: at)...]))
+    }
 }
 
 /// One art file drawn with hard pixel edges, `unit` points per pixel.

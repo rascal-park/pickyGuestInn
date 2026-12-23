@@ -15,7 +15,7 @@ func checkBossMoves() {
                 let turn = BossMove.turn(b, phase2: p2, n: n)
                 precondition(!turn.isEmpty, b + " has an empty turn")
                 precondition(turn.reduce(0) { $0 + $1.lead + 0.3 } < every, b + " warns longer than its interval")
-                precondition(turn[0].lead == BossMove.lead(b, phase2: p2), b + " starts with another warning length")
+                precondition(turn[0].lead == BossMove.lead(b, phase2: p2, n: n), b + " starts with another warning length")
                 for m in turn {
                     precondition(m.lead == BossMove.normal || m.lead == BossMove.heavy, m.name + " lead")
                     precondition((m.mult > 0) == (m.mark == .hit) && m.minion.isEmpty == (m.mark != .spawn), m.name + " mark does not fit what it does")

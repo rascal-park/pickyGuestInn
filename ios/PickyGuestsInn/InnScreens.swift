@@ -580,7 +580,10 @@ struct InnShopScreen: View {
                 }
             }
         }, left: {
-            InnButton(title: "다음 밤", action: { line = "문 조심해요. 닫을 때 말고 열 때요."; leave() })
+            HStack(spacing: 8) {
+                InnButton(title: "다음 밤", action: { line = "문 조심해요. 닫을 때 말고 열 때요."; leave() })
+                if journey.canRestock { InnButton(title: "바꿔 진열 · 무료") { selected = nil; journey.restock(); shelf = journey.shelfOrder } }
+            }
         }, mid: {
             Text(result ?? previewText).font(InnFont.ui(13 * k)).foregroundColor(Color(hex: 0xF3DECA)).lineLimit(2).multilineTextAlignment(.center)
         }, right: {
@@ -622,7 +625,7 @@ struct InnShopScreen: View {
         let c = ShopData.card(id), r = ShopData.relic(id)
         let gid = id.hasPrefix("g_") ? String(id.dropFirst(2)) : nil
         let text = id == "heal" ? "전원 체력 40% 회복" : (id == "heal_big" ? "전원 체력 80% 회복" : (gid != nil ? (SkillBook.themeNames(gid!, front: true) + " · " + (InnCandidateInfo.role[gid!] ?? "") + "\n" + (SkillBook.skill(gid!, front: true)?.name ?? "")) : (c?.text ?? r?.text ?? "")))
-        let kind = gid != nil ? "손님" : (c != nil ? (c!.grade.name + " 카드") : (r != nil ? "소품" : "회복"))
+        let kind = gid != nil ? "손님" : (c != nil ? (c!.needsGuest.map { (BattleScene.specs[$0]?.name ?? "손님") + " 전용" } ?? (c!.pair != nil ? "짝 카드" : c!.grade.name + " 카드")) : (r != nil ? r!.grade.name + " 소품" : "회복"))
         let full = isFull(id), price = journey.price(id), list = journey.listPrice(id), ok = canBuy(id), sel = selected == id
         return Button { selected = id; result = nil; InnSound.play(ok ? "card" : "nope", volume: 0.6) } label: {
             VStack(spacing: 4) {
@@ -659,7 +662,6 @@ struct InnPrepareScreen: View {
     @Binding var step: Int
     let back: () -> Void
     let start: () -> Void
-    @State private var askLevel = false
     @State private var relicDetail: String?
     @State private var detailId: String?
 
@@ -727,11 +729,7 @@ struct InnPrepareScreen: View {
             relicStrip
         }, left: {
             InnButton(title: "← 손님", action: { step = 0 })
-            if MetaProgress.load().maxLevel > 0 {
-                InnButton(title: "−") { journey.setLevel(journey.level - 1) }
-                Text(journey.level == 0 ? "보통의 밤" : "더 긴 밤 \(journey.level)단계").font(InnFont.ui(12, bold: true)).lineLimit(1).minimumScaleFactor(0.8)
-                levelUpButton
-            }
+            if journey.level > 0 { Text(NightLevel.title(journey.level)).font(InnFont.ui(12, bold: true)).lineLimit(1) }
         }, mid: {
             Text(relicStatus).font(InnFont.ui(13)).foregroundColor(screenPaper).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
         }, right: {
@@ -739,23 +737,6 @@ struct InnPrepareScreen: View {
                       enabled: journey.startGuests == JourneyState.maxStartGuests && journey.startChoiceDone) { step = 2 }
         })
         .overlay { if let id = relicDetail { OfferDetail(id: id) { relicDetail = nil } } }
-        .overlay {
-            let meta = MetaProgress.load()
-            if askLevel, let price = meta.nextLevelPrice ?? (TestMode.shotPanel == "ask" ? 50 : nil) {
-                InnAsk(title: "더 긴 밤 \(meta.maxLevel + 1)단계를 열까요?", text: "등불 \(price)개를 씁니다. 지금 \(meta.lanterns)개를 가지고 있어요.\n\(meta.maxLevel)단계를 완주하면 등불 없이 열립니다.",
-                       yes: "등불 \(price)개로 열기", cancel: { askLevel = false }) { askLevel = false; journey.openLevel() }
-            }
-        }
-        .onAppear { if TestMode.shotPanel == "ask" { askLevel = true } }
-    }
-
-    /// "+" up to the highest open stage, then the price of the next one in 등불.
-    @ViewBuilder private var levelUpButton: some View {
-        let meta = MetaProgress.load()
-        if journey.level < meta.maxLevel { InnButton(title: "+") { journey.setLevel(journey.level + 1) } }
-        else if let price = meta.nextLevelPrice {
-            InnButton(title: "\(meta.maxLevel + 1)단계 열기 · 등불 \(price)", enabled: meta.lanterns >= price) { askLevel = true }
-        }
     }
 
     private var relicStatus: String {

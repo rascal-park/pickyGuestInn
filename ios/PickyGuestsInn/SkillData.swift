@@ -3,6 +3,18 @@ import Foundation
 
 /// docs/31: one guest = one synergy group (시너지) + one mana skill + 작은 소망 (stronger skill) + 소원 that opens its bond (인연).
 /// Names are first drafts until GPT confirms them. Numbers come from tools/balance/design.json; change both together.
+/// Strength of the synergies: about +12-15% at two guests and +24-27% at three, measured as "how much stronger enemies the party holds" (docs/14).
+/// The same numbers are in tools/balance/design.json.
+enum SynTune {
+    static let burn2: CGFloat = 2, burn3: CGFloat = 6, pop: CGFloat = 170      // 불씨 2, 3: burn damage, explosion
+    static let emberSkill: CGFloat = 2                                  // 불씨 2: skill damage of the 불씨 guests
+    static let ward: CGFloat = 1.15, wardWave: CGFloat = 0.05            // 방벽 2
+    static let shard: CGFloat = 10                                        // 방벽 3
+    static let startMana: CGFloat = 35, castMana: CGFloat = 8             // 발걸음 2, 3
+    static let heal: CGFloat = 1.3, healWave: CGFloat = 0.08, healWave3: CGFloat = 0.11      // 온기 2, 2, 3
+    static func pct(_ v: CGFloat) -> Int { Int((v * 100).rounded()) }
+}
+
 enum InnTheme: String, CaseIterable {
     case ember, wall, step, warm
 
@@ -17,35 +29,35 @@ enum InnTheme: String, CaseIterable {
     /// Effect at two members.
     var textTwo: String {
         switch self {
-        case .ember: return "불씨 손님의 스킬이 적에게 불을 붙입니다. 불 피해 ×1.5, 지속 +2초."
-        case .wall: return "방벽 +25%. 파도가 시작될 때 전원 방벽 6%."
-        case .step: return "전원 마나 30으로 밤을 시작합니다."
+        case .ember: return "불씨 손님의 스킬 피해 +\(SynTune.pct(SynTune.emberSkill - 1))%. 스킬이 적에게 불을 붙입니다."
+        case .wall: return "방벽 +\(SynTune.pct(SynTune.ward - 1))%. 파도가 시작될 때 전원 방벽 \(SynTune.pct(SynTune.wardWave))%."
+        case .step: return "전원 마나 \(Int(SynTune.startMana))으로 밤을 시작합니다."
         case .warm: return "회복 +30%. 파도가 시작될 때 전원 체력 8% 회복."
         }
     }
     /// Extra effect at three members.
     var textThree: String {
         switch self {
-        case .ember: return "불 피해 ×3.5. 불붙은 적이 쓰러지면 주변으로 폭발합니다."
+        case .ember: return "불 피해 ×\(Int(SynTune.burn3)). 불붙은 적이 쓰러지면 주변으로 폭발합니다."
         case .wall: return "방벽이 깨지면 파편이 적 2명을 찌릅니다."
-        case .step: return "누군가 스킬을 쓸 때마다 다른 동료 마나 +12."
-        case .warm: return "넘친 회복이 방벽이 됩니다 (최대 체력 25%까지)."
+        case .step: return "누군가 스킬을 쓸 때마다 다른 동료 마나 +\(Int(SynTune.castMana))."
+        case .warm: return "파도 회복 \(SynTune.pct(SynTune.healWave))% → \(SynTune.pct(SynTune.healWave3))%. 넘친 회복은 방벽이 됩니다."
         }
     }
     /// The same in a few words, for the lines that are always visible.
     var shortTwo: String {
         switch self {
-        case .ember: return "스킬이 불을 붙임"
-        case .wall: return "방벽 +25%"
-        case .step: return "마나 30으로 시작"
+        case .ember: return "불씨 스킬 피해 +\(SynTune.pct(SynTune.emberSkill - 1))%"
+        case .wall: return "방벽 +\(SynTune.pct(SynTune.ward - 1))%"
+        case .step: return "마나 \(Int(SynTune.startMana))으로 시작"
         case .warm: return "회복 +30%"
         }
     }
     var shortThree: String {
         switch self {
-        case .ember: return "불 피해 ×3.5, 폭발"
+        case .ember: return "불 피해 ×\(Int(SynTune.burn3)), 폭발"
         case .wall: return "깨진 방벽이 적을 찌름"
-        case .step: return "스킬마다 동료 마나 +12"
+        case .step: return "스킬마다 동료 마나 +\(Int(SynTune.castMana))"
         case .warm: return "넘친 회복은 방벽으로"
         }
     }
@@ -139,6 +151,7 @@ enum SkillBook {
         for (i, id) in ids.enumerated() {
             for t in themes(id, front: i < 2) { out[t, default: 0] += 1 }
         }
+        if cards.contains("x_lone") { return out.mapValues { _ in 1 } }      // 외톨이: no synergy lights up
         for t in InnTheme.allCases where cards.contains("e_" + t.rawValue) { if let n = out[t] { out[t] = n + 1 } }
         return out
     }
@@ -156,22 +169,22 @@ enum SkillBook {
     static let keeperKey = SkillInfo(name: "문단속", text: "4초간 적의 공격을 끌어옴. 자신 방벽 16%, 동료 방벽 7%", mana: 80)
     static let keeperLantern = SkillInfo(name: "등불 올리기", text: "적 전체에 300%. 동료의 다음 공격 +50%", mana: 60)
     private static let skillTable: [String: SkillInfo] = [
-        "hunter": SkillInfo(name: "꿰뚫는 화살", text: "한 명에게 340%, 4초간 불", mana: 80),
+        "hunter": SkillInfo(name: "꿰뚫는 화살", text: "한 명에게 370%, 4초간 불", mana: 80),
         "witch": SkillInfo(name: "별똥 폭발", text: "주변에 210%. 불붙은 적에게 80% 추가", mana: 60),
         "dragon": SkillInfo(name: "한 모금 불", text: "적 전체에 170%, 4초간 불", mana: 60),
-        "librarian": SkillInfo(name: "먹물 책갈피", text: "체력이 가장 많은 적에게 240%. 6초간 받는 피해 +25%", mana: 50),
-        "tailor": SkillInfo(name: "꿰매기", text: "가장 다친 동료 2명에게 방벽 12%", mana: 60),
-        "potter": SkillInfo(name: "두 겹 굽기", text: "자신 방벽 16%, 앞열 동료 방벽 6%", mana: 80),
-        "giant": SkillInfo(name: "쿵!", text: "앞열 적에게 120%, 0.8초 기절. 4초간 공격을 끌어옴", mana: 90),
-        "swordsman": SkillInfo(name: "마무리 베기", text: "체력이 가장 적은 적에게 270%. 처치하면 마나 절반 회수", mana: 80),
-        "courier": SkillInfo(name: "급행 배달", text: "180%로 3번 연속. 4초간 자기 공격 간격 -30%", mana: 90),
-        "rabbit": SkillInfo(name: "달빛 뜀", text: "뒷열 적에게 180%. 다음 공격 2번 회피", mana: 80),
+        "librarian": SkillInfo(name: "먹물 책갈피", text: "체력이 가장 많은 적에게 300%. 6초간 받는 피해 +25%", mana: 50),
+        "tailor": SkillInfo(name: "꿰매기", text: "가장 다친 동료 2명에게 방벽 14%", mana: 60),
+        "potter": SkillInfo(name: "두 겹 굽기", text: "자신 방벽 17%, 앞열 동료 방벽 7%", mana: 80),
+        "giant": SkillInfo(name: "쿵!", text: "앞열 적에게 240%, 1초 기절. 4초간 공격을 끌어옴", mana: 90),
+        "swordsman": SkillInfo(name: "마무리 베기", text: "체력이 가장 적은 적에게 300%. 처치하면 마나 절반 회수", mana: 80),
+        "courier": SkillInfo(name: "급행 배달", text: "220%로 3번 연속. 4초간 자기 공격 간격 -30%", mana: 90),
+        "rabbit": SkillInfo(name: "달빛 뜀", text: "뒷열 적에게 320%. 다음 공격 2번 회피", mana: 80),
         "clockmaker": SkillInfo(name: "태엽 감기", text: "동료 마나 +22. 적 전체 0.5초 정지", mana: 70),
         "bard": SkillInfo(name: "후렴", text: "6초간 전원 공격 +25%", mana: 80),
-        "cook": SkillInfo(name: "한 솥 가득", text: "전원 체력 7% 회복. 가장 다친 동료는 8% 더", mana: 70),
-        "bathkeeper": SkillInfo(name: "따뜻한 물", text: "4초간 전원 초당 2.5% 회복, 받는 피해 -25%", mana: 60),
-        "guide": SkillInfo(name: "이쪽이에요", text: "가장 위험한 적에게 120%. 5초간 모두가 노리고 받는 피해 +25%. 가장 다친 동료 12% 회복", mana: 60),
-        "ferryman": SkillInfo(name: "노 젓기", text: "가까운 적 2명에게 160%. 가장 다친 동료 10% 회복", mana: 70),
+        "cook": SkillInfo(name: "한 솥 가득", text: "전원 체력 5% 회복. 가장 다친 동료는 6% 더", mana: 70),
+        "bathkeeper": SkillInfo(name: "따뜻한 물", text: "4초간 전원 초당 1.5% 회복, 받는 피해 -25%", mana: 60),
+        "guide": SkillInfo(name: "이쪽이에요", text: "가장 위험한 적에게 120%. 5초간 모두가 노리고 받는 피해 +25%. 가장 다친 동료 8% 회복", mana: 60),
+        "ferryman": SkillInfo(name: "노 젓기", text: "가까운 적 2명에게 160%. 가장 다친 동료 7% 회복", mana: 70),
     ]
     static func skill(_ id: String, front: Bool) -> SkillInfo? {
         if id == "innkeeper" { return front ? keeperKey : keeperLantern }
@@ -195,8 +208,8 @@ enum SkillBook {
         "rabbit": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "공격을 3번 피하고 끝까지 서서 이긴다", count: "스킬", aim: "3번 피하고 승리", need: 3, counted: true),
         "clockmaker": WishInfo(hope: "동료 마나를 #만큼 채운다", goal: 200, scene: "네 명이 2초 안에 모두 스킬을 쓴다", count: "채운 마나", aim: "넷이 함께 스킬", need: 4),
         "bard": WishInfo(hope: "후렴을 #번 부른다", goal: 6, scene: "후렴 한 번 동안 동료 2명이 스킬을 쓴다", count: "후렴", aim: "후렴 중 2명 스킬", need: 2),
-        "cook": WishInfo(hope: "체력 #을 회복시킨다", goal: 100, scene: "아무도 쓰러지지 않고 이긴다", count: "회복량", aim: "모두 무사히 승리"),
-        "bathkeeper": WishInfo(hope: "체력 #을 회복시킨다", goal: 100, scene: "절반 아래로 다친 동료를 60%까지 데운다", count: "회복량", aim: "반 아래 동료 60%까지"),
+        "cook": WishInfo(hope: "체력 #을 회복시킨다", goal: 75, scene: "아무도 쓰러지지 않고 이긴다", count: "회복량", aim: "모두 무사히 승리"),
+        "bathkeeper": WishInfo(hope: "체력 #을 회복시킨다", goal: 60, scene: "절반 아래로 다친 동료를 60%까지 데운다", count: "회복량", aim: "반 아래 동료 60%까지"),
         "guide": WishInfo(hope: "적을 #번 가리킨다", goal: 6, scene: "붉은 문(정예)을 골라 이긴다", count: "가리키기", aim: "붉은 문에서 승리"),
         "ferryman": WishInfo(hope: "아무도 쓰러지지 않은 밤을 #번 보낸다", goal: 2, scene: "체력 40% 아래로 다친 동료까지 모두 살려 이긴다", count: "무사한 밤", aim: "40% 아래 동료 살려 승리"),
     ]

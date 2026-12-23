@@ -45,7 +45,7 @@ struct RewardScreen: View {
     }
 
     private func epicSound() {
-        guard journey.rewardOptions.contains(where: { ShopData.card($0)?.grade == .epic }) else { return }
+        guard journey.rewardOptions.contains(where: { (ShopData.card($0)?.grade ?? ShopData.relic($0)?.grade) == .epic }) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { InnSound.play("epic", volume: 0.8) }
     }
 
@@ -95,7 +95,7 @@ struct RewardScreen: View {
                     HStack(spacing: stripGap) {
                         ForEach(Array(ids.enumerated()), id: \.element) { i, id in
                             OfferCard(id: id, height: h, selected: picked == id, dimmed: picked != nil && picked != id, onTap: { picked = id }, onDetail: { detailId = id })
-                                .frame(width: w, height: h).id(id)
+                                .frame(width: w, height: h).modifier(DealtCard(order: i, grade: ShopData.card(id)?.grade ?? ShopData.relic(id)?.grade)).id(id)
                                 .background(GeometryReader { g in
                                     Color.clear.preference(key: CardFramesKey.self, value: [i: g.frame(in: .global)])
                                 })
@@ -145,8 +145,8 @@ struct RewardScreen: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(journey.night)번째 밤 · 전투 보상").font(InnFont.ui(12)).opacity(0.8)
-                Text(allRelics ? "소품 선택" : "카드 선택").font(InnFont.ui(20, bold: true))
+                Text("\(journey.night)번째 밤 · " + (journey.door?.kind == .rest ? "보온병 한 잔" : "전투 보상")).font(InnFont.ui(12)).opacity(0.8)
+                Text((allRelics ? "소품 선택" : "카드 선택") + (journey.picks > 1 ? " \(min(journey.picks, journey.picksDone + 1))/\(journey.picks)" : "")).font(InnFont.ui(20, bold: true))
                 ForEach(journey.newHopes, id: \.self) { id in
                     Text("✓ \(BattleScene.specs[id]?.name ?? id)의 작은 소망이 이루어졌다 · 스킬 +30%")
                         .font(InnFont.ui(12, bold: true)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.8)
@@ -172,6 +172,7 @@ struct RewardScreen: View {
             InnButton(title: "넘기기 +\(journey.skipGold)G") { picked = nil; journey.skipReward() }
             InnButton(title: "다시 뽑기 · \(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G")", enabled: journey.canReroll) { picked = nil; journey.rerollReward() }
             InnButton(title: "가진 것 \(journey.ruleCards.count + journey.relics.count)") { showOwned = true }
+            if journey.canUseKeys { InnButton(title: "열쇠로 +1장") { journey.useKeys() } }
             Spacer(minLength: 4)
             Text(previewText).font(InnFont.ui(13)).foregroundColor(paper).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
             Spacer(minLength: 4)
@@ -198,7 +199,8 @@ enum OfferLook {
     static func of(_ id: String) -> (label: String, ink: Color, skin: String) {
         if let c = ShopData.card(id) {
             if c.cursed { return ("☠ 저주 카드", Color(hex: 0xF098AC), "curse") }
-            if c.needsGuest != nil { return ("♥ 희귀 · 손님 전용", Color(hex: 0xF0A8C6), "pink") }
+            if let g = c.needsGuest { return ("♥ 희귀 · \(BattleScene.specs[g]?.name ?? "손님") 전용", GuestTone.ink(g), "pink@" + g) }
+            if let p = c.pair { return ("♥♥ 희귀 · 짝 시너지", GuestTone.ink(p[0]), "pink@" + p[0]) }
             if c.needsSynergy != nil { return ("◆ 희귀 · 시너지", Color(hex: 0xC4AEFA), "violet") }
             switch c.grade {
             case .common: return ("일반 카드", Color(hex: 0xEBC6A2), "wood")
@@ -207,7 +209,7 @@ enum OfferLook {
             case .epic: return ("✦ 에픽 카드", Color(hex: 0xFFA060), "epic")
             }
         }
-        if let relic = ShopData.relic(id) { return ("소품 · " + relic.kind, Color(hex: 0xBAD0AC), "relic") }
+        if let relic = ShopData.relic(id) { return (["", "◇ ", "★ ", "✦ "][relic.grade.rawValue] + relic.grade.name + " 소품", Color(hex: [0xBAD0AC, 0x9CDC9C, 0x9CC4F4, 0xFFA060][relic.grade.rawValue]), "relic") }
         return ("보상", Color(hex: 0xEBC6A2), "wood")
     }
     static func skin(_ id: String) -> String { of(id).skin }
@@ -234,10 +236,16 @@ struct OfferCard: View {
                     Spacer(minLength: 0)
                     art
                     Text(info.name).font(InnFont.ui(16, bold: true)).lineLimit(1).minimumScaleFactor(0.7)
+                    if let quote = ShopData.card(id)?.quote, height > 215 {
+                        Text("“" + quote + "”").font(InnFont.ui(12)).foregroundColor(look.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    }
                     ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
                         Text(glued(line)).font(InnFont.ui(i > 0 ? 13 : 14, bold: i == 0))
                             .foregroundColor(Color(hex: i > 0 ? 0xFFC4A8 : 0xFFF0D9))
                             .lineLimit(3).minimumScaleFactor(0.75).multilineTextAlignment(.center)
+                    }
+                    if let guest, height > 215 {
+                        Text("“" + GuestTone.line(guest) + "”").font(InnFont.ui(12)).foregroundColor(look.ink).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     Spacer(minLength: 0)
                 }
@@ -259,15 +267,49 @@ struct OfferCard: View {
         .animation(.easeOut(duration: 0.12), value: selected)
     }
 
-    /// The picture on its tile; a card made for one guest shows that guest beside it.
-    private var art: some View {
-        let size: CGFloat = height > 215 ? 66 : 44
-        return HStack(spacing: 6) {
-            ItemIcon(id: id, size: size).padding(5).background(Skin("ui_tile", inset: 6, mode: .stretch))
-            if let guest = ShopData.card(id)?.needsGuest {
-                GuestIdleSprite(id: guest, height: size - 4).padding(5).frame(height: size + 10).background(Skin("ui_tile", inset: 6, mode: .stretch))
+    /// The picture on its tile; a card made for one guest shows the guest beside it.
+    @ViewBuilder private var art: some View {
+        if let pair = ShopData.card(id)?.pair { PairPane(pair: pair, tall: height > 215) }
+        else if let guest { GuestPane(id: id, guest: guest, tall: height > 215) }
+        else { ItemIcon(id: id, size: height > 215 ? 66 : 44).padding(5).background(Skin("ui_tile", inset: 6, mode: .stretch)) }
+    }
+    private var guest: String? { ShopData.card(id)?.needsGuest }
+}
+
+/// Cards are turned over one after the other. 희귀 comes with a blue light, 에픽 with a pillar of gold.
+private struct DealtCard: ViewModifier {
+    let order: Int
+    let grade: CardGrade?
+    @AppStorage("inn.reduceMotion") private var reduceMotion = false
+    @Environment(\.accessibilityReduceMotion) private var system
+    @State private var up = false
+    @State private var lit = false
+    private var still: Bool { reduceMotion || system }
+    private var light: Color? { grade == .epic ? Color(hex: 0xFFC04A) : grade == .rare ? Color(hex: 0x5AA2FF) : nil }
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if let light, !still {
+                    GeometryReader { g in
+                        LinearGradient(colors: [light.opacity(0), light.opacity(grade == .epic ? 0.95 : 0.6), light.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: g.size.width * (grade == .epic ? 0.7 : 1)).scaleEffect(x: lit ? 1.3 : 0.15, y: 1)
+                            .frame(maxWidth: .infinity).opacity(up && !lit ? 1 : 0)
+                    }
+                    .allowsHitTesting(false)
+                }
             }
-        }
+            .compositingGroup()
+            .shadow(color: (light ?? .clear).opacity(up || still ? 0.8 : 0), radius: grade == .epic ? 8 : 5)
+            .rotation3DEffect(.degrees(up || still ? 0 : 88), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+            .opacity(up || still ? 1 : 0)
+            .onAppear {
+                guard !still, !up else { return }
+                let wait = 0.08 + 0.09 * Double(order)
+                withAnimation(.easeOut(duration: 0.22).delay(wait)) { up = true }
+                withAnimation(.easeOut(duration: grade == .epic ? 0.8 : 0.45).delay(wait + 0.22)) { lit = true }
+                if grade == .rare { DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.15) { InnSound.play("rare", volume: 0.4) } }
+            }
     }
 }
 
