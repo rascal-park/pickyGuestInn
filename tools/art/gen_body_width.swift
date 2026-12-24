@@ -5,7 +5,7 @@ import Foundation
 import CoreGraphics
 import ImageIO
 
-let renamed = ["alpha_wolf": "wolf_alpha", "cave_bat": "bat"]      // 폴더 → 게임 id (pack_monsters.js 와 같다)
+
 let fm = FileManager.default
 var rows: [String: Double] = [:]
 for root in ["assets/characters", "assets/monsters"] {
@@ -18,7 +18,7 @@ for root in ["assets/characters", "assets/monsters"] {
         c.draw(im, in: CGRect(x: 0, y: 0, width: w, height: h))
         var front = 0
         for x in 0..<w where (0..<h).filter({ px[($0 * w + x) * 4 + 3] > 100 }).count > max(4, h / 40) { front = x }   // thin tips do not count
-        rows[renamed[d] ?? d] = Double(front) / Double(w) - 0.5
+        rows[d] = Double(front) / Double(w) - 0.5
     }
 }
 var out = "// 자동 생성: swift tools/art/gen_body_width.swift (손으로 고치지 않는다)\nimport CoreGraphics\n\n"

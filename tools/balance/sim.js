@@ -32,9 +32,9 @@ const PAIRS = { fire:['hunter','witch'], needle:['tailor'], warp:['clockmaker','
   breath:['dragon','witch'], chime:['clockmaker','bard'], spring:['bathkeeper','rabbit'] };
 
 // Room-boss moves and elite abilities (docs/16, docs/38). Only used when opt.moves is set (journey.js --moves). Minion: [kind, hp x, atk x, cooldown x, hp share]
-const MINION = { slime:['slime',1,1,1,.6], wolf_pup:['slime',.8,1,.8,.8], skeleton:['warrior',.95,1.1,.95,.8], gate:['warrior',.95,1.1,.95,.7], ant:['slime',.9,1,.8,.7], nol_archer:['mage',1.1,1.25,.95,.7], eyeball:['mage',1.3,1.5,.9,.7] };
+const MINION = { slime:['slime',1,1,1,.6], wolf_pup:['slime',.8,1,.8,.8], skeleton:['warrior',.95,1.1,.95,.8], gate:['warrior',.95,1.1,.95,.7], ant:['slime',.9,1,.8,.7], nol_archer:['mage',1.1,1.25,.95,.7], eyeball:['mage',1.3,1.5,.9,.7], puppet:['slime',1.5,1.2,1,.5], walking_bag:['slime',1.1,1.05,.9,.7] };
 const EVERY2 = { wolf_alpha:[8,7], mushroom_lord:[8,7], nol_captain:[8,7], clock_keeper:[10,8], dragon_king:[14,11] };      // --moves=skills
-const EVERY = { skeleton_captain:[9,9], ant_queen:[15,10], wolf_alpha:[12,8], mushroom_lord:[7,6], orc_chief:[10,10], nol_captain:[10,8], clock_keeper:[12,8], dragon_king:[15,15], abyss_being:[8,8], dawn_guardian:[10,20] };
+const EVERY = { skeleton_captain:[9,9], ant_queen:[15,10], wolf_alpha:[12,8], mushroom_lord:[7,6], orc_chief:[10,10], nol_captain:[10,8], clock_keeper:[12,8], dragon_king:[15,15], abyss_being:[8,8], dawn_guardian:[10,20], frost_stag:[9,8], puppet_master:[9,8], blank_archivist:[9,8], empty_butler:[11,9] };
 /// The two synergies of 루미에. keeperFree: the player picks them (3 before 2 before nothing); otherwise they follow her row.
 function keeperPick(party, lum) {
   if (!NEW.num.keeperFree) return (NEW.num.keeperThemes || [['wall'], ['ember']])[lum];
@@ -65,7 +65,7 @@ function fight(party, enc, hard, opt = {}) {
   const T = { ember:0, wall:0, step:0, warm:0 };
   if (!cur && !opt.noSyn) {
     for (const id of party) if (NEW.guests[id].theme) T[NEW.guests[id].theme]++;
-    keep = keeperPick(party, lum); for (const t of keep) T[t]++;      // 루미에 is the bridge: two groups per row
+    keep = opt.keep || keeperPick(party, lum); for (const t of keep) T[t]++;      // 루미에 is the bridge: two groups per row
     if (opt.crest) for (const t in T) if (T[t] && (opt.crest === 'top' ? T[t] === Math.max(...Object.values(T)) && !T.done : opt.crest === t)) { T[t]++; Object.defineProperty(T, 'done', { value: 1, enumerable: false }); }      // docs/39: 문장
   }
   if (!cur) for (const [c, t] of [['e_ember', 'ember'], ['e_wall', 'wall'], ['e_step', 'step'], ['e_warm', 'warm']]) if (has2(c) && T[t]) T[t]++;
@@ -89,10 +89,11 @@ function fight(party, enc, hard, opt = {}) {
   const alive = L => L.filter(u => u.on); let F = [], wave = 0, gap = 0;
   const low = (n = 1) => alive(A).sort((a, b) => a.hp / a.hpM - b.hp / b.hpM).slice(0, n);
   const heal = (u, v, src) => { if (!u.on) return; v *= (cur && S.warmth ? 1.25 : 1) * (T.warm >= 2 ? N.warmHeal : 1); if (has2('e_warm')) v *= RV.crest[3]; if (has2('pc_meal') && u.buff > clock) v *= RV.pc_meal; if (has2('cc_aftercare')) { v *= RV.cc_aftercare[1]; u.soft = clock + 3; } if (has2('k_lamp') && !lamp) { const m = mates(u)[0]; if (m) { lamp = true; heal(m, v / (T.warm >= 2 ? N.warmHeal : 1) * RV.k_lamp); lamp = false; } } const o = u.hp + v - u.hpM; u.hp = Math.min(u.hpM, u.hp + v); if (src === 'bathkeeper' && u.wasLow && u.hp >= u.hpM * .6) { u.wasLow = false; M.rescue++; }
-    if (src) wish(src, Math.min(v, v - Math.max(0, o))); if (T.warm >= 3 && o > 0) u.sh = Math.max(u.sh, Math.min(u.hpM * N.warmWall, u.sh + o)); };
+    if (src) wish(src, Math.min(v, v - Math.max(0, o))); if (T.warm >= 5 && o > 0) soaked += o * N.warm5Burn; if (T.warm >= 3 && o > 0) u.sh = Math.max(u.sh, Math.min(u.hpM * N.warmWall, u.sh + o)); };
   const wall = (u, v) => { u.sh += v * (T.wall >= 2 ? N.wallUp : 1) * (has2('e_wall') ? RV.crest[1] : 1); };
+  const five = !cur && Object.values(T).some(n => n >= 5); let saved4 = -1, hearth = false, burst = 0, soaked = 0, pulse = 3; const again4 = [];      // synergies of four and five
   let candled = false, gateUsed = false, lampUsed = false, braveAt = 0, bloodW = -1, bloodN = 0, blows = 0;      // docs/42 §2
-  const ignite = (f, t) => { f.burn = Math.max(f.burn, t + (T.ember >= 2 ? N.emberTime : 0) + (has2('e_ember') ? RV.crest[0] : 0)); if (f.bt <= 0) f.bt = 1; };
+  const ignite = (f, t) => { f.burn = Math.max(f.burn, t + (T.ember >= 2 ? N.emberTime : 0) + (has2('e_ember') ? RV.crest[0] : 0)); if (f.bt <= 0) f.bt = 1; if (T.ember >= 4 && !leap) { leap = true; const q = near(f, alive(F).filter(x => x !== f && !(x.burn > 0)))[0]; if (q) ignite(q, 4); leap = false; } }; let leap = false;
   const gain = (u, v) => { if (!cur && u.on) u.mana = X.size ? Math.min(u.cost, u.mana + v) : u.mana + v; };
   const addCh = () => { if (!S.chorus) return; chor = chor.filter(t => t > clock); for (let i = 0; i < (S.chime ? 2 : 1); i++) if (chor.length < (S.chime ? 4 : 3)) chor.push(clock + 6); };
   const near = (p, L) => L.sort((a, b) => dist(a, p) - dist(b, p));
@@ -115,6 +116,10 @@ function fight(party, enc, hard, opt = {}) {
         case 'clock_keeper': { if (p2 && !odd) return [[1.4, () => { u.hp = Math.min(u.hpM, u.hp + u.hpM * .06); }]]; const t = someone(al); return [[1, () => { if (has2('k_herb') && !herb) { herb = true; return; } t.busy = Math.max(t.busy, 3); t.pend = null; }]]; }
         case 'dragon_king': return odd ? [hit(p2 ? al : front, 1.15, a => { a.vn = 3; a.vt = clock + 1; a.vh = 3; }, 1.4)] : [[1, () => al.forEach(a => { a.mana = Math.max(0, a.mana - 20); })]];
         case 'abyss_being': return [hit([single(al)], 1.1, a => { a.busy = Math.max(a.busy, 1.5); a.pend = null; }, 1.4)].concat(odd ? [] : [[1, () => minion('eyeball')]]);
+        case 'frost_stag': { if (!odd) return [[1, () => (p2 ? al : al.slice().sort(() => rnd() - .5).slice(0, 2)).forEach(a => { a.mana = Math.max(0, a.mana - 20); })]]; const t = T0 || someone(front); return [hit([t, ...backOf(t)], 1.3, null, 1.4, .6)]; }
+        case 'puppet_master': return !odd ? [hit(front, .9)] : [hit([single(al)], 1, a => { a.busy = Math.max(a.busy, 1.5); a.pend = null; }, 1.4)].concat(p2 ? [[1, () => minion('puppet', .5)]] : []);
+        case 'blank_archivist': return odd ? [hit(p2 ? al : front, p2 ? .75 : 1)] : [[1, () => al.slice().sort(() => rnd() - .5).slice(0, 2).forEach(a => { a.blind = clock + 5; })]];
+        case 'empty_butler': return odd ? [[1, () => { minion('walking_bag'); if (p2) minion('walking_bag'); }]] : [hit(al.slice().sort(() => rnd() - .5).slice(0, 2), .6, a => { a.busy = Math.max(a.busy, 1.5); a.pend = null; })];
         case 'dawn_guardian': if (u.p3 && odd) return [hit(al, .6, null, 1.4)];
       } }
     switch (boss) {
@@ -134,7 +139,7 @@ function fight(party, enc, hard, opt = {}) {
     if (u.wind) { if (u.busy <= 0) u.wind[0][0] -= dt; if (u.wind[0][0] <= 0) { const f = u.wind.shift()[1]; if (!u.wind.length) u.wind = null; f(); } return; }
     if (!EVERY[boss]) return; if (u.bt2 == null) u.bt2 = 8; u.bt2 -= dt * (has2('k_stopped') ? RV.k_stopped : 1); const every = mv.skills ? (u.p3 ? 10 : (EVERY2[boss] || EVERY[boss])[u.p2 ? 1 : 0]) : EVERY[boss][u.p2 ? 1 : 0];
     if (!mv.tele) { if (u.bt2 <= 0) { u.bt2 = every; moveOf(u).forEach(m => m[1]()); } return; }
-    const lead = ['orc_chief', 'dragon_king', 'abyss_being'].includes(boss) || boss === 'dawn_guardian' && u.p2 ? 1.4 : 1;
+    const lead = ['orc_chief', 'dragon_king', 'abyss_being', 'frost_stag', 'puppet_master'].includes(boss) || boss === 'dawn_guardian' && u.p2 ? 1.4 : 1;
     if (u.bt2 <= lead && u.busy <= 0 && !u.pend) { const m = moveOf(u); u.bt2 = every; if (m.length) u.wind = m; } }
   function bossPhase(u) { const q = u.hp / u.hpM, d = boss === 'dawn_guardian';
     if (!u.p2 && q <= (d ? .66 : .5)) u.p2 = true; else if (d && u.p2 && !u.p3 && q <= .33) u.p3 = true; else return;
@@ -155,6 +160,7 @@ function fight(party, enc, hard, opt = {}) {
     if (!u.ally && u.mark > clock) v *= cur ? 1.25 : has2('gc_librarian') ? GV.librarian.mark : N.mark;
     if (cur && u.id === 'giant') v *= .85;
     if (!cur && u.guard > clock) v *= N.guard; if (u.melt > clock) v *= 1.2;
+    if (five && u.ally) v *= N.fiveGuard;
     if (X.size) {
       if (u.ally && src && !src.ally) {
         if (u.stance > clock) v *= RV.cc_stance[1]; if (u.lamp > clock) v *= RV.r_lastlamp[2]; if (has2('k_umbrella') && src.rg) v *= RV.k_umbrella; if (has2('k_shard') && F.some(f => f.on && f.wind)) v *= RV.k_shard;
@@ -173,15 +179,16 @@ function fight(party, enc, hard, opt = {}) {
       if (has2('r_steps')) { if (u.sBy && u.sBy !== src && clock - u.sAt <= RV.r_steps[0]) v *= RV.r_steps[1]; u.sBy = src; u.sAt = clock; }
       if (has2('pc_period') && src.id === 'swordsman' && u.mark > clock && clock - (src.pAt || -9) > 1) { src.pAt = clock; gain(src, src.cost * RV.pc_period); } }
     const v0 = v;
-    if (u.sh > 0) { const s = Math.min(u.sh, v); u.sh -= s; v -= s; if (u.ally) { if (has2('sc_gate') && src && !src.ally && src.on) hurt(src, RV.sc_gate * atkB, null); wish('tailor', s); if (u.id === 'potter') wish('potter', s); }
+    if (u.sh > 0) { const s = Math.min(u.sh, v); u.sh -= s; v -= s; if (u.ally) { if (T.wall >= 5) soaked += s * N.wall5Back; if (has2('sc_gate') && src && !src.ally && src.on) hurt(src, RV.sc_gate * atkB, null); wish('tailor', s); if (u.id === 'potter') wish('potter', s); }
       if (u.sh <= 0 && u.ally) { if (has2('pc_mend') && u.sewn && (u.mended || 0) < RV.pc_mend[1] && A.some(a => a.on && a.id === 'potter')) { u.mended = (u.mended || 0) + 1; wall(u, u.hpM * RV.pc_mend[0]); } u.sewn = false; if (u.id === 'potter') M.breaks++; if (u.id === 'potter' && bd('potter')) gain(u, N.bondPotter);
         const nd = (n, d) => near(u, alive(F)).slice(0, n).forEach(f => hurt(f, d, null));
         if (S.needle) { nd(2, 9); addCh(); } if (S.shard) { nd(2, 8); addCh(); } if (S.meal) heal(u, u.hpM * .08);
         if (has2('sc_needle')) near(u, alive(F)).slice(0, RV.sc_needle[0]).forEach(f => { hurt(f, RV.sc_needle[1] * atkB, null); f.busy = Math.max(f.busy, RV.sc_needle[2]); });
-        if (T.wall >= 3) nd(2, N.shard * atkB); } }
+        if (T.wall >= 3) nd(2, N.shard * atkB); if (T.wall >= 4 && u.again !== wave) { u.again = wave; again4.push([clock + 3, u]); } } }
     if (lit && src === lit && !u.ally) ignite(u, 1); if (u.id === 'giant') wish('giant', v); u.hp -= v; if (u.ally && src && !src.ally && has2('cc_revenge')) u.grudge = Math.min(u.hpM * RV.cc_revenge[1], (u.grudge || 0) + v0 * RV.cc_revenge[0]); if (src && src.ally) dealt[src.id] = (dealt[src.id] || 0) + v0;
     if (S.bastion && u.id === 'giant' && src && src.on) hurt(src, 6, null);
     if (u.ally) { const q = u.hp / u.hpM; if (q < M.low) M.low = q; if (q < .5) u.wasLow = true; if (u.id === 'giant' && src) M.giantHits++; }
+    if (u.ally && u.hp <= 0 && T.warm >= 5 && !hearth) { hearth = true; alive(A).forEach(a => { a.hp = a.hpM; }); } if (u.ally && u.hp <= 0 && T.warm >= 4 && saved4 !== wave) { saved4 = wave; u.hp = u.hpM * N.warm4; }
     if (u.ally && X.size) { if (u.hp <= 0 && has2('cc_grit') && !u.grit) { u.grit = true; u.hp = 1; } if (u.hp <= 0 && has2('e_candle') && !candled) { candled = true; u.hp = u.hpM * RV.e_candle; } if (has2('cc_stance') && !u.row && !u.stanced && u.hp > 0 && u.hp <= u.hpM * .5) { u.stanced = true; u.stance = clock + RV.cc_stance[0]; } if (has2('sc_table') && !u.fed && u.hp > 0 && u.hp <= u.hpM * .3) { u.fed = true; heal(u, u.hpM * RV.sc_table); } }
     if (mv && u.id === 'king' && u.hp > 0) bossPhase(u);
     if (u.hp <= 0 && u.id === 'king') A.forEach(a => { if (a.sealed) { a.sealed = false; a.busy = 0; } });
@@ -212,14 +219,14 @@ function fight(party, enc, hard, opt = {}) {
   // docs/42 §3: one guest at a time. Skills start QUEUE seconds apart, whoever has waited longest goes first; the others go on with their blows
   const QUEUE = process.env.QUEUE == null ? .75 : +process.env.QUEUE; let castAt = -9;
   const myTurn = u => { for (const a of A) if (a.on && a.mana >= a.cost && a.rd == null) a.rd = clock; return !QUEUE || clock - castAt >= QUEUE && !A.some(a => a !== u && a.on && a.mana >= a.cost && a.busy <= 0 && a.rd < u.rd && a.id !== 'giant'); };
-  const pow = u => u.atk * atkB * legacy * (u.buff > clock ? ((has2('gc_bard') ? GV.bard.song : N.song) - 1) * up('bard') + 1 : 1) * (X.size ? edge(u) : 1);
+  const pow = u => u.atk * atkB * legacy * (five ? N.fiveAtk : 1) * (u.buff > clock ? ((has2('gc_bard') ? GV.bard.song : N.song) - 1) * up('bard') + 1 : 1) * (X.size ? edge(u) : 1);
   const edge = u => { let p = 1; if (has2('x_lone')) p *= RV.x_lone; if (has2('c_whetstone') && u.row) p *= 1 + RV.c_whetstone / atkB; if (u.lamp > clock) p *= RV.r_lastlamp[1]; if (has2('e_promise') && bd(u.id)) p *= RV.e_promise; if (has2('x_hush') && clock < 10) p *= RV.x_hush[0]; if (has2('r_fang')) p *= 1 + RV.r_fang[0] * Math.min(RV.r_fang[1], kills); if (has2('r_wall') && u.row && A.every(a => a.row || a.on)) p *= RV.r_wall;
     if (has2('k_shield') && u.sh > 0) p *= RV.k_shield; if (has2('sc_steam') && u.hp >= u.hpM * .9) p *= RV.sc_steam; if (has2('k_first') && firstK === u) p *= RV.k_first; if (has2('k_solo') && !themes(u).some(t => T[t] >= 2)) p *= RV.k_solo; if (has2('k_last') && u.hp <= u.hpM * RV.k_last[0]) p *= RV.k_last[1]; return p; };
   function cast(u, t, again) {      // docs/31 skills. k = values of design.json. again = 두 번째 종소리
     const c0 = gc(u); if (!again) casts++; castBy[u.id] = (castBy[u.id] || 0) + 1; u.casting = true; wish('cast_' + u.id); if (!first) first = clock; lastCast[u.id] = clock;
     if (party.length > 3 && party.every(x => lastCast[x] != null)) M.win4 = Math.min(M.win4, clock - Math.min(...party.map(x => lastCast[x])));
     if (u.id === 'bard') songers = new Set(); else if (u.buff > clock) { songers.add(u.id); M.song = Math.max(M.song, songers.size); }
-    if (T.ember >= 2 && (u.id === 'innkeeper' ? keep.includes('ember') : NEW.guests[u.id].theme === 'ember')) lit = u; const k = NEW.guests[u.id].k.map((x, i) => u.id === 'swordsman' && i ? x : x * up(u.id)), p = pow(u) * (lit === u ? N.emberSkill || 1 : 1) * (c0 && c0.dmg || 1), blast = N.blast, al = alive(A), fo = alive(F), hitAll = (L, m, b) => L.forEach(f => { hurt(f, p * m, u); if (b) ignite(f, b); });
+    if (T.ember >= 2 && (u.id === 'innkeeper' ? keep.includes('ember') : NEW.guests[u.id].theme === 'ember')) lit = u; const k = NEW.guests[u.id].k.map((x, i) => u.id === 'swordsman' && i ? x : x * up(u.id)), p = pow(u) * (lit === u ? (T.ember >= 4 ? N.emberSkill4 : N.emberSkill) || 1 : 1) * (c0 && c0.dmg || 1), blast = N.blast, al = alive(A), fo = alive(F), hitAll = (L, m, b) => L.forEach(f => { hurt(f, p * m, u); if (b) ignite(f, b); });
     switch (u.id) {
       case 'innkeeper': if (!u.row) { wall(u, u.hpM * k[0]); u.taunt = clock + 4; al.forEach(a => a !== u && wall(a, a.hpM * k[1])); } else { hitAll(fo, k[2], 0); al.forEach(a => { if (a !== u) a.nb = Math.max(a.nb, k[3]); }); } break;
       case 'hunter': hurt(t, p * k[0], u); ignite(t, c0 ? c0.burn : 4); if (has2('pc_fan')) { const w = A.find(a => a.on && a.id === 'witch'); if (w) alive(F).filter(f => dist(f, t) <= blast).forEach(f => hurt(f, pow(w) * NEW.guests.witch.k[0] * RV.pc_fan * up('witch'), w)); } if (bd('hunter')) { const b = near(t, alive(F).filter(f => f !== t))[0]; if (b) { hurt(b, p * k[0] * N.bondHunter, u); ignite(b, c0 ? c0.burn : 4); } } break;
@@ -245,7 +252,8 @@ function fight(party, enc, hard, opt = {}) {
     if (X.size) { if (has2('e_step')) gain(u, RV.crest[2]); if (has2('cc_tea')) u.tea = true; if (has2('pc_post') && u.id === 'courier') { const c = A.find(a => a.on && a.id === 'clockmaker'); if (c) gain(c, RV.pc_post); } if (has2('sc_chorus')) al.forEach(a => wall(a, a.hpM * RV.sc_chorus)); if (has2('sc_lunar')) u.lunar = clock + RV.sc_lunar[0]; if (has2('k_chime')) mates(u).forEach(a => gain(a, RV.k_chime));
       if (has2('sc_fire') && themes(u).includes('ember')) { const h = alive(F).find(f => f.burn > 0), c = h ? near(h, alive(F).filter(f => !(f.burn > 0))).slice(0, RV.sc_fire[0]) : []; c.forEach(f => ignite(f, RV.sc_fire[1])); }
       if (has2('e_bell') && !u.rang) { u.rang = true; later.push([clock + ({ bard: 6, guide: 5, bathkeeper: 4, rabbit: 3 }[u.id] || .9), u]); } }
-    lit = null; u.casting = false; if (T.step >= 3) al.forEach(a => a !== u && gain(a, N.stepCast)); }
+    lit = null; u.casting = false; if (T.step >= 3) al.forEach(a => a !== u && gain(a, N.stepCast));
+    if (T.ember >= 5 && ++burst % N.ember5Every === 0) alive(F).forEach(f => { hurt(f, N.ember5 * atkB * (f.id === 'king' ? N.bossHalf : 1), null); ignite(f, 6); }); }
   function strike(u, t) {
     if (!u.on) return; if (!t.on) { t = alive(u.ally ? F : A)[0]; if (!t) return; } u.n++;
     if (!u.ally) { if (mv && mv.skills && u.id === 'king' && boss === 'slime_king' && u.n % 8 === 0) { const L = alive(A), b = L.filter(a => a.row), q = L.find(a => a.taunt > clock) || someone(b.length ? b : L); hurt(q, u.atk, u); return; }
@@ -265,7 +273,7 @@ function fight(party, enc, hard, opt = {}) {
     if (u.id === 'innkeeper') { if (u.n % 4 === 0) bonds(u, t); if (u.n % 5 === 0) alive(A).forEach(a => a.hp = Math.min(a.hpM, a.hp + (S.warmth ? 6 : 5))); }
     if (u.id === 'tailor' && u.n % 3 === 0) low()[0].sh += 18; }
   function spawn() { F = enc.w[wave].map((w, i) => { const s = FO[w[0]], k = w[0] === 'king'; const u = mk(w[0], false, [s[0] * w[1], s[1] * w[2], s[2] * w[3], s[3]], i, fhp, fatk); if (k) { u.x = W - 170; u.y = 105; } if (mv && w[4]) { u.elite = w[4]; if (u.elite === 'barrier') u.sh = 40; } return u; });
-    for (const a of alive(A)) { if (cur && a.id === 'potter') a.sh = Math.max(a.sh, 25); if (S.bastion && !a.row) a.sh += 15; if (S.dash && !a.row) a.dodge = 1; if (T.wall >= 2) wall(a, a.hpM * N.wallWave); if (gift.wall) wall(a, a.hpM * .05 * gift.wall); if (T.warm >= 2) heal(a, a.hpM * (T.warm >= 3 && N.warmWave3 || N.warmWave)); if (gift.warm) heal(a, a.hpM * .06 * gift.warm); } }
+    for (const a of alive(A)) { if (cur && a.id === 'potter') a.sh = Math.max(a.sh, 25); if (S.bastion && !a.row) a.sh += 15; if (S.dash && !a.row) a.dodge = 1; if (T.wall >= 2) wall(a, a.hpM * N.wallWave); if (gift.wall) wall(a, a.hpM * .05 * gift.wall); if (T.step >= 4) a.mana = a.cost; if (T.warm >= 2) heal(a, a.hpM * (T.warm >= 3 && N.warmWave3 || N.warmWave)); if (gift.warm) heal(a, a.hpM * .06 * gift.warm); } }
   const spawn0 = spawn; spawn = function () { spawn0(); if (!X.size) return; firstK = null; waveFirst = true; const L = alive(A);
     if (wave === 0) { if (has2('x_glass')) L.forEach(a => wall(a, a.hpM * RV.x_glass)); if (has2('k_match')) ignite(F[0], RV.k_match); if (has2('k_grandclock')) F.forEach(f => f.busy = 1 + RV.k_grandclock[f.id === 'king' ? 1 : 0]); } else if (has2('cc_snack')) L.forEach(a => heal(a, a.hpM * RV.cc_snack));
     if (has2('r_wind') && wave > 0) L.forEach(a => gain(a, RV.r_wind)); if (has2('r_morn') && wave === enc.w.length - 1) L.forEach(a => heal(a, a.hpM * RV.r_morn)); if (has2('k_dew')) low().forEach(a => wall(a, a.hpM * RV.k_dew));
@@ -275,6 +283,12 @@ function fight(party, enc, hard, opt = {}) {
   const dt = .05, lim = 240;
   while (clock < lim) { clock += dt; if (X.size) { for (const q of later.filter(q => q[0] <= clock)) { later = later.filter(x => x !== q); const t = q[1].on && pick(q[1]); if (t) cast(q[1], t, true); else q[1].rang = false; }
       if (has2('k_bell') && (bellT += dt) >= RV.k_bell[0]) { bellT = 0; alive(F).forEach(f => { f.busy = Math.max(f.busy, RV.k_bell[1]); f.pend = null; }); } } { let c = 0; for (const f of F) if (f.on && f.burn > 0) c++; b2 = c >= 2 ? b2 + dt : 0; b3 = c >= 3 ? b3 + dt : 0; if (b2 > M.burn2) M.burn2 = b2; if (b3 > M.burn3) M.burn3 = b3; }
+    for (const q of again4.filter(q => q[0] <= clock)) { again4.splice(again4.indexOf(q), 1); if (q[1].on) wall(q[1], q[1].hpM * N.wall4); }
+    if ((T.wall >= 5 || T.step >= 5 || T.warm >= 5) && alive(F).length && (pulse -= dt) <= 0) {      // five: the whole room feels it
+      const all = (d, stop) => alive(F).forEach(f => { const k = f.id === 'king' ? N.bossHalf : 1; if (stop) { f.busy = Math.max(f.busy, stop * k); f.pend = null; } if (d) hurt(f, d * k, null); });
+      if (T.wall >= 5) { pulse = N.wall5Every; alive(A).forEach(a => wall(a, a.hpM * N.wall5)); all(N.wall5Hit * atkB + soaked); soaked = 0; }
+      if (T.step >= 5) { pulse = N.step5Every; alive(A).forEach(a => gain(a, a.cost)); all(N.step5Hit * atkB, N.step5Stop); }
+      if (T.warm >= 5) { pulse = N.warm5Every; alive(A).forEach(a => heal(a, a.hpM * N.warm5)); all(N.warm5Hit * atkB + soaked); soaked = 0; } }
     for (const u of A.concat(F)) { if (!u.on) continue;
       if (u.burn > 0) { u.burn -= dt; u.bt -= dt; if (u.bt <= 0) { u.bt = 1; hurt(u, cur ? 3 : N.burn * atkB * (T.ember >= 3 ? N.emberDmg3 : T.ember >= 2 ? N.emberDmg : 1) * (has2('sc_fire') ? RV.sc_fire[2] : 1) * (has2('k_fire') ? RV.k_fire : 1), null); } }
       if (mv && !u.ally) { if (u.id === 'king') bossTick(u, dt); else if (u.elite) eliteTick(u, dt); }

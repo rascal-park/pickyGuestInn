@@ -34,8 +34,8 @@ struct BossMove {
     }
 
     /// 슬라임킹 has no timer: every fourth attack is one of these two, in turn.
-    static let slam = BossMove(name: "내려치기", lead: normal, aim: .front, mark: .hit, pose: "attack", mult: 0.9, runs: true)
-    static let leap = BossMove(name: "깔아뭉개기", lead: normal, aim: .back, mark: .hit, pose: "attack", mult: 1, runs: true, leaps: true)
+    static let slam = BossMove(name: "내려치기", lead: normal, aim: .front, mark: .hit, pose: "slam", mult: 0.9, runs: true)
+    static let leap = BossMove(name: "깔아뭉개기", lead: normal, aim: .back, mark: .hit, pose: "leap", mult: 1, runs: true, leaps: true)
     static let eliteCharge = BossMove(name: "돌진", lead: normal, aim: .firstFront, mark: .hit, pose: "attack", mult: 1.5, runs: true)
     static func eliteCall(_ id: String) -> BossMove { call("졸개 소환", id, 1, pose: "attack") }
 
@@ -44,7 +44,8 @@ struct BossMove {
         if phase3, boss == "dawn_guardian" { return 10 }
         let t: [String: (TimeInterval, TimeInterval)] = [
             "skeleton_captain": (9, 9), "ant_queen": (15, 10), "wolf_alpha": (8, 7), "mushroom_lord": (8, 7), "orc_chief": (10, 10),
-            "nol_captain": (8, 7), "clock_keeper": (10, 8), "dragon_king": (14, 11), "abyss_being": (8, 8), "dawn_guardian": (10, 20)]
+            "nol_captain": (8, 7), "clock_keeper": (10, 8), "dragon_king": (14, 11), "abyss_being": (8, 8),
+            "frost_stag": (9, 8), "puppet_master": (9, 8), "blank_archivist": (9, 8), "empty_butler": (11, 9), "dawn_guardian": (10, 20)]
         return t[boss].map { phase2 ? $0.1 : $0.0 }
     }
 
@@ -56,29 +57,42 @@ struct BossMove {
         let odd = n % 2 == 1
         switch boss {
         case "skeleton_captain":
-            let sweep = BossMove(name: "방패 베기", lead: normal, aim: .front, mark: .hit, pose: "guard", mult: 1, runs: true)
+            let sweep = BossMove(name: "방패 베기", lead: normal, aim: .front, mark: .hit, pose: "sweep", mult: 1, runs: true)
             if !odd { return [BossMove(name: "방패 세우기", lead: normal, aim: .own, mark: .shout, pose: "guard", after: .shield)] }
             return phase2 ? [sweep, call("해골 병사", "skeleton", 0.4)] : [sweep]
         case "ant_queen":
             let ants = call("일개미 호출", "ant", 0.7, count: 2)
             return phase2 ? [ants, BossMove(name: "산성 침", lead: normal, aim: .anyone, mark: .hit, pose: "spit", mult: 0.7, after: .melt)] : [ants]
         case "wolf_alpha":
-            let bite = BossMove(name: "목덜미 물기", lead: normal, aim: .weakest, mark: .hit, pose: "attack", mult: 1.2, runs: true, after: .drink)
+            let bite = BossMove(name: "목덜미 물기", lead: normal, aim: .weakest, mark: .hit, pose: "bite", mult: 1.2, runs: true, after: .drink)
             return odd ? [call("새끼 늑대", "wolf_pup", 0.8, pose: "howl")] : [bite]
         case "mushroom_lord": return [BossMove(name: "포자", lead: normal, aim: phase2 ? .everyone : .two, mark: .hit, pose: "spore", mult: 0.25, after: .venom)]
         case "orc_chief": return [BossMove(name: "돌격", lead: heavy, aim: .line, mark: .hit, pose: "charge", mult: 1.4, runs: true, splash: 0.6)]
         case "nol_captain":
             if !odd { return [BossMove(name: "연막탄", lead: normal, aim: .two, mark: .stop, pose: "throw", after: .smoke)] }
-            return phase2 ? [BossMove(name: "전원 돌격", lead: normal, aim: .pack, mark: .shout, pose: "rally")] : [call("지원 사격", "nol_archer", 0.7, pose: "throw")]
+            return phase2 ? [BossMove(name: "전원 돌격", lead: normal, aim: .pack, mark: .shout, pose: "call")] : [call("지원 사격", "nol_archer", 0.7, pose: "call")]
         case "clock_keeper":
             if phase2, !odd { return [BossMove(name: "태엽 되감기", lead: heavy, aim: .own, mark: .shout, pose: "wind", after: .rewind)] }
             return [BossMove(name: "시간 정지", lead: normal, aim: .anyone, mark: .stop, pose: "seal")]
         case "dragon_king":
-            if !odd { return [BossMove(name: "날갯짓", lead: normal, aim: .everyone, mark: .stop, pose: "phase2", after: .gust)] }
+            if !odd { return [BossMove(name: "날갯짓", lead: normal, aim: .everyone, mark: .stop, pose: "wing", after: .gust)] }
             return [BossMove(name: "브레스", lead: heavy, aim: phase2 ? .everyone : .front, mark: .hit, pose: "breath", mult: 1.15, after: .burn)]
         case "abyss_being":
-            let tentacle = BossMove(name: "촉수", lead: heavy, aim: .anyone, mark: .hit, pose: "attack", mult: 1.1, after: .grip)
-            return n % 2 == 0 ? [tentacle, call("눈알", "eyeball", 0.7)] : [tentacle]
+            let tentacle = BossMove(name: "촉수", lead: heavy, aim: .anyone, mark: .hit, pose: "tentacle", mult: 1.1, after: .grip)
+            return n % 2 == 0 ? [tentacle, call("눈알", "eyeball", 0.7, pose: "darkness")] : [tentacle]
+        case "frost_stag":
+            if !odd { return [BossMove(name: "눈보라", lead: normal, aim: phase2 ? .everyone : .two, mark: .stop, pose: "storm", after: .gust)] }
+            return [BossMove(name: "뿔 들이받기", lead: heavy, aim: .line, mark: .hit, pose: "charge", mult: 1.3, runs: true, splash: 0.6)]
+        case "puppet_master":
+            if !odd { return [BossMove(name: "막 내리기", lead: normal, aim: .front, mark: .hit, pose: "curtain", mult: 0.9)] }
+            let bind = BossMove(name: "실 묶기", lead: heavy, aim: .anyone, mark: .hit, pose: "bind", mult: 1, after: .grip)
+            return phase2 ? [bind, call("줄 인형", "puppet", 0.5, pose: "bind")] : [bind]
+        case "blank_archivist":
+            if !odd { return [BossMove(name: "책장 넘기기", lead: normal, aim: .two, mark: .stop, pose: "turn", after: .smoke)] }
+            return [BossMove(name: "이름 지우기", lead: normal, aim: phase2 ? .everyone : .front, mark: .hit, pose: "erase", mult: phase2 ? 0.75 : 1)]
+        case "empty_butler":
+            if !odd { return [BossMove(name: "이불 덮기", lead: normal, aim: .two, mark: .hit, pose: "sheet", mult: 0.6, after: .grip)] }
+            return [call("퇴실 거부", "walking_bag", 0.7, count: phase2 ? 2 : 1, pose: "bell")]
         case "dawn_guardian":
             if phase3, odd { return [BossMove(name: "닫히는 문", lead: heavy, aim: .everyone, mark: .hit, pose: "close", mult: 0.6)] }
             return phase2 ? [BossMove(name: "봉인", lead: heavy, aim: .sealable, mark: .stop, pose: "seal")] : [call("문 수호 졸개", "skeleton", 0.7)]
@@ -86,11 +100,17 @@ struct BossMove {
         }
     }
 
+    /// The newest bosses have no effects of their own yet: they borrow those of a boss that fights alike.
+    static func look(_ boss: String) -> String {
+        ["frost_stag": "orc_chief", "puppet_master": "skeleton_captain", "blank_archivist": "abyss_being", "empty_butler": "nol_captain"][boss] ?? boss
+    }
+
     /// What changes in the second phase: one line under the boss bar.
     static func phaseNote(_ boss: String) -> String {
         ["slime_king": "작은 슬라임으로 갈라졌다", "skeleton_captain": "해골 병사를 부른다", "ant_queen": "산성 침을 뱉는다", "wolf_alpha": "새끼를 더 자주 부른다",
          "mushroom_lord": "포자가 전원에게 퍼진다", "orc_chief": "공격이 빨라졌다", "nol_captain": "졸개들을 돌격시킨다", "clock_keeper": "시간을 더 자주 멈춘다",
-         "dragon_king": "브레스가 전원에게 닿는다", "abyss_being": "어둠 속이라 공격이 빗나간다", "dawn_guardian": "동료를 봉인한다"][boss] ?? "분노"
+         "dragon_king": "브레스가 전원에게 닿는다", "abyss_being": "어둠 속이라 공격이 빗나간다",
+         "frost_stag": "눈보라가 전원을 덮는다", "puppet_master": "줄 인형을 부른다", "blank_archivist": "이름 지우기가 전원에게 닿는다", "empty_butler": "종을 울릴 때마다 가방이 둘씩 온다", "dawn_guardian": "동료를 봉인한다"][boss] ?? "분노"
     }
 
     /// Gatekeeper door: what to prepare for, without the name.
@@ -99,7 +119,8 @@ struct BossMove {
          "wolf_alpha": "긴 울음 뒤로 어린 울음이 따라온다", "mushroom_lord": "숨을 쉴 때마다 목이 간지럽다. 피할 곳이 없다",
          "orc_chief": "문 한가운데가 안쪽에서 밀려 불룩하다", "nol_captain": "뿔피리 소리에 발소리가 빨라진다",
          "clock_keeper": "문고리를 잡은 손이 잠깐 움직이지 않았다", "dragon_king": "문틈으로 나온 열기에 앞줄 마루가 그을렸다",
-         "abyss_being": "등불이 한 번 꺼졌다 켜졌다", "dawn_guardian": "문이 손님의 이름을 하나씩 부른다"][boss] ?? "이 구역의 마지막 문이다"
+         "abyss_being": "등불이 한 번 꺼졌다 켜졌다",
+         "frost_stag": "문틈에 고드름이 거꾸로 자랐다", "puppet_master": "문 위에서 가느다란 줄이 내려와 있다", "blank_archivist": "문패의 글씨가 읽는 동안 지워진다", "empty_butler": "안에서 종이 한 번 울리고 발소리가 정돈된다", "dawn_guardian": "문이 손님의 이름을 하나씩 부른다"][boss] ?? "이 구역의 마지막 문이다"
     }
 
     /// 새벽 문 수호자 (docs/19): each line is said once per fight.

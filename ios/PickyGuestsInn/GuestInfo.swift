@@ -123,14 +123,14 @@ struct SynergyPips: View {
     let have: Int
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(0..<3, id: \.self) { i in
+            ForEach(0..<5, id: \.self) { i in
                 Rectangle().fill(i < have ? (have >= 2 ? InfoInk.gold : InfoInk.soft) : Color.white.opacity(0.14)).frame(width: 7, height: 7)
             }
         }.accessibilityHidden(true)
     }
 }
 
-/// The whole synergy: what two members give and what the third adds. Steps not reached yet are dim.
+/// The whole synergy: what two members give and what the third, fourth and fifth add. Steps not reached yet are dim.
 struct SynergyBox: View {
     let theme: InnTheme, have: Int
     var body: some View {
@@ -141,8 +141,7 @@ struct SynergyBox: View {
                 Spacer(minLength: 2)
                 SynergyPips(have: have)
             }
-            step(2, theme.textTwo)
-            step(3, theme.textThree)
+            ForEach(2...5, id: \.self) { step($0, theme.step($0)) }
         }
         .padding(8).modifier(InfoBox())
     }
@@ -167,7 +166,7 @@ struct SynergyLine: View {
                 }
                 if syn.lit {
                     numberedText(syn.theme.shortTwo, size: 12)
-                    if syn.have >= 3 { numberedText(syn.theme.shortThree, size: 12) }
+                    if syn.have >= 3 { ForEach(3...min(5, max(3, syn.have)), id: \.self) { numberedText(syn.theme.short($0), size: 12) } }
                 } else {
                     numberedText("1명 더 · " + syn.theme.shortTwo, size: 12, color: InfoInk.dim, number: InfoInk.dim)
                 }

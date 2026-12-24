@@ -5,7 +5,7 @@
 
 | 순서 | 작업 | 두는 곳 | 상태 |
 |---|---|---|---|
-| 1 | 방문 18개 | `assets/incoming/doors/` | 할 차례 |
+| 1 | 방문 18개 | `docs/door-corridor/src/` | 받음, 앱에 넣음 |
 | 2 | 타이틀 그림 | `assets/incoming/title/` | 대기. 대표가 방향을 정한 뒤 시작 |
 | 3 | 여관 안 장소(홀, 객실, 문 고르는 복도, 상점) | `assets/incoming/inn/` | 대기. 받은 그림 4장은 `docs/monster-75/maps/inn_*.png` |
 | 4 | 동작 사이 그림 | `assets/incoming/motions/` | 대기. 몬스터 시안을 승인한 뒤 어색한 것만 |

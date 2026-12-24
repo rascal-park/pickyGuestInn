@@ -1,0 +1,16 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>문이 있는 복도 시안</title>
+<style>
+@font-face{font-family:G;src:url(../../assets/fonts/galmuri/Galmuri11.ttf)}@font-face{font-family:G;font-weight:700;src:url(../../assets/fonts/galmuri/Galmuri11-Bold.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#17110f;color:#e6d8c2;font:16px/1.7 G,sans-serif;padding:24px 20px 60px}main{max-width:1344px;margin:auto}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:20px;margin:40px 0 4px}p{margin:0 0 14px;color:#b9a68c;max-width:70ch}
+canvas,img{image-rendering:pixelated;display:block}#stage{width:100%;border:2px solid #4a3426;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}button{font:inherit;color:inherit;background:#2b1e18;border:2px solid #4a3426;padding:6px 14px;cursor:pointer}button:hover{background:#3a2820}button[aria-pressed=true]{background:#7a4a22;border-color:#d89a4c;color:#fff3d8}button:focus-visible{outline:2px solid #ffd27a}
+#all{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}#all button{padding:0 0 10px;text-align:left;font-size:14px;line-height:1.55}#all canvas{width:100%;margin-bottom:8px}#all b,#all span{display:block;padding:0 10px}#all b{font-size:16px;color:#ffe2ae}#all span{color:#b9a68c}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.rooms figure{margin:0}.rooms img{width:100%;border:2px solid #4a3426}.rooms figcaption{padding-top:6px;color:#b9a68c}
+</style><main>
+<h1>문이 있는 복도</h1><p>문을 누르면 그 문 안쪽 방으로 들어갑니다. 방을 누르면 복도로 돌아옵니다.</p>
+<canvas id="stage" width="1344" height="618"></canvas><div class="bar" id="bar"></div>
+<h2>문 18개와 효과</h2><p>누르면 위 복도 가운데에 걸립니다.</p><div id="all"></div>
+<h2>함께 온 방</h2><p>난롯방과 다락방은 문 안쪽에 넣었습니다. 수상한 문은 들어갈 때마다 다락방과 몬스터 방이 번갈아 나옵니다. 아래 둘은 아직 문이 없는 방이라 쓰임새를 제안합니다.</p>
+<div class="rooms"><figure><img src="room_study.png" alt="명부 서재"><figcaption>명부 서재: 만난 손님과 몬스터를 모아 보는 도감 화면</figcaption></figure><figure><img src="room_table.png" alt="작전 탁자"><figcaption>작전 탁자: 밤이 시작되기 전 손님 자리를 정하는 편성 화면</figcaption></figure></div>
+</main><script src="fx.js?8"></script><script src="page.js?8"></script></html>

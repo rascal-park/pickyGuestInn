@@ -29,6 +29,7 @@ enum TestStage: Hashable {
     case firstGuests, firstRelic, firstRoom, firstLineup
     case firstNight(boss: Bool)
     case skills([String], bond: Bool, hope: Bool)
+    case five(InnTheme)
     case fight(DoorKind), elite(String), boss(DoorKind)
     case rewardThree, rewardFive, rewardRelics, rewardExtra, rewardPairs
     case recruitFree, recruitFull, lineup
@@ -55,7 +56,7 @@ enum TestStage: Hashable {
         var id: String { name }
     }
 
-    private static let rooms: [DoorKind] = [.graveyard, .antNest, .wolfDen, .mushroom, .plains, .mountain, .dock, .clocktower, .abyss]
+    private static let rooms: [DoorKind] = [.graveyard, .antNest, .wolfDen, .mushroom, .plains, .mountain, .dock, .clocktower, .abyss, .frost, .theater, .library, .rooms]
     private static func roomName(_ k: DoorKind) -> String { JourneyState.doorTable[k]?.name ?? k.rawValue }
 
     // Built apart from `sections` to keep each expression small for the type checker.
@@ -79,6 +80,8 @@ enum TestStage: Hashable {
     private static let skills: [Item] = teams.map { Item(name: $0.name, stage: .skills($0.ids, bond: false, hope: false)) }
     private static let hopes: [Item] = teams.map { Item(name: $0.name, stage: .skills($0.ids, bond: false, hope: true)) }
     private static let bonds: [Item] = teams.map { Item(name: $0.name, stage: .skills($0.ids, bond: true, hope: true)) }
+
+    private static let fives: [Item] = InnTheme.allCases.map { Item(name: $0.name + " 5 · " + $0.fiveName, stage: .five($0)) }
 
     static let sections: [Section] = [
         Section(name: "출발", items: [
@@ -114,6 +117,7 @@ enum TestStage: Hashable {
         Section(name: "스킬 (인연 잠김)", items: skills, key: "skill"),
         Section(name: "소원 도전 (소망 이룸)", items: hopes, key: "hope"),
         Section(name: "스킬 (인연 열림)", items: bonds, key: "bond"),
+        Section(name: "시너지 다섯", items: fives, key: "five"),
         Section(name: "전투", items: slime + fights + [Item(name: "새벽 문 파도", stage: .fight(.dawn))], key: "fight"),
         Section(name: "전투 · 정예", items: elites, key: "elite"),
         Section(name: "전투 · 보스", items: slimeKing + bosses + finale, key: "boss"),

@@ -2,7 +2,7 @@
 
 > 기준 문서. 전투 수치는 [02_BATTLE_RULES.md](02_BATTLE_RULES.md), 화면은 [03_UI.md](03_UI.md), 아트는 [04_ART_GUIDE.md](04_ART_GUIDE.md)에 있다.
 
-> **주의 (2026-12-24)**: 3장의 밤 3번, 은화, 등불 내구도와 4장의 로드맵은 옛 구성이다. 지금 게임은 12밤이며 [00_STATUS.md](00_STATUS.md), [32](32_NIGHT_LEVEL_BALANCE.md), [39](39_PLAYTEST_REWORK.md), [42](42_NEXT_PLAN.md)가 맞다. 이 문서는 새로 써야 한다.
+> **주의 (2026-12-24)**: 3장의 밤 3번, 은화, 등불 내구도와 4장의 로드맵은 옛 구성이다. 지금 게임은 15밤이며 [00_STATUS.md](00_STATUS.md), [43](43_FIFTEEN_NIGHTS.md), [32](32_NIGHT_LEVEL_BALANCE.md), [39](39_PLAYTEST_REWORK.md), [42](42_NEXT_PLAN.md)가 맞다. 이 문서는 새로 써야 한다.
 
 ## 1. 한 줄 소개
 

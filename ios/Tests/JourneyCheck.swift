@@ -47,7 +47,8 @@ enum JourneyCheck {
         }
         for t in InnTheme.allCases { precondition(SkillBook.members(of: t).count == 4, "four guests per synergy") }
 
-        // Lumière counts as 방벽 and 온기 in front, as 불씨 and 발걸음 in the back.
+        // Without a choice she counts as 방벽 and 온기 in front, as 불씨 and 발걸음 in the back.
+        SkillBook.keeperPick = nil
         precondition(JourneyState.has("온기", ["innkeeper", "cook", "hunter"]) && JourneyState.synergies(for: ["tailor", "cook", "innkeeper", "rabbit"]).map(\.name) == ["발걸음"])
         precondition(JourneyState.synergies(for: ["innkeeper", "tailor", "cook", "hunter"]).map(\.name) == ["방벽", "온기"], "she must bridge two groups at once")
         // A crest adds one member to a group that is there, and does nothing for a group that is not.
@@ -57,12 +58,28 @@ enum JourneyCheck {
 
         // The player picks two of the four for her: always two different ones, the older choice leaves, the row no longer matters.
         let kp = JourneyState(); kp.reset()
-        precondition(kp.keeperPick == nil && SkillBook.themes("innkeeper", front: true) == [.wall, .warm])
-        kp.pickKeeper(.wall, front: true); precondition(kp.keeperPick == nil, "already hers")
-        kp.pickKeeper(.ember, front: true); precondition(kp.keeperPick == [.warm, .ember])
-        kp.pickKeeper(.step, front: true); precondition(kp.keeperPick == [.ember, .step] && SkillBook.themes("innkeeper", front: true) == [.ember, .step])
+        var dealt: Set<Set<InnTheme>> = []
+        for _ in 0..<300 {
+            kp.reset(); let was = kp.keeperPick!
+            precondition(Set(was).count == 2, "two different ones on the first night"); dealt.insert(Set(was))
+            kp.turnKeeper(); precondition(kp.keeperPick! == was, "no turn before the first night")
+            kp.party = ["innkeeper", "hunter"].map { PartyMember(id: $0, hpFrac: 1) }; kp.enterMaintenance(); precondition(kp.keeperPick! == was, "nothing turns by itself")
+            kp.turnKeeper(); let now = kp.keeperPick!
+            precondition(Set(now).count == 2 && Set(now).intersection(was).count == 1 && kp.keeperTurn.count == 2, "exactly one turns")
+            kp.turnKeeper(); precondition(kp.keeperPick! == now && !kp.canTurnKeeper, "once a night")
+            kp.night += 1; precondition(kp.canTurnKeeper, "again on the next night")
+        }
+        precondition(dealt.count == 6, "every pair must come up")
+        // Five of one: she holds on to it and only the other one turns.
+        kp.party = ["innkeeper", "hunter", "witch", "dragon"].map { PartyMember(id: $0, hpFrac: 1) }; kp.ruleCards = ["e_ember"]
+        precondition(SkillBook.theme("dragon", front: true) == .ember)
+        for _ in 0..<100 { kp.night += 1; kp.setKeeper([.ember, .wall]); kp.turnKeeper(); precondition(kp.keeperPick!.contains(.ember) && !kp.keeperPick!.contains(.wall), "five must hold") }
+        precondition(JourneyState.synergyProgress(for: kp.ids, cards: kp.ruleCards).first?.have == 5)
+        kp.setKeeper([.ember, .step])
         precondition(JourneyState.synergies(for: ["innkeeper", "hunter", "witch", "rabbit"]).map(\.count) == [3, 2], "3 and 2 at once")
-        kp.reset(); precondition(SkillBook.keeperPick == nil, "a new journey starts without a choice")
+        SkillBook.keeperPick = nil
+        // Saves of the 12 nights go on in the same place: guardians stay guardians.
+        precondition((1...12).map(JourneyState.stretched) == [1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 14, 15])
 
         // The giant may stand in the back row now.
         let g = JourneyState()
@@ -87,9 +104,9 @@ enum JourneyCheck {
         lost.party = [PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "cook", hpFrac: 1, hope: true)]
         lost.fightEnded(win: false, hp: [:], wishes: ["cook"])
         precondition(!lost.party[1].grown && lost.newWishes.isEmpty, "a lost night opens no bond")
-        // Late guests have a smaller goal (60% from night 5, 40% from night 9, at least 1).
-        precondition([1, 4, 5, 8, 9, 12].map { SkillBook.hopeGoal("hunter", since: $0) } == [6, 6, 4, 4, 2, 2])
-        precondition(SkillBook.hopeGoal("ferryman", since: 9) == 1 && SkillBook.hopeText("witch", since: 5) == "한 폭발로 2마리 이상을 2번 맞힌다")
+        // Late guests have a smaller goal (60% from night 6, 40% from night 11, at least 1).
+        precondition([1, 5, 6, 10, 11, 15].map { SkillBook.hopeGoal("hunter", since: $0) } == [6, 6, 4, 4, 2, 2])
+        precondition(SkillBook.hopeGoal("ferryman", since: 11) == 1 && SkillBook.hopeText("witch", since: 6) == "한 폭발로 2마리 이상을 2번 맞힌다")
         let late = JourneyState()
         late.party = [PartyMember(id: "innkeeper", hpFrac: 1)]; late.night = 6; late.visitors = ["hunter"]
         late.accept("hunter")
@@ -114,26 +131,26 @@ enum JourneyCheck {
         precondition(Set(ShopData.allCards.map(\.text)).count == ShopData.allCards.count && Set(ShopData.allRelics.map(\.text)).count == ShopData.allRelics.count, "two items do the same")
         precondition(ShopData.epics.count == 12 && ShopData.epics.allSatisfy { $0.grade == .epic } && ShopData.allCards.count == 90 && ShopData.allRelics.count == 42)
         precondition(CardGrade.allCases.map { g in ShopData.allRelics.filter { $0.grade == g }.count } == [10, 14, 12, 6], "relic grades")
-        for n in 1...12 { precondition(ShopData.relicOdds(night: n).reduce(0, +) == 100, "relic odds must add up") }
+        for n in 1...15 { precondition(ShopData.relicOdds(night: n).reduce(0, +) == 100, "relic odds must add up") }
         for p in ShopData.pairs {      // only with both guests, and never twice
             let two = p.pair!; precondition(two.count == 2 && two.allSatisfy(JourneyState.guestPool.contains) && p.quote != nil, "bad pair: " + p.id)
             precondition(ShopData.offerable(p, guests: two, synergyNames: [], owned: []) && !ShopData.offerable(p, guests: [two[0]], synergyNames: [], owned: []) && !ShopData.offerable(p, guests: two, synergyNames: [], owned: [p.id]))
         }
         checkNewItems()
-        for n in 1...12 { precondition(ShopData.odds(night: n).reduce(0, +) == 100, "odds must add up") }
+        for n in 1...15 { precondition(ShopData.odds(night: n).reduce(0, +) == 100, "odds must add up") }
         let full = ["e_bell", "e_table"]
         precondition(!ShopData.offerable(ShopData.card("e_keys")!, guests: [], synergyNames: [], owned: full) && ShopData.offerable(ShopData.card("e_keys")!, guests: [], synergyNames: [], owned: ["e_bell"]))
         let c = JourneyState()
         c.party = ["innkeeper", "tailor", "hunter", "cook"].map { PartyMember(id: $0, hpFrac: 1) }
-        for n in 1...11 {
+        for n in 1...14 {
             c.night = n
             for _ in 0..<200 {
                 let o = c.makeRewardOptions()
                 precondition(o.count == c.rewardCount && Set(o).count == o.count, "reward count")
                 precondition(o.contains { ["c_blade", "c_coat", "c_gear"].contains($0) }, "one plain card is always there")
                 precondition(o.allSatisfy { ShopData.card($0) != nil || ShopData.relic($0) != nil }, "unknown reward")
-                if n <= 3 { precondition(!o.contains { ShopData.card($0)?.grade == .epic }, "epic too early") }
-                if n == 4 || n == 8 { precondition(o.contains { (ShopData.card($0)?.grade ?? .common) >= .rare }, "boss night without a 희귀") }
+                if n <= 4 { precondition(!o.contains { ShopData.card($0)?.grade == .epic }, "epic too early") }
+                if n == 5 || n == 10 { precondition(o.contains { (ShopData.card($0)?.grade ?? .common) >= .rare }, "boss night without a 희귀") }
             }
         }
 
@@ -155,31 +172,33 @@ enum JourneyCheck {
         // docs/39 §1 등불: old saves turn their 평판 into 등불; every longer night costs 등불 and nothing else opens one.
         var m = try! JSONDecoder().decode(MetaProgress.self, from: Data("{\"reputation\":190,\"journeys\":3}".utf8))
         precondition(m.lanterns == 190 && m.nextLevelPrice == 200 && !m.openLevel(), "not enough 등불")
-        precondition(m.record(nightsWon: 12, wishes: 3, cleared: true) == 295)
-        precondition(m.lanterns == 485 && m.maxLevel == 0, "a clear must not open a stage: that is what 등불 are for")
-        precondition(m.openLevel() && m.lanterns == 285 && m.maxLevel == 1 && m.nextLevelPrice == 300 && !m.openLevel())
+        precondition(MetaProgress.score(nightsWon: 4, wishes: 0, cleared: false) == 32 && MetaProgress.score(nightsWon: 5, wishes: 0, cleared: false) == 55 && MetaProgress.score(nightsWon: 14, wishes: 0, cleared: false) == 213)
+        m.firstClears = [0]
+        precondition(m.record(nightsWon: 15, wishes: 1, cleared: true) == 360)
+        precondition(m.lanterns == 550 && m.maxLevel == 0, "a clear must not open a stage: that is what 등불 are for")
+        precondition(m.openLevel() && m.lanterns == 350 && m.maxLevel == 1 && m.nextLevelPrice == 300)
         m.lanterns = 9999
         while m.openLevel() {}
         precondition(m.maxLevel == 5 && m.lanterns == 9999 - 1800 && m.nextLevelPrice == nil)
 
         // docs/42 §1 난이도: only the enemies change, each level keeps the rules of the ones before.
         let den = JourneyState.doorTable[.wolfDen]!
-        func night(_ n: Int, _ l: Int) -> Encounter { JourneyState.encounter(night: n, door: n == 12 ? JourneyState.doorTable[.dawn]! : den, level: l) }
-        for n in 1...12 {
-            let plain = JourneyState.encounter(night: n, door: n == 12 ? JourneyState.doorTable[.dawn]! : den), boss = JourneyState.isBossNight(n)
+        func night(_ n: Int, _ l: Int) -> Encounter { JourneyState.encounter(night: n, door: n == 15 ? JourneyState.doorTable[.dawn]! : den, level: l) }
+        for n in 1...15 {
+            let plain = JourneyState.encounter(night: n, door: n == 15 ? JourneyState.doorTable[.dawn]! : den), boss = JourneyState.isBossNight(n)
             for l in 0...5 {
                 let e = night(n, l)
-                let t = NightLevel.tough[l], k = n == 1 ? 1 : (n < 5 ? (1 + t) / 2 : t)
+                let t = NightLevel.tough[l], k = n == 1 ? 1 : (n < 6 ? (1 + t) / 2 : t)
                 precondition(abs(e.foeHp / plain.foeHp - k) < 0.001 && abs(e.foeAtk / plain.foeAtk - k.squareRoot()) < 0.001, "every foe a little tougher")
                 precondition(e.strong == (n <= 2 || boss || l == 0 ? 0 : (l == 5 ? 2 : 1)), "강화 몬스터")
                 precondition(abs(e.bossHp / plain.bossHp - (l >= 3 ? 1.15 : 1)) < 0.001 && abs(e.bossAtk / plain.bossAtk - (l >= 3 ? 1.1 : 1)) < 0.001, "문지기")
-                precondition(e.waves[0].count == plain.waves[0].count + (l >= 4 && n >= 5 ? 1 : 0) && e.waves.dropFirst().elementsEqual(plain.waves.dropFirst()) && e.waves[0].count <= 5, "불청객")
+                precondition(e.waves[0].count == plain.waves[0].count + (l >= 4 && n >= 6 ? 1 : 0) && e.waves.dropFirst().elementsEqual(plain.waves.dropFirst()) && e.waves[0].count <= 5, "불청객")
             }
         }
         for l in 0...5 {
             let j = JourneyState(); j.level = l
             j.party = ["innkeeper", "hunter", "witch", "tailor"].map { PartyMember(id: $0, hpFrac: 1) }
-            for n in [3, 4, 8] {
+            for n in [3, 5, 10] {
                 j.night = n; j.door = den
                 precondition(j.rewardCount == (l >= 2 ? 4 : 3), "candidates")
                 let before = j.gold
@@ -195,15 +214,15 @@ enum JourneyCheck {
             }
         }
         var h = MetaProgress()
-        precondition(h.record(nightsWon: 12, wishes: 3, cleared: false, level: 5) == 390 && h.honour == nil)
-        precondition(h.record(nightsWon: 12, wishes: 3, cleared: true, level: 4) == Int((295 * 1.7).rounded()) && h.honour == nil && h.bestCleared == 4)
-        _ = h.record(nightsWon: 12, wishes: 0, cleared: true, level: 5)
+        precondition(h.record(nightsWon: 14, wishes: 3, cleared: false, level: 5) == 632 && h.honour == nil)
+        precondition(h.record(nightsWon: 15, wishes: 3, cleared: true, level: 4) == 798 + 100 && h.lastNote.contains("첫 완주") && h.honour == nil && h.bestCleared == 4)
+        _ = h.record(nightsWon: 15, wishes: 0, cleared: true, level: 5)
         precondition(h.honour == "새벽을 본 사람" && NightLevel.all.count == MetaProgress.levelCap + 1)
 
         // docs/39 §1-2: room rewards are dealt at random, never twice among the doors shown together, and stay in the save.
         var seen: [DoorKind: Set<RoomGift>] = [:]
         let d = JourneyState()
-        for n in [2, 3, 5, 6, 7, 9, 10] {
+        for n in [2, 3, 4, 6, 7, 8, 9, 11, 12, 13] {
             for _ in 0..<200 {
                 let doors = d.drawDoors(night: n, extra: 1), dealt = doors.compactMap(\.gift)
                 precondition(Set(dealt).count == dealt.count, "two doors with the same reward")
@@ -213,13 +232,13 @@ enum JourneyCheck {
                 }
             }
         }
-        precondition(seen.count == 9 && seen.values.allSatisfy { $0.count == RoomGift.allCases.count }, "a room that cannot get every reward")
-        let kept = JourneyState.dealt(JourneyState.doorTable[.abyss]!, .rare, zone: 3)
+        precondition(seen.count == 13 && seen.values.allSatisfy { $0.count == RoomGift.allCases.count }, "a room that cannot get every reward")
+        let kept = JourneyState.dealt(JourneyState.doorTable[.abyss]!, .rare)
         let read = try! JSONDecoder().decode(JourneyDoor.self, from: JSONEncoder().encode(kept))
         precondition(read.gift == .rare && read.tip == 30 && read.reward == kept.reward, "a reward must survive a restart")
         for g in RoomGift.allCases {
             let r = JourneyState(); r.party = ["innkeeper", "hunter", "witch", "dragon"].map { PartyMember(id: $0, hpFrac: 1) }
-            r.night = 9; r.door = JourneyState.dealt(JourneyState.doorTable[.plains]!, g, zone: 2)
+            r.night = 9; r.door = JourneyState.dealt(JourneyState.doorTable[.plains]!, g)
             precondition(r.rewardCount == 3 + (g == .choice ? 1 : g.sure.count) && r.rerollFree == (g == .choice))
             for _ in 0..<40 {
                 let o = r.makeRewardOptions()
@@ -297,7 +316,7 @@ extension JourneyCheck {
         var pairs = 0
         for n in [2, 6] { for _ in 0..<400 {
             let j = inn(n, ["innkeeper", "hunter", "witch", "giant"]), o = j.makeRewardOptions()
-            if n < 4 { precondition(!o.contains { ShopData.relic($0)?.grade == .epic }, "epic relic too early") }
+            if n < 5 { precondition(!o.contains { ShopData.relic($0)?.grade == .epic }, "epic relic too early") }
             if o.contains("pc_fan") { pairs += 1 }
         } }
         precondition(pairs > 0, "a pair card never came up")

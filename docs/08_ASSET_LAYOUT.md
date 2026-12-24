@@ -16,8 +16,8 @@ AGENTS.md            안티그래비티 작업 안내
 assets/
   incoming/          새 그림 받는 곳. 앱이 읽지 않음        [안티그래비티]
   characters/<id>/   cuts/ 전투 컷, 전신 그림
-  monsters/<id>/     pixel/ 전투 컷                         [pack_monsters.js 가 만듦]
-  doors/             방문                                   [pack_monsters.js 가 만듦]
+  monsters/<id>/     pixel/ 전투 컷                         [pack_monsters.py 가 만듦]
+  doors/             방문 (docs/door-corridor/doors 의 복사본)
   backgrounds/       전투 배경
   title/stage/       타이틀
   ui/skin/           창, 버튼, 카드 그림                    [gen_ui.js 가 만듦]
@@ -35,7 +35,7 @@ tools/               그림, 소리, 밸런스 도구
 | 만드는 것 | 명령 | 읽는 원본 |
 |---|---|---|
 | 카드, 창, 버튼 | `node tools/art/gen_ui.js` | `assets/ui/native`, `assets/ui/pixellab`, `docs/battle-preview/style-*.js`, `docs/title-preview/title-draw.js` |
-| 몬스터, 문 | `node tools/art/pack_monsters.js` 뒤에 `swift tools/art/gen_body_width.swift` | `docs/battle-preview/style-monsters`, `docs/dawn-boss-trial/app` |
+| 몬스터 | `python3 tools/art/pack_monsters.py` 뒤에 `swift tools/art/gen_body_width.swift` | `docs/monster-75/sprites` |
 | 전투 이펙트 | `node tools/art/bake_fx.js`, 확인은 `node tools/art/check_fx.js all` | `docs/battle-preview/fx-*.js` |
 | 새 도트 이펙트 | `node tools/art/bake_dot.js` | `docs/art-compare-preview/fx` |
 | 타이틀 | `node tools/art/title_bake.js assets/title/stage` | `docs/title-preview/v7.html` |

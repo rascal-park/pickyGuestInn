@@ -14,16 +14,17 @@ enum InnInk {
     static let picked = Color(hex: 0xF2C573)
 }
 
-/// Full-screen background: the inn at night, painted like the title (tools/art/gen_ui.js). It hangs on a plain colour as an overlay,
+/// Full-screen background: the inn at night, the rooms of docs/monster-75/maps, dimmed so that the words in front stay readable. It hangs on a plain colour as an overlay,
 /// so a picture wider than the screen can never push the content under the camera hole.
 struct InnBackdrop: View {
-    enum Kind: String { case room = "bg_room", counter = "bg_shop", board = "bg_board" }
+    enum Kind: String { case room = "bg_room", counter = "bg_shop", board = "bg_board", attic = "bg_attic" }
     var kind: Kind = .counter
     var body: some View {
         Color(hex: 0x120A12)
             .overlay {
                 if let art = PixelArt.cgImage(kind.rawValue) { Image(decorative: art, scale: 1).interpolation(.none).resizable().scaledToFill() }
             }
+            .overlay { Color(hex: 0x120A12).opacity(kind == .board ? 0.62 : 0.5) }
             .clipped().ignoresSafeArea().accessibilityHidden(true)
     }
 }
@@ -243,13 +244,13 @@ struct InnRecruitScreen: View {
         }
     }
 
-    /// 1 → 2 and 2 → 3 switch something on; a first member only starts the group.
+    /// From the second member on each one switches something on; a first member only starts the group.
     private func synergyChip(_ t: InnTheme, _ from: Int, _ to: Int) -> some View {
         let icon = "synergy_\(t.rawValue)_\(to >= 3 ? 3 : (to == 2 ? 2 : 0))"
         if to > from {
-            return ChangeChip(tone: to >= 2 ? .good : .plain, title: "\(t.name) \(to)명", detail: to >= 3 ? t.shortThree : (to == 2 ? t.shortTwo : "1명 더 모이면 켜짐"), icon: icon)
+            return ChangeChip(tone: to >= 2 ? .good : .plain, title: "\(t.name) \(to)명", detail: to >= 2 ? t.short(to) : "1명 더 모이면 켜짐", icon: icon)
         }
-        return ChangeChip(tone: from >= 2 ? .bad : .plain, title: "\(t.name) \(from) → \(to)명", detail: from >= 3 ? t.shortThree : (from == 2 ? t.shortTwo : ""), icon: icon)
+        return ChangeChip(tone: from >= 2 ? .bad : .plain, title: "\(t.name) \(from) → \(to)명", detail: from >= 2 ? t.short(from) : "", icon: icon)
     }
 
     /// What a 배웅 or a plain change does besides the synergies.
@@ -382,7 +383,7 @@ struct InnLineupScreen: View {
         }
     }
 
-    // 시너지와 인연을 한 줄 효과와 함께 항상 보여 준다. 시너지를 누르면 2명·3명 효과 전체가 뜨고, 다시 누르면 닫힌다.
+    // 시너지와 인연을 한 줄 효과와 함께 항상 보여 준다. 시너지를 누르면 2명부터 5명까지 효과 전체가 뜨고, 다시 누르면 닫힌다.
     @State private var pressed: InnTheme?
     @State private var showOwned = false
     @State private var showGuests = false
@@ -418,25 +419,28 @@ struct InnLineupScreen: View {
         }
     }
 
-    /// Lumière's two synergies for the night. A tap on another one replaces the older choice at once.
+    /// Lumière's two synergies for the coming night. A tap on the button turns one of them at random, once a night.
     private var keeperPicker: some View {
         let front = draft.firstIndex { $0.id == "innkeeper" }.map { $0 < 2 } ?? true, on = SkillBook.themes("innkeeper", front: front)
         return VStack(alignment: .leading, spacing: 5) {
-            heading("루미에의 시너지", "2개 고르기")
+            heading("루미에의 시너지", journey.keeperNote)
             HStack(spacing: 4) {
                 ForEach(InnTheme.allCases, id: \.self) { t in
                     let lit = on.contains(t)
-                    Button { InnSound.play("tap", volume: 0.6); journey.pickKeeper(t, front: front) } label: {
-                        VStack(spacing: 1) {
-                            PixelIcon(name: "synergy_\(t.rawValue)_\(lit ? 2 : 0)", size: 22)
-                            Text(t.name).font(InnFont.ui(11, bold: lit)).foregroundColor(lit ? InfoInk.gold : InfoInk.dim).lineLimit(1).minimumScaleFactor(0.8)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(NotchRect().fill(Color(hex: lit ? 0x5A3B22 : 0x241822)))
-                        .overlay(NotchRect().stroke(lit ? InfoInk.gold : Color(hex: 0x684D43), lineWidth: 1))
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel(t.name).accessibilityAddTraits(lit ? [.isButton, .isSelected] : .isButton)
+                    VStack(spacing: 1) {
+                        PixelIcon(name: "synergy_\(t.rawValue)_\(lit ? 2 : 0)", size: 22)
+                        Text(t.name).font(InnFont.ui(11, bold: lit)).foregroundColor(lit ? InfoInk.gold : InfoInk.dim).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(NotchRect().fill(Color(hex: lit ? 0x5A3B22 : 0x241822)))
+                    .overlay(NotchRect().stroke(lit ? InfoInk.gold : Color(hex: 0x684D43).opacity(0.5), lineWidth: 1))
+                    .accessibilityElement(children: .ignore).accessibilityLabel(t.name + (lit ? ", 루미에가 맡음" : ""))
                 }
+            }
+            if journey.canTurnKeeper {
+                Button { InnSound.play("card", volume: 0.6); withAnimation(.easeOut(duration: 0.2)) { journey.turnKeeper() } } label: {
+                    Text("하나를 무작위로 바꾸기").font(InnFont.ui(12, bold: true)).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle().inset(by: -6))
+                }.buttonStyle(SkinButtonStyle()).accessibilityHint("밤마다 한 번. 어떤 시너지가 될지는 고를 수 없습니다.")
             }
             Rectangle().fill(Color(hex: 0x684D43)).frame(height: 1)
         }
@@ -711,12 +715,12 @@ struct InnPrepareScreen: View {
                                 onTap: { InnSound.play("card", volume: 0.6); journey.toggleStart(id) }, onDetail: { detailId = id })
     }
 
-    /// Synergies of the party chosen so far. Lumière counts for 방벽 and 온기 until the player picks two others in the lineup.
+    /// Synergies of the party chosen so far. Lumière's two are dealt at random when the journey starts.
     private var synergyInfo: some View {
         let list = JourneyState.synergyProgress(for: journey.ids)
         return HStack(spacing: 10) {
             ForEach(list) { SynergyLine(syn: $0) }
-            if list.count < 3 { Text(glued("같은 시너지가 2명이면 켜지고 3명이면 강해집니다.")).font(InnFont.ui(12)).foregroundColor(InfoInk.dim).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading) }
+            if list.count < 3 { Text(glued("같은 시너지는 2명부터 켜지고 5명까지 강해집니다.")).font(InnFont.ui(12)).foregroundColor(InfoInk.dim).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading) }
         }
         .padding(.horizontal, 12).frame(maxWidth: .infinity, maxHeight: .infinity).modifier(OfferFrame())
     }
@@ -834,7 +838,7 @@ struct InnCandidateDetail: View {
                 }.frame(width: 104)
                 VStack(alignment: .leading, spacing: 8) {
                     SkillBox(id: id, front: true)
-                    if let t = SkillBook.theme(id, front: true) { SynergyBox(theme: t, have: min(3, SkillBook.themeCounts(party + [id])[t] ?? 1)) }
+                    if let t = SkillBook.theme(id, front: true) { SynergyBox(theme: t, have: min(5, SkillBook.themeCounts(party + [id])[t] ?? 1)) }
                 }.frame(maxWidth: .infinity)
                 WishSteps(member: PartyMember(id: id, hpFrac: 1, since: since), progress: false).frame(maxWidth: .infinity)
             }

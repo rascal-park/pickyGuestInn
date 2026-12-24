@@ -12,6 +12,15 @@ enum SynTune {
     static let shard: CGFloat = 10                                        // 방벽 3
     static let startMana: CGFloat = 35, castMana: CGFloat = 8             // 발걸음 2, 3
     static let heal: CGFloat = 1.3, healWave: CGFloat = 0.08, healWave3: CGFloat = 0.11      // 온기 2, 2, 3
+    // four and five of one synergy (tools/balance/design.json has the same numbers)
+    static let emberSkill4: CGFloat = 2.5, leap: TimeInterval = 4
+    static let wall4: CGFloat = 0.12, again: TimeInterval = 3
+    static let warm4: CGFloat = 0.3
+    static let fiveAtk: CGFloat = 1.5, fiveGuard: CGFloat = 0.6, bossHalf: CGFloat = 0.5       // any five: everybody hits harder and takes less; bosses feel half of the big scenes
+    static let blaze5: CGFloat = 120, blazeEvery = 3
+    static let ward5: CGFloat = 0.15, wardHit5: CGFloat = 60, wardEvery: TimeInterval = 8
+    static let stop5: TimeInterval = 2, stopHit5: CGFloat = 60, stopEvery: TimeInterval = 10
+    static let hearth5: CGFloat = 0.15, hearthHit5: CGFloat = 60, hearthEvery: TimeInterval = 8
     static func pct(_ v: CGFloat) -> Int { Int((v * 100).rounded()) }
 }
 
@@ -44,6 +53,31 @@ enum InnTheme: String, CaseIterable {
         case .warm: return "파도 회복 \(SynTune.pct(SynTune.healWave))% → \(SynTune.pct(SynTune.healWave3))%. 넘친 회복은 방벽이 됩니다."
         }
     }
+    /// Extra effect at four members.
+    var textFour: String {
+        switch self {
+        case .ember: return "불씨 스킬 피해 +\(SynTune.pct(SynTune.emberSkill4 - 1))%. 붙은 불이 옆 적에게 옮겨붙습니다."
+        case .wall: return "방벽이 깨지면 \(Int(SynTune.again))초 뒤 \(SynTune.pct(SynTune.wall4))%로 되살아납니다 (파도마다 한 번)."
+        case .step: return "파도가 시작될 때마다 전원 마나를 가득 채웁니다."
+        case .warm: return "파도마다 한 번, 쓰러질 동료가 체력 \(SynTune.pct(SynTune.warm4))%로 버팁니다."
+        }
+    }
+    /// The great scene at five members.
+    var fiveName: String {
+        switch self { case .ember: return "여관 대화재"; case .wall: return "무너지지 않는 여관"; case .step: return "멈춘 밤"; case .warm: return "꺼지지 않는 난로" }
+    }
+    var textFive: String {
+        let own: String
+        switch self {
+        case .ember: own = "스킬 \(SynTune.blazeEvery)번마다 불길이 적 전체를 덮칩니다."
+        case .wall: own = "\(Int(SynTune.wardEvery))초마다 전원 방벽 \(SynTune.pct(SynTune.ward5))%, 막은 피해를 적 전체에게 돌려줍니다."
+        case .step: own = "\(Int(SynTune.stopEvery))초마다 적이 \(Int(SynTune.stop5))초 멈추고 전원 마나가 가득 찹니다."
+        case .warm: own = "\(Int(SynTune.hearthEvery))초마다 전원 회복, 적은 불에 뎁니다. 전투마다 한 번 전원 완전 회복."
+        }
+        return "\(fiveName)! 전원 피해 +\(SynTune.pct(SynTune.fiveAtk - 1))%, 받는 피해 -\(SynTune.pct(1 - SynTune.fiveGuard))%. " + own
+    }
+    /// What the n-th member adds.
+    func step(_ n: Int) -> String { n <= 2 ? textTwo : n == 3 ? textThree : n == 4 ? textFour : textFive }
     /// The same in a few words, for the lines that are always visible.
     var shortTwo: String {
         switch self {
@@ -61,7 +95,16 @@ enum InnTheme: String, CaseIterable {
         case .warm: return "넘친 회복은 방벽으로"
         }
     }
-    func text(count: Int) -> String { count >= 3 ? textTwo + " " + textThree : textTwo }
+    var shortFour: String {
+        switch self {
+        case .ember: return "불이 옮겨붙음"
+        case .wall: return "깨진 방벽이 되살아남"
+        case .step: return "파도마다 마나 가득"
+        case .warm: return "쓰러질 동료가 버팀"
+        }
+    }
+    func short(_ n: Int) -> String { n <= 2 ? shortTwo : n == 3 ? shortThree : n == 4 ? shortFour : fiveName }
+    func text(count: Int) -> String { (2...min(5, max(2, count))).map(step).joined(separator: " ") }
 }
 
 /// 배웅 (docs/39 §4): a guest whose 소원 came true may leave for good. The gift stays with the party for the rest of the journey.
@@ -130,8 +173,8 @@ enum SkillBook {
         "courier": .step, "rabbit": .step, "clockmaker": .step, "bard": .step,
         "cook": .warm, "bathkeeper": .warm, "guide": .warm, "ferryman": .warm,
     ]
-    /// Lumière is the bridge between the groups: she counts for two of the four. The player picks them in the lineup, free, every night.
-    /// Written by `JourneyState.keeperPick` only. nil = nothing picked yet: 방벽 and 온기 in front, 불씨 and 발걸음 in the back.
+    /// Lumière is the bridge between the groups: she counts for two of the four, dealt at random; once a night the player may turn one of them at random.
+    /// Written by `JourneyState.keeperPick` only. nil = no journey yet: 방벽 and 온기 in front, 불씨 and 발걸음 in the back.
     static var keeperPick: [InnTheme]?
     static func keeperDefault(front: Bool) -> [InnTheme] { front ? [.wall, .warm] : [.ember, .step] }
     static func themes(_ id: String, front: Bool) -> [InnTheme] {
@@ -216,7 +259,7 @@ enum SkillBook {
     /// Guests who join late need less. `since` = first night they fight in.
     static func hopeGoal(_ id: String, since: Int) -> CGFloat {
         guard let w = wishes[id] else { return 0 }
-        return max(1, (w.goal * (since > 8 ? 0.4 : (since > 4 ? 0.6 : 1))).rounded())
+        return max(1, (w.goal * (since > 10 ? 0.4 : (since > 5 ? 0.6 : 1))).rounded())
     }
     static func hopeText(_ id: String, since: Int) -> String {
         (wishes[id]?.hope ?? "").replacingOccurrences(of: "#", with: "\(Int(hopeGoal(id, since: since)))")
@@ -244,7 +287,7 @@ enum SkillBook {
 
     /// Guestbook line "같은 시너지": the other guests of the same synergy.
     static func partnerLine(_ id: String) -> String {
-        if id == "innkeeper" { return "밤마다 네 시너지 중 두 개를 골라 맡아요" }
+        if id == "innkeeper" { return "네 시너지 중 두 개를 맡아요. 밤마다 한 번, 하나를 무작위로 바꿀 수 있어요" }
         guard let t = themeTable[id] else { return "" }
         let names = members(of: t).filter { $0 != id }.map { BattleScene.specs[$0]?.name ?? $0 }
         return t.name + " · " + names.joined(separator: ", ")

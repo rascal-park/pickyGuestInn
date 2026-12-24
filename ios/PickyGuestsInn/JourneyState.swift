@@ -1,9 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// One journey (run) = five nights. Pure rules, no UI: BattleScreen draws it, BattleScene fights it.
-/// Night 1 is fixed (slimes). Nights 2-4 offer doors (areas get harder), night 5 is the dawn door and the final boss.
-/// There are no new monsters yet, so every door reuses the slime family with different mixes and strength.
+/// One journey (run) = fifteen nights. Pure rules, no UI: BattleScreen draws it, BattleScene fights it.
+/// Night 1 is fixed (slimes). The others offer doors, zone by zone; night 15 is the dawn door and the final boss.
 
 struct Buffs: Equatable, Codable {
     var attack: CGFloat = 1       // ally damage multiplier
@@ -26,7 +25,7 @@ struct Encounter {
 }
 
 enum DoorKind: String, CaseIterable, Codable {
-    case graveyard, antNest, wolfDen, mushroom, plains, mountain, dock, clocktower, abyss, dawn, rest, guardian, mystery     // areas: the name hints at the monsters inside
+    case graveyard, antNest, wolfDen, mushroom, plains, mountain, dock, clocktower, abyss, frost, theater, library, rooms, dawn, rest, guardian, mystery     // areas: the name hints at the monsters inside
 }
 
 struct JourneyDoor: Identifiable, Codable {
@@ -108,10 +107,10 @@ enum RewardKind: String, CaseIterable, Codable {
 final class JourneyState: ObservableObject {
     enum Step: String, Codable { case prepare, fight, reward, maintenance, doors, event, ended }
 
-    static let totalNights = 12            // 3 zones x 4 nights. Room boss on nights 4, 8, 11 (last picked room), night 12 = dawn door final boss.
-    static func zone(of night: Int) -> Int { (night - 1) / 4 + 1 }
-    /// Room boss nights: the last night of zones 1 and 2 (4, 8) and night 11 in zone 3, because night 12 is the dawn door (final boss).
-    static let roomBossNights: Set<Int> = [4, 8, 11]
+    static let totalNights = 15, zoneNights = 5            // 3 zones x 5 nights. Room boss on nights 5, 10, 14 (last picked room), night 15 = dawn door final boss.
+    static func zone(of night: Int) -> Int { min(3, (night - 1) / zoneNights + 1) }
+    /// Room boss nights: the last night of zones 1 and 2 (5, 10) and night 14 in zone 3, because night 15 is the dawn door (final boss).
+    static let roomBossNights: Set<Int> = [5, 10, 14]
     static func isBossNight(_ night: Int) -> Bool { roomBossNights.contains(night) || night == totalNights }
     static let zoneNames = ["", "첫 번째 구역", "두 번째 구역", "세 번째 구역"]
     static let guestPool = ["witch", "hunter", "tailor", "clockmaker", "bard", "cook", "swordsman", "librarian", "potter",
@@ -128,11 +127,12 @@ final class JourneyState: ObservableObject {
     var lastKiller: String?, lastSpeaker: String?
     private(set) var revenge = false
     @Published var step = Step.prepare { didSet { autosave() } }
-    @Published var night = 1                       // 1...12
+    @Published var night = 1                       // 1...15
     @Published var party: [PartyMember] = []       // order: first two = front row, rest = back row
     @Published var buffs = Buffs()
-    /// The two synergies Lumière counts for (docs/39 §3-1), the older choice first. nil until the player picks.
+    /// The two synergies Lumière counts for: two at random on the first night, one can turn at random between the nights (`turnKeeper`).
     @Published private(set) var keeperPick: [InnTheme]? { didSet { SkillBook.keeperPick = keeperPick; autosave() } }
+    @Published private(set) var keeperTurn: [InnTheme] = []      // [before, after] of the last turn, shown until the next one
     @Published var door: JourneyDoor?              // door taken for the current night (nil on night 1)
     @Published var doors: [JourneyDoor] = []
     @Published var rewards: [RewardKind] = []      // legacy (old saves); the night-end choices live in rewardOptions
@@ -161,6 +161,7 @@ final class JourneyState: ObservableObject {
     @Published var stock: [String] = []            // this shop's goods: card/relic ids ("heal" = 40% heal item)
     private var noShopStreak = 0                   // maintenances in a row without a shop (2 in a row -> next is certain)
     @Published var lanternGain = 0                 // 등불 earned by this journey (end screen)
+    private(set) var lanternNote = ""              // what they were for
     @Published var newWishes: [String] = []        // guests whose wish came true tonight (shown on the reward screen)
     @Published var newHopes: [String] = []         // guests whose 작은 소망 came true tonight (shown on the reward screen)
     @Published var level = 0                       // docs/15 #4: longer night level of this journey
@@ -179,8 +180,8 @@ final class JourneyState: ObservableObject {
     }
 
     func reset() {
-        step = .prepare; night = 1; buffs = Buffs(); keeperPick = nil; door = nil; doors = []; rewards = []; rewardOptions = []; rerolled = false; rerollsUsed = 0; appliedTx = []; visitors = []
-        lanternGain = 0; picking = nil; joining = nil; refused = []; cleared = false; endKind = .defeated; endNight = 1; log = []; visited = []; newWishes = []; newHopes = []; fulfilled = []
+        step = .prepare; night = 1; buffs = Buffs(); keeperPick = Array(InnTheme.allCases.shuffled().prefix(2)); keeperTurn = []; door = nil; doors = []; rewards = []; rewardOptions = []; rerolled = false; rerollsUsed = 0; appliedTx = []; visitors = []
+        lanternGain = 0; lanternNote = ""; picking = nil; joining = nil; refused = []; cleared = false; endKind = .defeated; endNight = 1; log = []; visited = []; newWishes = []; newHopes = []; fulfilled = []
         gold = 0; statDelta = ""; shopOpen = false; lastGain = 0; noShopStreak = 0; relics = []; ruleCards = []; gifts = []; stock = []; shelfOrder = []; eventId = nil; eventResult = nil
         // Start: the innkeeper alone. Four first guests wait at the door, two of them from the same synergy group (docs/39 §4); the player takes 2.
         party = [PartyMember(id: "innkeeper", hpFrac: 1)]
@@ -252,7 +253,7 @@ final class JourneyState: ObservableObject {
         var id: String { name }
         var icon: String { "synergy_\(theme.rawValue)_\(have >= 3 ? 3 : (have == 2 ? 2 : 0))" }
         var lit: Bool { have >= 2 }
-        var label: String { "\(name) \(min(have, need))/\(need)" }      // a fourth member adds nothing: 3/3, not 4/3
+        var label: String { "\(name) \(min(have, need))/\(need)" }
     }
 
     /// Groups with at least one member in the party, the strongest first.
@@ -263,30 +264,45 @@ final class JourneyState: ObservableObject {
             let next: String
             switch n {
             case 1: next = "1명 더 모이면: " + t.textTwo
-            case 2: next = t.textTwo + " 1명 더 모이면: " + t.textThree
+            case 2...4: next = t.text(count: n) + " 1명 더 모이면: " + t.step(n + 1)
             default: next = t.text(count: n)
             }
-            return SynProgress(theme: t, name: t.name, text: next, have: n, need: n >= 2 ? 3 : 2)
+            return SynProgress(theme: t, name: t.name, text: next, have: n, need: min(5, max(2, n + 1)))
         }
         return all.sorted { $0.have > $1.have }
     }
 
-    /// Synergy members before and after `id` joins, or takes the place of the member at `leaving`. Only the groups that change; 3 is the most that counts.
+    /// Synergy members before and after `id` joins, or takes the place of the member at `leaving`. Only the groups that change; 5 is the most that counts.
     func synergyChanges(_ id: String, leaving: Int? = nil) -> [(theme: InnTheme, from: Int, to: Int)] {
         var next = ids
         if let leaving { next[leaving] = id } else { next.append(id) }
         let before = SkillBook.themeCounts(ids, cards: ruleCards), after = SkillBook.themeCounts(next, cards: ruleCards)
         return InnTheme.allCases.compactMap { t in
-            let a = min(3, before[t] ?? 0), b = min(3, after[t] ?? 0)
+            let a = min(5, before[t] ?? 0), b = min(5, after[t] ?? 0)
             return a == b ? nil : (theme: t, from: a, to: b)
         }
     }
 
-    /// A tap on one of the four: it takes the place of the older of the two. Always two different ones.
-    func pickKeeper(_ t: InnTheme, front: Bool) {
-        let now = keeperPick ?? SkillBook.keeperDefault(front: front)
-        if !now.contains(t) { keeperPick = [now[1], t] }
+    /// Five of one synergy: that one of Lumière's is safe, only her other one can turn.
+    var keeperHeld: InnTheme? { let c = SkillBook.themeCounts(ids, cards: ruleCards); return keeperPick?.first { (c[$0] ?? 0) >= 5 } }
+    /// Once between two nights, only if the player asks for it: one of her two, at random, turns into one of the two she does not have.
+    var canTurnKeeper: Bool { step == .maintenance && keeperPick != nil && !appliedTx.contains("keeper.n\(night)") }
+    func turnKeeper() {
+        guard canTurnKeeper, let now = keeperPick, let out = now.filter({ $0 != keeperHeld }).randomElement(), let next = InnTheme.allCases.filter({ !now.contains($0) }).randomElement() else { return }
+        appliedTx.insert("keeper.n\(night)")
+        keeperTurn = [out, next]
+        keeperPick = now.map { $0 == out ? next : $0 }
+        log.append("루미에의 시너지가 \(out.name)에서 \(josa(next.name, "으로", "로")) 바뀌었다")
     }
+    /// Beside the heading of her synergies: what a tap did, or what it would do.
+    var keeperNote: String {
+        if step != .maintenance { return "다음 밤부터 바꿀 수 있어요" }
+        if !canTurnKeeper { return keeperTurn.count == 2 ? "\(keeperTurn[0].name) → \(keeperTurn[1].name)" : "다음 밤에 또 가능" }
+        if let h = keeperHeld { return "\(josa(h.name, "은", "는")) 안 바뀜" }
+        return "안 바꾸면 그대로"
+    }
+    /// For the tests and the test menu.
+    func setKeeper(_ two: [InnTheme]) { keeperPick = two; keeperTurn = [] }
 
     // MARK: row order
     /// docs/23: the innkeeper's role follows her place. Front row = key (tank), back row = lantern (dealer).
@@ -302,16 +318,24 @@ final class JourneyState: ObservableObject {
     }
 
     // MARK: encounters
-    /// docs/14_BALANCE.md. Foes: HP +9.5% and ATK +3% per night (night 12: HP x2.05, ATK x1.33). Boss nights +5% HP more,
+    /// docs/14_BALANCE.md. Foes: HP +11% and ATK +3% per night, times `nightK`: a clear step up on nights 6 and 11, gentle inside a zone. Boss nights +5% HP more,
     /// and the boss unit has its own multipliers (`bossBoost`). Player rewards are additive (see `pick`/`buy`), so a pure-attack
-    /// build tops out near x3.2 instead of x8. Numbers come from tools/balance/sim.py; confirm by playing.
+    /// build tops out near x3.2 instead of x8. Numbers come from tools/balance/journey.js, which has the same tables; confirm by playing.
+    private static let nightK: [CGFloat] = [1, 1.33, 1.39, 1.41, 1.43, 1.41, 1.55, 1.57, 1.59, 1.61, 1.57, 1.72, 1.74, 1.76, 1.64, 1.57]
+    /// [HP, attack] that make the rooms of one zone about as hard, and the bosses that can stand on one night as well.
+    private static let roomScale: [DoorKind: (hp: CGFloat, atk: CGFloat)] = [
+        .graveyard: (0.92, 0.88), .antNest: (1.15, 1.1), .wolfDen: (1.06, 1.05), .theater: (0.97, 0.97), .mountain: (0.9, 0.92),
+        .clocktower: (1.1, 1.08), .library: (1.12, 1.12), .frost: (1.02, 1.02), .abyss: (0.9, 0.88)]
+    private static let guardScale: [DoorKind: (hp: CGFloat, atk: CGFloat)] = [
+        .graveyard: (0.8, 0.75), .antNest: (0.96, 0.93), .rooms: (0.96, 0.95), .plains: (0.95, 0.92), .theater: (0.97, 0.97), .wolfDen: (1.15, 1.15),
+        .abyss: (0.92, 0.9), .library: (1.12, 1.12), .clocktower: (1.05, 1.15), .mountain: (0.92, 0.9), .frost: (1.08, 1.08)]
     private static func scale(_ n: Int) -> (hp: CGFloat, atk: CGFloat) {
-        let k = 1.33 + 0.012 * CGFloat(n - 1)      // docs/14: with real cards the party outgrew the late nights and fell on nights 2-4 (tools/balance/journey.js cards)
+        let k = nightK[min(max(1, n), nightK.count - 1)]
         let hp = 1 + 0.11 * CGFloat(n - 1) + (isBossNight(n) ? 0.05 : 0)
         return (hp * k, (1 + 0.03 * CGFloat(n - 1)) * k.squareRoot())
     }
     private static func bossBoost(_ n: Int) -> (hp: CGFloat, atk: CGFloat) {
-        switch n { case 8: return (1.15, 1.05); case 11: return (1.4, 1.1); case 12: return (1.9, 1.3); default: return (1, 1) }
+        switch n { case 10: return (1.15, 1.05); case 14: return (1.4, 1.1); case 15: return (1.9, 1.3); default: return (1, 1) }
     }
     static let hasteFloor: CGFloat = 0.5    // attack interval never goes below 50% of normal
 
@@ -319,19 +343,19 @@ final class JourneyState: ObservableObject {
     static func encounter(night: Int, door: JourneyDoor?, level: Int) -> Encounter {
         var e = encounter(night: night, door: door)
         if level >= 1, night >= 3, !isBossNight(night) { e.strong = level >= 5 ? 2 : 1 }
-        if night >= 2 {      // every foe a little tougher: half of it until night 4, all of it from night 5
-            let t = NightLevel.tough[min(max(0, level), NightLevel.tough.count - 1)], k = night < 5 ? (1 + t) / 2 : t
+        if night >= 2 {      // every foe a little tougher: half of it until night 5, all of it from night 6
+            let t = NightLevel.tough[min(max(0, level), NightLevel.tough.count - 1)], k = night < 6 ? (1 + t) / 2 : t
             e.foeHp *= k; e.foeAtk *= k.squareRoot()
         }
         if level >= 3 { e.bossHp *= NightLevel.bossHp; e.bossAtk *= NightLevel.bossAtk }
-        if level >= 4, night >= 5, let more = e.waves.first?.first { e.waves[0].append(more) }
+        if level >= 4, night >= 6, let more = e.waves.first?.first { e.waves[0].append(more) }
         return e
     }
     static func encounter(night: Int, door: JourneyDoor?) -> Encounter {
         if night == 1 {
             return Encounter(title: "첫 번째 밤",
                              waves: [["slime", "slime", "slime"],
-                                     ["slime", "slime_mage", "slime_mage"],
+                                     ["slime", "slime_honey", "slime_mage"],
                                      ["slime_king"]],
                              foeHp: 0.96, foeAtk: 0.82, intro: "웅덩이들이 일제히 눈을 떴다", area: "first")
         }
@@ -341,46 +365,60 @@ final class JourneyState: ObservableObject {
         var intro = "문이 등 뒤에서 닫혔다"
         switch kind {
         case .graveyard:
-            waves = [["skeleton", "skeleton", "ghost"], ["skeleton", "zombie", "zombie", "ghost"]]
+            waves = [["skeleton", "skeleton", "ghost"], ["skeleton", "coffin_keeper", "zombie", "ghost"]]
             intro = "묘비가 하나씩 기울기 시작한다"
         case .antNest:
-            waves = [["ant", "ant", "ant", "ant_winged"], ["ant", "ant", "ant_soldier", "ant_winged"]]
+            waves = [["ant", "ant", "ant", "ant_winged"], ["ant", "ant_honey", "ant_soldier", "ant_winged"]]
             intro = "벽인 줄 알았던 것이 줄지어 움직인다"; hp = 0.9
         case .wolfDen:
-            waves = [["wolf", "wolf_pup", "bat"], ["wolf", "wolf", "wolf_pup", "bat"]]
+            waves = [["wolf", "wolf_pup", "bat"], ["wolf", "boar", "wolf_pup", "bat"]]
             intro = "어둠 속에서 눈이 둘, 넷, 여섯"
         case .mushroom:
-            waves = [["mushroom", "mushroom_toxic", "mushroom_vine"], ["mushroom", "mushroom_toxic", "mushroom_vine", "mushroom_vine"]]
+            waves = [["mushroom", "mushroom_toxic", "mushroom_vine"], ["mushroom", "mushroom_toxic", "mushroom_vine", "mushroom_shaman"]]
             intro = "포자가 눈처럼 내린다. 숨을 참아라"
         case .plains:
-            waves = [["orc", "orc_warrior", "orc_shaman"], ["orc", "orc_warrior", "orc_warrior", "orc_shaman"]]
+            waves = [["orc", "orc_warrior", "orc_shaman"], ["orc", "orc_warrior", "orc_drummer", "orc_shaman"]]
             intro = "북소리가 멎었다. 도착했다는 뜻이다"
         case .mountain:
-            waves = [["dragon_red", "dragon_red", "dragon_blue"], ["dragon_red", "dragon_black", "dragon_blue", "dragon_blue"]]
+            waves = [["dragon_red", "dragon_red", "dragon_blue"], ["dragon_red", "dragon_black", "dragon_blue", "egg_keeper"]]
             intro = "바위가 숨을 쉬었다"
         case .dock:
-            waves = [["nol", "nol_soldier", "nol_archer"], ["nol", "nol_soldier", "nol_soldier", "nol_archer"]]
+            waves = [["nol", "nol_soldier", "nol_archer"], ["nol", "nol_soldier", "rope_crab", "nol_archer"]]
             intro = "젖은 밧줄이 아래에서 당겨진다"
         case .clocktower:
-            waves = [["gear", "gear_soldier", "gear_knight"], ["gear", "gear_soldier", "gear_soldier", "gear_knight"]]
+            waves = [["gear", "gear_soldier", "gear_knight"], ["gear", "gear_soldier", "cuckoo", "gear_knight"]]
             intro = "멎었던 초침이 한 칸 움직였다"
         case .abyss:
-            waves = [["shade", "tentacle", "eyeball"], ["shade", "shade", "tentacle", "eyeball"]]
+            waves = [["shade", "tentacle", "eyeball"], ["shade", "name_eater", "tentacle", "eyeball"]]
             intro = "던진 돌이 되돌아왔다"
+        case .frost:
+            waves = [["snowball", "frost_fox", "icicle_hunter"], ["snowball", "ice_porter", "frost_fox", "icicle_hunter"]]
+            intro = "눈보라가 멎자 발자국이 셋 늘어 있었다"
+        case .theater:
+            waves = [["puppet", "mask_dancer", "candle_tech"], ["puppet", "jack_box", "mask_dancer", "candle_tech"]]
+            intro = "막이 올랐다. 객석이 아니라 무대 위였다"
+        case .library:
+            waves = [["bookworm", "biting_book", "ink_ghost"], ["bookworm", "paper_knight", "biting_book", "ink_ghost"]]
+            intro = "책장에서 책 한 권이 스스로 걸어 나왔다"
+        case .rooms:
+            waves = [["walking_bag", "quilt_ghost", "lamp_servant"], ["walking_bag", "chair_guard", "quilt_ghost", "lamp_servant"]]
+            intro = "빈방의 문이 차례로 열렸다"
         case .dawn:
-            waves = [["gear_soldier", "shade", "nol_archer", "eyeball"], ["wolf", "skeleton", "mushroom_vine", "shade"]]
+            waves = [["key_soldier", "lock_guard", "door_plate", "dead_lantern"], ["wolf", "skeleton", "mushroom_vine", "shade"]]
             intro = "지나온 밤들이 문 앞을 막아선다"
         case .rest, .guardian, .mystery:
             waves = []
         }
-        let sc = scale(night)
-        hp *= sc.hp; atk *= sc.atk
-        if isBossNight(night) { waves.append([AreaData.bossId(for: kind)]) }   // room boss (docs/11): last picked room; night 12 = dawn guardian
+        let own = hp, sc = scale(night)      // the boss does not share what the room's own monsters have less or more
+        let rs = roomScale[kind] ?? (1, 1)
+        hp *= sc.hp * rs.hp; atk *= sc.atk * rs.atk
+        if isBossNight(night) { waves.append([AreaData.bossId(for: kind)]) }   // room boss (docs/11): last picked room; night 15 = dawn guardian
         let title = night == totalNights ? "마지막 밤 · " + (door?.name ?? "") : (door?.name ?? "")
         let eliteId = isBossNight(night) || night == totalNights ? nil : door?.elite
         let bb = bossBoost(night)
+        let gs: (hp: CGFloat, atk: CGFloat) = isBossNight(night) ? guardScale[kind] ?? (1, 1) : (1, 1)
         return Encounter(title: title, waves: waves, foeHp: hp, foeAtk: atk, intro: intro,
-                         area: AreaData.id(for: kind), boss: isBossNight(night) || night == totalNights, bossHp: bb.hp, bossAtk: bb.atk, elite: eliteId)
+                         area: AreaData.id(for: kind), boss: isBossNight(night) || night == totalNights, bossHp: bb.hp * gs.hp / rs.hp / own, bossAtk: bb.atk * gs.atk / rs.atk, elite: eliteId)
     }
 
     // MARK: flow
@@ -433,11 +471,11 @@ final class JourneyState: ObservableObject {
 
     private func recordMeta(won: Int) {
         var m = MetaProgress.load()
-        lanternGain = m.record(nightsWon: won, wishes: fulfilled.count, cleared: cleared, joined: Array(joinedIds), level: level)
+        lanternGain = m.record(nightsWon: won, wishes: fulfilled.count, cleared: cleared, joined: Array(joinedIds), level: level); lanternNote = m.lastNote
         if !sandbox { m.save() }
     }
 
-    /// docs/12: win 8 + night x 2, wish +10 each, zone boss +40 (night 12 ends the journey before this is shown).
+    /// docs/12: win 8 + night x 2, wish +10 each, zone boss +40 (night 15 ends the journey before this is shown).
     static func goldGain(night: Int, wishes: Int) -> Int { 8 + night * 2 + wishes * 10 + (isBossNight(night) ? 40 : 0) }
     /// docs/12: boss night -> certain, otherwise 30%, certain after 2 maintenances without a shop.
     static func shopChance(afterNight n: Int, streak: Int) -> Double { n == 1 ? 0 : (isBossNight(n) || streak >= 2 ? 1 : 0.3) }   // night 1: the first guest always comes
@@ -452,8 +490,10 @@ final class JourneyState: ObservableObject {
     /// Cards that may be offered right now (docs/18 section 4): guest/synergy condition met, rule cards not owned twice, at most two epics.
     private var offerableCards: [ShopCard] {
         let names = Set(Self.synergies(for: ids, cards: ruleCards).map { $0.name })
-        return ShopData.allCards.filter { ShopData.offerable($0, guests: ids, synergyNames: names, owned: ruleCards + relics) && !($0.rule == "x_tight" && party.count > 3) && !($0.rule == "e_chair" && party.count >= partyCap) }
+        return ShopData.allCards.filter { ShopData.offerable($0, guests: ids, synergyNames: names, owned: ruleCards + relics) && !($0.rule == "x_tight" && party.count > 3) && !($0.rule == "e_chair" && party.count >= partyCap) && !($0.rule == "x_lone" && crowded) }
     }
+    /// Four or five of one synergy: 외톨이 would put it out.
+    private var crowded: Bool { SkillBook.themeCounts(ids, cards: ruleCards).values.contains { $0 >= 4 } }
     private var offerableRelics: [ShopRelic] { ShopData.allRelics.filter { ShopData.offerable($0, owned: relics) } }
     /// docs/39 §3. One plain stat card is always there; the other places are a card by grade (65%), a relic (25%) or a cursed card (10%, night 3 on).
     /// Nights 4, 8 and 11 promise at least one 희귀 or better.
@@ -508,7 +548,7 @@ final class JourneyState: ObservableObject {
     }
     /// One relic: first the grade, then the relic. An empty grade falls to the one below, then to whatever is left.
     private func drawRelic(but taken: [String] = []) -> String? {
-        let pool = offerableRelics.filter { !taken.contains($0.id) && (night >= 4 || $0.grade < .epic) }
+        let pool = offerableRelics.filter { !taken.contains($0.id) && (night >= 5 || $0.grade < .epic) }
         var r = Int.random(in: 0..<100), grade = CardGrade.common
         for (g, share) in zip(CardGrade.allCases, ShopData.relicOdds(night: night)) { grade = g; r -= share; if r < 0 { break } }
         while true {
@@ -569,8 +609,8 @@ final class JourneyState: ObservableObject {
         log.append("보상을 넘기고 \(skipGold)골드를 챙겼다")
         nextPick()
     }
-    /// 난이도 4: two more cards after nights 4 and 8. What has been taken is counted from the saved ids, so a restart does not give one twice.
-    var picks: Int { (level >= 4 && (night == 4 || night == 8) ? 3 : 1) + (appliedTx.contains("keys.n\(night)") ? 1 : 0) }
+    /// 난이도 4: two more cards after nights 5 and 10. What has been taken is counted from the saved ids, so a restart does not give one twice.
+    var picks: Int { (level >= 4 && (night == 5 || night == 10) ? 3 : 1) + (appliedTx.contains("keys.n\(night)") ? 1 : 0) }
     /// 두 개의 열쇠: once in every zone the player may open one more reward.
     var canUseKeys: Bool { relics.contains("k_twokeys") && door?.kind != .rest && !appliedTx.contains("keys.z\(zone)") }
     func useKeys() {
@@ -711,8 +751,18 @@ final class JourneyState: ObservableObject {
         step = .doors
     }
 
-    func choose(_ d: JourneyDoor) {
+    /// One in four 수상한 문 leads into a monster room of this zone, with a reward of its own.
+    static let trapChance = 0.25
+    private func behindMystery(_ d: JourneyDoor) -> JourneyDoor {
+        let zone = Self.zone(of: night)
+        guard d.kind == .mystery, Double.random(in: 0..<1) < Self.trapChance,
+              let room = Self.doorTable.values.filter({ $0.isFight && $0.open && $0.kind != .dawn && $0.zones.contains(zone) }).randomElement(), let gift = RoomGift.allCases.randomElement() else { return d }
+        return Self.dealt(room, gift)
+    }
+
+    func choose(_ picked: JourneyDoor) {
         night += 1
+        let d = behindMystery(picked)
         door = d
         if d.isFight, d.kind != .rest { visited.append(d.bossOf ?? d.kind) }
         picking = nil
@@ -734,12 +784,10 @@ final class JourneyState: ObservableObject {
 
     // MARK: doors (areas). The name and hint only hint at the monster; they never name it.
     // To open a new area: add its monsters to BattleScene.variant, its waves to `encounter`, then set `open: true`.
-    /// Extra gold of the rooms that cost clearly more HP than the others of their zone (measured with tools/balance).
-    static func tip(_ kind: DoorKind, zone: Int) -> Int {
-        switch (kind, zone) { case (.graveyard, 1): return 15; case (.clocktower, 2): return 20; case (.mountain, _): return 25; case (.abyss, _): return 30; default: return 0 }
-    }
-    static func dealt(_ d: JourneyDoor, _ gift: RoomGift, zone: Int) -> JourneyDoor {
-        var d = d; let t = tip(d.kind, zone: zone)
+    /// Extra gold of the deepest rooms.
+    static func tip(_ kind: DoorKind) -> Int { switch kind { case .clocktower: return 20; case .mountain: return 25; case .abyss: return 30; default: return 0 } }
+    static func dealt(_ d: JourneyDoor, _ gift: RoomGift) -> JourneyDoor {
+        var d = d; let t = tip(d.kind)
         d.gift = gift; d.tip = t; d.reward = gift.text(tip: t)
         return d
     }
@@ -752,7 +800,7 @@ final class JourneyState: ObservableObject {
         .antNest: JourneyDoor(kind: .antNest, name: "개미굴", hint: "흙 냄새가 짙다. 땅 아래에서 작은 발소리가 끝없이 들린다.",
                               reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 1...1),
         .wolfDen: JourneyDoor(kind: .wolfDen, name: "늑대의 방", hint: "짐승 냄새와 낮은 울음소리. 바닥에 깊은 발톱 자국.",
-                              reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 1...2),
+                              reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 2...2),
         .mushroom: JourneyDoor(kind: .mushroom, name: "버섯 숲", hint: "달콤하고 눅눅한 냄새. 발밑에서 포자가 폴폴 피어오른다.",
                                reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 1...1),
         .plains: JourneyDoor(kind: .plains, name: "거친 평야", hint: "노을빛 흙먼지. 멀리서 북소리와 거친 발소리가 다가온다.",
@@ -760,22 +808,30 @@ final class JourneyState: ObservableObject {
         .mountain: JourneyDoor(kind: .mountain, name: "거친 산", hint: "붉은 바위벽에서 열기가 오른다. 하늘에서 큰 날갯짓 소리가 난다.",
                                reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 3...3),
         .dock: JourneyDoor(kind: .dock, name: "물 빠진 선착장", hint: "젖은 밧줄 소리. 말라붙은 바닥에 물 자국이 길게 이어진다.",
-                           reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 2...3),
+                           reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 3...3),
         .clocktower: JourneyDoor(kind: .clocktower, name: "시계탑", hint: "멎은 초침 소리가 어딘가에서 한 번 울린다.",
-                                 reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 2...3),
+                                 reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 3...3),
         .abyss: JourneyDoor(kind: .abyss, name: "심연 입구", hint: "발아래에서 차가운 바람이 분다. 바닥이 보이지 않는다.",
                             reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 3...3),
+        .frost: JourneyDoor(kind: .frost, name: "얼어붙은 고개", hint: "문고리에 서리가 앉았다. 눈 밟는 소리가 문 앞에서 멈춘다.",
+                            reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 3...3),
+        .theater: JourneyDoor(kind: .theater, name: "붉은 인형극장", hint: "막 뒤에서 박수 소리. 객석은 비어 있는데 인형이 고개를 든다.",
+                              reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 2...2),
+        .library: JourneyDoor(kind: .library, name: "잊힌 서고", hint: "마른 종이 냄새. 아무도 없는데 책장이 한 장 넘어간다.",
+                              reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 3...3),
+        .rooms: JourneyDoor(kind: .rooms, name: "빈 객실 복도", hint: "아무도 묵지 않는 방. 문 밑으로 누군가 지나간다.",
+                            reward: "", isFight: true, healBonus: 0, extraChoice: false, zones: 1...1),
         .dawn: JourneyDoor(kind: .dawn, name: "새벽 문", hint: BossMove.doorHint("dawn_guardian") + ". 이 문 너머가 마지막이다.",
                            reward: "여관에 아침이 온다", isFight: true, healBonus: 0, extraChoice: false, zones: 3...3),
         .mystery: JourneyDoor(kind: .mystery, name: "수상한 문", hint: "손잡이가 따뜻하다. 안에서 누군가 웃는 소리가 난다.",
-                              reward: "싸움 없음 · 도박·거래·휴식 중 하나", isFight: false, healBonus: 0, extraChoice: false, zones: 1...3),
+                              reward: "도박·거래·휴식·싸움 중 하나", isFight: false, healBonus: 0, extraChoice: false, zones: 1...3),
         .rest: JourneyDoor(kind: .rest, name: "촛불 켜진 방", hint: "싸움 없이 쉴 수 있는 방. 이번 밤은 지나간다.",
                            reward: "체력 +70% 회복, 보상 없음", isFight: false, healBonus: 0, extraChoice: false, zones: 1...3),
     ]
 
-    /// Nights 4, 8 and 11: one guardian door for the area just fought. Night 12: the dawn door. Other nights: up to 3 doors of the next night's zone
-    /// (rest room only on the 2nd and 3rd night of a zone; areas already met are skipped while enough others remain).
-    static let eliteNights: Set<Int> = [2, 3, 6, 7, 10]
+    /// Nights 5, 10 and 14: one guardian door for the area just fought. Night 15: the dawn door. Other nights: up to 3 doors of the next night's zone
+    /// (no rest room on the first night of a zone; areas already met are skipped while enough others remain).
+    static let eliteNights: Set<Int> = [2, 4, 7, 9, 12]
     static let eliteAbilities: [(id: String, name: String)] = [("barrier", "방벽"), ("charge", "돌진"), ("summon", "소환"), ("rage", "격노")]
 
     func drawDoors(night next: Int, extra: Int = 0) -> [JourneyDoor] {
@@ -787,7 +843,7 @@ final class JourneyState: ObservableObject {
                                 reward: "희귀 카드 확정\n골드 +40", isFight: true, healBonus: 0.1, extraChoice: true, zones: 1...3, bossOf: area)]
         }
         let zone = Self.zone(of: next)
-        let pos = (next - 1) % 4          // 0 = first night of the zone
+        let pos = (next - 1) % Self.zoneNights          // 0 = first night of the zone
         var pool = DoorKind.allCases.compactMap { Self.doorTable[$0] }
             .filter { $0.open && $0.kind != .guardian && $0.kind != .dawn && $0.kind != .mystery && $0.zones.contains(zone) && ($0.kind != .rest || pos >= 1) }
         let fresh = pool.filter { !visited.contains($0.kind) }
@@ -810,7 +866,7 @@ final class JourneyState: ObservableObject {
         // every other room gets a reward of its own
         var gifts = RoomGift.allCases.shuffled()
         for i in drawn.indices where drawn[i].isFight && drawn[i].elite == nil {
-            drawn[i] = Self.dealt(drawn[i], gifts.removeLast(), zone: zone)
+            drawn[i] = Self.dealt(drawn[i], gifts.removeLast())
             if relics.contains("k_window"), let more = RoomGift.allCases.filter({ $0 != drawn[i].gift }).randomElement() {      // 별이 보이는 창
                 drawn[i].gift2 = more; drawn[i].reward += "\n" + more.text(tip: 0)
             }
@@ -822,9 +878,9 @@ final class JourneyState: ObservableObject {
     private struct Save: Codable {
         var step: Step, night: Int, party: [PartyMember], buffs: Buffs, door: JourneyDoor?, doors: [JourneyDoor], rewards: [RewardKind]
         var visitors: [String], refused: [String], visited: [DoorKind], fulfilled: [String], newWishes: [String], log: [String]
-        var rewardOpts: [String]?, rerolled: Bool?, rerolls: Int?, gold: Int?, noShopStreak: Int?, shopOpen: Bool?, relics: [String]?, ruleCards: [String]?, stock: [String]?, shelfOrder: [String]?, level: Int?, joined: [String]?, eventId: String?, eventResult: String?, schemaVersion: Int?, appliedTx: [String]?, newHopes: [String]?, gifts: [String]?, keeperPick: [String]?   // optional: older saves still load
+        var rewardOpts: [String]?, rerolled: Bool?, rerolls: Int?, gold: Int?, noShopStreak: Int?, shopOpen: Bool?, relics: [String]?, ruleCards: [String]?, stock: [String]?, shelfOrder: [String]?, level: Int?, joined: [String]?, eventId: String?, eventResult: String?, schemaVersion: Int?, appliedTx: [String]?, newHopes: [String]?, gifts: [String]?, keeperPick: [String]?, keeperTurn: [String]?   // optional: older saves still load
     }
-    static let schemaVersion = 3          // 1 = no version field (older saves). 3 = two-step wishes. Unknown newer versions are not loaded.
+    static let schemaVersion = 4          // 1 = no version field (older saves). 3 = two-step wishes. 4 = 15 nights. Unknown newer versions are not loaded.
     private static let saveKey = "journeySave.v1"
     static var hasSave: Bool { UserDefaults.standard.data(forKey: saveKey) != nil }
     static func clearSave() { UserDefaults.standard.removeObject(forKey: saveKey) }
@@ -835,7 +891,7 @@ final class JourneyState: ObservableObject {
         guard !sandbox, !restoring, step != .prepare, step != .ended else { return }
         let s = Save(step: step, night: night, party: party, buffs: buffs, door: door, doors: doors, rewards: [], visitors: visitors,
                      refused: Array(refused), visited: visited, fulfilled: Array(fulfilled), newWishes: newWishes, log: log,
-                     rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, shelfOrder: shelfOrder, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult, schemaVersion: Self.schemaVersion, appliedTx: Array(appliedTx), newHopes: newHopes, gifts: gifts, keeperPick: keeperPick?.map { $0.rawValue })
+                     rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, shelfOrder: shelfOrder, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult, schemaVersion: Self.schemaVersion, appliedTx: Array(appliedTx), newHopes: newHopes, gifts: gifts, keeperPick: keeperPick?.map { $0.rawValue }, keeperTurn: keeperTurn.map { $0.rawValue })
         if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: Self.saveKey) }
     }
 
@@ -850,12 +906,23 @@ final class JourneyState: ObservableObject {
         rewardOptions = s.rewardOpts ?? []; rerollsUsed = s.rerolls ?? 0; rerolled = s.rerolled ?? false; gold = s.gold ?? 0; noShopStreak = s.noShopStreak ?? 0; shopOpen = s.shopOpen ?? false; relics = Self.current(s.relics ?? []); gifts = s.gifts ?? []; ruleCards = s.ruleCards ?? []; stock = s.stock ?? []; shelfOrder = s.shelfOrder ?? (s.stock ?? []); level = s.level ?? 0; joinedIds = Set(s.joined ?? []); eventId = s.eventId; eventResult = s.eventResult; appliedTx = Set(s.appliedTx ?? [])
         rewardOptions = Self.offers(rewardOptions, owned: relics); stock = Self.offers(stock, owned: relics); shelfOrder = Self.offers(shelfOrder, owned: [])
         let pick = (s.keeperPick ?? []).compactMap { InnTheme(rawValue: $0) }
-        keeperPick = Set(pick).count == 2 && pick.count == 2 ? pick : nil
+        keeperTurn = (s.keeperTurn ?? []).compactMap { InnTheme(rawValue: $0) }
+        keeperPick = Set(pick).count == 2 && pick.count == 2 ? pick : Array(InnTheme.allCases.shuffled().prefix(2))
+        if (s.schemaVersion ?? 1) < 4 { stretch(s.step) }
         picking = nil; joining = nil; cleared = false
         restoring = false
         if s.step == .reward && rewardOptions.isEmpty { rewardOptions = makeRewardOptions(cardsOnly: picksDone > 0) }
         step = (s.step == .event && s.eventId == nil) ? .doors : s.step          // .fight restarts the night from its beginning (BattleScreen reacts to the change)
         return true
+    }
+
+    /// A journey saved when there were 12 nights goes on at the same place of the 15: a guardian or the dawn door that is already chosen, or shown, keeps its night.
+    static func stretched(_ n: Int) -> Int { n <= 3 ? n : n == 4 ? 5 : n <= 7 ? n + 1 : n == 8 ? 10 : n <= 10 ? n + 2 : n + 3 }
+    private func stretch(_ step: Step) {
+        let old = night, new = step == .doors ? Self.stretched(old + 1) - 1 : Self.stretched(old)
+        night = new
+        for i in party.indices { party[i].since = party[i].since.map(Self.stretched) }
+        appliedTx = Set(appliedTx.map { $0.hasPrefix("n\(old).") ? "n\(new)" + $0.dropFirst("n\(old)".count) : $0.hasSuffix(".n\(old)") ? $0.dropLast("n\(old)".count) + "n\(new)" : $0 })
     }
 
     /// Relics that left the game (docs/39) turn into the closest one.
@@ -880,7 +947,7 @@ final class JourneyState: ObservableObject {
     }
 
     // MARK: shop (docs/12)
-    var zone: Int { night <= 4 ? 1 : (night <= 8 ? 2 : 3) }
+    var zone: Int { Self.zone(of: night) }
     func price(_ id: String) -> Int {
         if id == "heal" { return ShopData.healItemPrice }
         if id == "heal_big" { return ShopData.healBigPrice }
@@ -1005,16 +1072,22 @@ extension JourneyState {
             startRelics = Array(ShopData.allRelics.shuffled().prefix(3).map { $0.id })
             if stage == .firstRoom { relics = Array(startRelics.prefix(1)) }
         case .skills(let ids, let bond, let hope):
-            testNight(hope && ids.contains("hunter") ? 4 : 5)          // 사냥꾼's 소원 needs a boss, 안내인's an elite
+            testNight(hope && ids.contains("hunter") ? 5 : 6)          // 사냥꾼's 소원 needs a boss, 안내인's an elite
             party = ids.map { PartyMember(id: $0, hpFrac: 1, grown: bond, hope: hope) }
             door = hope && ids.contains("guide") ? Self.redDoor(.wolfDen, ability: "rage") : Self.doorTable[.wolfDen]
             visited = [.wolfDen]
+            step = .fight
+        case .five(let t):
+            testNight(6)
+            party = (["innkeeper"] + SkillBook.members(of: t).prefix(3)).map { PartyMember(id: $0, hpFrac: 1) }
+            setKeeper([t, InnTheme.allCases.first { $0 != t }!]); ruleCards = ["e_" + t.rawValue]
+            door = Self.doorTable[.wolfDen]; visited = [.wolfDen]
             step = .fight
         case .firstNight:
             testParty(3)
             step = .fight
         case .fight(let kind):
-            testNight((Self.firstZone(kind) - 1) * 4 + 2)
+            testNight((Self.firstZone(kind) - 1) * Self.zoneNights + 2)
             door = Self.doorTable[kind]
             visited = [kind]
             step = .fight
@@ -1024,7 +1097,7 @@ extension JourneyState {
             visited = [.wolfDen]
             step = .fight
         case .boss(let kind):
-            testNight(kind == .dawn ? Self.totalNights : [4, 8, 11][Self.firstZone(kind) - 1])
+            testNight(kind == .dawn ? Self.totalNights : [5, 10, 14][Self.firstZone(kind) - 1])
             party = ["innkeeper", "giant", "witch", "hunter"].map { PartyMember(id: $0, hpFrac: 1) }       // 도발 and 끊기 can both be seen
             visited = [kind]
             door = drawDoors(night: night).first
@@ -1040,9 +1113,9 @@ extension JourneyState {
         case .rewardRelics:
             testReward(testRelics(3))
         case .rewardExtra:
-            testNight(4); level = max(4, level)
-            visited = [.graveyard]; door = drawDoors(night: 4).first
-            appliedTx.insert("n4.reward")
+            testNight(5); level = max(4, level)
+            visited = [.graveyard]; door = drawDoors(night: 5).first
+            appliedTx.insert("n5.reward")
             rewardOptions = makeRewardOptions(cardsOnly: true); step = .reward
         case .recruitFree, .recruitFull:
             testNight(2)
@@ -1053,7 +1126,7 @@ extension JourneyState {
             testNight(2)
             step = .maintenance
         case .shop, .shopPoor:
-            testNight(4)
+            testNight(5)
             if stage == .shop { testParty(3) } else { gold = 10 }
             for i in party.indices { party[i].hpFrac = 0.5 }
             shopOpen = true
@@ -1061,17 +1134,17 @@ extension JourneyState {
             step = .maintenance
         case .doors:
             testNight(2)
-            doors = [Self.dealt(Self.doorTable[.graveyard]!, .relic, zone: 1), Self.redDoor(.wolfDen, ability: "barrier"), Self.doorTable[.rest]].compactMap { $0 }
+            doors = [Self.dealt(Self.doorTable[.graveyard]!, .relic), Self.redDoor(.wolfDen, ability: "barrier"), Self.doorTable[.rest]].compactMap { $0 }
             step = .doors
         case .doorsFour:
             testNight(2)
             party = ["innkeeper", "guide", "hunter"].map { PartyMember(id: $0, hpFrac: 1, grown: $0 == "guide") }
-            doors = [Self.dealt(Self.doorTable[.antNest]!, .choice, zone: 1), Self.dealt(Self.doorTable[.mushroom]!, .gold, zone: 1), Self.redDoor(.wolfDen, ability: "rage"), Self.doorTable[.mystery]].compactMap { $0 }
+            doors = [Self.dealt(Self.doorTable[.antNest]!, .choice), Self.dealt(Self.doorTable[.mushroom]!, .gold), Self.redDoor(.wolfDen, ability: "rage"), Self.doorTable[.mystery]].compactMap { $0 }
             step = .doors
         case .doorBoss:
-            testNight(3)
+            testNight(4)
             visited = [.graveyard]
-            doors = drawDoors(night: 4)
+            doors = drawDoors(night: 5)
             step = .doors
         case .event(let id):
             testNight(3)
@@ -1120,7 +1193,7 @@ extension JourneyState {
     private func testEnd(_ kind: EndKind, night n: Int) {
         night = n; endNight = n; endKind = kind; cleared = kind == .cleared
         log = (1..<n).map { "\($0)번째 밤을 넘겼다" }
-        lanternGain = MetaProgress.score(nightsWon: kind == .cleared ? n : n - 1, wishes: 0, cleared: cleared)
+        var m = MetaProgress(); lanternGain = m.record(nightsWon: kind == .cleared ? n : n - 1, wishes: 0, cleared: cleared); lanternNote = m.lastNote
         step = .ended
     }
 }

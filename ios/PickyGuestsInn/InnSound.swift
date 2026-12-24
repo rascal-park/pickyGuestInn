@@ -40,7 +40,8 @@ enum InnSound {
 
     /// File for a track: the title song follows the title picture, battle and boss music differ by room; unknown rooms use the generic track.
     private static func file(for track: Track) -> String {
-        let key = area == "first" ? "slime" : area
+        // The four newest rooms have no songs of their own yet.
+        let key = ["first": "slime", "frost": "mountain", "theater": "clocktower", "library": "abyss", "rooms": "graveyard"][area] ?? area
         switch track {
         case .title: return TitlePicture.current.song
         case .battle: return url("bgm_room_\(key)") != nil ? "bgm_room_\(key)" : track.rawValue
@@ -180,7 +181,8 @@ enum FightSound {
     /// Bosses enter and strike with a voice of their own; they fall with the family's, slower and deeper.
     private static let kin = ["slime_king": "slime_warrior", "skeleton_captain": "skeleton", "ant_queen": "ant_soldier", "wolf_alpha": "wolf", "mushroom_lord": "mushroom",
                               "orc_chief": "orc_warrior", "nol_captain": "nol_soldier", "clock_keeper": "gear_knight", "dragon_king": "dragon_black",
-                              "abyss_being": "tentacle", "dawn_guardian": "shade"]
+                              "abyss_being": "tentacle", "dawn_guardian": "shade",
+                              "frost_stag": "dragon_black", "puppet_master": "gear_knight", "blank_archivist": "ghost", "empty_butler": "zombie"]
 
     private final class Channel {
         let player = AVAudioPlayerNode(), pitch = AVAudioUnitVarispeed()

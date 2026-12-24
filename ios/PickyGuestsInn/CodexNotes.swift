@@ -161,6 +161,10 @@ enum InnVoice {
         "nol_captain": "놀 대장이 뿔피리를 두고 갔어요. 떠난 배를 부르던 피리였나 봐요.",
         "clock_keeper": "누군가 시간을 멈춰 달라고 부탁했대요. 누구인지는 끝까지 말해 주지 않았어요.",
         "dragon_king": "뜨겁던 산이 식고 있어요. 이제 안전하게 지나갈 수 있겠어요.",
+        "frost_stag": "뿔에 걸린 등불을 다시 켜 주었어요. 길 잃은 손님이 또 있을지 모르니까요.",
+        "puppet_master": "막을 내려 주고 왔어요. 다들 이제 쉬어도 되겠죠?",
+        "blank_archivist": "지워진 장부를 가져왔어요. 이름은 제가 기억하는 대로 다시 적을게요.",
+        "empty_butler": "방 열쇠를 모두 돌려받았어요. 빈방도 언젠가 손님을 맞을 거예요.",
         "abyss_being": "저 아래에서 우리 여관 차 향기가 났어요. 예전에 누가 지나간 걸까요?",
     ]
     /// The first thing each of them says after the very first clear.
@@ -198,9 +202,9 @@ enum InnVoice {
     }
     static func lost(_ night: Int) -> String {
         switch night {
-        case 12: return "문 하나가 남아 있었습니다. 문틈의 빛을 모두가 보았습니다. 다음에는 열 수 있어요."
-        case 9...: return "문틈으로 새벽 냄새가 났습니다. 거의 다 왔었다는 뜻입니다."
-        case 5...: return "여관을 절반쯤 가로질렀습니다. 한 번 지나온 길은 등불이 기억합니다."
+        case 15: return "문 하나가 남아 있었습니다. 문틈의 빛을 모두가 보았습니다. 다음에는 열 수 있어요."
+        case 11...: return "문틈으로 새벽 냄새가 났습니다. 거의 다 왔었다는 뜻입니다."
+        case 6...: return "여관을 절반쯤 가로질렀습니다. 한 번 지나온 길은 등불이 기억합니다."
         default: return "아직 찻물도 식지 않았습니다. 불은 다시 켜면 됩니다."
         }
     }

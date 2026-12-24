@@ -196,7 +196,7 @@ enum ShopData {
 
     /// Chance of each grade (일반, 고급, 희귀, 에픽) for one reward card.
     static func odds(night: Int) -> [Int] {
-        switch night { case ...3: return [55, 35, 10, 0]; case ...7: return [35, 40, 20, 5]; default: return [20, 40, 30, 10] }
+        switch night { case ...4: return [55, 35, 10, 0]; case ...9: return [35, 40, 20, 5]; default: return [20, 40, 30, 10] }
     }
 
     /// Pool filter (docs/18 section 4): guest/synergy conditions met, rule cards not already owned.
@@ -209,7 +209,7 @@ enum ShopData {
         return true
     }
     /// Share of each relic grade. 에픽 waits for the first guardian.
-    static func relicOdds(night: Int) -> [Int] { night <= 3 ? [45, 40, 15, 0] : [35, 35, 23, 7] }
+    static func relicOdds(night: Int) -> [Int] { night <= 4 ? [45, 40, 15, 0] : [35, 35, 23, 7] }
     static func offerable(_ r: ShopRelic, owned: [String]) -> Bool { !owned.contains(r.id) }
 
     static func card(_ id: String) -> ShopCard? { allCards.first { $0.id == id } }

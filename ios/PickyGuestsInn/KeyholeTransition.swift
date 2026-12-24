@@ -30,14 +30,18 @@ struct DoorDive: View {
     private static let zoom: CGFloat = 18
     private static let pixelWidths = [96, 60, 36, 22]
 
-    /// Height of the keyhole in each door picture, in dots of 240. All of them are in the middle.
-    private static let holes: [String: CGFloat] = [
-        "door_slime": 124, "door_mushroom": 160, "door_graveyard": 130, "door_antNest": 150,
-        "door_wolfDen": 178, "door_plains": 140, "door_dock": 134, "door_clocktower": 156,
-        "door_mountain": 146, "door_abyss": 122, "door_dawn": 136, "door_mystery": 136,
+    /// The keyhole or handle of each door picture, in its own dots from the top left.
+    private static let holes: [String: CGPoint] = [
+        "door_slime": CGPoint(x: 133, y: 132), "door_graveyard": CGPoint(x: 138, y: 127), "door_antNest": CGPoint(x: 158, y: 123), "door_wolfDen": CGPoint(x: 141, y: 127),
+        "door_mushroom": CGPoint(x: 131, y: 146), "door_plains": CGPoint(x: 138, y: 127), "door_mountain": CGPoint(x: 135, y: 146), "door_dock": CGPoint(x: 135, y: 127),
+        "door_clocktower": CGPoint(x: 131, y: 138), "door_abyss": CGPoint(x: 94, y: 112), "door_frost": CGPoint(x: 131, y: 146), "door_theater": CGPoint(x: 92, y: 148),
+        "door_library": CGPoint(x: 112, y: 127), "door_rooms": CGPoint(x: 109, y: 114), "door_dawn": CGPoint(x: 98, y: 141), "door_rest": CGPoint(x: 145, y: 123), "door_mystery": CGPoint(x: 114, y: 108),
     ]
 
-    private var hole: CGPoint { CGPoint(x: 0.5, y: (Self.holes[request.asset] ?? 130) / 240) }
+    private var hole: CGPoint {
+        guard let art = InnDoor.still(request.asset), let p = Self.holes[request.asset] else { return CGPoint(x: 0.5, y: 0.5) }
+        return CGPoint(x: p.x / CGFloat(art.width), y: p.y / CGFloat(art.height))
+    }
 
     /// The part of the door that fills the screen at the end of the dive, with fewer and fewer pixels.
     private func makeFrames(_ art: CGImage, screen: CGSize) -> [CGImage] {
@@ -109,38 +113,73 @@ struct DoorDive: View {
     }
 }
 
-/// Door pictures (assets/doors, drawn by tools/art/pack_monsters.js): 240 x 240 dots, 48 cuts for 6 seconds in 8 columns.
-/// The first cut is whole; the others hold only the dots that differ from it and are drawn over it.
+/// Door pictures (assets/doors, cut from the sheet by docs/door-corridor/make/cut.py), about 200 x 215 dots.
 enum InnDoor {
-    private static let side = 240, columns = 8, count = 48
-    private static var cuts: [String: [CGImage]] = [:]
-    static func frames(_ name: String) -> [CGImage] {
-        if let c = cuts[name] { return c }
-        guard let sheet = InnArt.image(name)?.cgImage else { return [] }
-        let c = (0..<count).compactMap { sheet.cropping(to: CGRect(x: $0 % columns * side, y: $0 / columns * side, width: side, height: side)) }
-        cuts[name] = c
-        return c
-    }
-    static func still(_ name: String) -> CGImage? { frames(name).first }
+    static func still(_ name: String) -> CGImage? { InnArt.image(name)?.cgImage }
 }
 
-/// A door that lives: lanterns, drips, gears. Stands still with Reduce Motion.
-struct DoorPicture: View {
-    let name: String
-    @Environment(\.displayScale) private var scale
-    @AppStorage("inn.reduceMotion") private var calm = false
-    @Environment(\.accessibilityReduceMotion) private var systemCalm
-    var body: some View {
-        let list = InnDoor.frames(name)
-        TimelineView(.animation(minimumInterval: 1.0 / 8, paused: calm || systemCalm)) { clock in
-            let i = calm || systemCalm ? 0 : Int(clock.date.timeIntervalSinceReferenceDate * 8) % max(1, list.count)
-            ZStack {
-                if let base = list.first { picture(base) }
-                if i > 0, list.indices.contains(i) { picture(list[i]) }
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .accessibilityHidden(true)
+/// The corridor with the doors on its wall (docs/door-corridor): what is behind each door is written on the plaster above it.
+/// All places are dots of the picture, 1344 x 696.
+struct DoorHall: View {
+    struct Sign: Identifiable {
+        let id: String, asset: String, name: String, hint: String, reward: String
+        var extra: String? = nil, red = false, label = ""
+        let open: (CGRect) -> Void
     }
-    private func picture(_ c: CGImage) -> some View { Image(decorative: c, scale: 1).interpolation(scale < 3 ? .medium : .none).resizable() }
+    let signs: [Sign]
+    private static let sheet = CGSize(width: 1344, height: 696), floorLine: CGFloat = 570, wall: CGFloat = 175, middle: CGFloat = 328
+    @Environment(\.displayScale) private var scale
+
+    var body: some View {
+        GeometryReader { g in
+            let four = signs.count > 3
+            let fit = max(g.size.width / Self.sheet.width, g.size.height / Self.sheet.height), whole = ceil(fit * scale) / scale
+            let dot = whole / fit < 1.08 ? whole : fit                  // a dot is a whole number of screen pixels where that cuts off little
+            let w = Self.sheet.width * dot, h = Self.sheet.height * dot
+            let left = (g.size.width - w) / 2, top = min(0, max(g.size.height - h, g.size.height / 2 - Self.middle * dot))
+            let xs: [CGFloat] = signs.count == 1 ? [672] : signs.count == 2 ? [294, 1050] : four ? [205, 515, 829, 1139] : [294, 672, 1050]
+            ZStack(alignment: .topLeading) {
+                Color(hex: 0x120A12)
+                if let hall = PixelArt.cgImage(four ? "bg_hall4" : "bg_hall3") {
+                    Image(decorative: hall, scale: 1).interpolation(.none).resizable().frame(width: w, height: h).offset(x: left, y: top)
+                }
+                ForEach(Array(zip(signs, xs)), id: \.0.id) { s, x in
+                    door(s, dot).position(x: left + x * dot, y: top + (Self.floorLine - 110) * dot)
+                    words(s).frame(width: (four ? 246 : 306) * dot, height: 156 * dot).position(x: left + x * dot, y: top + Self.wall * dot).allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height).clipped()
+        }
+        .ignoresSafeArea()
+    }
+
+    private func words(_ s: Sign) -> some View {
+        VStack(spacing: s.extra == nil ? 3 : 1) {
+            Text(s.name).font(InnFont.ui(16, bold: true)).foregroundColor(Color(hex: s.red ? 0x8C1410 : 0x2A140C)).lineLimit(1)
+            Text(s.hint).font(InnFont.ui(12)).foregroundColor(Color(hex: 0x3A2218)).lineLimit(2)
+            Text(s.reward).font(InnFont.ui(12, bold: true)).foregroundColor(Color(hex: 0x74300A)).lineLimit(3)
+            if let e = s.extra { Text(e).font(InnFont.ui(11)).foregroundColor(Color(hex: 0x1C4A5C)).lineLimit(2) }
+        }
+        .multilineTextAlignment(.center).minimumScaleFactor(0.7)
+    }
+
+    /// 220 dots high, feet on the floor line.
+    @ViewBuilder private func door(_ s: Sign, _ dot: CGFloat) -> some View {
+        if let art = InnDoor.still(s.asset) {
+            let w = CGFloat(art.width) * dot, h = CGFloat(art.height) * dot
+            let picture = Image(decorative: art, scale: 1).interpolation(.none).resizable()
+            GeometryReader { g in
+                Button { s.open(g.frame(in: .global)) } label: { picture.colorMultiply(s.red ? Color(red: 1, green: 0.62, blue: 0.58) : Color(red: 0.93, green: 0.88, blue: 0.9)) }.buttonStyle(DoorPress())
+            }
+            .frame(width: w, height: h)
+            .background { picture.renderingMode(.template).foregroundColor(.black.opacity(0.32)).offset(x: 4 * dot, y: 0) }       // its shadow on the wall, two hard steps
+            .background { picture.renderingMode(.template).foregroundColor(.black.opacity(0.24)).offset(x: 9 * dot, y: -3 * dot) }
+            .background(alignment: .bottom) { Ellipse().fill(Color.black.opacity(0.5)).frame(width: w + 14 * dot, height: 15 * dot).offset(y: 7 * dot) }
+            .frame(height: 220 * dot, alignment: .bottom)
+            .accessibilityLabel(s.label)
+        }
+    }
+    private struct DoorPress: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View { configuration.label.brightness(configuration.isPressed ? 0.12 : 0).contentShape(Rectangle()) }
+    }
 }

@@ -421,7 +421,7 @@ private struct GuestViewer: View {
 // MARK: - Observation diary
 
 /// The observation diary: one room per spread. Left page = the room and its monsters, right page = the chosen monster.
-/// The arrows turn to the next room (11 rooms, order of `CodexBook.rooms`).
+/// The arrows turn to the next room (15 rooms, order of `CodexBook.rooms`).
 struct BestiaryScreen: View {
     let back: () -> Void
     @State private var roomIndex = 0
@@ -449,7 +449,7 @@ struct BestiaryScreen: View {
     }
 
     private func leftPage(_ unit: CGFloat) -> some View {
-        let size = 46 * unit
+        let size = 39 * unit      // five in a row stay on the left page
         let met = room.foes.filter { seen.contains($0.id) }.count
         return VStack(alignment: .leading, spacing: 4 * unit) {
             Text("관찰 일지").inkText(19 * unit, bold: true)
@@ -461,7 +461,7 @@ struct BestiaryScreen: View {
                 Text("\(met) / \(room.foes.count)").inkText(9 * unit, color: innInk.opacity(0.7))
             }
             Text(room.intro).inkText(8.5 * unit, color: innInk.opacity(0.7)).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 6 * unit) {
+            HStack(spacing: 4 * unit) {
                 ForEach(room.foes) { entry in
                     let known = seen.contains(entry.id)
                     Button {

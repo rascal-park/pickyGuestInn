@@ -172,7 +172,11 @@ enum FxBook {
         "ant": "pincer", "ant_soldier": "pincer", "ant_winged": "acid", "wolf": "claw", "wolf_pup": "bite", "bat": "sonic",
         "mushroom": "spore", "mushroom_toxic": "spore_tox", "mushroom_vine": "seed", "orc": "blunt", "orc_warrior": "axe", "orc_shaman": "hex",
         "nol": "blade", "nol_soldier": "axe", "nol_archer": "arrow", "gear": "blunt_gear", "gear_soldier": "stab_gear", "gear_knight": "dart",
-        "dragon_red": "claw_fire", "dragon_black": "claw_dark", "dragon_blue": "frost", "shade": "claw_void", "tentacle": "whip", "eyeball": "gaze"]
+        "dragon_red": "claw_fire", "dragon_black": "claw_dark", "dragon_blue": "frost", "shade": "claw_void", "tentacle": "whip", "eyeball": "gaze",
+        "slime_honey": "goo", "coffin_keeper": "blunt", "ant_honey": "pincer", "boar": "claw", "mushroom_shaman": "seed", "orc_drummer": "blunt", "egg_keeper": "hex", "rope_crab": "pincer", "cuckoo": "blunt_gear", "name_eater": "claw_void",
+        "snowball": "blunt", "frost_fox": "claw", "icicle_hunter": "frost", "ice_porter": "blunt", "puppet": "blade", "jack_box": "blunt_gear", "mask_dancer": "claw", "candle_tech": "gaze",
+        "bookworm": "bite", "biting_book": "bite", "ink_ghost": "wisp", "paper_knight": "stab", "quilt_ghost": "claw_void", "walking_bag": "bite", "lamp_servant": "dart", "chair_guard": "blunt",
+        "key_soldier": "stab_gear", "lock_guard": "blunt_gear", "door_plate": "gaze", "dead_lantern": "wisp"]
 
     private static let always = ["ward", "ward_break", "dodge", "mana", "heal", "poof", "fallen", "stun", "link", "stop_on"]
     private static let extra: [String: [String]] = [
@@ -193,7 +197,11 @@ enum FxBook {
             out.formUnion(sheets.filter { g.mayGrow || !bond.contains($0) })
         }
         for f in foes { if let k = kind[f] { out.formUnion(["foe_" + k, "foe_" + k + "_shot", "foe_" + k + "_pop"]) } }
-        for b in bosses { out.formUnion(FxArt.names { $0.hasPrefix("boss_" + b + "_") }) }
+        for b in bosses { out.formUnion(FxArt.names { $0.hasPrefix("boss_" + BossMove.look(b) + "_") }) }
+        if bosses.contains("frost_stag") { out.formUnion(["boss_orc_chief_crash", "boss_orc_chief_dust", "syn_dash_wind"]) }
+        if bosses.contains("puppet_master") || bosses.contains("empty_butler") { out.insert("boss_abyss_being_grab") }
+        if bosses.contains("puppet_master") || bosses.contains("blank_archivist") { out.insert("boss_skeleton_captain_sweep") }
+        if bosses.contains("blank_archivist") { out.insert("poof") }
         if !bosses.isEmpty { out.formUnion(["warn_hit", "warn_stop", "warn_spawn", "warn_shout", "spawn", "phase", "boss_down"]) }
         if bosses.contains("wolf_alpha") { out.insert("boss_howl") }
         if bosses.contains("wolf_alpha") || bosses.contains("nol_captain") { out.insert("howl") }
@@ -211,6 +219,11 @@ enum FxBook {
         if n(.step) >= 2 { out.formUnion(["syn_dash", "syn_dash_wind"]) }
         if n(.step) >= 3 { out.insert("syn_express") }
         if n(.warm) >= 2 { out.formUnion(["syn_warmth", "syn_warmth_fire"]) }
+        if n(.ember) >= 5 { out.insert("dragon_burst2") }
+        if n(.wall) >= 5 { out.insert("giant_spike2") }
+        if n(.step) >= 5 { out.formUnion(["clockmaker_dial", "clockmaker_dial2", "clockmaker_wind2", "boss_clock_keeper_stop"]) }
+        if n(.warm) >= 4 { out.insert("cook_rescue") }
+        if n(.warm) >= 5 { out.formUnion(["lantern_fall", "syn_blaze"]) }
         if rules.contains("sc_table") { out.insert("syn_meal") }
         if rules.contains("sc_needle") { out.formUnion(["syn_needle", "needle_bit"]) }
         if rules.contains("e_gatekey") { out.insert("giant_spike") }
