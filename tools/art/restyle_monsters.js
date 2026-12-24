@@ -1,5 +1,6 @@
 // 지금 몬스터 컷을 손님과 같은 점 크기(1pt에 1.5점)로 다시 찍는다: 명암을 벌리고, 종류별 색으로 옮기고, 색 수를 줄이고, 외곽선을 두른다.
 // node tools/art/restyle_monsters.js [id ...]  → docs/battle-preview/style-monsters/<id>.png (한 줄에 한 동작) 와 <id>.json
+// 다시 돌리려면 원본 컷(assets/monsters/<id>/cuts)이 필요하다. 2026-12-24 정리 때 뺐으므로 Git cc11251 에서 꺼낸다. 평소에는 readPng·writePng 만 쓴다.
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'docs/battle-preview/style-monsters');
 const lerp = (a, b, k) => a + (b - a) * k, { min, max, round, floor, abs, hypot, sqrt } = Math, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 function readPng(f) { const b = fs.readFileSync(f), w = b.readUInt32BE(16), h = b.readUInt32BE(20), ct = b[25], bpp = { 6: 4, 2: 3, 3: 1 }[ct], id = []; let pal, trns; if (b[24] !== 8 || !bpp || b[28]) throw Error(f + ' ' + b[24] + '/' + ct); for (let p = 8; p < b.length;) { const n = b.readUInt32BE(p), t = b.toString('latin1', p + 4, p + 8), d = b.subarray(p + 8, p + 8 + n); if (t === 'IDAT') id.push(d); if (t === 'PLTE') pal = d; if (t === 'tRNS') trns = d; p += n + 12; }

@@ -1,4 +1,4 @@
-// 자동 생성: node tools/art/apply_guests.js (손으로 고치지 않는다)
+// 손님 그림 치수표. 그림을 바꾸면 숫자도 같이 고친다 (만들던 도구 apply_guests.js 는 2026-12-24 정리, Git cc11251).
 import CoreGraphics
 
 /// 손님 17명 그림 연결표. 1pt = 1.5점. size = 컷 크기(점), feet = 발 위치(위에서 비율), body = 서 있을 때 키(pt), box = 컷 안에서 서 있는 몸의 자리(점), counts = 동작별 컷 수.

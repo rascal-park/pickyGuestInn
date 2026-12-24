@@ -48,7 +48,7 @@ canvas { display: block; width: 100%; background: #14101a; border: 2px solid var
 <p class="dim">새 이펙트 장면. 누르면 그 순간에서 멈춥니다.</p>
 <div id="strip"></div>
 </main>
-<script src="fx-engine.js"></script><script src="fx-new.js"></script><script src="fx-guests.js"></script><script src="fx-foes.js"></script><script src="fx-scene.js"></script><script src="fx-stage.js"></script>
+<script src="fx-engine.js"></script><script src="fx-new.js"></script><script src="fx-guests.js"></script><script src="fx-foes.js"></script><script src="fx-scene.js"></script><script src="fx-stage.js?2"></script>
 <script>
 const GUESTS = {
   swordsman: ['검사', ['찌르기', '푸른 줄 하나', '초승달 칼자국과 가로지르는 섬광, 칼끝에서 튀는 불티'], ['마무리 베기', '칼 모양 그림이 잠깐 뜸', '칼끝에 빛이 모이고 푸른 잔상을 끌며 달려가 큰 칼자국을 남김'], ['이어 베기', '같은 칼 그림이 두 번', '푸른 베기 위에 금빛 베기가 엇갈려 X자로 터짐']],
@@ -76,7 +76,7 @@ const COMTXT = { ward: '손님을 감싸는 투명한 막', ward_break: '막이 
 const SYNS = { blaze: ['불씨', '불붙은 적이 쓰러지면 폭발', '고리와 불꽃 아이콘', '불씨가 한 점으로 빨려든 뒤 크게 터지고, 불덩이가 옆 적에게 날아가 옮겨붙음'], bastion: ['방벽', '파도가 시작될 때 전원 방벽', '한 명에게 푸른 육각형', '손님마다 발밑에서 성벽이 솟고 투명한 막과 방패 문장이 뜸'], dash: ['발걸음', '마나를 채우고 밤을 시작', '한 명에게 보라 고리와 줄', '빛나는 발자국이 지나가고 바람과 마나 구슬이 모두에게 감겨듦'], warmth: ['온기', '파도가 시작될 때 전원 회복', '한 명에게 주황 고리', '모닥불이 피어 온기가 바닥으로 퍼지고, 닿는 손님마다 김과 회복이 오름'] };
 // 모두 같은 꼴로: ENT[id] = { name, cat, pic, modes: [[장면, 단추 글, 예전 설명, 새 설명]] }
 const ENT = {}, CATS = ['근거리 손님', '원거리 손님', '루미에', '몬스터', '보스', '시너지', '상태·공통'], $ = i => document.getElementById(i);
-for (const id in GUESTS) ENT[id] = { name: GUESTS[id][0], cat: id.startsWith('innkeeper') ? 2 : FXSCENE.MELEE[id] ? 0 : 1, pic: 'characters/old/' + (FXSCENE.G[id].dir || id), modes: GUESTS[id].slice(1).map((v, i) => [['basic', 'skill', 'bond'][i], (i ? ['', '스킬', '인연'][i] + ' · ' : '평타 · ') + v[0], v[1], v[2]]) };
+for (const id in GUESTS) ENT[id] = { name: GUESTS[id][0], cat: id.startsWith('innkeeper') ? 2 : FXSCENE.MELEE[id] ? 0 : 1, pic: 'characters/' + (FXSCENE.G[id].dir || id), modes: GUESTS[id].slice(1).map((v, i) => [['basic', 'skill', 'bond'][i], (i ? ['', '스킬', '인연'][i] + ' · ' : '평타 · ') + v[0], v[1], v[2]]) };
 for (const id in FXFOE.MON) { const [n, k, far] = FXFOE.MON[id]; ENT[id] = { name: n, cat: 3, pic: 'monsters/' + (FXSCENE.M[id].dir || id), modes: [['basic', far ? '원거리 평타' : '근거리 평타', far ? DOT : NONE, (far ? SHOTTXT : MONTXT)[k]]] }; }
 for (const id in FXFOE.BOSS) { const b = FXFOE.BOSS[id]; ENT[id] = { name: b.n, cat: 4, pic: 'monsters/' + (FXSCENE.M[id].dir || id), modes: [['basic', '평타', NONE, BOSSTXT[id][0]], ...b.moves.map((m, i) => [['skill', 'bond', 'third'][i], m.n, m.p.warn === undefined && /분열|재촉/.test(m.n) ? '화면 흔들림만' : OB, BOSSTXT[id][i + 1]])] }; }
 for (const id in SYNS) ENT[id] = { name: SYNS[id][0], cat: 5, modes: [['skill', SYNS[id][1], SYNS[id][2], SYNS[id][3]]] };
@@ -85,7 +85,7 @@ const BG = { slime_king: 'slime', ant_queen: 'anthill', wolf_alpha: 'wolf', mush
 const q = new URLSearchParams(location.search), st = { id: ENT[q.get('g')] ? q.get('g') : 'swordsman', mode: q.get('m') || 'basic', T: 0, on: !q.has('t'), sp: 1, tour: false, bg: q.get('bg') || 'graveyard' };
 const B = new FXSTAGE.Stage($('new')), S = new FXSTAGE.Stage(document.createElement('canvas'));
 const press = (box, k) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
-const btn = (label, k, fn, pic) => { const b = document.createElement('button'); b.dataset.k = k; if (pic) { const i = document.createElement('i'); i.style.backgroundImage = `url(../../assets/${pic}/cuts/idle_0.png)`; if (pic.startsWith('m')) i.className = 'mon'; b.append(i); } else b.className = 'txt'; b.append(label); b.onclick = fn; return b; };
+const btn = (label, k, fn, pic) => { const b = document.createElement('button'); b.dataset.k = k; if (pic) { const i = document.createElement('i'); i.style.backgroundImage = `url(../../assets/${pic}/${pic.startsWith('m') ? 'pixel' : 'cuts'}/idle_0.png)`; if (pic.startsWith('m')) i.className = 'mon'; b.append(i); } else b.className = 'txt'; b.append(label); b.onclick = fn; return b; };
 const inCat = c => Object.keys(ENT).filter(id => ENT[id].cat === c);
 CATS.forEach((c, i) => $('cats').append(btn(`${c} ${inCat(i).length}`, String(i), () => { tourOff(); pick(inCat(i)[0]); })));
 [['1배', 1], ['0.5배', .5], ['0.2배', .2]].forEach(([l, v]) => $('speed').append(btn(l, String(v), () => { st.sp = v; press($('speed'), String(v)); }))); press($('speed'), '1');

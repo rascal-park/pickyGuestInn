@@ -1,21 +1,15 @@
 # Inn the Night (인 더 나이트)
 
-판타지 여관 경영 + 로그라이크 디펜스 게임 기획과 2D 아트 작업물입니다.
+판타지 여관을 배경으로 한 가로 화면 로그라이트 iPhone 게임입니다. 여관주인 루미에와 손님들이 문 너머의 방을 지나며 12밤을 버팁니다. 전투는 자동으로 진행됩니다. iOS를 먼저 만들고 Android로 옮깁니다.
 
-## iPhone 네이티브 앱
+- 지금 상황과 다음 할 일: [docs/00_STATUS.md](docs/00_STATUS.md)
+- 문서 목록: [docs/README.md](docs/README.md)
+- 안티그래비티 작업 안내: [AGENTS.md](AGENTS.md)
+- 앱 실행과 TestFlight: [docs/05_IOS_BUILD.md](docs/05_IOS_BUILD.md) ([Xcode 프로젝트](ios/PickyGuestsInn.xcodeproj))
 
-[SwiftUI·SpriteKit Xcode 프로젝트](ios/PickyGuestsInn.xcodeproj) · [iPhone 실행과 TestFlight 안내](docs/05_IOS_BUILD.md)
-
-타이틀의 **여정 시작**으로 세 밤짜리 로그라이트 여정을 플레이합니다. 카드 4장 중 손님 2명을 골라 출발합니다. 왼쪽에 손님 파티가 줄을 서고 오른쪽에서 몬스터 무리가 몰려오는 자동 전투입니다(여관 앞마당 배경, 손님 16명). 낮에는 손님을 끌어 줄 순서를 정하고 손님을 맞이하며, 아침에는 소원을 이룬 손님을 배웅해 유물을 얻습니다. 화면 구성은 [화면·소리 구성](docs/03_UI.md)에 있습니다. **방명록**에는 만난 손님과 배웅한 손님의 한마디가, **관찰 일지**에는 마주친 몬스터가 기록됩니다. [게임 기획서](docs/01_GAME_DESIGN.md) · [전투 규칙](docs/02_BATTLE_RULES.md) · [아트 가이드](docs/04_ART_GUIDE.md). 첫날 밤 연습(이전 디펜스 방식)과 등불 조합 연습은 설정 화면에 남아 있습니다.
-
-## 첫날 밤 플레이
-
-[프로토타입 열기](game/first-night.html). 타이틀에서 게임을 처음 시작하면 배치와 이웃 조합을 튜토리얼로 익힐 수 있습니다. 가로 화면에서 용과 서리 거인을 하나씩 놓고 **밤 시작**을 누르면 이끼 슬라임 7마리가 등장합니다. 배치할 때 카드로 선택한 유닛의 사거리가 여관 위에 표시됩니다. 결과에는 여관 내구도, 처치, 방어선 타격이 표시되고, **다시 배치**로 같은 웨이브를 비교할 수 있습니다.
-
-
-
-## 폴더
-- `docs/` 기획 문서. [문서 안내](docs/README.md)에서 시작합니다. 폴더·에셋 공유 규칙은 [08_ASSET_LAYOUT.md](docs/08_ASSET_LAYOUT.md)
-- `assets/characters/` 주인공·손님 3명 / `assets/monsters/` 슬라임 4종 / `assets/backgrounds`, `ui`, `fx`, `title`, `audio`, `fonts`, `icon`
-- `tools/` 시트 슬라이서(`tools/art/slice_sheets.swift`), 음악·효과음 생성기
-- `ios/` iOS 앱(SwiftUI + SpriteKit)
+| 폴더 | 내용 |
+|---|---|
+| `ios/` | 앱 (SwiftUI, SpriteKit) |
+| `assets/` | 앱 그림과 소리. 새 그림은 `assets/incoming/` 으로 받음 |
+| `docs/` | 기획 문서와 시안 페이지 |
+| `tools/` | 그림, 소리, 밸런스 도구 |

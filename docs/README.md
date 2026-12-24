@@ -1,35 +1,43 @@
 # 문서 안내
 
-번호 붙은 문서가 **현재 기준**이다. 문서와 코드가 다르면 문서를 먼저 고치고 코드를 맞춘다.
+처음이면 **[00_STATUS.md](00_STATUS.md)** 부터 읽는다. 문서와 코드가 다르면 문서를 먼저 고치고 코드를 맞춘다.
 
-| 문서 | 내용 | 누가 주로 보나 |
-|---|---|---|
-| [01_GAME_DESIGN.md](01_GAME_DESIGN.md) | 게임 소개, 핵심 재미, 여정 구조와 수치, 로드맵, 스토리, 과금, 테스트 질문, 결정 대기 목록 | 대표, 기획 |
-| [02_BATTLE_RULES.md](02_BATTLE_RULES.md) | 현재 전투 규칙 초안(자동 전투, 시너지, 슬라임 4종) | 기획, 개발 |
-| [03_UI.md](03_UI.md) | 화면별 구성, 모달, 글꼴, 소리 | 기획, 개발, 아트 |
-| [04_ART_GUIDE.md](04_ART_GUIDE.md) | 아트 방향, 도트 파이프라인, 캐릭터 규격, 에셋 위치 | 아트(GPT), 개발 |
-| [05_IOS_BUILD.md](05_IOS_BUILD.md) | iPhone 실행, TestFlight, 빌드 확인 순서 | 개발 |
-| [06_PROTOTYPE_PLAN.md](06_PROTOTYPE_PLAN.md) | 프로토타입 범위, 순서, 원칙 | 개발 |
-| [07_GPT_REQUESTS.md](07_GPT_REQUESTS.md) | GPT 디자인 요청서(배경·이펙트·UI 규격, 수락 기준) | GPT, 대표 |
-| [30_RELEASE_PLAN.md](30_RELEASE_PLAN.md) | **출시 총괄 계획**: 역할, 출시 품질 기준, 단계별 작업과 통과 기준 | 전원 |
-| [31_SKILL_SYNERGY_REWORK.md](31_SKILL_SYNERGY_REWORK.md) | **마나·스킬·시너지·인연과 카드·소품 규칙** (승인, 코드 반영), 수치 원본은 `tools/balance/design.json` | 전원 |
-| [32_NIGHT_LEVEL_BALANCE.md](32_NIGHT_LEVEL_BALANCE.md) | **난이도와 몬스터 수**: 계산 결과와 앱 적용 후보 | 개발, 대표 |
-| [38_BOSS_TELEGRAPH.md](38_BOSS_TELEGRAPH.md) | **보스 공격 예고**: 표시 4종, 보스별 표, 끊기·도발, 최종 보스 3단계 연출 (앱 적용, 그림은 임시) | 전원 |
-| [36_UPDATE_ROADMAP.md](36_UPDATE_ROADMAP.md) | **출시 이후 업데이트**: 손님 30명, 시너지 6종 (출시 범위 아님) | 전원 |
-| [33_GPT_REQUEST_COMBAT_REWORK.md](33_GPT_REQUEST_COMBAT_REWORK.md) | **GPT 작업 요청서**: 스킬 이펙트, 체력·마나 바, 추가 작업 | GPT, 대표 |
-| [39_PLAYTEST_REWORK.md](39_PLAYTEST_REWORK.md) | **플레이 의견 개편안**: 등불, 방명록·관찰일지, 카드 4등급, 소품, 배웅, 루미에 시너지 2개 (승인, 코드 반영) | 전원 |
-| [40_SKIN_SHOP_PLAN.md](40_SKIN_SHOP_PLAN.md) | **스킨샵 구성안**: 파는 곳 비교, 화면, 가격, 정할 것 (출시 직전 단계로 미룸) | 대표, 전원 |
-| [41_SOUND_PLAN.md](41_SOUND_PLAN.md) | **소리 개편 목록**: 배경음악 28곡, 손님별 효과음 72개, 몬스터·전투·화면 효과음, 4인 전투의 겹침 정리, 관찰 일지에서 곡 듣기 (진행 중) | 대표, 개발 |
-| [42_GUEST_ART_UNIFIED.md](42_GUEST_ART_UNIFIED.md) | **손님 도트 통일안**: 앱에 들어간 그림의 기준, 키 표, 예전 그림 위치, 새 그림 넣는 순서 | GPT, 개발 |
-| [37_GPT_REQUEST_GUEST_REDRAW.md](37_GPT_REQUEST_GUEST_REDRAW.md) | **GPT 작업 요청서**: 음유시인·배달부·도공·뱃사공 도트 다시 그리기 | GPT, 대표 |
-| [34_DESIGN_ASSET_AUDIT.md](34_DESIGN_ASSET_AUDIT.md) | GPT의 에셋 정리 인계와 Claude 처리 결과 | GPT, 개발 |
-| [35_RELEASE_CONTENT_LIST.md](35_RELEASE_CONTENT_LIST.md) | **출시 콘텐츠 목록**: 카드·소품·선택지 ID, 쓸 그림과 새로 그릴 그림, 문 규격 | 전원 |
-| [08_ASSET_LAYOUT.md](08_ASSET_LAYOUT.md) | **폴더 구조와 Claude·GPT 공유 규칙** (시안 `test` → 승인 → 확정 `production`, 담당 구분) | 전원 |
+## 지금 일하는 데 쓰는 문서
 
-- 지난 기획·아트 기록은 git 이력에 있다.
+| 문서 | 내용 |
+|---|---|
+| [00_STATUS.md](00_STATUS.md) | 지금 상황, 시안 목록, 다음 할 일 |
+| [07_ART_REQUESTS.md](07_ART_REQUESTS.md) | 안티그래비티가 그릴 것 |
+| [monster-75/STYLE.md](monster-75/STYLE.md) | 도트 화풍 기준 |
+| [04_ART_GUIDE.md](04_ART_GUIDE.md) | 분위기, 색, 손님 규격, 권리 |
+| [08_ASSET_LAYOUT.md](08_ASSET_LAYOUT.md) | 폴더 규칙, 다시 만드는 명령 |
+| [30_RELEASE_PLAN.md](30_RELEASE_PLAN.md) | 출시까지 남은 일과 기준 |
+| [05_IOS_BUILD.md](05_IOS_BUILD.md) | 빌드와 TestFlight |
+
+## 게임 규칙
+
+| 문서 | 내용 |
+|---|---|
+| [01_GAME_DESIGN.md](01_GAME_DESIGN.md) | 게임 소개. 일부가 옛 3밤 기준이라 새로 써야 함 |
+| [31_SKILL_SYNERGY_REWORK.md](31_SKILL_SYNERGY_REWORK.md) | 마나, 스킬, 시너지, 소망과 소원 |
+| [32_NIGHT_LEVEL_BALANCE.md](32_NIGHT_LEVEL_BALANCE.md) · [14_BALANCE.md](14_BALANCE.md) | 밤별 난이도, 밸런스 계산 |
+| [35_RELEASE_CONTENT_LIST.md](35_RELEASE_CONTENT_LIST.md) | 카드, 소품, 문 목록(12월 22일 기준. 뒤에 넣은 것은 42) |
+| [38_BOSS_TELEGRAPH.md](38_BOSS_TELEGRAPH.md) · [16_BOSS_ELITE_RULES.md](16_BOSS_ELITE_RULES.md) | 보스 예고, 보스와 정예 |
+| [39_PLAYTEST_REWORK.md](39_PLAYTEST_REWORK.md) | 등불, 배웅, 카드 등급 |
+| [42_NEXT_PLAN.md](42_NEXT_PLAN.md) | 난이도 단계, 새 카드와 소품, 전투 가독성 |
+| [11_AREAS_AND_BACKGROUNDS.md](11_AREAS_AND_BACKGROUNDS.md) · [09_AREAS.md](09_AREAS.md) | 방과 몬스터, 관찰 일지 글 |
+| [12_ECONOMY.md](12_ECONOMY.md) · [15_META_PROGRESSION.md](15_META_PROGRESSION.md) | 골드, 여정 밖의 성장 |
+| [19_BACKSTORY_ORIGINAL_OWNER.md](19_BACKSTORY_ORIGINAL_OWNER.md) | 이야기 |
+| [41_SOUND_PLAN.md](41_SOUND_PLAN.md) | 소리 |
+| [03_UI.md](03_UI.md) · [02_BATTLE_RULES.md](02_BATTLE_RULES.md) | 화면과 전투 초안. 새 규칙은 31, 39, 42가 우선 |
+| [18](18_CARDS_RELICS_EXPANSION.md) · [21](21_D1_CARD_RELIC_RULES.md) · [23](23_KEEPER_ROLE_AND_INN_BOND.md) · [24](24_INN_BOND_RULES.md) · [26](26_D2_REWARD_SHOP_RULES.md) | 코드 주석이 가리키는 옛 규칙. 31, 35, 39, 42와 다르면 그쪽이 맞음 |
+
+## 출시 뒤
+
+[36_UPDATE_ROADMAP.md](36_UPDATE_ROADMAP.md) 손님 30명 · [10_FUTURE_GUESTS.md](10_FUTURE_GUESTS.md) 손님 후보 · [40_SKIN_SHOP_PLAN.md](40_SKIN_SHOP_PLAN.md) 스킨샵
 
 ## 문서 규칙
 
-- 새 기획은 기존 번호 문서에 넣는다. 버전마다 새 파일을 만들지 않는다. 바뀐 이력은 git에 남는다.
-- 큰 방향 전환으로 문서를 통째로 갈아엎을 때만 옛 문서는 삭제한다(git에 남는다).
-- 대표 승인이 필요한 항목은 01의 "결정 대기 목록"에 모은다.
+- 새 내용은 기존 번호 문서에 넣는다. 버전마다 새 파일을 만들지 않는다.
+- 예전 문서에서 "디자이너"가 맡는다고 적힌 문구 작업은 이제 Claude 가 한다. 그림은 안티그래비티.
+- 끝난 요청서는 지운다. 필요하면 Git 에서 꺼낸다.

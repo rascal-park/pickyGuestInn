@@ -228,7 +228,7 @@ function guests() {
 function foes() {
   const s = el('section'); s.append(el('p', { className: 'intro', textContent: '일반 몬스터 30종의 새 효과음입니다. 공격과 쓰러지는 소리가 따로 있습니다. 보스 소리는 효과음 탭에 있습니다.' }));
   for (const [id, name, note, old, parts, at] of FOES) {
-    const cut = (c) => file(MO + face(id) + '/cuts/' + c + '.png'), pic = el('img', { className: 'pic', alt: '', src: cut('idle_0') });
+    const cut = (c) => file(MO + face(id) + '/pixel/' + c + '.png'), pic = el('img', { className: 'pic', alt: '', src: cut('idle_0') });
     const bite = (t) => { later(t, () => { pic.src = cut('attack_1'); sfx(NEW + 'sfx_bite_' + id + '.wav', 0.7, true); }); later(t + at, () => pic.src = cut('attack_2')); later(t + at + 220, () => pic.src = cut('idle_0')); };
     s.append(el('div', { className: 'row has' }, pic, el('h3', {}, name, el('small', { textContent: note })),
       set('새 소리', 'new', btn('▶ ' + parts[0], () => { clearAll(); bite(0); }, 'main'), btn('▶ 공격 4번', () => { clearAll(); for (let i = 0; i < 4; i++) bite(i * 700); }, 'main'),
@@ -260,7 +260,7 @@ function battle() {
   const pack = pick([['mix', '섞인 무리 (해골 3, 유령 2)'], ...FOES.map((f) => [f[0], f[1] + ' 5마리'])], 'mix');
   const members = () => pack.value === 'mix' ? ['skeleton', 'skeleton', 'skeleton', 'ghost', 'ghost'] : Array(5).fill(pack.value);
   const left = el('div'), right = el('div', { className: 'foes' }), note = el('p', { className: 'intro', textContent: '같은 20초 전투를 두 방식으로 들어 보세요. 손님 4명과 몬스터 5마리씩입니다.' });
-  const idle = () => { left.replaceChildren(...party.map((p) => el('img', { alt: '', src: file(CH + face(p.value) + '/cuts/idle_0.png') }))); right.replaceChildren(...members().map((id) => el('img', { alt: '', src: file(MO + face(id) + '/cuts/idle_0.png') }))); };
+  const idle = () => { left.replaceChildren(...party.map((p) => el('img', { alt: '', src: file(CH + face(p.value) + '/cuts/idle_0.png') }))); right.replaceChildren(...members().map((id) => el('img', { alt: '', src: file(MO + face(id) + '/pixel/idle_0.png') }))); };
   let marks = [], on = null; const stopFight = () => { marks.forEach(clearTimeout); marks = []; fightOut?.disconnect(); fightOut = null; on?.classList.remove('on'); on = null; music.volume = +$('vm').value; idle(); };
   const go = async (b, mix, label) => {
     const again = on === b; stopFight(); if (again) return; on = b; b.classList.add('on');
@@ -270,10 +270,10 @@ function battle() {
     lay(ctx, out, voices, ctx.currentTime + 0.1); const at = (t, f) => marks.push(setTimeout(f, 100 + t * 1000)), L = left.children, R = right.children;
     for (const [t, kind, i, gap] of fight.acts) {
       const g = ids[i], m = members()[i], show = (img, src) => () => { if (img) img.src = file(src); };
-      if (kind === 'wave') at(t, () => [...R].forEach((x, k) => { x.className = ''; x.src = file(MO + face(members()[k]) + '/cuts/idle_0.png'); }));
+      if (kind === 'wave') at(t, () => [...R].forEach((x, k) => { x.className = ''; x.src = file(MO + face(members()[k]) + '/pixel/idle_0.png'); }));
       else if (kind === 'hit' || kind === 'skill') { at(t, show(L[i], CH + face(g) + '/cuts/attack_0.png')); at(t + gap / 1000, show(L[i], CH + face(g) + '/cuts/attack_2.png')); at(t + gap / 1000 + 0.22, show(L[i], CH + face(g) + '/cuts/idle_0.png')); }
-      else if (kind === 'bite') { at(t, show(R[i], MO + face(m) + '/cuts/attack_1.png')); at(t + 0.15, show(R[i], MO + face(m) + '/cuts/attack_2.png')); at(t + 0.35, () => { if (R[i].className !== 'gone') R[i].src = file(MO + face(m) + '/cuts/idle_0.png'); }); }
-      else if (kind === 'down') at(t, () => { R[i].className = 'gone'; R[i].src = file(MO + face(m) + '/cuts/down_2.png'); });
+      else if (kind === 'bite') { at(t, show(R[i], MO + face(m) + '/pixel/attack_1.png')); at(t + 0.15, show(R[i], MO + face(m) + '/pixel/attack_2.png')); at(t + 0.35, () => { if (R[i].className !== 'gone') R[i].src = file(MO + face(m) + '/pixel/idle_0.png'); }); }
+      else if (kind === 'down') at(t, () => { R[i].className = 'gone'; R[i].src = file(MO + face(m) + '/pixel/down_2.png'); });
     }
     for (const [a, z] of ducks) { at(a, () => music.volume = +$('vm').value * 0.6); at(z, () => music.volume = +$('vm').value); }
     at(LENGTH + 0.8, stopFight); note.textContent = label + ': 소리 ' + voices.length + '개 재생, ' + dropped + '개 생략. 한꺼번에 울린 소리는 가장 많을 때 ' + most(voices) + '개입니다.';
@@ -289,7 +289,7 @@ function rooms() {
   const s = el('section'); s.append(el('p', { className: 'intro', textContent: '11개 방과 보스의 곡이 모두 새 곡입니다. 보스 곡은 그 방의 멜로디를 바꿔 쓴 곡이라 이어서 들으면 차이가 잘 들립니다. 최종 보스는 3단계에서 곡이 한 번 더 바뀝니다.' }));
   for (const [f, room, t1, d1, boss, bossName, t2, d2, last] of ROOMS) {
     const part = (title, note, file, label) => el('div', {}, el('b', { textContent: title }), el('p', { textContent: note }), set('새 소리', 'new', song('듣기', NEW + file + '.m4a', label + ' · ' + title, 'main')));
-    s.append(el('div', { className: 'row has' }, el('img', { className: 'pic', alt: '', src: file(MO + boss + '/cuts/idle_0.png') }), el('h3', {}, room, el('small', { textContent: '보스 · ' + bossName })),
+    s.append(el('div', { className: 'row has' }, el('img', { className: 'pic', alt: '', src: file(MO + boss + '/pixel/idle_0.png') }), el('h3', {}, room, el('small', { textContent: '보스 · ' + bossName })),
       el('div', { className: 'duo' }, part('방 · ' + t1, d1, 'bgm_room_' + f, room), part('보스 · ' + t2, d2, 'bgm_boss_' + f, bossName), last ? part('보스 · ' + last[0], last[1], last[2], bossName) : null)));
   }
   return s;
@@ -303,7 +303,7 @@ function screens() {
 function effects() {
   const s = el('section'); s.append(el('p', { className: 'intro', textContent: '보스 소리와 공용 효과음도 모두 새로 만들었습니다. 음정 없이 나무, 종이, 동전, 불씨 같은 재질 소리만 썼습니다.' }));
   s.append(el('h2', { textContent: '보스' }));
-  for (const [id, name, inn, hit] of BOSSES) s.append(el('div', { className: 'row has' }, el('img', { className: 'pic', alt: '', src: file(MO + (id === 'wolf_alpha' ? 'alpha_wolf' : id) + '/cuts/idle_0.png') }), el('h3', { textContent: name }),
+  for (const [id, name, inn, hit] of BOSSES) s.append(el('div', { className: 'row has' }, el('img', { className: 'pic', alt: '', src: file(MO + (id === 'wolf_alpha' ? 'alpha_wolf' : id) + '/pixel/idle_0.png') }), el('h3', { textContent: name }),
     set('새 소리', 'new', btn('▶ 등장 · ' + inn, () => sfx(NEW + 'sfx_boss_' + id + '.wav', 0.95), 'main'), btn('▶ 공격 · ' + hit, () => sfx(NEW + 'sfx_bite_' + id + '.wav', 0.85), 'main'))));
   for (const [name, list, old] of EFFECTS) s.append(el('div', { className: 'group' + (old ? '' : ' has') }, el('h2', { textContent: name }), set(old ? '그대로' : '새 소리', old ? 'old' : 'new', ...list.map(([f, t]) => btn(t, () => sfx(NEW + 'sfx_' + f + '.wav', 0.8))))));
   return s;

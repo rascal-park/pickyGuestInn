@@ -11,7 +11,7 @@ class Stage {
   // 멈칫: 맞는 순간 시간을 잠깐 세운다
   warp(T) { let a = 0; for (let i = 0; i < this.p.h.length; i++) { const s = this.p.stop[i] || 0, at = this.p.h[i] + .02 + a; if (T <= at) break; if (T < at + s) return this.p.h[i] + .02; a += s; } return T - a; }
   sprite(u, cut, x, y, tint, ta, alpha = 1) {
-    const c = this.x, im = img((u.mon ? 'monsters/' : 'characters/old/') + (u.dir || u.id) + '/cuts/' + cut + '.png'); if (!im.naturalWidth) return; const h = u.h, w = u.h * u.w / u.fh; let src = im;
+    const c = this.x, im = img((u.mon ? 'monsters/' : 'characters/') + (u.dir || u.id) + (u.mon ? '/pixel/' : '/cuts/') + cut + '.png'); if (!im.naturalWidth) return; const h = im.naturalHeight / 1.5, w = im.naturalWidth / 1.5; let src = im;
     if (tint) { off.width = Math.ceil(w * K); off.height = Math.ceil(h * K); ox.imageSmoothingEnabled = false; ox.drawImage(im, 0, 0, off.width, off.height); ox.globalCompositeOperation = 'source-atop'; ox.globalAlpha = ta; ox.fillStyle = tint; ox.fillRect(0, 0, off.width, off.height); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over'; src = off; }
     c.save(); c.globalAlpha = alpha; c.translate((this.mir ? W - x : x) * K, y * K); if (u.mon) c.scale(-1, 1); c.drawImage(src, -w / 2 * K, -h * u.anchor * K, w * K, h * K); c.restore();
   }
@@ -44,7 +44,7 @@ class Stage {
   }
 }
 // 장면 하나에 필요한 그림만 읽는다
-function load(id, mode, bg) { const s = new Scene(id, mode), l = [`backgrounds/battle_${bg}.png`], add = (u, names) => names.forEach(n => l.push(`${u.mon ? 'monsters' : 'characters/old'}/${u.dir || u.id}/cuts/${n}.png`)), seq = (n, k) => Array.from({ length: k }, (_, i) => n + '_' + i);
+function load(id, mode, bg) { const s = new Scene(id, mode), l = [`backgrounds/battle_${bg}.png`], add = (u, names) => names.forEach(n => l.push(`${u.mon ? 'monsters' : 'characters'}/${u.dir || u.id}/${u.mon ? 'pixel' : 'cuts'}/${n}.png`)), seq = (n, k) => Array.from({ length: k }, (_, i) => n + '_' + i);
   for (const u of [...s.team, ...s.foes]) { add(u, [...seq('idle', 2), ...seq('hit', 2)]); if (u === s.u) { add(u, [...seq(u.atk || 'attack', 4), ...seq('walk', u.id.startsWith('slime') ? 3 : 4)]); if (s.p.pose && s.p.pose !== 'attack') add(u, seq(s.p.pose, s.p.pose === 'howl' ? 2 : 4)); if (s.p.breath) add(u, ['breath_2']); } if (['blaze', 'poof', 'boss_down', 'guide', 'fallen', 'cook'].includes(id)) add(u, seq('down', u.id === 'slime' ? 3 : 4)); }
   return Promise.all(l.map(n => { const i = img(n); return i.complete && i.naturalWidth ? 0 : i.decode().catch(() => console.error('그림을 못 읽음: ' + i.src)); })); }
 window.FXSTAGE = { Stage, load, W, H };
