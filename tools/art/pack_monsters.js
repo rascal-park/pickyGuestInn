@@ -1,24 +1,25 @@
 // 확정된 새 화풍을 앱용 그림으로 옮긴다: node tools/art/pack_monsters.js
-// 받는 것: docs/battle-preview/style-monsters/ (restyle_monsters.js, guardian_render.js) + style-draw.js, style-doors.js (슬라임·문은 코드 그림)
+// 받는 것: docs/battle-preview/style-monsters/ (restyle_monsters.js 가 구운 시트) + style-draw.js, style-doors.js (슬라임·문은 코드 그림)
 // 만드는 것: assets/monsters/<폴더>/pixel/<동작>_<n>.png, assets/doors/door_<방>.png, ios/PickyGuestsInn/MonsterArt.swift, ios/native-assets.txt 의 몬스터·문 줄
+// 새벽 문 수호자는 docs/dawn-boss-trial/app/ (make/export_app.py) 에서 읽는다
 // 이어서 swift tools/art/gen_body_width.swift 를 돌린다. 안드로이드 포팅 때도 같은 표를 쓴다.
 const fs = require('fs'), path = require('path'), { readPng, writePng, OUT } = require('./restyle_monsters.js'), ROOT = path.join(__dirname, '../..');
 global.window = {}; for (const f of ['style-draw.js', 'style-doors.js']) (0, eval)('var STYLE = window.STYLE;' + fs.readFileSync(path.join(ROOT, 'docs/battle-preview', f), 'utf8'));
 const STYLE = window.STYLE, { floor, max, min, ceil, round } = Math;
 const GAME = { alpha_wolf: 'wolf_alpha', cave_bat: 'bat' };                       // 폴더 → 게임 id (이름이 다른 둘)
-const PT = 1.5, DOTS = { dawn_guardian: 2 };                                      // 1pt에 몇 점. 수호자는 날개까지 화면에 들어오게 조금 작게
+const PT = 1.5, DOTS = { dawn_guardian: 1 };                                      // 1pt에 몇 점. 수호자는 128 규격(키 176칸)이라 한 칸이 1pt
 const FPS = 10, CODE = { slime: 'slime', slime_warrior: 'slime_warrior', slime_mage: 'slime_mage', slime_king: 'king' };
 // 컷이 많은 동작: [길이, 힘을 모은 때, 닿는 때](초). 전투 판정에 맞춰 재생한다
-const TIMES = { slime: { attack: [.25, .36] }, dawn_guardian: { attack: [.46, .6], seal: [.5, .55], summon: [.5, .55] } };
+const TIMES = { slime: { attack: [.25, .36] }, dawn_guardian: { attack: [.46, .6], seal: [.5, .55], summon: [.5, .55] } }, NEW = path.join(ROOT, 'docs/dawn-boss-trial/app');
 
 const cut = (im, x0, y0, w, h, ox, oy) => ({ w, h, ox, oy, at: (x, y) => (( (y0 + y) * im.w + x0 + x) * 4), d: im.d });
 const mons = {};
-for (const f of fs.readdirSync(OUT).filter(f => f.endsWith('.json'))) {
-  const m = JSON.parse(fs.readFileSync(path.join(OUT, f))), poses = {}, clips = {};
+for (const f of [...new Set([OUT, NEW].flatMap(d => fs.readdirSync(d)))].filter(f => f.endsWith('.json')).sort()) {
+  const dir = fs.existsSync(path.join(NEW, f)) ? NEW : OUT, m = JSON.parse(fs.readFileSync(path.join(dir, f))), poses = {}, clips = {};
   if (m.kinds) for (const [k, v] of Object.entries(m.kinds)) {
-    const [ph, name] = k.split('_'), pose = /phase|down/.test(name) || ph === '1' ? name : 'p' + ph + name, im = readPng(path.join(OUT, `${m.id}_${k}.png`));
-    poses[pose] = [...Array(v.n)].map((_, i) => cut(im, i % v.cols * v.w, floor(i / v.cols) * v.h, v.w, v.h, v.ox, v.oy)); clips[pose] = [v.len, ...(TIMES[m.id][name] || [0, 0])];
-  } else { const im = readPng(path.join(OUT, m.id + '.png')); for (const [k, [r, n]] of Object.entries(m.rows)) poses[k] = [...Array(n)].map((_, i) => cut(im, i * m.w, r * m.h, m.w, m.h, m.ox, m.oy)); }
+    const [ph, name] = k.split('_'), pose = /phase|down/.test(name) || ph === '1' ? name : 'p' + ph + name, im = readPng(path.join(dir, `${m.id}_${k}.png`));
+    poses[pose] = [...Array(v.n)].map((_, i) => cut(im, i % v.cols * v.w, floor(i / v.cols) * v.h, v.w, v.h, v.ox, v.oy)); clips[pose] = [v.len, ...(v.t || TIMES[m.id][name] || [0, 0])];
+  } else { const im = readPng(path.join(dir, m.id + '.png')); for (const [k, [r, n]] of Object.entries(m.rows)) poses[k] = [...Array(n)].map((_, i) => cut(im, i * m.w, r * m.h, m.w, m.h, m.ox, m.oy)); }
   mons[m.id] = { poses, clips };
 }
 for (const [id, fn] of Object.entries(CODE)) {

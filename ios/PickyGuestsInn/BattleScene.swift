@@ -2533,7 +2533,7 @@ final class BattleScene: SKScene, ObservableObject {
             if !u.spec.isBoss { knockOut(u, from: by) }
             lastBlow(u)
         }
-        u.node.run(.sequence([.wait(forDuration: 1.1), .fadeOut(withDuration: 0.5), .removeFromParent()]))
+        u.node.run(.sequence([.wait(forDuration: max(1.1, (clip(u)?.length ?? 0) - 0.4)), .fadeOut(withDuration: 0.5), .removeFromParent()]))
     }
 
     // MARK: visuals
@@ -2542,7 +2542,10 @@ final class BattleScene: SKScene, ObservableObject {
         let now = (u.phase3 ? "p3" : u.phase2 ? "p2" : "") + pose
         return frames(spec: u.spec, u.spec.counts[now] == nil ? pose : now)
     }
-    private func clip(_ u: Unit) -> MonsterArt.Clip? { MonsterArt.clips[u.spec.art.isEmpty ? u.spec.base : u.spec.art]?[u.pose] }
+    private func clip(_ u: Unit) -> MonsterArt.Clip? {
+        let own = MonsterArt.clips[u.spec.art.isEmpty ? u.spec.base : u.spec.art]
+        return own?[(u.phase3 ? "p3" : u.phase2 ? "p2" : "") + u.pose] ?? own?[u.pose]
+    }
 
     /// Poses drawn with many cuts run on their own clock, bent so that the blow falls when the rules say so. Nil = the pose is over.
     private func cut(_ u: Unit, _ c: MonsterArt.Clip, of n: Int) -> Int? {
@@ -2558,8 +2561,8 @@ final class BattleScene: SKScene, ObservableObject {
             case "hit":
                 at = t * c.length / 0.3
                 if t > 0.3 { return nil }
-            case "seal", "summon": if t > c.length { return nil }
-            case "down": at = t * max(1, c.length / 1.5)
+            case "seal", "summon", "close": if t > c.length { return nil }
+            case "down": break                                              // the body waits for its own clip, see die()
             default:                                                         // phase changes: the boss stands still for 1.5 s
                 at = t * max(1, c.length / 1.5)
                 if at > c.length { return nil }
@@ -2584,7 +2587,7 @@ final class BattleScene: SKScene, ObservableObject {
         if let t = textures[key] { return t }
         let n = spec.counts[pose] ?? 1
         let list = (0..<n).compactMap { InnArt.texture("b_\(artId)_\(pose)_\($0)") }
-        if let dots = MonsterArt.table[artId]?.dots ?? (GuestArt.table[artId] == nil ? nil : GuestArt.dots), UIScreen.main.scale < 3 || dots != 1.5 { list.forEach { $0.filteringMode = .linear } }   // a dot is not a whole number of screen pixels
+        if let dots = MonsterArt.table[artId]?.dots ?? (GuestArt.table[artId] == nil ? nil : GuestArt.dots), dots != 1, UIScreen.main.scale < 3 || dots != 1.5 { list.forEach { $0.filteringMode = .linear } }   // a dot is not a whole number of screen pixels
         textures[key] = list
         return list
     }

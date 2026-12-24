@@ -80,7 +80,7 @@ struct BossMove {
             let tentacle = BossMove(name: "촉수", lead: heavy, aim: .anyone, mark: .hit, pose: "attack", mult: 1.1, after: .grip)
             return n % 2 == 0 ? [tentacle, call("눈알", "eyeball", 0.7)] : [tentacle]
         case "dawn_guardian":
-            if phase3, odd { return [BossMove(name: "닫히는 문", lead: heavy, aim: .everyone, mark: .hit, pose: "attack", mult: 0.6)] }
+            if phase3, odd { return [BossMove(name: "닫히는 문", lead: heavy, aim: .everyone, mark: .hit, pose: "close", mult: 0.6)] }
             return phase2 ? [BossMove(name: "봉인", lead: heavy, aim: .sealable, mark: .stop, pose: "seal")] : [call("문 수호 졸개", "skeleton", 0.7)]
         default: return []
         }

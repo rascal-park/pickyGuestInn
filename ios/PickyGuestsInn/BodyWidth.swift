@@ -16,7 +16,7 @@ enum BodyWidth {
         "clockmaker": 0.187,
         "cook": 0.192,
         "courier": 0.228,
-        "dawn_guardian": 0.229,
+        "dawn_guardian": 0.345,
         "dragon": 0.250,
         "dragon_black": 0.435,
         "dragon_blue": 0.489,
