@@ -8,9 +8,9 @@ Use it to compare number sets, then confirm by playing. Keep the tables below in
 import math, random, sys
 
 import os
-BONDS = os.environ.get('BONDS', '1') == '1'   # docs/24 inn bonds (every 4th keeper attack)
+BONDS = os.environ.get('BONDS', '1') == '1'   # docs/game/20 inn bonds (every 4th keeper attack)
 KEEPER_MODE = os.environ.get('KEEPER', 'front')   # front | back | off (compare keeper placements)
-KEEPER = {'off': {0: (1, 1), 1: (1, 1)}}.get(KEEPER_MODE, {0: (1.3, 0.7), 1: (0.8, 1.4)})   # (hp x, atk x) docs/23: back row atk 1.4
+KEEPER = {'off': {0: (1, 1), 1: (1, 1)}}.get(KEEPER_MODE, {0: (1.3, 0.7), 1: (0.8, 1.4)})   # (hp x, atk x) docs/game/19: back row atk 1.4
 W = 844.0  # scene width in points (landscape iPhone)
 ALLY_SLOTS = [(238, 175), (218, 100), (135, 205), (118, 128)]
 
@@ -41,7 +41,7 @@ FOES = {
     "dragon_blue": ("slime_mage", 1.2, 1.35, 0.95), "dragon_red": ("slime_warrior", 1.45, 1.3, 1.0), "dragon_black": ("slime_warrior", 1.6, 1.4, 1.1),
     "shade": ("slime_warrior", 1.45, 1.4, 0.8), "tentacle": ("slime", 1.5, 1.4, 0.9), "eyeball": ("slime_mage", 1.3, 1.5, 0.9),
 }
-# room bosses: all use the slime_king numbers for now (docs/16: own moves come with the boss combat code)
+# room bosses: all use the slime_king numbers for now (docs/game/09: own moves come with the boss combat code)
 for _b in ["skeleton_captain", "ant_queen", "wolf_alpha", "mushroom_lord", "orc_chief", "nol_captain", "clock_keeper", "dragon_king", "abyss_being", "dawn_guardian"]:
     FOES[_b] = ("slime_king", 1, 1, 1)
 BOSS_OF = {"graveyard": "skeleton_captain", "antNest": "ant_queen", "wolfDen": "wolf_alpha", "mushroom": "mushroom_lord", "plains": "orc_chief",
@@ -117,7 +117,7 @@ def fight(party, buffs, foe_hp, foe_atk, waves, syn_attack=1.0, dt=0.05, limit=2
     A = []
     for i, m in enumerate(party):
         row = 0 if i < 2 else 1
-        kh, ka = (KEEPER[row] if m["id"] == "innkeeper" else (1.0, 1.0))   # docs/23: front = key tank, back = lantern dealer
+        kh, ka = (KEEPER[row] if m["id"] == "innkeeper" else (1.0, 1.0))   # docs/game/19: front = key tank, back = lantern dealer
         A.append(mk(m["id"], "ally", ALLIES, buffs["hp"] * kh, ka, ALLY_SLOTS[i % 4], row, grown=m["grown"], hpfrac=m["frac"], ehaste=buffs["haste"]))
     ids = {a.id for a in A}
     F = []; wave = 0; gap = 0.0; clock = 0.0; song = []; kills_total = 0

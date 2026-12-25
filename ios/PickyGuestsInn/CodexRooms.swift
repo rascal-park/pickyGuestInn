@@ -1,4 +1,4 @@
-// Generated from docs/11 section 4 (tools/gen_rooms.py). Room order = the book pages.
+// Generated from docs/game/10 section 4 (tools/gen_rooms.py). Room order = the book pages.
 import Foundation
 
 extension CodexBook {

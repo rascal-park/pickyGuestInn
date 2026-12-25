@@ -2,35 +2,44 @@ import SwiftUI
 
 // MARK: - Book
 
-/// The open ledger on the desk. Content is laid out in the book art's own pixels (672 x 378) times `unit`.
+/// The open ledger on the desk (`codex_book` = assets/ui/common/codex_book_wide.png, 1955 x 1202).
+/// Content is laid out in book units: the art's width is 672 units, so one unit = 2.909 art pixels.
 private struct BookSpread<Left: View, Right: View>: View {
     let back: () -> Void
     @ViewBuilder let left: (CGFloat) -> Left
     @ViewBuilder let right: (CGFloat) -> Right
 
-    /// Writable areas of the two pages in book pixels.
-    static var leftPage: CGRect { CGRect(x: 96, y: 48, width: 218, height: 266) }
-    static var rightPage: CGRect { CGRect(x: 344, y: 48, width: 230, height: 266) }
+    static var size: CGSize { CGSize(width: 672, height: 413) }
+    /// Writable areas of the two pages in book units (paper measured at x 146-928 / 1028-1817, y 59-1043 art pixels, minus a margin).
+    static var leftPage: CGRect { CGRect(x: 64, y: 32, width: 245, height: 315) }
+    static var rightPage: CGRect { CGRect(x: 364, y: 32, width: 249, height: 315) }
 
     var body: some View {
         GeometryReader { proxy in
-            let unit = min(proxy.size.width / 672, proxy.size.height / 378)
+            let w = Self.size.width, h = Self.size.height
+            let unit = min(proxy.size.width / w, proxy.size.height / h)
             ZStack(alignment: .topLeading) {
                 if let book = PixelArt.cgImage("codex_book") {
-                    Image(decorative: book, scale: 1).interpolation(.none).resizable()
-                        .frame(width: 672 * unit, height: 378 * unit)
+                    // Drawn smaller than the art on every phone: smooth down-sampling keeps the dots even.
+                    Image(decorative: book, scale: 1).interpolation(.high).resizable()
+                        .frame(width: w * unit, height: h * unit)
                 }
                 page(Self.leftPage, unit: unit) { left(unit) }
                 page(Self.rightPage, unit: unit) { right(unit) }
-                Button(action: back) { PixelImage(name: "ui_close", unit: 1.6 * unit) }
+            }
+            .frame(width: w * unit, height: h * unit)
+            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            .overlay(alignment: .topTrailing) {
+                // Outside the book, in the free strip at the side, so it never covers writing.
+                Button(action: back) { PixelImage(name: "ui_close", unit: 1.15 * unit) }
                     .buttonStyle(.plain)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
                     .accessibilityLabel("닫기")
                     .accessibilityIdentifier("codex.close")
-                    .offset(x: 600 * unit, y: 14 * unit)
             }
-            .frame(width: 672 * unit, height: 378 * unit)
-            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
+        .ignoresSafeArea(edges: .vertical)      // landscape: only the home bar strip, the book may sit over it
         .background(innWood.ignoresSafeArea())
     }
 
@@ -38,6 +47,19 @@ private struct BookSpread<Left: View, Right: View>: View {
         content()
             .frame(width: rect.width * unit, height: rect.height * unit, alignment: .topLeading)
             .offset(x: rect.minX * unit, y: rect.minY * unit)
+    }
+}
+
+/// The shaded box a story or a note is written in, red ink bar on the left (book_spread_mockup.html `.story-box`).
+private struct StoryBox<Content: View>: View {
+    let unit: CGFloat
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        content()
+            .padding(.vertical, 6 * unit).padding(.leading, 9 * unit).padding(.trailing, 7 * unit)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background(innInk.opacity(0.07))
+            .overlay(alignment: .leading) { Rectangle().fill(innRedInk.opacity(0.8)).frame(width: 2.5 * unit) }
     }
 }
 
@@ -101,11 +123,13 @@ private struct CutSprite: View {
     let id: String
     let height: CGFloat
     var width: CGFloat?
+    /// One standing picture (the guestbook grid): no idle loop.
+    var still = false
     var silhouette = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.45)) { clock in
-            let n = MonsterArt.table[id]?.counts["idle"] ?? 2, index = silhouette ? 0 : Int(clock.date.timeIntervalSinceReferenceDate / 0.45) % 2 * n / 2
+        TimelineView(.periodic(from: .now, by: still || silhouette ? 3600 : 0.45)) { clock in
+            let n = MonsterArt.table[id]?.counts["idle"] ?? 2, index = still || silhouette ? 0 : Int(clock.date.timeIntervalSinceReferenceDate / 0.45) % 2 * n / 2
             if let image = InnArt.guest(id, index) {
                 if let e = MonsterArt.table[id] {       // `height` is the creature itself; its cut has room around it for the attacks
                     let wide = 2 * (BodyWidth.front[id] ?? 0.4) * e.size.width / e.dots
@@ -132,19 +156,22 @@ private struct CutSprite: View {
 
 // MARK: - Guestbook
 
-/// The guestbook: the party that has stayed at the inn, and what each wrote when leaving.
+/// The guestbook (docs/design/book_spread_mockup.html, tab 1).
+/// Left page: the guests as a 3 x 3 grid of still pictures (9 a page), dots = stories opened. Right page: picture, who they are,
+/// and three clear steps (첫 클리어 · 2번째 클리어 · 3번째 클리어): each clear with the guest opens one story; the farewell letter sits under the 3rd.
+/// Skill numbers are not here: the recruit and battle screens show them where they are used.
 struct GuestbookScreen: View {
     let back: () -> Void
     @State private var selected = CodexBook.guests[1]
     @State private var zoomed = false
     @State private var pageIndex = 0
-    private enum Tab { case intro, fight, story }
-    @State private var tab = Tab.intro
-    private let joins = MetaProgress.load().joins
-    private static let perPage = 4
+    @State private var step = 0
+    private let meta = MetaProgress.load()
+    private static let columns = 3, perPage = 9
     private var pageCount: Int { (CodexBook.guests.count + Self.perPage - 1) / Self.perPage }
     private let farewelled = CodexRecord.farewelled
     private let met = CodexRecord.met
+    private let revealAll = ProcessInfo.processInfo.arguments.contains("-revealAll")
 
     var body: some View {
         ZStack {
@@ -159,52 +186,68 @@ struct GuestbookScreen: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: zoomed)
-        .onAppear { if TestMode.shotPanel == "photo" { zoomed = true } else if TestMode.shotPanel == "fight" { tab = .fight; selected = CodexBook.guests[1] } }      // screen captures only
+        .onAppear {
+            step = lastOpen(selected)
+            if TestMode.shotPanel == "photo" { zoomed = true } else if TestMode.shotPanel == "story" { step = 2 }      // screen captures only
+        }
     }
 
+    // MARK: Left page
+
     private func leftPage(_ unit: CGFloat) -> some View {
-        let size = 40 * unit
-        return VStack(alignment: .leading, spacing: 4 * unit) {
-            Text("방명록").inkText(19 * unit, bold: true)
-            Text("함께한 손님 \(met.count)/\(CodexBook.guests.count) · 떠나간 손님 \(farewelled.count)").inkText(9 * unit, color: innInk.opacity(0.7))
-            PixelImage(name: "ui_rule", unit: unit * 0.95).padding(.bottom, 4 * unit)
-            VStack(spacing: 4 * unit) {
-                ForEach(pageGuests) { entry in
-                    let known = met.contains(entry.id)
-                    Button {
-                        if known { selected = entry; InnHaptic.fire(.select); InnSound.play("page", volume: 0.6) }
-                    } label: {
-                        HStack(spacing: 8 * unit) {
-                            Slot(found: known, chosen: selected.id == entry.id, size: size) {
-                                CutSprite(id: entry.id, height: size * 0.8, silhouette: !known)
-                            }
-                            VStack(alignment: .leading, spacing: 1 * unit) {
-                                Text(known ? entry.name : "???").inkText(11 * unit, bold: true)
-                                Text(known ? entry.role : "아직 만나지 못했어요").inkText(7.5 * unit, color: innInk.opacity(0.6)).lineLimit(1)
-                            }
-                            Spacer(minLength: 0)
-                            if farewelled.contains(entry.id) {
-                                Circle().fill(innRedInk.opacity(0.85)).frame(width: 6 * unit, height: 6 * unit)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!known)
-                    .accessibilityLabel(known ? entry.name : "아직 만나지 못한 손님")
-                    .accessibilityIdentifier("codex." + entry.id)
-                }
+        let gap = 5 * unit, cell = (BookSpread<EmptyView, EmptyView>.leftPage.width * unit - gap * CGFloat(Self.columns - 1)) / CGFloat(Self.columns)
+        return VStack(alignment: .leading, spacing: 3 * unit) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("방명록").inkText(19 * unit, bold: true)
+                Spacer()
+                Text("만난 손님 \(met.count) / \(CodexBook.guests.count)").inkText(10 * unit, bold: true, color: innInk.opacity(0.7))
+            }
+            PixelImage(name: "ui_rule", unit: unit * 1.08).padding(.bottom, 4 * unit)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(cell), spacing: gap), count: Self.columns), spacing: gap) {
+                ForEach(pageGuests) { entry in guestCell(entry, width: cell, unit: unit) }
             }
             Spacer(minLength: 0)
             HStack {
                 pageButton("◀", enabled: pageIndex > 0, unit: unit) { pageIndex -= 1 }
                     .accessibilityIdentifier("codex.prev")
                 Spacer()
-                Text("\(pageIndex + 1) / \(pageCount)").inkText(9 * unit, color: innInk.opacity(0.7))
+                Text("\(pageIndex + 1) / \(pageCount)").inkText(10 * unit, color: innInk.opacity(0.7))
                 Spacer()
                 pageButton("▶", enabled: pageIndex < pageCount - 1, unit: unit) { pageIndex += 1 }
                     .accessibilityIdentifier("codex.next")
             }
         }
+    }
+
+    private func guestCell(_ entry: CodexEntry, width: CGFloat, unit: CGFloat) -> some View {
+        let known = met.contains(entry.id), chosen = selected.id == entry.id, open = opened(entry)
+        let box = min(width * 0.92, 66 * unit)
+        return Button {
+            guard known else { return }
+            selected = entry; step = lastOpen(entry)
+            InnHaptic.fire(.select); InnSound.play("page", volume: 0.6)
+        } label: {
+            VStack(spacing: 2 * unit) {
+                Slot(found: known, chosen: chosen, size: box) {
+                    CutSprite(id: entry.id, height: box * 0.84, still: true, silhouette: !known)
+                }
+                Text(known ? entry.name : "???").inkText(11 * unit, bold: true)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                HStack(spacing: 2 * unit) {
+                    ForEach(0..<3, id: \.self) { i in
+                        Circle().fill(i < open ? innRedInk : Color.clear)
+                            .overlay(Circle().strokeBorder(innRedInk.opacity(known ? 0.7 : 0.25), lineWidth: max(1, 0.8 * unit)))
+                            .frame(width: 5 * unit, height: 5 * unit)
+                    }
+                }
+            }
+            .frame(width: width)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!known)
+        .accessibilityLabel(known ? "\(entry.name), 이야기 \(open)개 읽음" : "아직 만나지 못한 손님")
+        .accessibilityIdentifier("codex." + entry.id)
     }
 
     private var pageGuests: [CodexEntry] {
@@ -217,121 +260,121 @@ struct GuestbookScreen: View {
             InnHaptic.fire(.select); InnSound.play("page", volume: 0.6)
             action()
         } label: {
-            Text(label).inkText(13 * unit, bold: true, color: innInk.opacity(enabled ? 0.9 : 0.25))
-                .frame(width: 34 * unit, height: 22 * unit)
+            Text(label).inkText(14 * unit, bold: true, color: innInk.opacity(enabled ? 0.9 : 0.25))
+                .frame(width: 44 * unit, height: 26 * unit).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
     }
 
-    /// Right page: name, three sections, and the open section. Everything the picture does not say stands here.
+    // MARK: Steps and stories
+
+    /// Clears together (the innkeeper is on every journey).
+    private func together(_ entry: CodexEntry) -> Int { meta.clearCount(entry.id) }
+    private func need(_ i: Int) -> Int { CodexNotes.storySteps[min(i, CodexNotes.storySteps.count - 1)] }
+    /// Stories that can be read (0...3).
+    private func opened(_ entry: CodexEntry) -> Int {
+        guard met.contains(entry.id) else { return 0 }
+        let n = CodexNotes.guests[entry.id]?.stories.count ?? 0
+        return revealAll ? n : (0..<n).filter { together(entry) >= need($0) }.count
+    }
+    /// The page opens on the newest story read (or the first step when none).
+    private func lastOpen(_ entry: CodexEntry) -> Int { max(0, opened(entry) - 1) }
+
+    private static let stepNames = ["첫 클리어", "2번째 클리어", "3번째 클리어"]
+
+    // MARK: Right page
+
     private func rightPage(_ unit: CGFloat) -> some View {
         let entry = selected
-        return VStack(alignment: .leading, spacing: 4 * unit) {
-            HStack(alignment: .firstTextBaseline, spacing: 6 * unit) {
-                Text(entry.name).inkText(16 * unit, bold: true)
-                Text(entry.role).inkText(8.5 * unit, color: innInk.opacity(0.65)).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            PageTabs(items: [(Tab.intro, "소개"), (.fight, "전투"), (.story, "이야기")], open: $tab, unit: unit)
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 6 * unit) {
-                    switch tab {
-                    case .intro: introPage(entry, unit)
-                    case .fight: fightPage(entry, unit)
-                    case .story: storyPage(entry, unit)
+        return VStack(alignment: .leading, spacing: 6 * unit) {
+            HStack(alignment: .top, spacing: 10 * unit) {
+                Button { zoomed = true } label: { Polaroid(entry: entry, width: 70 * unit, unit: unit) }
+                    .buttonStyle(.plain)
+                    .rotationEffect(.degrees(-1.5))
+                    .padding(.top, 3 * unit).padding(.leading, 3 * unit)
+                    .accessibilityLabel(entry.name + " 그림 크게 보기")
+                    .accessibilityIdentifier("codex.photo")
+                VStack(alignment: .leading, spacing: 3 * unit) {
+                    Text(entry.name).inkText(17 * unit, bold: true).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(entry.role).inkText(9.5 * unit, bold: true, color: innInk.opacity(0.65)).lineLimit(1).minimumScaleFactor(0.75)
+                    let mates = SkillBook.partnerLine(entry.id)
+                    if entry.id != "innkeeper" && !mates.isEmpty {
+                        Text("시너지 · " + mates).inkText(9 * unit, color: innRedInk).lineLimit(1).minimumScaleFactor(0.7)
                     }
+                    Text(entry.note).inkText(10 * unit, color: innInk.opacity(0.9))
+                        .lineSpacing(1.5 * unit).fixedSize(horizontal: false, vertical: true)
+                    Text(entry.id == "innkeeper" ? "새벽까지 버틴 밤 \(together(entry))번" : "함께 클리어 \(together(entry))번")
+                        .inkText(8.5 * unit, color: innInk.opacity(0.55))
                 }
-                .padding(.vertical, 4 * unit).frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .id(entry.id + "\(tab)")          // a new page starts at its top
+            .frame(height: 132 * unit, alignment: .top)
+            .clipped()
+            stepTabs(entry, unit)
+            ScrollView(showsIndicators: false) {
+                StoryBox(unit: unit) { stepPage(entry, step, unit) }
+            }
+            .id(entry.id + "\(step)")          // a new page starts at its top
         }
     }
 
-    private func introPage(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
-        HStack(alignment: .top, spacing: 12 * unit) {
-            Button { zoomed = true } label: { Polaroid(entry: entry, width: 88 * unit, unit: unit) }
+    private func stepTabs(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
+        let names = Self.stepNames, open = opened(entry)
+        return HStack(spacing: 4 * unit) {
+            ForEach(0..<3, id: \.self) { i in
+                let on = step == i
+                Button { step = i; InnHaptic.fire(.select); InnSound.play("page", volume: 0.6) } label: {
+                    Text("\(i + 1). " + names[i])
+                        .inkText(10 * unit, bold: true, color: on ? innRedInk : innInk.opacity(i < open ? 0.75 : 0.4))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, minHeight: 24 * unit)
+                        .background(on ? Color.white.opacity(0.45) : innInk.opacity(0.05))
+                        .overlay(Rectangle().strokeBorder(on ? innRedInk.opacity(0.8) : innInk.opacity(0.25), lineWidth: max(1, unit)))
+                        .contentShape(Rectangle())
+                }
                 .buttonStyle(.plain)
-                .rotationEffect(.degrees(-1.5))
-                .padding(.top, 4 * unit).padding(.leading, 4 * unit)
-                .accessibilityLabel(entry.name + " 그림 크게 보기")
-                .accessibilityIdentifier("codex.photo")
-            VStack(alignment: .leading, spacing: 6 * unit) {
-                Text(entry.note).inkText(9.5 * unit).fixedSize(horizontal: false, vertical: true)
-                InkNote(head: "여관에 온 이유", text: entry.wish, unit: unit)
-                if entry.id != "innkeeper" { InkNote(head: "함께한 여정", text: "\(joins[entry.id] ?? 0)번", unit: unit) }
-                Text("그림을 누르면 크게 볼 수 있어요").inkText(7 * unit, color: innInk.opacity(0.45)).fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-        }
-    }
-
-    /// Numbers come from the tables the battle uses, so this page is right after every balance change.
-    @ViewBuilder private func fightPage(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
-        let id = entry.id, notes = CodexNotes.guests[id]
-        if let spec = entry.spec {
-            HStack(spacing: 12 * unit) {
-                stat("체력", "\(Int(spec.hp))", unit)
-                stat("공격", String(format: "%g", Double(spec.atk)), unit)
-                stat("간격", String(format: "%.1f초", spec.cooldown), unit)
-                stat("거리", spec.ranged ? "원거리" : "근접", unit)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("codex.step\(i + 1)")
             }
         }
-        InkNote(head: "시너지", text: SkillBook.partnerLine(id), unit: unit)
-        if id == "innkeeper" {
-            skillNote(id, front: true, title: "앞열 스킬", unit)
-            skillNote(id, front: false, title: "뒷열 스킬", unit)
-        } else {
-            skillNote(id, front: true, title: "스킬", unit)
-        }
-        if let w = SkillBook.wishes[id], let b = SkillBook.bonds[id] {
-            InkNote(head: "1 소망 → 스킬 +30%", text: (notes.map { $0.hope + "\n" } ?? "") + SkillBook.hopeText(id, since: 1), unit: unit)
-            InkNote(head: "2 소원 → 스킬 +60%", text: (notes.map { $0.wish + "\n" } ?? "") + w.scene, unit: unit)
-            InkNote(head: "3 인연 · " + b.name, text: b.text, unit: unit)
-            if let t = SkillBook.theme(id, front: true) { InkNote(head: "배웅 선물 · " + t.giftName, text: t.giftText(), unit: unit) }
-        }
-        if let n = notes { InkNote(head: "어울리는 자리", text: n.seat, unit: unit) }
     }
 
-    @ViewBuilder private func skillNote(_ id: String, front: Bool, title: String, _ unit: CGFloat) -> some View {
-        if let s = SkillBook.skill(id, front: front) {
-            InkNote(head: "\(title) · \(s.name) · 마나 \(Int(s.mana))", text: SkillBook.parts(s.text).map { "· " + $0 }.joined(separator: "\n") + (CodexNotes.damageLine(id, front: front).map { "\n" + $0 } ?? ""), unit: unit)
+    @ViewBuilder private func stepPage(_ entry: CodexEntry, _ i: Int, _ unit: CGFloat) -> some View {
+        let stories = CodexNotes.guests[entry.id]?.stories ?? []
+        VStack(alignment: .leading, spacing: 5 * unit) {
+            if i < stories.count {
+                if i < opened(entry) {
+                    Text(stories[i]).inkText(10.5 * unit).lineSpacing(2 * unit).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text((entry.id == "innkeeper" ? "새벽까지 \(need(i))번 클리어하면" : "이 손님과 함께 \(need(i))번 클리어하면") + " 읽을 수 있어요. (\(together(entry))/\(need(i)))")
+                        .inkText(10 * unit, color: innInk.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if i == 2 { farewellNote(entry, unit: unit).padding(.top, 3 * unit) }
         }
-    }
-
-    /// Three short stories, one more after 1, 3 and 6 journeys together, then the farewell letter.
-    @ViewBuilder private func storyPage(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
-        let together = entry.id == "innkeeper" ? MetaProgress.load().journeys : (joins[entry.id] ?? 0)
-        let open = ProcessInfo.processInfo.arguments.contains("-revealAll")
-        ForEach(Array((CodexNotes.guests[entry.id]?.stories ?? []).enumerated()), id: \.offset) { i, story in
-            let need = CodexNotes.storySteps[min(i, CodexNotes.storySteps.count - 1)]
-            if open || together >= need { InkNote(head: "\(i + 1)번째 이야기", text: story, unit: unit) }
-            else { InkNote(head: "\(i + 1)번째 이야기", text: "여정을 \(need)번 함께하면 읽을 수 있어요. (\(together)/\(need))", unit: unit, dim: true) }
-        }
-        farewellNote(entry, unit: unit)
     }
 
     @ViewBuilder private func farewellNote(_ entry: CodexEntry, unit: CGFloat) -> some View {
         if entry.farewell.isEmpty {
-            Text("이 칸은 비워 두었습니다. 루미에는 배웅하는 쪽이니까요.")
-                .inkText(8.5 * unit, color: innInk.opacity(0.5))
-        } else if farewelled.contains(entry.id) {
+            Text("떠나며 남긴 글은 비워 두었습니다. 루미에는 배웅하는 쪽이니까요.")
+                .inkText(9 * unit, color: innInk.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+        } else if farewelled.contains(entry.id) || revealAll {
             VStack(alignment: .leading, spacing: 2 * unit) {
-                InkNote(head: "떠나며 남긴 글", text: "“" + entry.farewell + "”", unit: unit)
+                Text("떠나며 남긴 글").inkText(9.5 * unit, bold: true, color: innRedInk)
+                Text("“" + entry.farewell + "”").inkText(10.5 * unit).lineSpacing(2 * unit).fixedSize(horizontal: false, vertical: true)
                 HStack { Spacer(); InkStamp(text: "다녀갑니다", unit: unit * 0.85) }
             }
         } else {
-            InkNote(head: "떠나며 남긴 글", text: "아직 빈칸이에요. 소원을 이룬 뒤 배웅하면 여기에 한마디를 남기고 가요.", unit: unit, dim: true)
+            VStack(alignment: .leading, spacing: 2 * unit) {
+                Text("떠나며 남긴 글").inkText(9.5 * unit, bold: true, color: innRedInk.opacity(0.5))
+                Text("소원을 이룬 뒤 배웅하면 여기에 한마디를 남기고 가요.")
+                    .inkText(10 * unit, color: innInk.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
-
-    private func stat(_ head: String, _ value: String, _ unit: CGFloat) -> some View {
-        VStack(spacing: 1 * unit) {
-            Text(head).inkText(8 * unit, color: innInk.opacity(0.6))
-            Text(value).inkText(12 * unit, bold: true)
-        }
-    }
-
 }
+
 
 /// A taped instant photo of a character's illustration (`p_<id>`, 2:3), the name written under it.
 private struct Polaroid: View {
@@ -420,19 +463,30 @@ private struct GuestViewer: View {
 
 // MARK: - Observation diary
 
-/// The observation diary: one room per spread. Left page = the room and its monsters, right page = the chosen monster.
-/// The arrows turn to the next room (15 rooms, order of `CodexBook.rooms`).
+/// The observation diary, kept room by room (docs/design/book_spread_mockup.html, tab 2).
+/// Left page: every room with how many of its monsters were seen. Right page: the room, its monsters, the chosen one
+/// and the innkeeper's note on it, then the room's songs. No numbers or tactics: the fight is automatic.
 struct BestiaryScreen: View {
     let back: () -> Void
-    @State private var roomIndex = 0
-    @State private var selected = CodexBook.rooms[0].foes[0]
+    @State private var roomIndex: Int
+    @State private var selected: CodexEntry
     private let seen = CodexRecord.seen
-    private enum Tab { case look, moves }
-    @State private var tab = Tab.look
     @State private var playing: String?
+    @State private var pageIndex: Int
     @AppStorage(InnSound.musicKey) private var musicOn = true
+    private static let perPage = 5
+    private var pageCount: Int { (CodexBook.rooms.count + Self.perPage - 1) / Self.perPage }
     private var room: CodexRoom { CodexBook.rooms[roomIndex] }
-    private var roomCount: Int { CodexBook.rooms.count }
+
+    init(back: @escaping () -> Void) {
+        self.back = back
+        let seen = CodexRecord.seen
+        let first = CodexBook.rooms.firstIndex { $0.foes.contains { seen.contains($0.id) } } ?? 0
+        _roomIndex = State(initialValue: first)
+        _pageIndex = State(initialValue: first / Self.perPage)
+        let foes = CodexBook.rooms[first].foes
+        _selected = State(initialValue: foes.first { seen.contains($0.id) } ?? foes[0])
+    }
 
     var body: some View {
         BookSpread(back: back) { unit in
@@ -442,26 +496,93 @@ struct BestiaryScreen: View {
         }
     }
 
-    private func turn(_ step: Int) {
-        roomIndex = min(max(roomIndex + step, 0), roomCount - 1)
+    private func found(_ r: CodexRoom) -> Int { r.foes.filter { seen.contains($0.id) }.count }
+
+    private func open(_ index: Int) {
+        roomIndex = index
         selected = room.foes.first { seen.contains($0.id) } ?? room.foes[0]
         InnHaptic.fire(.select); InnSound.play("page", volume: 0.6)
     }
 
+    // MARK: Left page
+
     private func leftPage(_ unit: CGFloat) -> some View {
-        let size = 39 * unit      // five in a row stay on the left page
-        let met = room.foes.filter { seen.contains($0.id) }.count
-        return VStack(alignment: .leading, spacing: 4 * unit) {
-            Text("관찰 일지").inkText(19 * unit, bold: true)
-            Text("발견한 몬스터 \(seen.count) / \(CodexBook.foes.count)").inkText(9 * unit, color: innInk.opacity(0.7))
-            PixelImage(name: "ui_rule", unit: unit * 0.95).padding(.bottom, 2 * unit)
+        let start = pageIndex * Self.perPage
+        let end = min(start + Self.perPage, CodexBook.rooms.count)
+        return VStack(alignment: .leading, spacing: 3 * unit) {
             HStack(alignment: .firstTextBaseline) {
-                Text(room.name).inkText(14 * unit, bold: true)
+                Text("관찰 일지").inkText(19 * unit, bold: true)
                 Spacer()
-                Text("\(met) / \(room.foes.count)").inkText(9 * unit, color: innInk.opacity(0.7))
+                Text("발견 \(seen.intersection(CodexBook.foes.map(\.id)).count) / \(CodexBook.foes.count)").inkText(10 * unit, bold: true, color: innInk.opacity(0.7))
             }
-            Text(room.intro).inkText(8.5 * unit, color: innInk.opacity(0.7)).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 4 * unit) {
+            PixelImage(name: "ui_rule", unit: unit * 1.08).padding(.bottom, 4 * unit)
+            VStack(spacing: 6 * unit) {
+                ForEach(start..<end, id: \.self) { i in roomRow(i, CodexBook.rooms[i], unit) }
+            }
+            Spacer(minLength: 0)
+            HStack {
+                roomPageButton("◀", enabled: pageIndex > 0, unit: unit) { pageIndex -= 1 }
+                    .accessibilityIdentifier("bestiary.prev")
+                Spacer()
+                Text("\(pageIndex + 1) / \(pageCount)").inkText(10 * unit, color: innInk.opacity(0.7))
+                Spacer()
+                roomPageButton("▶", enabled: pageIndex < pageCount - 1, unit: unit) { pageIndex += 1 }
+                    .accessibilityIdentifier("bestiary.next")
+            }
+        }
+    }
+
+    private func roomPageButton(_ label: String, enabled: Bool, unit: CGFloat, action: @escaping () -> Void) -> some View {
+        Button {
+            InnHaptic.fire(.select); InnSound.play("page", volume: 0.6)
+            action()
+        } label: {
+            Text(label).inkText(14 * unit, bold: true, color: innInk.opacity(enabled ? 0.9 : 0.25))
+                .frame(width: 44 * unit, height: 26 * unit).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+
+    private func roomRow(_ i: Int, _ r: CodexRoom, _ unit: CGFloat) -> some View {
+        let n = found(r), visited = n > 0, chosen = i == roomIndex
+        let bossBeaten = r.foes.last.map { CodexRecord.beaten.contains($0.id) } ?? false
+        return Button { if visited { open(i) } } label: {
+            HStack(spacing: 6 * unit) {
+                Text(visited ? r.name : "???").inkText(12.5 * unit, bold: true, color: innInk.opacity(visited ? 1 : 0.45))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 4 * unit)
+                if bossBeaten {
+                    Text("보스 기록").inkText(9 * unit, bold: true, color: .white)
+                        .padding(.horizontal, 5 * unit).padding(.vertical, 2 * unit).background(innRedInk)
+                }
+                Text(visited ? "\(n) / \(r.foes.count)" : "미방문").inkText(10 * unit, bold: true, color: innInk.opacity(visited ? 0.75 : 0.4))
+            }
+            .padding(.horizontal, 9 * unit)
+            .frame(height: 34 * unit)
+            .background(chosen ? Color.white.opacity(0.45) : innInk.opacity(visited ? 0.06 : 0.03))
+            .overlay(Rectangle().strokeBorder(chosen ? innRedInk.opacity(0.8) : innInk.opacity(0.2), lineWidth: max(1, unit)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!visited)
+        .accessibilityLabel(visited ? "\(r.name), \(n)마리 발견" : "아직 가 보지 못한 방")
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityIdentifier("bestiary.room." + r.id)
+    }
+
+    // MARK: Right page
+
+    private func rightPage(_ unit: CGFloat) -> some View {
+        let size = 40 * unit
+        return VStack(alignment: .leading, spacing: 5 * unit) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(room.name).inkText(15 * unit, bold: true).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer()
+                Text("\(found(room)) / \(room.foes.count) 기록").inkText(9.5 * unit, bold: true, color: innInk.opacity(0.7))
+            }
+            Text(room.intro).inkText(9 * unit, color: innInk.opacity(0.7)).lineSpacing(1 * unit).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 5 * unit) {
                 ForEach(room.foes) { entry in
                     let known = seen.contains(entry.id)
                     Button {
@@ -477,19 +598,34 @@ struct BestiaryScreen: View {
                     .accessibilityIdentifier("bestiary." + entry.id)
                 }
             }
-            .padding(.top, 4 * unit)
-            songs(unit).padding(.top, 5 * unit)
-            Spacer(minLength: 0)
-            HStack {
-                pageButton("◀", enabled: roomIndex > 0, unit: unit) { turn(-1) }
-                    .accessibilityIdentifier("bestiary.prev")
-                Spacer()
-                Text("\(roomIndex + 1) / \(roomCount)").inkText(9 * unit, color: innInk.opacity(0.7))
-                Spacer()
-                pageButton("▶", enabled: roomIndex < roomCount - 1, unit: unit) { turn(1) }
-                    .accessibilityIdentifier("bestiary.next")
+            ScrollView(showsIndicators: false) { foePage(selected, unit) }
+                .id(selected.id)
+            songs(unit)
+        }
+    }
+
+    @ViewBuilder private func foePage(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
+        let known = seen.contains(entry.id)
+        VStack(alignment: .leading, spacing: 4 * unit) {
+            HStack(alignment: .firstTextBaseline, spacing: 6 * unit) {
+                Text(known ? entry.name : "???").inkText(13.5 * unit, bold: true)
+                if known { tag(entry.role == "보스" ? "보스" : "몬스터", boss: entry.role == "보스", unit) }
+            }
+            StoryBox(unit: unit) {
+                Text(known ? entry.note : "밤의 전투에서 마주치면 여관주인이 이 칸에 적어 둬요.")
+                    .inkText(10.5 * unit, color: innInk.opacity(known ? 1 : 0.5))
+                    .lineSpacing(2 * unit).fixedSize(horizontal: false, vertical: true)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func tag(_ text: String, boss: Bool, _ unit: CGFloat) -> some View {
+        Text(text)
+            .inkText(8.5 * unit, bold: true, color: boss ? .white : innInk)
+            .padding(.horizontal, 5 * unit).padding(.vertical, 1.5 * unit)
+            .background(boss ? innRedInk : Color.clear)
+            .overlay(Rectangle().strokeBorder(innInk.opacity(boss ? 0 : 0.55), lineWidth: 1))
     }
 
     /// The songs of the room and its boss. A song keeps playing while the pages turn; tapping it again brings the title song back.
@@ -507,10 +643,10 @@ struct BestiaryScreen: View {
                         Text(on ? "■" : "♪").inkText(10 * unit, bold: true).frame(width: 12 * unit)
                         Text(open ? song.name : "???").inkText(10 * unit, bold: true)
                         Spacer(minLength: 4 * unit)
-                        Text(on ? "재생 중" : open || song.place == room.name ? song.place : "보스").inkText(8 * unit, color: innInk.opacity(0.65))
+                        Text(on ? "재생 중" : open || song.place == room.name ? song.place : "보스").inkText(8.5 * unit, color: innInk.opacity(0.65))
                     }
                     .lineLimit(1)
-                    .padding(.horizontal, 5 * unit).frame(height: 25 * unit)
+                    .padding(.horizontal, 5 * unit).frame(height: 22 * unit)
                     .background(innInk.opacity(on ? 0.12 : 0))
                     .contentShape(Rectangle())
                     .opacity(open && musicOn ? 1 : 0.45)
@@ -521,93 +657,10 @@ struct BestiaryScreen: View {
                 .accessibilityIdentifier("bestiary.song." + song.file)
             }
             if !open || !musicOn {
-                Text(open ? "설정에서 음악을 켜면 들을 수 있어요." : "이 방의 보스를 이기면 들을 수 있어요.")
-                    .inkText(8 * unit, color: innInk.opacity(0.6)).padding(.leading, 5 * unit)
+                Text(open ? "설정에서 음악을 켜면 들을 수 있어요." : "이 방의 보스를 이기면 곡을 들을 수 있어요.")
+                    .inkText(8.5 * unit, color: innInk.opacity(0.6)).padding(.leading, 5 * unit)
             }
         }
-    }
-
-    private func pageButton(_ label: String, enabled: Bool, unit: CGFloat, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label).inkText(13 * unit, bold: true, color: innInk.opacity(enabled ? 0.9 : 0.25))
-                .frame(width: 44 * unit, height: 26 * unit)
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-    }
-
-    @ViewBuilder private func rightPage(_ unit: CGFloat) -> some View {
-        let entry = selected
-        if seen.contains(entry.id), let spec = entry.spec {
-            VStack(alignment: .leading, spacing: 4 * unit) {
-                HStack(alignment: .firstTextBaseline, spacing: 6 * unit) {
-                    Text(entry.name).inkText(16 * unit, bold: true)
-                    if !entry.role.isEmpty { trait(entry.role, unit) }
-                }
-                PageTabs(items: [(Tab.look, "모습"), (.moves, "기술")], open: $tab, unit: unit)
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 6 * unit) {
-                        switch tab {
-                        case .look: lookPage(entry, spec, unit)
-                        case .moves: movesPage(entry, spec, unit)
-                        }
-                    }
-                    .padding(.vertical, 4 * unit).frame(maxWidth: .infinity, alignment: .topLeading)
-                }
-                .id(entry.id + "\(tab)")
-            }
-        } else {
-            VStack(spacing: 8 * unit) {
-                Text("???").inkText(17 * unit, bold: true)
-                CutSprite(id: entry.id, height: 100 * unit, silhouette: true)
-                Text("밤의 전투에서 마주치면\n관찰 일지에 기록돼요.")
-                    .inkText(9 * unit, color: innInk.opacity(0.7))
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    private func stat(_ head: String, _ value: String, _ unit: CGFloat) -> some View {
-        VStack(spacing: 1 * unit) {
-            Text(head).inkText(7.5 * unit, color: innInk.opacity(0.6))
-            Text(value).inkText(11 * unit, bold: true)
-        }
-    }
-
-    @ViewBuilder private func lookPage(_ entry: CodexEntry, _ spec: BattleScene.Spec, _ unit: CGFloat) -> some View {
-        Text(entry.note).inkText(9.5 * unit, color: innInk.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
-        ZStack(alignment: .bottom) {
-            PixelImage(name: "ui_stump", unit: unit)
-            CutSprite(id: entry.id, height: (34 + spec.top * 0.4) * unit, width: 130 * unit).padding(.bottom, 25 * unit)
-        }
-        .frame(maxWidth: .infinity)
-        HStack(spacing: 8 * unit) {
-            stat("체력", "\(Int(spec.hp))", unit)
-            stat("피해", "\(Int(spec.atk))", unit)
-            stat("간격", String(format: "%.1f초", spec.cooldown), unit)
-            trait(spec.ranged ? "원거리" : "근접", unit)
-        }
-    }
-
-    @ViewBuilder private func movesPage(_ entry: CodexEntry, _ spec: BattleScene.Spec, _ unit: CGFloat) -> some View {
-        InkNote(head: "기본 공격", text: (spec.ranged ? "떨어진 곳에서 쏨" : "다가와 때림") + String(format: " · %.1f초마다 %d 피해", spec.cooldown, Int(spec.atk)), unit: unit)
-        if spec.isBoss {
-            ForEach(CodexNotes.moves(entry.id)) { m in
-                InkNote(head: (m.late ? "분노 · " : "") + m.name, text: m.text, unit: unit)
-            }
-            InkNote(head: entry.id == "dawn_guardian" ? "체력 66% · 33%에서 단계가 바뀜" : "체력 절반에서 분노", text: BossMove.phaseNote(entry.id) + (entry.id == "dawn_guardian" ? ". 마지막 단계에는 모든 적이 빨라진다" : ""), unit: unit)
-        } else {
-            InkNote(head: "붉은 문에서", text: "방벽, 돌진, 소환, 격노 가운데 하나를 쓰는 정예로 나오기도 합니다.", unit: unit)
-        }
-        Text("밤이 깊어질수록 체력과 피해가 커집니다.").inkText(8 * unit, color: innInk.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func trait(_ text: String, _ unit: CGFloat) -> some View {
-        Text(text)
-            .inkText(8 * unit, bold: true)
-            .padding(.horizontal, 5 * unit)
-            .padding(.vertical, 2 * unit)
-            .overlay(Rectangle().strokeBorder(innInk.opacity(0.55), lineWidth: 1))
+        .overlay(alignment: .top) { Rectangle().fill(innInk.opacity(0.2)).frame(height: max(1, 0.6 * unit)) }
     }
 }

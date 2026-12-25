@@ -77,6 +77,8 @@ extension JourneyState {
             let low = party.map(\.hpFrac).min() ?? 1
             if low < 0.3 { now.append("night.close") } else if low >= 0.7 { now.append("night.easy") }
             if bossTonight != nil { now.append("night.boss") }
+            // 문지기 nights (5, 10, 14): the clue of the zone (docs/game/13 §3, docs/game/24 §6). Twice the weight of the other rows.
+            if Self.roomBossNights.contains(night) { now += Array(repeating: "night.boss.z\(Self.zone(of: night))", count: 2) }
             if lastKiller == who { now.append("night.kill") }
             if me.grown { now.append("night.grown") }
             if InnTalk.together(who) >= 6 { now.append("night.old") }
@@ -88,6 +90,7 @@ extension JourneyState {
     /// In front of the doors: about one of the doors on the screen, or about choosing.
     func doorTalk() -> InnTalk.Line? {
         let who = speaker()
+        if doors.contains(where: { $0.kind == .dawn }), InnTalk.book[who]?["door.dawn"] != nil { return InnTalk.pick(who, "door.dawn") }
         if doors.contains(where: { $0.kind == .guardian || $0.kind == .dawn }) { return InnTalk.pick(who, "door.boss") }
         let about = doors.map { $0.elite != nil ? "door.red" : "door." + $0.kind.rawValue }.filter { InnTalk.book[who]?[$0] != nil }
         let special = Double.random(in: 0..<1) < 0.65 ? about.randomElement() : nil

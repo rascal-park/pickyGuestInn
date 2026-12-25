@@ -165,8 +165,8 @@ enum InnSound {
     }
 }
 
-/// The fight's own mixer (docs/41_SOUND_PLAN.md): four guests and a pack of monsters share a few voices, so the blows that matter stay clear.
-/// Same rules as docs/sound-preview/mixer.js. Files: `sfx_<swing|land|cast|burst|ouch>_<guest>`, `sfx_<bite|down>_<monster>`, all 44.1 kHz mono.
+/// The fight's own mixer (docs/art/04_SOUND_PLAN.md): four guests and a pack of monsters share a few voices, so the blows that matter stay clear.
+/// Same rules as art-src/sound-preview/mixer.js. Files: `sfx_<swing|land|cast|burst|ouch>_<guest>`, `sfx_<bite|down>_<monster>`, all 44.1 kHz mono.
 enum FightSound {
     enum Kind: String {
         case swing, down, bite, ouch, land, cast, burst

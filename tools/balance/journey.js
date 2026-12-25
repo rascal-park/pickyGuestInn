@@ -1,19 +1,19 @@
 #!/usr/bin/env node
-/* 15-night journey check (docs/31, docs/32). Uses the fight of sim.js with the REAL rooms, waves, bosses and enemy scale of the app.
+/* 15-night journey check (docs/game/03, docs/game/06). Uses the fight of sim.js with the REAL rooms, waves, bosses and enemy scale of the app.
    node tools/balance/journey.js waves      foes per wave (3 / 4 / 5 / 6) and the witch's blast
    node tools/balance/journey.js clear      clear rate and where journeys end
    node tools/balance/journey.js wishes     when 소망 and 소원 come true (goals: wishes.json)
    node tools/balance/journey.js value      how much stronger a party gets from 소망 and 소원
    node tools/balance/journey.js nights     win chance, time and which guests shine, night by night
-   --plan uses the night plan of nights.json (docs/32 §5) in any mode
-   --moves=now|tele|rules|slim   boss moves and elite abilities: as in the app / with wind-up / + 끊기·도발 / + only 슬라임킹 slams (docs/38)
+   --plan uses the night plan of nights.json (docs/game/06 §5) in any mode
+   --moves=now|tele|rules|slim   boss moves and elite abilities: as in the app / with wind-up / + 끊기·도발 / + only 슬라임킹 slams (docs/game/08)
    --moves=skills   plan + what the app does since 2026-12-23: foes share their blows out, every boss has a skill of its own
    --moves=plan|nowait   slim + bosses levelled with nights.json "bosses" [hp, atk], front-row moves reach the back when the front is empty + 거인 holds 쿵! for a wind-up / the same without holding
    node tools/balance/journey.js items [ids]  clear rate with one card or relic held from night 5 on, against the same journeys without it (level 3 unless --level)
    node tools/balance/journey.js syn        how much stronger enemies a party holds with one synergy alone at 2 / 3 guests, against none   --n=400
    node tools/balance/journey.js cards      whole journeys with the rewards, shop and gold of the app; the player picks by items.json   --levels=0,1,2
    Options: --hard=<enemy strength by night n>  --boss12=<final boss hp>  --blast=<witch radius>  --size=a,b  --quick  --scan  --lead=<guest in front>
-   Candidate of docs/32: "--hard=n===1?1.1:1.5" --boss12=1.5 --blast=150. Without --hard and --boss12 the app's present numbers are used.
+   Candidate of docs/game/06: "--hard=n===1?1.1:1.5" --boss12=1.5 --blast=150. Without --hard and --boss12 the app's present numbers are used.
    Not modelled: events, changing guests, where the player puts the guests. */
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
 const S = require('./sim.js'), { G, NAME, NEW, trios, mean, fight, lineup } = S;
@@ -58,26 +58,26 @@ function resize(waves, size, keep) {
     return out; });
 }
 const BOSS_OF = { graveyard: 'skeleton_captain', antNest: 'ant_queen', wolfDen: 'wolf_alpha', mushroom: 'mushroom_lord', plains: 'orc_chief', dock: 'nol_captain', clocktower: 'clock_keeper', mountain: 'dragon_king', abyss: 'abyss_being', frost: 'frost_stag', theater: 'puppet_master', library: 'blank_archivist', rooms: 'empty_butler' }, BOSS_NAME = { frost_stag: '서리 사슴왕', puppet_master: '인형 단장', blank_archivist: '지워진 기록관', empty_butler: '빈방의 집사', slime_king: '슬라임킹', skeleton_captain: '해골 기사단장', ant_queen: '여왕개미', wolf_alpha: '우두머리 늑대', mushroom_lord: '버섯 군주', orc_chief: '오크 대장', nol_captain: '놀 대장', clock_keeper: '시계탑 관리자', dragon_king: '용왕', abyss_being: '심연의 존재', dawn_guardian: '새벽 문 수호자' };
-/// Boss moves: now = the app today, tele = wind-up of docs/38, rules = + 끊기 and 도발, slim = + only 슬라임킹 slams
+/// Boss moves: now = the app today, tele = wind-up of docs/game/08, rules = + 끊기 and 도발, slim = + only 슬라임킹 slams
 const MOVES = { now: {}, tele: { tele: 1 }, rules: { tele: 1, cut: 1, taunt: 1 }, slim: { tele: 1, cut: 1, taunt: 1, oneSlam: 1 }, plan: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1, wait: 1 }, skills: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1, wait: 1, skills: 1 }, nowait: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1 } };
 /// every foe from night 2 on, by difficulty (NightLevel.tough in the app)
-const TOUGH = process.env.TOUGH ? JSON.parse(process.env.TOUGH) : [1, 1.04, 1.04, 1.09, 1.12, 1.15];
+const TOUGH = process.env.TOUGH ? JSON.parse(process.env.TOUGH) : [1, 1.04, 1.08, 1.17, 1.22, 1.25];
 function encounter(n, room, elite, O) {
   if (n === 1) return { n, hard: O.plan ? O.plan.first || 1 : 1, w: resize([[s(.96, .82, 1), s(.96, .82, 1), s(.96, .82, 1)], [s(.96, .82, 1), m(.96, .82, 1), m(.96, .82, 1)]], O.size, O.keep).concat([[['king', .96, .82, 1]]]) };
   const r = R[room], extra = (r && n !== LAST && r.hp || 1), B12 = O.boss12 || O.plan && O.plan.boss12, boss = n === LAST && B12 ? [B12, BOSS[LAST][1]] : BOSS[n];
   let waves = n === LAST ? DAWN.map(x => x.map(y => y.slice())) : r.w.map(t => [...t].map(c => r.k['abcd'.indexOf(c)].slice()));
-  const P = O.plan && O.plan.nights[n];      // docs/32 §5: the first wave belongs to the room, the later waves to the night. l = light, h = heavy, r = ranged
+  const P = O.plan && O.plan.nights[n];      // docs/game/06 §5: the first wave belongs to the room, the later waves to the night. l = light, h = heavy, r = ranged
   if (P && P.waves) { const role = O.plan.roles[room]; waves = [waves[0]].concat(P.waves.map(t => [...t].map(c => r.k['abc'.indexOf(role['lhr'.indexOf(c)])].slice()))); }
   waves = resize(waves, O.size, O.keep);
   const over = boss ? 1 + .05 / (1 + .11 * (n - 1)) : 1; const rs = n !== LAST && ROOM[room] || [1, 1]; waves.forEach(x => x.forEach(e => { e[1] *= extra * over * rs[0]; e[2] *= rs[1]; }));
-  // docs/42 §1, `--level=1..5`: rules of the longer nights, each on top of the ones before
+  // docs/game/05 §1, `--level=1..5`: rules of the longer nights, each on top of the ones before
   const LV = +process.env.LEVEL || 0;
   if (LV >= 1 && n >= 3 && !boss) waves.slice(0, LV >= 5 ? 2 : 1).forEach((x, i) => { const e = x[elite && i === waves.length - 1 ? 1 : 0]; e[1] *= 1.2; e[2] *= 1.4; });
-  if (LV >= 4 && n >= 6) waves[0].push(R[room] && n !== LAST ? r.k[0].map((v, i) => i === 1 ? v * extra * over * rs[0] : i === 2 ? v * rs[1] : v) : DAWN[0][0].slice());
+  if (LV >= 4 && n >= (+process.env.EXTRA_FROM || 6)) waves[0].push(R[room] && n !== LAST ? r.k[0].map((v, i) => i === 1 ? v * extra * over * rs[0] : i === 2 ? v * rs[1] : v) : DAWN[0][0].slice());
   if (elite) { const e = waves[waves.length - 1][0]; e[1] *= 2.5; e[2] *= 1.3; e[4] = ['barrier', 'charge', 'summon', 'rage'][Math.floor(rnd() * 4)]; }
   const who = n === LAST ? 'dawn_guardian' : BOSS_OF[room], tune = O.plan && O.moves && O.moves.fix && O.plan.bosses && O.plan.bosses[who] || GUARD[who] || [1, 1];
   if (boss) waves.push([['king', boss[0] * over * tune[0] * (LV >= 3 ? 1.15 : 1), boss[1] * tune[1] * (LV >= 3 ? 1.1 : 1), 1]]);
-  return { n, boss: n === LAST ? 'dawn_guardian' : BOSS_OF[room], hard: (n < 6 ? (1 + TOUGH[LV]) / 2 : TOUGH[LV]) * (P ? P.k : O.hard ? O.hard(n) : K[n]), w: waves };
+  return { n, boss: n === LAST ? 'dawn_guardian' : BOSS_OF[room], hard: (n < 6 ? 1 + (TOUGH[LV] - 1) * .75 : TOUGH[LV]) * (P ? P.k : O.hard ? O.hard(n) : K[n]), w: waves };
 }
 // ---- cards and relics, read from the app so the numbers never drift apart
 const SHOP = (() => { const src = require('fs').readFileSync(require('path').join(__dirname, '../../ios/PickyGuestsInn/ShopData.swift'), 'utf8'), out = {}, num = (l, k) => { const m = l.match(new RegExp('[ (]' + k + ': (-?[\\d.]+)')); return m ? +m[1] : null; }, str = (l, k) => { const m = l.match(new RegExp(k + ': "([^"]*)"')); return m && m[1]; };
@@ -95,7 +95,7 @@ function purse(O, trio, front) {
   const own = id => P.rules.includes(id), T = () => count(trio, front, P.rules, P.keep), healAll = f => { for (const k in P.hpNow) if (P.hpNow[k] > 0) P.hpNow[k] = f < 0 ? Math.max(.1, P.hpNow[k] + f) : Math.min(1, P.hpNow[k] + f); }, avg = () => P.hpNow ? mean(Object.values(P.hpNow)) : 1;
   const pool = () => { const t = T(); return Object.values(SHOP).filter(c => !c.relic && c.id !== 'x_tight' && c.id !== 'e_chair' && !(c.id === 'x_lone' && Math.max(...Object.values(t)) >= 4) && !(c.rule && own(c.id)) && !(c.grade === 3 && P.epics >= 2) && fits(c, trio, t)); }, relics = () => Object.values(SHOP).filter(c => c.relic && !own(c.id));
   const relic = (n, but = []) => { const L = relics().filter(c => !but.includes(c) && (n >= 5 || c.grade < 3)); let x = rnd() * 100, g = 0; const o = n <= 4 ? [45, 40, 15, 0] : [35, 35, 23, 7]; for (; g < 3; g++) if ((x -= o[g]) < 0) break; for (; g >= 0; g--) { const q = L.filter(c => c.grade === g); if (q.length) return some(q); } return some(L); };
-  const worth = c => { let v = VALUE[c.id] == null ? 0 : VALUE[c.id]; if (c.heal > 0) v = c.heal * 20 * (avg() < .6 ? 1 : 0); if (c.guest || c.syn) v += 0; return v + (O.cards || 0) * (rnd() + rnd() + rnd() - 1.5) * 2; };
+  const worth = c => { let v = VALUE[c.id] == null ? 0 : VALUE[c.id]; if (c.heal > 0) v = c.heal * 20 * (avg() < .6 ? 1 : 0); if (c.guest || c.syn) v += 0; return v + (c.relic && O.relics != null ? O.relics : O.cards || 0) * (rnd() + rnd() + rnd() - 1.5) * 2; };      // O.relics: judgement on 소품 alone (journey.js audit)
   P.take = c => { if (!c) return; if (c.relic) { P.rules.push(c.id); return; } if (c.rule) P.rules.push(c.id); if (c.grade === 3) P.epics++; if (c.id === 'x_gamble') { P.gold += 120; P.gamble = P.n; } const k = c.cursed && own('k_clean') ? .5 : 1, bad = (d, b) => b ? d * k : d; P.atk += bad(c.atk, c.atk < 0); P.hp += bad(c.hp, c.hp < 0); P.haste -= bad(c.haste, c.haste > 0); if (c.heal) healAll(bad(c.heal, c.heal < 0)); };
   const draw = (L, n) => { let x = rnd() * 100, g = 0; for (; g < 3; g++) if ((x -= ODDS(n)[g]) < 0) break; for (; g >= 0; g--) { const q = pickW(L.filter(c => c.grade === g)); if (q) return q; } return null; };
   const deal = (n, gift, elite, boss, only) => { const all = pool(), good = all.filter(c => !c.cursed), bad = all.filter(c => c.cursed); if (elite && !boss) { const o = []; for (let i = 0; i < 3; i++) { const q = relic(n, o); if (q) o.push(q); } return o; }
@@ -106,7 +106,7 @@ function purse(O, trio, front) {
   const choose = L => L.map(c => [c, worth(c)]).sort((a, b) => b[1] - a[1])[0];
   /// After a won night: gold, reward(s), rest, shop. Returns the hp fractions of the next night.
   P.after = (n, end, gift, elite, boss, bonds, tip, base) => { P.n = n; P.hpNow = end; let g = 8 + n * 2 + (boss ? 40 : 0) + bonds * 10; if (elite) g = Math.round(g * 1.5); g += ({ gold: 45, purse: 25 }[gift] || 0) + tip; if (own('k_key')) g = Math.round(g * 1.4); if (own('k_coin')) g += 50 * bonds; if (LV >= 3 && (boss || n === 1)) g += 30; if (own('x_curfew') && P.fast) g += 40; if (elite && own('k_cane')) g += 20; if (own('cu_map')) g += Math.round((({ gold: 45, purse: 25 }[gift] || 0) + tip) * .5); if (own('cu_receipt') && Object.values(end).every(v => v > 0)) g += 12; P.gold += g + (P.tips || 0);
-    const zoneN = zoneOf(n), keys = own('k_twokeys') && (P.keys || 0) < zoneN; if (keys) P.keys = zoneN; const picks = (LV >= 4 && (n === 5 || n === 10) ? 3 : 1) + (keys ? 1 : 0); if (own('k_window') && !elite && !boss) { const g2 = some(GIFTS); P.gold += { gold: 45, purse: 25 }[g2] || 0; if (g2 === 'heal') healAll(.25); }
+    const zoneN = zoneOf(n), keys = own('k_twokeys') && (P.keys || 0) < zoneN; if (keys) P.keys = zoneN; const picks = (LV >= 4 && (n === 5 || n === 10) ? 2 : 1) + (keys ? 1 : 0); if (own('k_window') && !elite && !boss) { const g2 = some(GIFTS); P.gold += { gold: 45, purse: 25 }[g2] || 0; if (g2 === 'heal') healAll(.25); }
     for (let i = 0; i < picks; i++) { let best = choose(deal(n, gift, elite, boss, i > 0)); const cost = own('k_dice') || gift === 'choice' ? 0 : 20 + 10 * P.rolls; if (best && best[1] < 3 && P.gold >= cost) { P.gold -= cost; if (cost) P.rolls++; best = choose(deal(n, gift, elite, boss, i > 0)); }
       if (!best || best[1] < (own('k_purse') ? 2 : 0)) { P.gold += own('k_purse') ? 60 : 15; if (own('k_purse')) healAll(.15); } else P.take(best[0]); }
     let h = base + (gift === 'heal' ? .25 : gift === 'purse' || gift === 'shop' ? .1 : 0) * (own('cu_map') ? 1.5 : 1) - (own('cc_grit') ? .1 : 0); if (own('cc_aftercare')) h *= .9; const worst = Object.keys(P.hpNow).sort((a, b) => P.hpNow[a] - P.hpNow[b])[0]; for (const k in P.hpNow) P.hpNow[k] = Math.min(1, P.hpNow[k] + (own('k_stove') || own('k_cushion') && k === worst ? 1 : h));
@@ -125,13 +125,13 @@ function journey(trio, front, O) {
   let keep = THEMES.slice().sort(() => rnd() - .5).slice(0, 2), five = 0;      // 루미에: two at random on the first night, between the nights the player may turn one at random and does so when that is better on average (TURN=always|never to compare); a synergy of five holds hers
   const turn = () => { const T = count(trio, front, P ? P.rules : n0 >= (O.from || 5) ? held : [], keep), loose = keep.filter(t => T[t] < 5); if (!loose.length) return; const rules = P ? P.rules : [], val = k => Object.values(count(trio, front, rules, k)).reduce((a, n) => a + [0, 0, 1, 2, 3.5, 9, 9][n], 0), swap = (o, x) => keep.map(t => t === o ? x : t); if (process.env.TURN === 'never' || process.env.TURN !== 'always' && mean(loose.flatMap(o => THEMES.filter(t => !keep.includes(t)).map(x => val(swap(o, x))))) <= val(keep)) return; const out = some(loose), next = some(THEMES.filter(t => !keep.includes(t))); keep = keep.map(t => t === out ? next : t); if (P) P.keep = keep; }; let n0 = 0; if (P) P.keep = keep;
   for (let n = 1; n <= LAST; n++) { if (n > 1) turn(); n0 = n;
-    if (O.sendoff && n === 10) { const out = trio.shift(), t = NEW.guests[out].theme, left = G.filter(g => g !== out && !trio.includes(g)); gift[t] = 1; trio.push(left[Math.floor(rnd() * left.length)]); sent = true; if (hp) hp[trio[2]] = 1; }      // docs/39 §4: the first guest with a 인연 leaves after night 7
+    if (O.sendoff && n === 10) { const out = trio.shift(), t = NEW.guests[out].theme, left = G.filter(g => g !== out && !trio.includes(g)); gift[t] = 1; trio.push(left[Math.floor(rnd() * left.length)]); sent = true; if (hp) hp[trio[2]] = 1; }      // docs/game/04 §4: the first guest with a 인연 leaves after night 7
     const zone = zoneOf(n), pool = Object.keys(R).filter(k => R[k].z.includes(zone)), fresh = pool.filter(k => !seen.includes(k));
     if (!BOSS[n]) { room = (fresh.length > 1 ? fresh : pool)[Math.floor(rnd() * (fresh.length > 1 ? fresh.length : pool.length))]; seen.push(room); }
     const elite = ELITE.includes(n) && rnd() < .7 * .5;      // a red door is there 70% of the time; half of the players take it
     if (n > 2 && !BOSS[n] && !elite && rnd() < .1) { if (hp) for (const k in hp) hp[k] = Math.min(1, hp[k] + .7); out.push(null); continue; }      // candle room or mystery door: no fight
     const party = n === 1 ? trio.slice(0, 2) : trio, enc = encounter(n, room, elite, O);
-    const more = +process.env.LEVEL >= 4 ? 2 * ((n > 5) + (n > 10)) : 0;      // two more cards after nights 5 and 10
+    const more = +process.env.LEVEL >= 4 ? (n > 5) + (n > 10) : 0;      // one more card after nights 5 and 10
     const buff = { atk: O.grow[0] * (n - 1) + more * .075, hp: O.grow[1] * (n - 1) + more * .06, haste: Math.min(.5, O.grow[2] * (n - 1)) };
     let rules = ['none'].concat(n >= (O.from || 5) ? held : []);
     if (P) { if (n === (O.from || 5)) held.forEach(id => { if (SHOP[id] && !P.own(id)) P.take(SHOP[id]); }); rules = rules.concat(P.rules); buff.atk = P.atk + P.table() + P.coin(); buff.hp = P.hp + P.table(); buff.haste = Math.min(.5, P.haste); }
@@ -144,9 +144,9 @@ function journey(trio, front, O) {
     if (tries > 1 || !f.win) dead = dead || n;
     if (!f.win && !O.retry) { out.push({ n, win: false, t: f.t }); break; }
     out.push(Object.assign({ n, room, win: f.win, first: tries === 1, t: f.t, elite, casts: f.casts, castBy: f.castBy, tally: f.tally, M: f.M, end: f.end, fallen: f.fallen, shields: f.shields, party: party.length + 1, who: BOSS[n] && (enc.boss || 'slime_king'), cuts: f.cuts, foes: enc.w.slice(0, 2).map(x => x.length), boss: !!BOSS[n] }));
-    const heal = (+process.env.LEVEL >= 2 ? .5 : .6) + (n > 1 && R[room] ? R[room].heal : 0) + (trio.includes('bathkeeper') ? .1 : 0);
+    const heal = (+process.env.LEVEL >= 5 ? (+process.env.HEAL5 || .45) : +process.env.LEVEL >= 2 ? .5 : .6) + (n > 1 && R[room] ? R[room].heal : 0) + (trio.includes('bathkeeper') ? .1 : 0);
     if (P) { if (n === LAST) break; const roomy = !BOSS[n] && n > 1 && !elite, g = roomy ? (O.cards < 3 ? some(GIFTS) : some(GIFTS)) : null, e = {}; for (const id of ['innkeeper', ...trio]) e[id] = f.end[id] == null ? 1 : f.end[id];
-      P.fast = f.t <= 60; hp = P.after(n, e, g, elite, !!BOSS[n], n === 6 || n === 9 || n === 12 ? 1 : 0, roomy ? TIP(room, zone) : 0, (LV2 => LV2 >= 2 ? .5 : .6)(+process.env.LEVEL || 0) + (BOSS[n] ? .1 : 0) + (trio.includes('bathkeeper') ? .1 : 0)); if (n === LAST - 1) out.push({ n: 14.5, own: P.rules.slice(), gold: P.gold, atk: P.atk, hpB: P.hp, haste: P.haste, win: true }); continue; }
+      P.fast = f.t <= 60; hp = P.after(n, e, g, elite, !!BOSS[n], n === 6 || n === 9 || n === 12 ? 1 : 0, roomy ? TIP(room, zone) : 0, (LV2 => LV2 >= 5 ? (+process.env.HEAL5 || .45) : LV2 >= 2 ? .5 : .6)(+process.env.LEVEL || 0) + (BOSS[n] ? .1 : 0) + (trio.includes('bathkeeper') ? .1 : 0)); if (n === LAST - 1) out.push({ n: 14.5, own: P.rules.slice(), gold: P.gold, atk: P.atk, hpB: P.hp, haste: P.haste, win: true }); continue; }
     hp = {}; for (const id of ['innkeeper', ...trio]) hp[id] = Math.min(1, (f.end[id] == null ? 1 : f.end[id]) + heal);
   }
   return { trio, front, nights: out, dead, five };
@@ -198,6 +198,30 @@ if (isMainThread && require.main === module) (async () => {
     for (const id of ids) { const c = SHOP[id], key = c.guest && c.guest !== 'innkeeper' ? 'g' + c.guest : c.syn ? 's' + c.syn : c.pair && c.pair.length ? 'p' + c.id : 'all', only = key === 'all' ? null : sorted(x => c.pair && c.pair.length ? c.pair.every(g => x.includes(g)) : c.guest ? x.includes(c.guest) : count(x, 1)[c.syn] >= 2);
       if (!kept[key]) kept[key] = await rateOf({ ...base, ...full, only }, want * 3); const v = await rateOf({ ...base, ...full, only, rules: [id] }, want); console.log([id, c.name, c.relic ? '소품' : c.cursed ? '저주' : ['일반', '고급', '희귀', '에픽'][c.grade], ((v[0] - kept[key][0]) * 100).toFixed(1), pct(kept[key][0]).trim(), v[1]].join('\t')); } }
   if (mode === 'cards') for (const l of (process.argv.find(a => a.startsWith('--levels=')) || '--levels=0,1,2,3,4,5').slice(9).split(',')) { process.env.LEVEL = l; const o = [], more = []; for (const k of [8, 2]) { const v = await rateOf({ ...base, cards: k }, want), at = v[2].flatMap(j => j.nights.filter(r => r && r.own)); o.push(pct(v[0])); more.push('공격+' + (mean(at.map(r => r.atk)) * 100).toFixed(0) + ' 체력+' + (mean(at.map(r => r.hpB)) * 100).toFixed(0) + ' 간격-' + (mean(at.map(r => r.haste)) * 100).toFixed(0) + ' 규칙 ' + mean(at.map(r => r.own.length)).toFixed(1) + '장 골드 ' + mean(at.map(r => r.gold)).toFixed(0)); if (process.argv.includes('--where')) more.push('쓰러진 밤 ' + Array.from({ length: LAST }, (_, i) => v[2].filter(j => j.dead === i + 1).length).join(' ')); } console.log('난이도 ' + l + '  보통 ' + o[0] + '  잘 고름 ' + o[1] + '  | ' + more.join(' / ')); }
+  if (mode === 'audit') {      // docs/game/05: random picks against good picks (cards and 소품 apart), then combos, synergies and guests. --levels=0,3,5 --n=2400
+    const MAK = 999, GOOD = 2, ofT = g => NEW.guests[g].theme, TN = { ember: '불씨', wall: '방벽', step: '발걸음', warm: '온기' }, win = L => L.filter(j => !j.dead).length / L.length;
+    const shape = t => { const c = {}; t.forEach(g => c[ofT(g)] = (c[ofT(g)] || 0) + 1); const v = Object.values(c).sort((a, b) => b - a); return v.join('+'); };
+    const where = L => Array.from({ length: LAST }, (_, i) => L.filter(j => j.dead === i + 1).length), zoneDead = L => [5, 10, 15].map((e, i) => pct(L.filter(j => j.dead && j.dead <= e && j.dead > e - 5).length / L.length).trim()).join('/');
+    const levels = (process.argv.find(a => a.startsWith('--levels=')) || '--levels=0,1,2,3,4,5').slice(9).split(',');
+    console.log('[1] 고르는 방식별 완주율 (구역1/2/3에서 진 비율)');
+    const keepJ = {};
+    for (const l of levels) { process.env.LEVEL = l; const row = [];
+      for (const [name, c, r] of [['둘 다 막', MAK, MAK], ['카드만 잘', GOOD, MAK], ['소품만 잘', MAK, GOOD], ['둘 다 잘', GOOD, GOOD]]) { const v = await rateOf({ ...base, cards: c, relics: r }, want); row.push(name + ' ' + pct(v[0]).trim() + ' (' + zoneDead(v[2]) + ')'); if (name === '둘 다 막' || name === '둘 다 잘') keepJ[l + name] = v[2]; }
+      console.log('난이도 ' + l + '  ' + row.join('  |  ')); }
+    const L3 = levels.includes('3') ? '3' : levels[Math.floor(levels.length / 2)];
+    for (const name of ['둘 다 막', '둘 다 잘']) { const J = keepJ[L3 + name]; if (!J) continue;
+      console.log('\n[2] 조합 모양 (난이도 ' + L3 + ', ' + name + ')  3 = 한 시너지 3명, 2+1, 1+1+1');
+      for (const sh of ['3', '2+1', '1+1+1']) { const x = J.filter(j => shape(j.trio) === sh); if (x.length) console.log('  ' + sh.padEnd(6) + pct(win(x)) + '  (' + x.length + '판)'); }
+      console.log('[3] 시너지별 (그 시너지 손님 2명 이상)');
+      for (const t of THEMES) { const x = J.filter(j => j.trio.filter(g => ofT(g) === t).length >= 2), y = J.filter(j => j.trio.filter(g => ofT(g) === t).length === 3); console.log('  ' + TN[t].padEnd(4, '　') + ' 2명+ ' + pct(win(x)) + '  3명 ' + (y.length ? pct(win(y)) : '  -  ') + '  (' + x.length + '판)'); }
+      console.log('[4] 손님별 완주율 (그 손님이 있는 판 - 전체, %p)');
+      const all = win(J), gs = G.map(g => { const x = J.filter(j => j.trio.includes(g)); return [g, win(x) - all, x.length]; }).sort((a, b) => b[1] - a[1]);
+      console.log('  전체 ' + pct(all).trim() + '  ' + gs.map(x => NAME[x[0]] + '(' + TN[ofT(x[0])] + ') ' + (x[1] >= 0 ? '+' : '') + (x[1] * 100).toFixed(1)).join(', '));
+      const tr = {}; for (const j of J) { const k = j.trio.slice().sort().join(','); (tr[k] = tr[k] || []).push(j); }
+      const T = Object.entries(tr).filter(x => x[1].length >= 5).map(x => [x[0], win(x[1]), x[1].length]).sort((a, b) => b[1] - a[1]), nm = k => k.split(',').map(g => NAME[g]).join('·');
+      console.log('[5] 3인 조합 상위/하위 5 (5판 이상, ' + T.length + '조합)');
+      console.log('  상위 ' + T.slice(0, 5).map(x => nm(x[0]) + ' ' + pct(x[1]).trim()).join(', ')); console.log('  하위 ' + T.slice(-5).map(x => nm(x[0]) + ' ' + pct(x[1]).trim()).join(', '));
+      console.log('  쓰러진 밤 ' + where(J).join(' ')); } }
   if (mode === 'clear') for (const g in GROW) { const c = await clear({ ...base, grow: GROW[g] }, process.argv.includes('--quick') ? 2 : 6);
     console.log(`[${g}] 완주 ${pct(c.rate)}  밤별 생존 ` + Array.from({ length: LAST }, (_, i) => pct(c.surv(i + 1))).join(' '));
     const T = n => mean(c.J.flatMap(j => j.nights.filter(r => r && r.n === n && r.win).map(r => r.t)).concat([])); console.log('  이긴 전투 길이(초) ' + Array.from({ length: LAST }, (_, i) => T(i + 1).toFixed(0)).join(' '));

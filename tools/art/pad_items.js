@@ -1,6 +1,6 @@
-// 픽셀랩에서 받은 64칸 그림을 앱 규격 66칸으로 가운데 맞춤해 assets/ui/pixellab에 넣는다. 줄이거나 늘이지 않는다. 이어서 gen_ui.js를 돌리면 앱에 들어간다.
+// 픽셀랩에서 받은 64칸 그림을 앱 규격 66칸으로 가운데 맞춤해 art-src/cards/pixellab에 넣는다. 줄이거나 늘이지 않는다. 이어서 gen_ui.js를 돌리면 앱에 들어간다.
 //   node tools/art/pad_items.js <받은 폴더>
-const fs = require('fs'), path = require('path'), zlib = require('zlib'), IN = process.argv[2], OUT = path.join(__dirname, '../../assets/ui/pixellab'), N = 66;
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), IN = process.argv[2], OUT = path.join(__dirname, '../../art-src/cards/pixellab'), N = 66;
 const { min, max, round, floor, sqrt, sin, cos, PI } = Math, clamp = (v, a = 0, b = 255) => v < a ? a : v > b ? b : v, LUM = (r, g, b) => .3 * r + .59 * g + .11 * b;
 function readPng(f) { const b = fs.readFileSync(f), w = b.readUInt32BE(16), h = b.readUInt32BE(20), bits = b[24], ct = b[25], ch = { 6: 4, 2: 3, 3: 1, 0: 1, 4: 2 }[ct], id = []; let pal, tr; if (b[28] || bits > 8) throw Error('png ' + f + ' ' + bits);
   for (let p = 8; p < b.length;) { const n = b.readUInt32BE(p), t = b.toString('latin1', p + 4, p + 8), d = b.subarray(p + 8, p + 8 + n); if (t === 'IDAT') id.push(d); if (t === 'PLTE') pal = d; if (t === 'tRNS') tr = d; p += 12 + n; }

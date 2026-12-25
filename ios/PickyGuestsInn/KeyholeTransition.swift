@@ -113,12 +113,12 @@ struct DoorDive: View {
     }
 }
 
-/// Door pictures (assets/doors, cut from the sheet by docs/door-corridor/make/cut.py), about 200 x 215 dots.
+/// Door pictures (assets/doors, cut from the sheet by art-src/door-corridor/make/cut.py), about 200 x 215 dots.
 enum InnDoor {
     static func still(_ name: String) -> CGImage? { InnArt.image(name)?.cgImage }
 }
 
-/// The corridor with the doors on its wall (docs/door-corridor): what is behind each door is written on the plaster above it.
+/// The corridor with the doors on its wall (art-src/door-corridor): what is behind each door is written on the plaster above it.
 /// All places are dots of the picture, 1344 x 696.
 struct DoorHall: View {
     struct Sign: Identifiable {
@@ -153,13 +153,35 @@ struct DoorHall: View {
         .ignoresSafeArea()
     }
 
+    private func riskIcon(_ s: Sign) -> String {
+        if s.red { return "kit_icon_elite" }
+        if s.reward.contains("보스") || s.name.contains("왕") || s.name.contains("대장") { return "kit_icon_boss" }
+        return "kit_icon_fight"
+    }
+
+    private func rewardIcon(_ r: String) -> String {
+        if r.contains("골드") || r.contains("G") { return "kit_icon_gold" }
+        if r.contains("회복") || r.contains("보온병") || r.contains("온천") { return "kit_icon_potion" }
+        if r.contains("소품") || r.contains("상점") { return "kit_icon_bag" }
+        if r.contains("카드") || r.contains("보상") { return "kit_icon_scroll" }
+        return "kit_icon_mystery"
+    }
+
     private func words(_ s: Sign) -> some View {
-        VStack(spacing: s.extra == nil ? 3 : 1) {
-            Text(s.name).font(InnFont.ui(16, bold: true)).foregroundColor(Color(hex: s.red ? 0x8C1410 : 0x2A140C)).lineLimit(1)
-            Text(s.hint).font(InnFont.ui(12)).foregroundColor(Color(hex: 0x3A2218)).lineLimit(2)
-            Text(s.reward).font(InnFont.ui(12, bold: true)).foregroundColor(Color(hex: 0x74300A)).lineLimit(3)
-            if let e = s.extra { Text(e).font(InnFont.ui(11)).foregroundColor(Color(hex: 0x1C4A5C)).lineLimit(2) }
+        VStack(spacing: s.extra == nil ? 2 : 1) {
+            HStack(spacing: 4) {
+                PixelImage(name: riskIcon(s), unit: 0.45)
+                Text(s.name).font(InnFont.ui(14, bold: true)).foregroundColor(Color(hex: s.red ? 0xFFA296 : 0xF5CE90)).lineLimit(1)
+            }
+            Text(s.hint).font(InnFont.ui(12)).foregroundColor(Color(hex: 0xD5C7E0)).lineLimit(2)
+            HStack(spacing: 3) {
+                PixelImage(name: rewardIcon(s.reward), unit: 0.42)
+                Text(s.reward).font(InnFont.ui(12, bold: true)).foregroundColor(Color(hex: 0xF2CC99)).lineLimit(2)
+            }
+            if let e = s.extra { Text(e).font(InnFont.ui(12)).foregroundColor(Color(hex: 0x9CC4F4)).lineLimit(1) }
         }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(Skin("ui_panel", inset: 16).opacity(0.92))
         .multilineTextAlignment(.center).minimumScaleFactor(0.7)
     }
 

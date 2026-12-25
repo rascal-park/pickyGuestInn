@@ -1,11 +1,11 @@
-// 코드로 그린 전투 이펙트(docs/battle-preview/fx-*.js)를 앱용 그림 시트로 굽는다. 비교 페이지와 같은 그림 코드를 쓴다.
+// 코드로 그린 전투 이펙트(art-src/battle-preview/fx-*.js)를 앱용 그림 시트로 굽는다. 비교 페이지와 같은 그림 코드를 쓴다.
 //   node tools/art/bake_fx.js --list            조각 목록만 본다
 //   node tools/art/bake_fx.js                   assets/fx/baked/(그림 + fxb_sheets.json), ios/native-assets.txt의 fxb_ 줄을 새로 쓴다
 // 조각 하나 = 앞 그림 + 뒤 그림(있을 때만). 칸마다 여백을 잘라 빈틈없이 채운다. 점 하나 = 1/1.5pt.
 const { grab, pack } = require('./fx_pack.js'), fs = require('fs'), path = require('path'), os = require('os'), { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
 global.window = global; global.document = { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }) }) };
 const ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'assets/fx/baked');
-for (const f of ['engine', 'new', 'guests', 'foes', 'scene']) require(path.join(ROOT, 'docs/battle-preview/fx-' + f + '.js'));
+for (const f of ['engine', 'new', 'guests', 'foes', 'scene']) require(path.join(ROOT, 'art-src/battle-preview/fx-' + f + '.js'));
 const { Scene } = FXSCENE, { Px, D } = FX, FPS = 20, W = 760, H = 560, DX = 170, DY = 300, WARN = 16;
 // 도는 그림: 이름 -> [시작 시각, 한 바퀴 길이]
 const LOOPS = { thread_ring: [.8, .8], regen: [.8, .8], mark: [.8, .8], focus: [.8, .8], haste: [1, .5], song: [1, 1], bless: [.8, .8], evade: [.8, .8], taunt_on: [.8, .8], stop_on: [.8, .8], link: [.8, .8], burn: [.3, .6], stun: [.35, .7], burn_mark: [.3, .6], cook_glob: [.02, .3], ember_glob: [.02, .3], boss_ant_queen_glob: [.02, .3], boss_nol_captain_bomb: [.02, .3], shard_bit: [.05, .3], needle_bit: [.05, .3] };

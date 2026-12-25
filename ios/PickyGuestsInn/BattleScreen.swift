@@ -25,6 +25,8 @@ struct BattleScreen: View {
     private enum Hub { case home, shop, recruit, lineup }   // home = 아직 시작 전(허브 화면 없음)
     @State private var hub: Hub = .home
     @State private var newGuest: String?
+    @StateObject private var guide = TutorialGuide()     // 첫 판 안내 (TutorialCoach.swift)
+    @State private var screenWindow = false              // a window of the screen is open (TutorialQuietKey): no spotlight over it
 
     private let paper = Color(red: 0.95, green: 0.8, blue: 0.6)
 
@@ -66,6 +68,8 @@ struct BattleScreen: View {
             }
             #endif
         }
+        .onPreferenceChange(TutorialQuietKey.self) { screenWindow = $0 }
+        .overlayPreferenceValue(TutorialTargetsKey.self) { targets in coachLayer(targets) }
         .background(Color.black)
         .onAppear {
             if journey.step == .fight { InnSound.music(.camp) } else { innMusic() }
@@ -75,11 +79,19 @@ struct BattleScreen: View {
                 journey.lastKiller = battle.lastKiller
                 DispatchQueue.main.asyncAfter(deadline: .now() + battle.partingTime) { if win { journey.gold += extra }; journey.fightEnded(win: win, hp: hp, hopes: hopes, wishes: wishes, progress: progress) }
             }
-            if resume { journey.resume() }
+            if resume { journey.resume() } else if test == nil { journey.reset(tutorial: TutorialFlow().enabled) }
             if let test { openTest(test) }
             if ProcessInfo.processInfo.arguments.contains("-autostart") { journey.startFight() }
         }
+        .onChange(of: coachHoldsFight) { hold in      // the guide window stops the fight; 알겠어요 or 건너뛰기 lets it go on
+            if hold { if !battle.halted { battle.togglePause() } }
+            else if battle.halted && !showPause && !showGuests && journey.step == .fight { battle.togglePause() }
+        }
+        .onChange(of: prepareStep) { s in if s != 0 { guide.complete(.pickGuests) } }
         .onChange(of: journey.step) { step in
+            teachAfter(step)
+            guide.closeTip()      // a tip belongs to the screen it came on
+            DispatchQueue.main.async { offerTip() }
             if step != .maintenance { hub = .home; newGuest = nil }
             if step == .ended {
                 endLines = journey.endTalk()
@@ -89,7 +101,9 @@ struct BattleScreen: View {
             if step == .fight { beginFight() } else { innMusic() }
         }
         .onChange(of: journey.retries) { _ in if journey.step == .fight { beginFight() } }
-        .onChange(of: hub) { _ in innMusic() }
+        .onChange(of: hub) { _ in innMusic(); guide.closeTip(); DispatchQueue.main.async { offerTip() } }
+        .onChange(of: guide.current) { _ in DispatchQueue.main.async { offerTip() } }      // a tip that waited for the guide step
+        .onChange(of: journey.rewardOptions) { _ in DispatchQueue.main.async { offerTip() } }
         .onChange(of: battle.waveText) { text in
             if journey.step == .fight && battle.phase == .fight { InnSound.music(text.contains("보스") ? .boss : .battle) }
         }
@@ -102,7 +116,8 @@ struct BattleScreen: View {
         #if DEBUG
         rules.formUnion((UserDefaults.standard.string(forKey: "inn.testRules") ?? "").split(separator: ",").map(String.init))      // `-inn.testRules pc_fan,e_gatekey` with a test screen
         #endif
-        battle.start(party: journey.party, buffs: journey.effectiveBuffs, encounter: encounter, rules: rules, gifts: journey.giftPower)
+        let guarded = !TestMode.on && journey.guardsThisNight && TutorialFlow().guardsNight(journey.night, level: journey.level)
+        battle.start(party: journey.party, buffs: journey.effectiveBuffs, encounter: encounter, rules: rules, gifts: journey.giftPower, guarded: guarded)
         InnSound.music(.battle)
     }
 
@@ -148,16 +163,18 @@ struct BattleScreen: View {
                 .shadow(color: .black, radius: 1).shadow(color: .black.opacity(0.8), radius: 2)
                 Spacer()
                 HStack(spacing: 8) {
+                    // UI 시트 1 (assets/ui/kit/kit_pause, kit_play, kit_ff: 27 x 26 dots, 1.5 pt a dot = 40 pt)
                     Button { InnSound.play("tap", volume: 0.6); openPause() } label: {
-                        Text("Ⅱ").font(InnFont.ui(14, bold: true)).frame(width: 28, height: 28)
+                        PixelImage(name: "kit_pause", unit: 1.5)
                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }.accessibilityLabel("일시정지")
                     Button { InnSound.play("tap", volume: 0.6); battle.toggleSpeed() } label: {
-                        Text(battle.speedMultiplier == 1 ? "1x" : "2x").font(InnFont.ui(13, bold: true)).frame(width: 36, height: 28)
+                        PixelImage(name: battle.speedMultiplier == 1 ? "kit_play" : "kit_ff", unit: 1.5)
                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }.accessibilityLabel("전투 속도 \(battle.speedMultiplier == 1 ? "1배" : "2배")")
                 }
                 .buttonStyle(.plain).shadow(color: .black, radius: 1).shadow(color: .black.opacity(0.8), radius: 2)
+                .tutorialTarget(.autoBattle)      // the 자동 전투 window points at these two (docs/game/25 §3)
             }
             .overlay(alignment: .top) {
                 VStack(spacing: 4) {
@@ -181,7 +198,7 @@ struct BattleScreen: View {
         if let b = battle.bossHUD { BossBar(boss: b).allowsHitTesting(false) }
     }
 
-    /// 새벽 문 수호자 and 루미에 (docs/19). Read only: the fight goes on behind it.
+    /// 새벽 문 수호자 and 루미에 (docs/game/13). Read only: the fight goes on behind it.
     private func bossLine(_ l: BattleScene.Line) -> some View {
         (Text(l.who + "  ").font(InnFont.ui(11, bold: true)).foregroundColor(Color(red: 1, green: 0.85, blue: 0.6)) + Text(l.text).font(InnFont.ui(13, bold: true)))
             .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
@@ -224,9 +241,87 @@ struct BattleScreen: View {
         case .recruit: InnRecruitScreen(journey: journey, leave: { hub = .lineup }, onRecruited: { id in newGuest = id; hub = .lineup })
         case .lineup: InnLineupScreen(journey: journey, leave: { newGuest = nil; afterLineup() }, highlightId: newGuest,
                                       nextTitle: journey.shopOpen ? "상점으로" : "다음 밤")
-        case .shop: InnShopScreen(journey: journey) { journey.openDoors() }
+        case .shop: InnShopScreen(journey: journey) { guide.complete(.shop); journey.openDoors() }
         default:
             Color.clear.onAppear { hub = journey.visitors.isEmpty ? .lineup : .recruit }
+        }
+    }
+
+    // MARK: 첫 판 안내 (docs/game/22 §5)
+    /// The step whose bubble belongs on the screen now. Only on the guided journey, and never over a menu or a door dive.
+    private var coachStep: TutorialStep? {
+        guard journey.firstRun || TestMode.guideFrom != nil, let s = guide.current, !showPause, !showGuests, !showSettings, !showOwned, dive == nil else { return nil }
+        let fighting = journey.step == .fight && battle.phase == .fight
+        switch s {
+        case .pickGuests: return journey.step == .prepare && prepareStep == 0 && !showFirstRoom ? s : nil
+        case .placement: return journey.step == .prepare && prepareStep == 2 && !showFirstRoom ? s : nil
+        case .autoBattle: return fighting && journey.night == 1 ? s : nil
+        case .settlement, .pickCard: return journey.step == .reward ? s : nil
+        case .readHud: return fighting && journey.night == 2 ? s : nil
+        case .shop: return journey.step == .maintenance && hub == .shop ? s : nil
+        }
+    }
+
+    /// Above everything: the spotlight of an action step, Lumière's window or hint line, then a first tip.
+    /// The spotlight only comes with the hint line (the window has its own dim), and never over a window of the screen.
+    @ViewBuilder private func coachLayer(_ targets: [TutorialStep: [Anchor<CGRect>]]) -> some View {
+        GeometryReader { geo in
+            ZStack(alignment: .topTrailing) {
+                if let s = coachStep {
+                    let hint = !guide.holds(s)
+                    if hint, !screenWindow, let marks = targets[s], !marks.isEmpty { TutorialSpotlight(holes: marks.map { geo[$0] }) }
+                    TutorialCoach(step: s, hint: hint, lit: hint ? [] : (targets[s] ?? []).map { geo[$0] }, ack: { guide.ack(s) }, skip: { guide.skipAll() })
+                } else if let t = guide.tip, !showPause, !showSettings, dive == nil {
+                    // 문 고르기: signs fill the top of the wall and doors the bottom; the tip lies as one band on the bare wall
+                    // between them (about 31.5~45% of the height), so it hides no sign, door or night label (docs/game/25 §3).
+                    let low = journey.step == .doors
+                    FirstTipCard(tip: t, wide: low) { withAnimation { guide.closeTip() } }
+                        .padding(.top, low ? geo.size.height * 0.315 : 60).padding(.trailing, low ? 0 : 16)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: low ? .top : .topTrailing)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
+            .animation(.easeOut(duration: 0.18), value: coachStep)
+            .animation(.easeOut(duration: 0.18), value: guide.tip)
+        }
+    }
+
+    /// First tips (docs/game/22 §3), each once: when the thing first shows on a screen and no guide step is on it.
+    /// The 1~2밤 tutorial screens come first; 시너지 waits until the tutorial has handed over (3밤 or a journey without the guide).
+    private func offerTip() {
+        guard coachStep == nil, !showPause, !showSettings, dive == nil else { return }
+        let handedOver = !journey.firstRun || guide.current == nil
+        switch journey.step {
+        case .doors:
+            if journey.doors.contains(where: { $0.kind == .guardian || $0.kind == .dawn }) { guide.offer(.gatekeeper) }
+            else if journey.doors.contains(where: { $0.kind == .mystery }) { guide.offer(.mystery) }
+            else { guide.offer(.doors) }
+        case .reward:
+            if !journey.newHopes.isEmpty || !journey.newWishes.isEmpty { guide.offer(.wish) }
+            else if journey.rewardOptions.contains(where: { ShopData.card($0)?.cursed == true }) { guide.offer(.curse) }
+        case .maintenance:
+            if hub == .recruit, journey.party.contains(where: \.grown) { guide.offer(.farewell) }
+            else if hub == .lineup, handedOver { guide.offer(.synergy) }
+        default: break
+        }
+    }
+
+    /// A guide window is up during a fight: the fight waits for it.
+    private var coachHoldsFight: Bool {
+        guard journey.step == .fight, let s = coachStep else { return false }
+        return guide.holds(s)
+    }
+
+    /// Steps that end when the screen moves on. Order matters: each call only counts for the step being taught.
+    private func teachAfter(_ step: JourneyState.Step) {
+        switch step {
+        case .fight: guide.complete(.placement)
+        case .reward, .ended:
+            guide.complete(.autoBattle)
+            if journey.night == 2 { guide.complete(.readHud) }      // the bubble stayed for the whole 2밤 fight
+        case .maintenance, .doors, .event:
+            guide.complete(.settlement); guide.complete(.pickCard)  // left the reward screen: a card was picked or passed
+        case .prepare: break
         }
     }
 
@@ -264,14 +359,17 @@ struct BattleScreen: View {
         hall(title: "어느 문을 열까요? · \(journey.night + 1)번째 밤", signs: journey.doors.map(sign)) { TalkLine { journey.doorTalk() }.id(journey.night) }
     }
 
-    /// The corridor (docs/door-corridor) with a title and a guest's word on the floor.
+    /// The corridor (art-src/door-corridor) with a title and a guest's word on the floor.
     private func hall<Talk: View>(title: String, signs: [DoorHall.Sign], @ViewBuilder talk: () -> Talk) -> some View {
         ZStack {
             DoorHall(signs: signs)
             VStack(spacing: 4) {
                 Spacer()
-                Text(title).font(InnFont.ui(14, bold: true)).foregroundColor(InnInk.picked).accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, 14).padding(.vertical, 4).background(Skin("ui_tag", inset: 5, mode: .stretch))
+                HStack(spacing: 5) {
+                    PixelImage(name: "kit_icon_lantern", unit: 0.55)
+                    Text(title).font(InnFont.ui(14, bold: true)).foregroundColor(InnInk.picked).accessibilityAddTraits(.isHeader)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 4).background(Skin("ui_tag", inset: 12, mode: .stretch))
                 talk().frame(maxWidth: 620).shadow(color: .black, radius: 0, x: 1, y: 1)
             }.foregroundColor(InnInk.cream).allowsHitTesting(false)
         }
@@ -288,13 +386,13 @@ struct BattleScreen: View {
         }
     }
 
-    // MARK: end of run (docs/journey-summary-preview)
+    // MARK: end of run (docs/journey-summary-preview(옛 시안, git cc11251))
     private var ended: some View {
         let kind = journey.endKind
         let meta = MetaProgress.load()
         let accent: Color = kind == .cleared ? Color(red: 0.95, green: 0.80, blue: 0.53) : kind == .defeated ? Color(red: 0.91, green: 0.68, blue: 0.63) : Color(red: 0.77, green: 0.80, blue: 0.75)
         let clears = JourneyState.clearCount
-        let label = kind == .cleared ? "클리어 · \(clears)번째 아침" : "\(kind == .defeated ? "패배" : "포기") · \(journey.endNight)번째 밤"
+        let label = kind == .cleared ? "클리어 · \(clears)번째 새벽" : "\(kind == .defeated ? "패배" : "포기") · \(journey.endNight)번째 밤"
         let title = kind == .cleared ? "새벽이 밝았습니다" : kind == .defeated ? "등불이 꺼졌습니다" : "등불을 거두었습니다"
         let sub = kind == .cleared ? InnVoice.dawn(clears) : kind == .defeated ? InnVoice.lost(journey.endNight) : InnVoice.quit
         let beaten = journey.nightsBeaten
@@ -322,15 +420,18 @@ struct BattleScreen: View {
                                     ForEach(0..<3, id: \.self) { zone in
                                         HStack(spacing: 3) {
                                             ForEach(1...JourneyState.zoneNights, id: \.self) { i in
-                                                NotchRect().fill(zone * JourneyState.zoneNights + i <= beaten ? Color(red: 0.88, green: 0.68, blue: 0.40) : Color(red: 0.12, green: 0.08, blue: 0.06))
-                                                    .frame(height: 7).overlay(NotchRect().stroke(Color(red: 0.58, green: 0.45, blue: 0.30), lineWidth: 1))
+                                                NotchRect().fill(zone * JourneyState.zoneNights + i <= beaten ? Color(hex: 0xF2CC99) : Color(hex: 0x1A1426))
+                                                    .frame(height: 8).overlay(NotchRect().stroke(Color(hex: 0x8E6444), lineWidth: 1))
                                             }
                                         }
                                     }
                                 }.accessibilityHidden(true)
                                 Rectangle().fill(Color(red: 0.82, green: 0.66, blue: 0.46).opacity(0.32)).frame(height: 1).padding(.top, 4)
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text("획득 등불").font(InnFont.ui(14, bold: true)).foregroundColor(cream)
+                                    HStack(spacing: 5) {
+                                        PixelImage(name: "kit_icon_lantern", unit: 0.55)
+                                        Text("획득 등불").font(InnFont.ui(14, bold: true)).foregroundColor(cream)
+                                    }
                                     Spacer()
                                     Text("+\(journey.lanternGain)").font(InnFont.ui(25, bold: true)).monospacedDigit().foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
                                 }
@@ -338,7 +439,7 @@ struct BattleScreen: View {
                                 Text("가진 등불 \(meta.lanterns)" + (meta.nextLevelPrice.map { " · 난이도 \(meta.maxLevel + 1) 해금 \($0)개" } ?? "")).font(InnFont.ui(12)).foregroundColor(Color(red: 0.92, green: 0.83, blue: 0.71))
                                 if !endLines.isEmpty {
                                     Rectangle().fill(Color(red: 0.82, green: 0.66, blue: 0.46).opacity(0.32)).frame(height: 1).padding(.top, 4)
-                                    Text(kind == .cleared ? "아침의 첫마디" : "돌아와서 한마디").font(InnFont.ui(14, bold: true)).foregroundColor(cream)
+                                    Text(kind == .cleared ? "새벽의 첫마디" : "돌아와서 한마디").font(InnFont.ui(14, bold: true)).foregroundColor(cream)
                                     ForEach(endLines, id: \.who) { m in
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(BattleScene.specs[m.who]?.name ?? "").font(InnFont.ui(12, bold: true)).foregroundColor(Color(red: 0.96, green: 0.84, blue: 0.60))
@@ -354,8 +455,8 @@ struct BattleScreen: View {
                     HStack(spacing: 8) {
                         InnButton(title: "여정 기록") { showJournal = true }
                         Spacer()
-                        InnButton(title: "타이틀로", action: back)
-                        InnButton(title: "새 여정", kind: .primary) { journey.reset() }
+                        InnButton(title: "타이틀로", icon: "kit_back", action: back)
+                        InnButton(title: "새 여정", kind: .primary) { journey.reset(tutorial: TutorialFlow().enabled) }
                     }
                 }
                 .padding(.horizontal, max(14, g.safeAreaInsets.leading, g.safeAreaInsets.trailing)).padding(.top, 12).padding(.bottom, max(10, g.safeAreaInsets.bottom))
@@ -417,8 +518,8 @@ struct BattleScreen: View {
                     }
                 }
                     .padding(.leading, 2).padding(.trailing, 6).padding(.vertical, 1)
-                    .background(NotchRect().fill(flash ? Color(red: 0.45, green: 0.31, blue: 0.16) : Color(red: 0.18, green: 0.13, blue: 0.10)))
-                    .overlay(NotchRect().stroke(s.lit ? brass : Color.gray.opacity(0.4), lineWidth: 1))
+                    .background(NotchRect().fill(flash ? Color(hex: 0x5A4030) : Color(hex: 0x241B30)))
+                    .overlay(NotchRect().stroke(s.lit ? Color(hex: 0xF2CC99) : Color(hex: 0x8E6444).opacity(0.55), lineWidth: 1))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("시너지 \(s.name), \(s.have)명, " + (s.have >= 2 ? "\(min(5, s.have))명 효과" : "꺼짐"))
                     .scaleEffect(flash ? 1.12 : 1)
@@ -465,7 +566,7 @@ struct BattleScreen: View {
                             InnButton(title: "가진 것", wide: true) { showOwned = true }
                         }
                         HStack(spacing: 10) {
-                            InnButton(title: "설정", wide: true) { showSettings = true }
+                            InnButton(title: "설정", wide: true, icon: "kit_gear") { showSettings = true }
                             InnButton(title: "전투 나가기", kind: .danger, wide: true) { confirmQuit = true }
                         }
                     }.frame(maxWidth: .infinity)
@@ -475,7 +576,7 @@ struct BattleScreen: View {
         }
     }
 
-    /// A tap on the party cards stops the fight and shows every guest's 소망, 소원 and 인연. Closing goes on, unless the pause menu is open behind it.
+    /// A tap on the party cards stops the fight and shows every guest's 작은 소원, 소원 and 인연. Closing goes on, unless the pause menu is open behind it.
     private func openGuests() {
         guard battle.phase == .fight, !showPause else { return }
         if !battle.halted { battle.togglePause() }

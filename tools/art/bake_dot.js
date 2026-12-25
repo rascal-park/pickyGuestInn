@@ -1,10 +1,10 @@
 // 새 도트 이펙트(PVFX Foundry, CC0)를 앱용 그림 시트로 굽는다. 조각 이름은 bake_fx.js의 것과 같아서 앱이 그대로 바꿔 끼운다.
 //   node tools/art/bake_dot.js     assets/fx/dot/(그림 + fxd_sheets.json), ios/native-assets.txt의 fxd_ 줄을 새로 쓴다
-// 여기 없는 이름(평타, 상태 표시, 몬스터·보스)은 앱이 기존 그림을 쓴다. 원본 시트는 docs/art-compare-preview/fx, 확대와 색칠은 fx-dot.js.
+// 여기 없는 이름(평타, 상태 표시, 몬스터·보스)은 앱이 기존 그림을 쓴다. 원본 시트는 art-src/art-compare-preview/fx, 확대와 색칠은 fx-dot.js.
 // 조각: [길이(초), (g 앞, b 뒤, q 지난 시간) => 그리기, 도는 그림이면 1]. (0, 0) = 앱이 놓는 자리(발밑, 가슴, 손), 아래가 +y, 단위 pt.
-const { grab, pack } = require('./fx_pack.js'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'assets/fx/dot'), SRC = path.join(ROOT, 'docs/art-compare-preview/fx');
+const { grab, pack } = require('./fx_pack.js'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'assets/fx/dot'), SRC = path.join(ROOT, 'art-src/art-compare-preview/fx');
 global.window = global; global.Image = class {}; global.document = { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }) }) };
-require(path.join(SRC, 'sheets.js')); for (const f of ['engine', 'new', 'guests', 'foes', 'scene', 'big', 'dot']) require(path.join(ROOT, 'docs/battle-preview/fx-' + f + '.js'));
+require(path.join(SRC, 'sheets.js')); for (const f of ['engine', 'new', 'guests', 'foes', 'scene', 'big', 'dot']) require(path.join(ROOT, 'art-src/battle-preview/fx-' + f + '.js'));
 const { readPng } = require('./restyle_monsters.js'), { Px, D, lerp, clamp } = FX, { P } = FXNEW.H, { S } = FXDOT, OX = 450, OY = 525, put = (px, n, x, y, t, o) => FXDOT.put(px, n, x + OX / D, y + OY / D, t, o);      // 기준점은 그림판 안쪽
 for (const n in DOT_SHEETS) { const im = readPng(path.join(SRC, n + '.png')), d = Uint8Array.from(im.d); S[n] = { ...DOT_SHEETS[n], W: im.w, d: new Uint32Array(d.buffer) }; }
 const out = (q, s, d = .25) => 1 - clamp((q - s) / d), CH = -46;       // CH: 발밑에서 가슴까지

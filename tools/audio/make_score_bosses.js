@@ -1,4 +1,4 @@
-// Songs of the bosses (docs/41_SOUND_PLAN.md §2). Loaded by make_score.js. Each one turns the tune of its room into something with teeth.
+// Songs of the bosses (docs/art/04_SOUND_PLAN.md §2). Loaded by make_score.js. Each one turns the tune of its room into something with teeth.
 // The title melody is never used here: it belongs to the inn.
 'use strict';
 module.exports = (K) => {

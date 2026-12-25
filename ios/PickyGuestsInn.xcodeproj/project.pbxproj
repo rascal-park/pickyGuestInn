@@ -13,6 +13,8 @@
 		A0000000000000000000F102 /* MonsterArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F101 /* MonsterArt.swift */; };
 		A0000000000000000000F1B2 /* BodyWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1B1 /* BodyWidth.swift */; };
 		A0000000000000000000F1D2 /* BossMoves.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1D1 /* BossMoves.swift */; };
+		A0000000000000000000F2E2 /* TutorialFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F2E1 /* TutorialFlow.swift */; };
+		A0000000000000000000F2F2 /* TutorialCoach.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F2F1 /* TutorialCoach.swift */; };
 		A0000000000000000000F1E2 /* GuestBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F1E1 /* GuestBoard.swift */; };
 		A0000000000000000000F9A2 /* GuestInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000F9A1 /* GuestInfo.swift */; };
 		A0000000000000000000FAE2 /* GuestArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000FAE1 /* GuestArt.swift */; };
@@ -51,6 +53,8 @@
 		A0000000000000000000F101 /* MonsterArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonsterArt.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1B1 /* BodyWidth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyWidth.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1D1 /* BossMoves.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BossMoves.swift; sourceTree = "<group>"; };
+		A0000000000000000000F2E1 /* TutorialFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialFlow.swift; sourceTree = "<group>"; };
+		A0000000000000000000F2F1 /* TutorialCoach.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialCoach.swift; sourceTree = "<group>"; };
 		A0000000000000000000F1E1 /* GuestBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestBoard.swift; sourceTree = "<group>"; };
 		A0000000000000000000F9A1 /* GuestInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestInfo.swift; sourceTree = "<group>"; };
 		A0000000000000000000FAE1 /* GuestArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestArt.swift; sourceTree = "<group>"; };
@@ -119,6 +123,8 @@
 				A0000000000000000000F1B1 /* BodyWidth.swift */,
 				A0000000000000000000F1C1 /* BattleHUD.swift */,
 				A0000000000000000000F1D1 /* BossMoves.swift */,
+				A0000000000000000000F2E1 /* TutorialFlow.swift */,
+				A0000000000000000000F2F1 /* TutorialCoach.swift */,
 				A0000000000000000000F1E1 /* GuestBoard.swift */,
 				A0000000000000000000F9A1 /* GuestInfo.swift */,
 				A0000000000000000000FAE1 /* GuestArt.swift */,
@@ -241,6 +247,8 @@
 				A0000000000000000000F1B2 /* BodyWidth.swift in Sources */,
 				A0000000000000000000F1C2 /* BattleHUD.swift in Sources */,
 				A0000000000000000000F1D2 /* BossMoves.swift in Sources */,
+				A0000000000000000000F2E2 /* TutorialFlow.swift in Sources */,
+				A0000000000000000000F2F2 /* TutorialCoach.swift in Sources */,
 				A0000000000000000000F1E2 /* GuestBoard.swift in Sources */,
 				A0000000000000000000F9A2 /* GuestInfo.swift in Sources */,
 				A0000000000000000000FAE2 /* GuestArt.swift in Sources */,

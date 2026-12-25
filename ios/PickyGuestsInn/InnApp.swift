@@ -85,19 +85,22 @@ struct InnRoot: View {
             let ins = proxy.safeAreaInsets
             let fullW = proxy.size.width + ins.leading + ins.trailing
             let fullH = proxy.size.height + ins.top + ins.bottom
-            let picture = concert && TestMode.available ? TitlePicture.hall : TitlePicture.six
+            let picture = concert && TestMode.available ? TitlePicture.six : TitlePicture.inn
             let meta = MetaProgress.load()
             ZStack {
                 TitleStage(picture: picture, still: reduceMotion || systemReduceMotion).id(picture.name).accessibilityHidden(true)
                 TitleShade().allowsHitTesting(false)
                 if let logo = PixelArt.cgImage("title_logo") {
-                    Image(decorative: logo, scale: 1).interpolation(.medium).resizable().frame(width: 291.2, height: 89.6)
-                        .padding(.top, 16).frame(maxHeight: .infinity, alignment: .top)
+                    // Signboard logo (assets/title/stage/title_logo_inn.png, 1376 x 765): 34% of the screen height, kept to its own ratio.
+                    let logoH = min(fullH * 0.34, 140)
+                    Image(decorative: logo, scale: 1).interpolation(.high).resizable()
+                        .frame(width: logoH * CGFloat(logo.width) / CGFloat(logo.height), height: logoH)
+                        .padding(.top, 8).frame(maxHeight: .infinity, alignment: .top)
                         .accessibilityLabel("Inn the Night").accessibilityAddTraits(.isHeader)
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     if meta.showsLanterns { Text("등불 \(meta.lanterns)").font(InnFont.ui(13)) }
-                    if JourneyState.clearCount > 0 { Text("아침 \(JourneyState.clearCount)번" + (meta.bestCleared > 0 ? " · 난이도 \(meta.bestCleared) 완주" : "")).font(InnFont.ui(11)).opacity(0.85) }
+                    if JourneyState.clearCount > 0 { Text("새벽 맞이 \(JourneyState.clearCount)번" + (meta.bestCleared > 0 ? " · 난이도 \(meta.bestCleared) 완주" : "")).font(InnFont.ui(11)).opacity(0.85) }
                     if let h = meta.honour { Text(h).font(InnFont.ui(12, bold: true)) }
                 }
                 .foregroundColor(Color(hex: 0xFFE2AC)).shadow(color: Color(hex: 0x1B0E1C), radius: 1).shadow(color: Color(hex: 0x1B0E1C), radius: 1)
@@ -114,10 +117,10 @@ struct InnRoot: View {
                 }
                 .frame(height: 46).padding(.bottom, 16).frame(maxHeight: .infinity, alignment: .bottom)
                 VStack(spacing: 9) {
-                    Button("방명록") { page = .guestbook }.accessibilityIdentifier("title.guestbook")
-                    Button("관찰 일지") { page = .bestiary }.accessibilityIdentifier("title.bestiary")
+                    Button { page = .guestbook } label: { TitleMenuLabel(title: "방명록", icon: "kit_book") }.accessibilityIdentifier("title.guestbook")
+                    Button { page = .bestiary } label: { TitleMenuLabel(title: "관찰 일지", icon: "kit_icon_scroll") }.accessibilityIdentifier("title.bestiary")
                     Button("옷장") { wardrobe = true }.accessibilityIdentifier("title.wardrobe")
-                    Button("설정") { page = .settings }.accessibilityIdentifier("title.settings")
+                    Button { page = .settings } label: { TitleMenuLabel(title: "설정", icon: "kit_gear") }.accessibilityIdentifier("title.settings")
                 }
                 .buttonStyle(TitleButtonStyle())
                 .frame(width: 112, height: 35 * 4 + 9 * 3)
@@ -149,7 +152,7 @@ struct InnRoot: View {
     }
 }
 
-/// How hard the new journey is (docs/39 §1): one stage at a time between two arrows. 등불 open the next one here.
+/// How hard the new journey is (docs/game/04 §1): one stage at a time between two arrows. 등불 open the next one here.
 private struct NightChoice: View {
     let close: () -> Void
     let start: () -> Void
@@ -226,7 +229,8 @@ private struct NightChoice: View {
             if !open {
                 if next {
                     HStack(spacing: 8) {
-                        HudBar(track: "hud_hp_track", fill: "hud_boss_fill", ratio: Double(meta.lanterns) / Double(max(1, price)), height: 8).frame(width: 160)
+                        PixelImage(name: "kit_icon_lantern", unit: 0.5)
+                        KitGauge(ratio: Double(meta.lanterns) / Double(max(1, price))).frame(width: 160)
                         Text("등불 \(min(meta.lanterns, price)) / \(price)").font(InnFont.ui(12, bold: true)).foregroundColor(Color(hex: 0xFFE2AC))
                     }
                 } else { Text("앞 단계를 먼저 열어 주세요 · 등불 \(price)").font(InnFont.ui(12)).foregroundColor(InnInk.cream.opacity(0.7)) }

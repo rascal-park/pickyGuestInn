@@ -1,17 +1,17 @@
 import CoreGraphics
 import Foundation
 
-/// docs/31: one guest = one synergy group (시너지) + one mana skill + 작은 소망 (stronger skill) + 소원 that opens its bond (인연).
+/// docs/game/03: one guest = one synergy group (시너지) + one mana skill + 작은 소원 (stronger skill) + 소원 that opens its bond (인연).
 /// Names are first drafts until GPT confirms them. Numbers come from tools/balance/design.json; change both together.
-/// Strength of the synergies: about +12-15% at two guests and +24-27% at three, measured as "how much stronger enemies the party holds" (docs/14).
+/// Strength of the synergies: about +12-15% at two guests and +24-27% at three, measured as "how much stronger enemies the party holds" (docs/game/07).
 /// The same numbers are in tools/balance/design.json.
 enum SynTune {
     static let burn2: CGFloat = 2, burn3: CGFloat = 6, pop: CGFloat = 170      // 불씨 2, 3: burn damage, explosion
-    static let emberSkill: CGFloat = 2                                  // 불씨 2: skill damage of the 불씨 guests
-    static let ward: CGFloat = 1.15, wardWave: CGFloat = 0.05            // 방벽 2
-    static let shard: CGFloat = 10                                        // 방벽 3
+    static let emberSkill: CGFloat = 1.8                                  // 불씨 2: skill damage of the 불씨 guests
+    static let ward: CGFloat = 1.3, wardWave: CGFloat = 0.1            // 방벽 2
+    static let shard: CGFloat = 16                                        // 방벽 3
     static let startMana: CGFloat = 35, castMana: CGFloat = 8             // 발걸음 2, 3
-    static let heal: CGFloat = 1.3, healWave: CGFloat = 0.08, healWave3: CGFloat = 0.11      // 온기 2, 2, 3
+    static let heal: CGFloat = 1.4, healWave: CGFloat = 0.1, healWave3: CGFloat = 0.14      // 온기 2, 2, 3
     // four and five of one synergy (tools/balance/design.json has the same numbers)
     static let emberSkill4: CGFloat = 2.5, leap: TimeInterval = 4
     static let wall4: CGFloat = 0.12, again: TimeInterval = 3
@@ -107,7 +107,7 @@ enum InnTheme: String, CaseIterable {
     func text(count: Int) -> String { (2...min(5, max(2, count))).map(step).joined(separator: " ") }
 }
 
-/// 배웅 (docs/39 §4): a guest whose 소원 came true may leave for good. The gift stays with the party for the rest of the journey.
+/// 배웅 (docs/game/04 §4): a guest whose 소원 came true may leave for good. The gift stays with the party for the rest of the journey.
 extension InnTheme {
     var giftName: String {
         switch self {
@@ -143,12 +143,12 @@ struct SkillInfo {
     let mana: CGFloat
 }
 
-/// Two steps (docs/31 §11). 작은 소망: `hope` adds up over the journey ("#" = goal). 소원: one scene inside one fight, from the night after the 소망.
+/// Two steps (docs/game/03 §11). 작은 소원: `hope` adds up over the journey ("#" = goal). 소원: one scene inside one fight, from the night after the 작은 소원.
 struct WishInfo {
     let hope: String
     let goal: CGFloat
     let scene: String
-    let count: String          // what the 소망 counts, short enough for the HUD: "막은 피해 120/250"
+    let count: String          // what the 작은 소원 counts, short enough for the HUD: "막은 피해 120/250"
     let aim: String            // the scene in a few words: "21초 안에 승리"
     var need: Int = 1          // how many times / how many units the scene asks for
     var counted = false        // the battle HUD shows "1/3" instead of "도전"
@@ -215,11 +215,11 @@ enum SkillBook {
         "hunter": SkillInfo(name: "꿰뚫는 화살", text: "한 명에게 370%, 4초간 불", mana: 80),
         "witch": SkillInfo(name: "별똥 폭발", text: "주변에 210%. 불붙은 적에게 80% 추가", mana: 60),
         "dragon": SkillInfo(name: "한 모금 불", text: "적 전체에 170%, 4초간 불", mana: 60),
-        "librarian": SkillInfo(name: "먹물 책갈피", text: "체력이 가장 많은 적에게 300%. 6초간 받는 피해 +25%", mana: 50),
+        "librarian": SkillInfo(name: "먹물 책갈피", text: "체력이 가장 많은 적에게 300%. 6초간 받는 피해 +25%", mana: 53),
         "tailor": SkillInfo(name: "꿰매기", text: "가장 다친 동료 2명에게 방벽 14%", mana: 60),
         "potter": SkillInfo(name: "두 겹 굽기", text: "자신 방벽 17%, 앞열 동료 방벽 7%", mana: 80),
         "giant": SkillInfo(name: "쿵!", text: "앞열 적에게 240%, 1초 기절. 4초간 공격을 끌어옴", mana: 90),
-        "swordsman": SkillInfo(name: "마무리 베기", text: "체력이 가장 적은 적에게 300%. 처치하면 마나 절반 회수", mana: 80),
+        "swordsman": SkillInfo(name: "마무리 베기", text: "체력이 가장 적은 적에게 330%. 처치하면 마나 60% 회수", mana: 80),
         "courier": SkillInfo(name: "급행 배달", text: "220%로 3번 연속. 4초간 자기 공격 간격 -30%", mana: 90),
         "rabbit": SkillInfo(name: "달빛 뜀", text: "뒷열 적에게 320%. 다음 공격 2번 회피", mana: 80),
         "clockmaker": SkillInfo(name: "태엽 감기", text: "동료 마나 +22. 적 전체 0.5초 정지", mana: 70),
@@ -235,8 +235,8 @@ enum SkillBook {
     }
 
     // MARK: wishes. Goals and scenes were measured with tools/balance/journey.js; keep them equal to tools/balance/wishes.json.
-    static let hopeUp: CGFloat = 1.3             // skill strength after the 소망
-    static let wishUp: CGFloat = 1.6             // after the 소원 (소망 included)
+    static let hopeUp: CGFloat = 1.3             // skill strength after the 작은 소원
+    static let wishUp: CGFloat = 1.6             // after the 소원 (작은 소원 included)
     static let promptDelivery: TimeInterval = 21 // 배달부: win within this many battle seconds
     static let wishes: [String: WishInfo] = [
         "hunter": WishInfo(hope: "스킬을 #번 쓴다", goal: 6, scene: "보스를 스킬 화살로 2번 맞히고 이긴다", count: "스킬", aim: "보스를 스킬로 2번", need: 2, counted: true),

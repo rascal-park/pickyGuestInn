@@ -1,4 +1,4 @@
-// Hand-written score for the sound rework (docs/41_SOUND_PLAN.md): every melody is composed, nothing is generated from a rule.
+// Hand-written score for the sound rework (docs/art/04_SOUND_PLAN.md): every melody is composed, nothing is generated from a rule.
 // Usage: node tools/audio/make_score.js <outDir> [graveyard|boss_graveyard|shop|slime|boss_slime|camp ...]   (writes bgm_*.wav; convert with afconvert)
 // Uses the instruments of make_music.js. Everything is synthesized: no samples, no licences.
 'use strict';

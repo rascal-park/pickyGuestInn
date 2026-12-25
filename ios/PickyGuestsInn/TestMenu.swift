@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 임시 테스트 메뉴 (docs/30 C-45의 앞 단계). 타이틀의 "테스트" 버튼 → 화면 목록 → 고른 화면으로 바로 이동.
+/// 임시 테스트 메뉴 (옛 docs/30 C-45(git cc11251)의 앞 단계). 타이틀의 "테스트" 버튼 → 화면 목록 → 고른 화면으로 바로 이동.
 /// Shown only when the build defines INN_TEST (Debug configuration of the Xcode project); Release builds never show it.
 /// Nothing done here reaches the player's save, 등불, clear count or codex.
 enum TestMode {
@@ -18,6 +18,14 @@ enum TestMode {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return nil }
         return a[i + 1]
+    }()
+    /// QA (docs/game/25): `-battle -guideFrom autoBattle` opens the guided journey with the earlier steps counted as done, so one
+    /// step can be looked at without playing up to it. Nil in Release builds.
+    static let guideFrom: TutorialStep? = {
+        guard available else { return nil }
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-guideFrom"), i + 1 < a.count else { return nil }
+        return TutorialStep(rawValue: a[i + 1])
     }()
     /// `<key>+pause`, `<key>+detail`, `<key>+owned`: the same screen with that panel open.
     static var shotPanel: String? { shot.flatMap { s in s.contains("+") ? s.components(separatedBy: "+").last : nil } }
@@ -115,7 +123,7 @@ enum TestStage: Hashable {
             Item(name: "포기", stage: .endForfeited),
         ], key: "end"),
         Section(name: "스킬 (인연 잠김)", items: skills, key: "skill"),
-        Section(name: "소원 도전 (소망 이룸)", items: hopes, key: "hope"),
+        Section(name: "소원 도전 (작은 소원 이룸)", items: hopes, key: "hope"),
         Section(name: "스킬 (인연 열림)", items: bonds, key: "bond"),
         Section(name: "시너지 다섯", items: fives, key: "five"),
         Section(name: "전투", items: slime + fights + [Item(name: "새벽 문 파도", stage: .fight(.dawn))], key: "fight"),
@@ -155,9 +163,9 @@ struct TestMenuScreen: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("메인화면").nightText(14, bold: true)
-                        InnSwitch(title: "1-1 난롯가 연주회로 바꾸기", on: $concert).frame(maxWidth: 380).accessibilityIdentifier("test.title")
+                        InnSwitch(title: "6번 네 사람의 밤으로 바꾸기", on: $concert).frame(maxWidth: 380).accessibilityIdentifier("test.title")
                             .onChange(of: concert) { _ in InnSound.music(.title) }
-                        Text(concert ? "지금 메인화면과 음악: 1-1 난롯가 연주회" : "지금 메인화면과 음악: 6번 네 사람의 밤").nightText(11).opacity(0.7)
+                        Text(concert ? "지금 메인화면과 음악: 6번 네 사람의 밤" : "지금 메인화면: 여관 홀 + 도트 손님 4명 (기본)").nightText(11).opacity(0.7)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("전투 이펙트").nightText(14, bold: true)

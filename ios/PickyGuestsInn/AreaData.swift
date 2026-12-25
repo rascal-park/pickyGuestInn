@@ -1,7 +1,7 @@
 import UIKit
 
-/// One table for the 15 battle backgrounds (docs/11_AREAS_AND_BACKGROUNDS.md).
-/// Art: `assets/backgrounds/battle_<id>.png` (666x308 pixel art, approved in docs/monster-75/maps), staged by native-assets.txt as `battle_<id>.png`.
+/// One table for the 15 battle backgrounds (docs/game/10_AREAS.md).
+/// Art: `assets/backgrounds/battle_<id>.png` (666x308 pixel art, approved in art-src/monster-75/maps), staged by native-assets.txt as `battle_<id>.png`.
 /// Until the PNG exists the scene paints a flat fallback from `sky` / `ground`, so every area is playable and testable now.
 struct AreaInfo {
     let id: String
@@ -59,7 +59,7 @@ enum AreaData {
         }
     }
 
-    /// Room boss (docs/11 §4): appears on the last night of a zone, from the room picked last. Night 12 = the dawn door guardian.
+    /// Room boss (docs/game/10 §4): appears on the last night of a zone, from the room picked last. Night 12 = the dawn door guardian.
     static func bossId(for kind: DoorKind) -> String {
         switch kind {
         case .graveyard: return "skeleton_captain"

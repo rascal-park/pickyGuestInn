@@ -2,7 +2,7 @@
 // 화면 틀(카드·창·버튼·띠)과 배경, 아이콘을 게임 화풍으로 굽는다. 틀은 그림 한 점이 화면 1pt, 배경은 1.25점이 1pt.
 // 쓰는 법: node tools/art/gen_ui.js  →  assets/ui/skin/, ios/native-assets.txt
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'assets/ui/skin'); globalThis.window = globalThis;
-for (const f of ['battle-preview/style-draw.js', 'battle-preview/style-doors.js', 'title-preview/title-draw.js']) require(path.join(ROOT, 'docs', f));
+for (const f of ['battle-preview/style-draw.js', 'battle-preview/style-doors.js', 'title-preview/title-draw.js']) require(path.join(ROOT, 'art-src', f));
 const { readPng, writePng } = require('./restyle_monsters.js'), { Cv, shape, C, R, INK, PAL, hash, noise, fbm, clamp, lerp, kit } = STYLE, T = TITLE.parts, { Q } = T;
 const { floor, round, min, max, abs, hypot, sin, cos, exp, PI, atan2 } = Math; fs.mkdirSync(OUT, { recursive: true });
 const save = (name, cv) => writePng(path.join(OUT, name + '.png'), cv.W, cv.H, new Uint8Array(cv.px.buffer.slice(0)));
@@ -58,15 +58,15 @@ function pixelIcon(src, name, N = 62, colours = 18, line = true) { const im = re
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!at(x, y)) continue; const i = (y * w + x) * 4, l = LUM(p[i], p[i + 1], p[i + 2]); let L = 0, n = 0; for (let j = -1; j <= 1; j++) for (let q = -1; q <= 1; q++) if (at(x + q, y + j)) { const z = ((y + j) * w + x + q) * 4; L += LUM(p[z], p[z + 1], p[z + 2]); n++; } const v = clamp((l + (l - L / n) * .9 - lo) / max(30, hi - lo)), nl = 34 + 214 * v ** .9, m = nl / max(1, l); pts.push([[0, 1, 2].map(z => clamp(nl + (p[i + z] * m - nl) * 1.45, 0, 255)), x, y]); }
   const dist = (x, y) => 2 * (x[0] - y[0]) ** 2 + 4 * (x[1] - y[1]) ** 2 + 3 * (x[2] - y[2]) ** 2, cen = [pts[0][0].slice()]; while (cen.length < min(colours, pts.length)) { let bi = 0, bv = -1; pts.forEach(([q], i) => { const s = min(...cen.map(z => dist(z, q))) * (.6 + .4 * hash(i, 1)); if (s > bv) { bv = s; bi = i; } }); cen.push(pts[bi][0].slice()); } const near = q => { let z = 0, v = 1e12; cen.forEach((t, i) => { const s = dist(t, q); if (s < v) { v = s; z = i; } }); return z; }; for (let it = 0; it < 7; it++) { const s = cen.map(() => [0, 0, 0, 0]); pts.forEach(([q]) => { const z = s[near(q)]; q.forEach((t, i) => z[i] += t); z[3]++; }); s.forEach((z, i) => { if (z[3]) cen[i] = z.slice(0, 3).map(t => t / z[3]); }); }
   const S = line ? N + 4 : w, cv = new Cv(S, line ? S : h), ox = line ? floor((S - w) / 2) : 0, oy = line ? floor((S - h) / 2) : 0; if (line) for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) if (!at(x, y) && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) || at(x - 1, y - 1))) cv.set(x + ox, y + oy, INK); for (const [q, x, y] of pts) { const t = cen[near(q)].map(round); cv.set(x + ox, y + oy, ((255 << 24) | (t[2] << 16) | (t[1] << 8) | t[0]) >>> 0); } save(name, cv); }
-const native = path.join(ROOT, 'assets/ui/native'), icons = fs.readdirSync(native).filter(f => /^(card|relic)_.*\.png$/.test(f)); for (const f of icons) pixelIcon(path.join(native, f), f.slice(0, -4));
+const native = path.join(ROOT, 'art-src/cards/native'), icons = fs.readdirSync(native).filter(f => /^(card|relic)_.*\.png$/.test(f)); for (const f of icons) pixelIcon(path.join(native, f), f.slice(0, -4));
 
-pixelIcon(path.join(ROOT, 'assets/ui/lobel-shop/lobel_shop_portrait.png'), 'ui_lobel', 140, 40, false);
+pixelIcon(path.join(ROOT, 'assets/ui/shop/lobel_shop_portrait.png'), 'ui_lobel', 140, 40, false);
 
 // ---- '다 팔림' 팻말 ----
 { const cv = new Cv(76, 44); for (let y = 0; y < 44; y++) for (let x = 0; x < 76; x++) { if (y < 14) { const l = 38 - (14 - y) * 1.6, r = 38 + (14 - y) * 1.6; if (abs(x - l) < 1 || abs(x - r) < 1) cv.set(x, y, C('#8a6a4a')); if (hypot(x - 38, y - 2) < 3) cv.set(x, y, GOLD[3]); continue; } const Y = y - 14, e = min(x, Y, 75 - x, 29 - Y), c = min(x, 75 - x) + min(Y, 29 - Y); if (c < 2) continue; cv.set(x, y, e < 1 || c < 3 ? INK : e < 2 ? Q.oak[4] : pick(Q.oak.slice(1, 5), .7 - Y / 40 + (noise(x * .08, Y * .8, 3) - .5) * .6)); } save('ui_sold', cv); }
 
-// ---- 카드·소품 46개는 픽셀랩으로 만든 그림을 그대로 쓴다 (assets/ui/pixellab, 넣는 도구는 pad_items.js) ----
-const lab = path.join(ROOT, 'assets/ui/pixellab'); for (const f of fs.readdirSync(lab).filter(f => f.endsWith('.png'))) fs.copyFileSync(path.join(lab, f), path.join(OUT, f));
+// ---- 카드·소품 46개는 픽셀랩으로 만든 그림을 그대로 쓴다 (art-src/cards/pixellab, 넣는 도구는 pad_items.js) ----
+const lab = path.join(ROOT, 'art-src/cards/pixellab'); for (const f of fs.readdirSync(lab).filter(f => f.endsWith('.png'))) fs.copyFileSync(path.join(lab, f), path.join(OUT, f));
 
 // 앱 목록: 새 이름은 더하고, 같은 이름의 아이콘은 새 그림으로 바꾼다
 const list = path.join(ROOT, 'ios/native-assets.txt'), made = fs.readdirSync(OUT).filter(f => f.endsWith('.png')), keep = fs.readFileSync(list, 'utf8').split('\n').filter(l => l && !made.includes(l.split(' ')[0]) && !/ assets\/ui\/skin\//.test(l)); fs.writeFileSync(list, keep.concat(made.map(f => `${f} assets/ui/skin/${f}`)).join('\n') + '\n'); console.log(made.length + '장');

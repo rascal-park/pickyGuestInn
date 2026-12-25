@@ -1,4 +1,4 @@
-// Songs of the screens (docs/41_SOUND_PLAN.md §2). Loaded by make_score.js.
+// Songs of the screens (docs/art/04_SOUND_PLAN.md §2). Loaded by make_score.js.
 // Only "clear" and "fail" use the title melody: the two moments the party comes home to the inn.
 'use strict';
 module.exports = (K) => {

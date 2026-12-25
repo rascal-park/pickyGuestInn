@@ -1,8 +1,8 @@
-// Packs docs/sound-preview/index.html and every sound and picture it uses into one file, docs/sound-preview/listen.html (not in git).
+// Packs art-src/sound-preview/index.html and every sound and picture it uses into one file, art-src/sound-preview/listen.html (not in git).
 // Usage: node tools/audio/build_preview.js
 'use strict';
 const fs = require('fs'), path = require('path');
-const dir = path.join(__dirname, '..', '..', 'docs', 'sound-preview'), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+const dir = path.join(__dirname, '..', '..', 'art-src', 'sound-preview'), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 const embed = {}, add = (rel) => { embed[rel] = fs.readFileSync(path.join(dir, rel)).toString('base64'); };
 const [OLD, CH, MO] = ['../../assets/audio/', '../../assets/characters/', '../../assets/monsters/'];
 const G = html.match(/const GUESTS = \[[\s\S]*?\n\];/)[0], R = html.match(/const ROOMS = \[[\s\S]*?\n\];/)[0], F = html.match(/const FOES = \[[\s\S]*?\n\];/)[0];

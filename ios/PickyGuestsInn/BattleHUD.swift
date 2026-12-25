@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Battle HUD parts (docs/battle-preview/HUD_HANDOFF.md). Art: assets/ui/battle-hud, 1 pixel = 1 pt.
+/// Battle HUD parts (art-src/battle-preview/HUD_HANDOFF.md). Art: assets/ui/hud, 1 pixel = 1 pt.
 private enum HudColor {
     static let text = Color(red: 0.976, green: 0.922, blue: 0.82)
     static let label = Color(red: 0.925, green: 0.83, blue: 0.714)
@@ -111,7 +111,7 @@ struct BossBar: View {
     }
 }
 
-/// Four fixed places (docs/42 §3): portrait, name, ward and HP / HP bar with the ward behind it / mana / 소망, 소원, 인연.
+/// Four fixed places (docs/game/05 §3): portrait, name, ward and HP / HP bar with the ward behind it / mana / 작은 소원, 소원, 인연.
 struct PartyBar: View {
     let party: [BattleScene.PartySlot]
     static let stateNames = ["stun": "기절", "seal": "봉인", "taunt": "도발", "evade": "회피", "venom": "중독", "blind": "연막", "melt": "녹음"]
@@ -123,7 +123,7 @@ struct PartyBar: View {
                     .padding(.horizontal, 6).padding(.top, 5).padding(.bottom, 3)
                     .frame(maxWidth: .infinity, minHeight: 58, maxHeight: 58, alignment: .topLeading)
                     .background(HudFrame(name: "hud_party_frame"))
-                    .overlay { if star(i) { NotchRect().strokeBorder(Color(red: 1, green: 0.83, blue: 0.35), lineWidth: 2) } }
+                    .overlay { if star(i) { Skin("kit_focus", inset: 10).padding(-2) } }      // the guest the fight is about: gold focus frame
                     .offset(y: star(i) ? -4 : 0)
             }
         }
@@ -134,7 +134,7 @@ struct PartyBar: View {
 
     private var empty: some View {
         HStack(spacing: 5) {
-            NotchRect().stroke(Color(red: 0.44, green: 0.31, blue: 0.23), style: StrokeStyle(lineWidth: 1, dash: [3, 2])).frame(width: 23, height: 23)
+            PixelImage(name: "kit_slot_off", unit: 0.75).frame(width: 23, height: 24)      // UI 시트 3 slot, 30×32 dots
             Text("빈자리").font(InnFont.ui(11)).foregroundColor(HudColor.dim)
         }
     }
@@ -230,7 +230,7 @@ struct CaptionView: View {
                 .background(NotchRect().fill(Color(red: 0.235, green: 0.04, blue: 0.055).opacity(0.94))).overlay(NotchRect().strokeBorder(Color(red: 0.79, green: 0.33, blue: 0.27), lineWidth: 1))
             } else {
                 Text(caption.text).font(InnFont.ui(15, bold: true)).foregroundColor(caption.kind == .skill ? Color(red: 1, green: 0.914, blue: 0.66) : HudColor.text).lineLimit(1)
-                    .padding(.horizontal, 16).frame(height: 28).background(Skin("ui_tag", inset: 5, mode: .stretch))
+                    .padding(.horizontal, 16).frame(height: 28).background(Skin("ui_tag", inset: 12, mode: .stretch))
             }
         }
         .fixedSize().allowsHitTesting(false)

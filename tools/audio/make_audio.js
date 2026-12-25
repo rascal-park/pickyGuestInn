@@ -284,7 +284,7 @@ const effects = {
   }),
 };
 
-// Boss warnings (docs/38): one shape of sound per mark, short enough for the 0.5 s warning at 2x. Kept last so that the noise of the sounds above does not change.
+// Boss warnings (docs/game/08): one shape of sound per mark, short enough for the 0.5 s warning at 2x. Kept last so that the noise of the sounds above does not change.
 Object.assign(effects, {
   sfx_warn_hit: () => sfx(0.45, (b) => {            // two rising knocks
     tone(b, 0, 0.09, { wave: 'saw', vol: 0.4, pitch: (t) => 170 + t * 500, decay: 0.05, sustain: 0.4, release: 0.05, lowpass: 1500 });

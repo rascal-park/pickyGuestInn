@@ -10,7 +10,7 @@ for l in src.splitlines():
         foes.setdefault(c[0],[]).append((c[1],c[2],c[3]))
 BOSS={"skeleton_captain","ant_queen","wolf_alpha","mushroom_lord","orc_chief","nol_captain","clock_keeper","dragon_king","abyss_being","dawn_guardian"}
 def q(s): return '"'+s.replace('"','\\"')+'"'
-out=['// Generated from docs/11 section 4 (tools/gen_rooms.py). Room order = the book pages.','import Foundation','','extension CodexBook {','    static let rooms: [CodexRoom] = [']
+out=['// Generated from docs/game/10 section 4 (tools/gen_rooms.py). Room order = the book pages.','import Foundation','','extension CodexBook {','    static let rooms: [CodexRoom] = [']
 for r in order:
     name,desc=intro[r]
     out.append(f'        CodexRoom(id: {q(r)}, name: {q(name)}, intro: {q(desc)}, foes: [')

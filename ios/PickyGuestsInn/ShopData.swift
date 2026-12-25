@@ -1,7 +1,7 @@
 import Foundation
 import CoreGraphics
 
-/// docs/12_ECONOMY.md, docs/31 §12. Card = a guest gets stronger (numbers, basic attack, skill, synergy). Relic = a rule of the inn changes
+/// docs/game/11_ECONOMY.md, docs/game/03 §12. Card = a guest gets stronger (numbers, basic attack, skill, synergy). Relic = a rule of the inn changes
 /// (waves, gold, shop, rewards, maintenance, boss nights). In `text` everything after "\n" is the price the player pays: the screens show it in red.
 enum CardGrade: Int, CaseIterable, Comparable {
     case common, uncommon, rare, epic
@@ -12,8 +12,8 @@ enum CardGrade: Int, CaseIterable, Comparable {
 struct ShopCard: Identifiable {
     let id: String, name: String, grade: CardGrade, text: String
     var attack: CGFloat = 1, hp: CGFloat = 1, haste: CGFloat = 1, heal: CGFloat = 0
-    var cursed = false      // strong upside with a real cost (docs/12): never sold at full price, offered as a night reward
-    // docs/18 expansion. `rule` cards change behaviour instead of stats; the battle reads them through JourneyState.ruleFlags.
+    var cursed = false      // strong upside with a real cost (docs/game/11): never sold at full price, offered as a night reward
+    // docs/game/17 expansion. `rule` cards change behaviour instead of stats; the battle reads them through JourneyState.ruleFlags.
     var rule: String? = nil
     var needsGuest: String? = nil      // only offered while this guest is in the party
     var needsSynergy: String? = nil    // only offered while this synergy is active
@@ -31,7 +31,7 @@ struct ShopRelic: Identifiable {
 }
 
 enum ShopData {
-    // docs/39 §3: four grades. No two cards share an effect; the ids of the old cards stay where the art fits.
+    // docs/game/04 §3: four grades. No two cards share an effect; the ids of the old cards stay where the art fits.
     static let commons: [ShopCard] = [
         ShopCard(id: "c_blade", name: "날 선 칼날", grade: .common, text: "공격 +12%", attack: 1.12),
         ShopCard(id: "c_coat", name: "두꺼운 외투", grade: .common, text: "체력 +10%", hp: 1.10),
@@ -99,7 +99,7 @@ enum ShopData {
         ShopCard(id: "sc_table", name: "넉넉한 밥상", grade: .rare, text: "체력 30% 아래로 떨어진 동료 15% 회복 (동료당 밤 1번)", rule: "sc_table", needsSynergy: "온기"),
         ShopCard(id: "sc_steam", name: "김 서린 잔", grade: .rare, text: "체력이 90% 이상인 동료의 공격 +24%", rule: "sc_steam", needsSynergy: "온기"),
     ]
-    /// 짝 카드 (docs/42 §2): two guests who get along. Only while both are in the party. No picture of its own: the two stand face to face.
+    /// 짝 카드 (docs/game/05 §2): two guests who get along. Only while both are in the party. No picture of its own: the two stand face to face.
     static let pairs: [ShopCard] = [
         ShopCard(id: "pc_fan", name: "불난 집에 부채질", grade: .rare, text: "사냥꾼 스킬에 맞은 자리에서 마녀의 폭발이 한 번 더", rule: "pc_fan", pair: ["hunter", "witch"], quote: "콕 찍으면, 펑 터진다."),
         ShopCard(id: "pc_mend", name: "깨져도 본전", grade: .rare, text: "재단사의 방벽이 깨지면 도공의 방벽 6%가 생김 (손님마다 밤 2번)", rule: "pc_mend", pair: ["tailor", "potter"], quote: "꿰맨 데가 터지면 구워서 막는다."),
@@ -120,7 +120,7 @@ enum ShopData {
         ShopCard(id: "e_keys", name: "열쇠와 랜턴", grade: .epic, text: "여관주인이 스킬을 쓰면 다른 열의 스킬도 80% 위력으로 함께 씀", rule: "e_keys"),
         ShopCard(id: "e_table", name: "긴 식탁", grade: .epic, text: "켜진 시너지 하나마다 전원 공격 +8%, 체력 +8%", rule: "e_table"),
         ShopCard(id: "e_bell", name: "두 번째 종소리", grade: .epic, text: "밤마다 각자의 첫 스킬이 한 번 더 나감", rule: "e_bell"),
-        ShopCard(id: "e_promise", name: "이른 약속", grade: .epic, text: "소망을 이룬 그 밤에 바로 소원 도전, 인연을 맺은 손님 공격 +25%", rule: "e_promise"),
+        ShopCard(id: "e_promise", name: "이른 약속", grade: .epic, text: "작은 소원을 이룬 그 밤에 바로 소원 도전, 인연을 맺은 손님 공격 +25%", rule: "e_promise"),
         ShopCard(id: "e_candle", name: "꺼지지 않는 초", grade: .epic, text: "밤마다 처음 쓰러질 손님이 체력 20%로 다시 일어남", rule: "e_candle"),
         ShopCard(id: "e_gatekey", name: "문지기의 열쇠", grade: .epic, text: "밤마다 여관주인의 첫 스킬에 문지기의 일격이 더해짐: 적 전체 큰 피해, 1초 기절", rule: "e_gatekey"),
         ShopCard(id: "e_thirteen", name: "열세 번째 종", grade: .epic, text: "한 밤에 우리 편 평타가 열세 번 나갈 때마다 전원 마나 +8", rule: "e_thirteen"),
@@ -140,7 +140,7 @@ enum ShopData {
         ShopCard(id: "x_curfew", name: "통금", grade: .uncommon, text: "60초 안에 이기면 +40G\n넘기면 받는 피해 +12%", cursed: true, rule: "x_curfew"),
     ]
 
-    /// docs/42 §2: forty-two relics in three groups, with grades (10 / 14 / 12 / 6). One rule each, no two alike.
+    /// docs/game/05 §2: forty-two relics in three groups, with grades (10 / 14 / 12 / 6). One rule each, no two alike.
     static let allRelics: [ShopRelic] = [
         ShopRelic(id: "k_key", name: "금 간 열쇠", base: 120, grade: .uncommon, text: "전투 골드 +40%", kind: "살림"),
         ShopRelic(id: "k_ledger", name: "두꺼운 장부", base: 100, grade: .common, text: "상점 가격 -15%", kind: "살림"),
@@ -184,11 +184,11 @@ enum ShopData {
         ShopRelic(id: "k_last", name: "마지막 잔", base: 110, grade: .uncommon, text: "체력 35% 이하인 동료의 공격 +30%", kind: "손님"),
         ShopRelic(id: "cc_aftercare", name: "돌봄", base: 110, grade: .common, text: "회복받은 동료는 3초간 받는 피해 -15%\n회복량 -10%", kind: "손님"),
         ShopRelic(id: "k_ticket", name: "단골 쪽지", base: 120, grade: .rare, text: "소원을 이룬 손님은 마나 25를 더 가지고 밤을 시작", kind: "손님"),
-        ShopRelic(id: "k_wish", name: "소원 쪽지", base: 120, grade: .uncommon, text: "소망이 30% 빨리 쌓임", kind: "손님"),
+        ShopRelic(id: "k_wish", name: "소원 쪽지", base: 120, grade: .uncommon, text: "작은 소원이 30% 빨리 쌓임", kind: "손님"),
         ShopRelic(id: "k_guestbook", name: "낡은 방명록", base: 120, grade: .rare, text: "배웅한 손님이 남긴 선물의 효과 1.5배", kind: "손님"),
         ShopRelic(id: "k_firstlamp", name: "첫 등불", base: 210, grade: .epic, text: "켜진 시너지마다 스킬 피해 +15%", kind: "손님"),
     ]
-    /// Items that left the tables: a journey saved before docs/39 carries the closest one instead.
+    /// Items that left the tables: a journey saved before docs/game/04 carries the closest one instead.
     static let renamed: [String: String] = ["cc_vanguard": "k_front", "cc_purse": "k_cushion", "k_pot": "k_dice"]
 
     /// Every card/relic that exists in data. Lookups use this so a saved id never dangles.
@@ -199,7 +199,7 @@ enum ShopData {
         switch night { case ...4: return [55, 35, 10, 0]; case ...9: return [35, 40, 20, 5]; default: return [20, 40, 30, 10] }
     }
 
-    /// Pool filter (docs/18 section 4): guest/synergy conditions met, rule cards not already owned.
+    /// Pool filter (docs/game/17 section 4): guest/synergy conditions met, rule cards not already owned.
     static func offerable(_ c: ShopCard, guests: [String], synergyNames: Set<String>, owned: [String]) -> Bool {
         if c.grade == .epic, owned.filter({ card($0)?.grade == .epic }).count >= epicLimit { return false }
         if let g = c.needsGuest, !guests.contains(g) { return false }
@@ -215,7 +215,7 @@ enum ShopData {
     static func card(_ id: String) -> ShopCard? { allCards.first { $0.id == id } }
     static func relic(_ id: String) -> ShopRelic? { allRelics.first { $0.id == id } }
 
-    /// docs/12: price = base x (1 + 0.1 x (zone - 1)); the ledger relic takes 15% off.
+    /// docs/game/11: price = base x (1 + 0.1 x (zone - 1)); the ledger relic takes 15% off.
     static func price(base: Int, zone: Int, ledger: Bool) -> Int {
         Int((Double(base) * (1 + 0.1 * Double(zone - 1)) * (ledger ? 0.85 : 1)).rounded())
     }

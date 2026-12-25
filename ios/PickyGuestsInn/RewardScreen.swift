@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 밤 보상창 — docs/selection-preview/rewards.html. 어두운 나무색 카드로 통일하고, 등급과 종류는 테두리와 이름표 색으로 구분한다.
+/// 밤 보상창 — docs/selection-preview/rewards.html(옛 시안, git cc11251). 어두운 나무색 카드로 통일하고, 등급과 종류는 테두리와 이름표 색으로 구분한다.
 struct RewardScreen: View {
     @ObservedObject var journey: JourneyState
     @State private var picked: String?
@@ -57,6 +57,7 @@ struct RewardScreen: View {
                 Rectangle().fill(InnInk.rim).frame(height: 1).ignoresSafeArea(edges: .horizontal)
                 optionStrip.frame(maxHeight: .infinity)
                     .padding(.horizontal, 4)
+                    .tutorialTarget(.pickCard)
                 Rectangle().fill(InnInk.rim).frame(height: 1).ignoresSafeArea(edges: .horizontal)
                 footer
             }
@@ -148,7 +149,7 @@ struct RewardScreen: View {
                 Text("\(journey.night)번째 밤 · " + (journey.door?.kind == .rest ? "보온병 한 잔" : "전투 보상")).font(InnFont.ui(12)).opacity(0.8)
                 Text((allRelics ? "소품 선택" : "카드 선택") + (journey.picks > 1 ? " \(min(journey.picks, journey.picksDone + 1))/\(journey.picks)" : "")).font(InnFont.ui(20, bold: true))
                 ForEach(journey.newHopes, id: \.self) { id in
-                    Text("✓ \(BattleScene.specs[id]?.name ?? id)의 작은 소망이 이루어졌다 · 스킬 +30%")
+                    Text("✓ \(BattleScene.specs[id]?.name ?? id)의 작은 소원이 이루어졌다 · 스킬 +30%")
                         .font(InnFont.ui(12, bold: true)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 ForEach(journey.newWishes, id: \.self) { id in
@@ -169,8 +170,8 @@ struct RewardScreen: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            InnButton(title: "넘기기 +\(journey.skipGold)G") { picked = nil; journey.skipReward() }
-            InnButton(title: "다시 뽑기 · \(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G")", enabled: journey.canReroll) { picked = nil; journey.rerollReward() }
+            InnButton(title: "넘기기 +\(journey.skipGold)G") { picked = nil; journey.skipReward() }.tutorialTarget(.pickCard)
+            InnButton(title: "다시 뽑기 · \(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G")", enabled: journey.canReroll, icon: "kit_icon_reroll") { picked = nil; journey.rerollReward() }
             InnButton(title: "가진 것 \(journey.ruleCards.count + journey.relics.count)") { showOwned = true }
             if journey.canUseKeys { InnButton(title: "열쇠로 +1장") { journey.useKeys() } }
             Spacer(minLength: 4)
@@ -179,6 +180,7 @@ struct RewardScreen: View {
             InnButton(title: picked.map { "\(JourneyState.rewardInfo($0).name) 선택" } ?? "선택 확정", kind: .primary, enabled: picked != nil, sound: nil) {
                 if let id = picked { picked = nil; InnSound.play("choice", volume: 0.7); journey.pickReward(id) }
             }
+            .tutorialTarget(.pickCard)
         }
         .padding(.horizontal, 18).frame(height: 52)
         .background { SkinBar() }
@@ -271,7 +273,7 @@ struct OfferCard: View {
     @ViewBuilder private var art: some View {
         if let pair = ShopData.card(id)?.pair { PairPane(pair: pair, tall: height > 215) }
         else if let guest { GuestPane(id: id, guest: guest, tall: height > 215) }
-        else { ItemIcon(id: id, size: height > 215 ? 66 : 44).padding(5).background(Skin("ui_tile", inset: 6, mode: .stretch)) }
+        else { ItemIcon(id: id, size: height > 215 ? 66 : 44).padding(5).background(Skin("ui_tile", inset: 10, mode: .stretch)) }
     }
     private var guest: String? { ShopData.card(id)?.needsGuest }
 }
@@ -321,7 +323,7 @@ struct OfferDetail: View {
         let info = JourneyState.rewardInfo(id)
         InnModal(title: info.name, note: OfferLook.of(id).label, close: close) {
             HStack(alignment: .top, spacing: 14) {
-            ItemIcon(id: id).padding(6).background(Skin("ui_tile", inset: 6, mode: .stretch))
+            ItemIcon(id: id).padding(6).background(Skin("ui_tile", inset: 10, mode: .stretch))
             VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(info.text.components(separatedBy: "\n").enumerated()), id: \.offset) { i, line in
                 Text(line).font(InnFont.ui(16)).foregroundColor(Color(hex: i > 0 ? 0xFFC4A8 : 0xFFF0D9)).fixedSize(horizontal: false, vertical: true)

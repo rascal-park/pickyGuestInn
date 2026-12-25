@@ -3,7 +3,7 @@ import SwiftUI
 private let boardPaper = Color(red: 0.96, green: 0.91, blue: 0.84)
 private let boardGold = Color(red: 0.96, green: 0.81, blue: 0.51)
 
-/// Two steps on one line: the 작은 소망 fills the first half, the 소원 lights the second one.
+/// Two steps on one line: the 작은 소원 fills the first half, the 소원 lights the second one.
 struct WishBar: View {
     let member: PartyMember
     private var hope: CGFloat {
@@ -24,14 +24,14 @@ struct WishBar: View {
     }
 }
 
-/// Every guest of the party side by side: skill, then 소망 → 소원 → 인연 as steps. Opened from the lineup, the pause menu and the party cards of the fight.
+/// Every guest of the party side by side: skill, then 작은 소원 → 소원 → 인연 as steps. Opened from the lineup, the pause menu and the party cards of the fight.
 struct GuestBoard: View {
     let party: [PartyMember]                              // party order: the first two stand in front
     var tonight: ((String) -> String?)? = nil             // fight only: the live HUD note of a guest ("소원 6번 맞고 서서 승리 2/6")
     let close: () -> Void
 
     var body: some View {
-        InnModal(title: "손님 정보", note: "소망을 이루면 다음 밤부터 소원에 도전합니다. 이긴 밤에만 인정됩니다.", width: .infinity, fills: true, close: close) {
+        InnModal(title: "손님 정보", note: "1단계 작은 소원 → 2단계 소원 → 3단계 인연. 작은 소원을 이루면 다음 밤부터 소원에 도전합니다. 이긴 밤에만 인정됩니다.", width: .infinity, fills: true, close: close) {
             HStack(alignment: .top, spacing: 6) {
                 ForEach(Array(party.enumerated()), id: \.offset) { i, m in
                     ScrollView(showsIndicators: false) { column(m, front: i < 2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.vertical, 6) }

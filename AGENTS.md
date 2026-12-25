@@ -13,11 +13,11 @@
 ## 시작할 때 읽는 순서
 
 1. [docs/00_STATUS.md](docs/00_STATUS.md): 지금 어디까지 왔는지
-2. [docs/monster-75/STYLE.md](docs/monster-75/STYLE.md): 화풍 기준. 글과 그림이 다르면 그림을 따른다
-3. [docs/07_ART_REQUESTS.md](docs/07_ART_REQUESTS.md): 그릴 것과 순서
+2. [docs/art/02_STYLE.md](docs/art/02_STYLE.md): 화풍 기준. 글과 그림이 다르면 그림을 따른다
+3. [docs/art/03_ART_REQUESTS.md](docs/art/03_ART_REQUESTS.md): 그릴 것과 순서
 4. 본보기 그림을 **직접 열어 본다**
-   - 캐릭터: `docs/characters-128/innkeeper_idle_128.png`, `docs/monster-75/cells/a00_idle.png`, `docs/monster-75/cells/b00_idle.png`
-   - 맵: `docs/monster-75/maps/00.png`, `docs/monster-75/maps/inn_hall.png`
+   - 캐릭터: `art-src/characters-128/innkeeper_idle_128.png`, `art-src/monster-75/cells/a00_idle.png`, `art-src/monster-75/cells/b00_idle.png`
+   - 맵: `art-src/monster-75/maps/00.png`, `art-src/monster-75/maps/inn_hall.png`
 
 ## 파일 규칙
 

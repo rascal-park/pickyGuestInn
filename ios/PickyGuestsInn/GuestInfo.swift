@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// Shared parts that explain a guest: skill box, synergy box, 소망 → 소원 → 인연 steps, change chips.
+/// Shared parts that explain a guest: skill box, synergy box, 작은 소원 → 소원 → 인연 steps, change chips.
 /// Used by the recruit cards and details, the lineup, the guest board, "가진 것" and the fight. One effect per line, numbers in gold.
 enum InfoInk {
-    static let paper = Color(hex: 0xFAEAD6)
-    static let soft = Color(hex: 0xDEC6AE)
-    static let dim = Color(hex: 0x9C8A80)
-    static let gold = Color(hex: 0xF5CE82)
-    static let good = Color(hex: 0xA9D7A8)
-    static let bad = Color(hex: 0xFFB79A)
-    static let mana = Color(hex: 0xA9C8F5)
-    static let box = Color(hex: 0x1B1318)
-    static let line = Color(hex: 0x684D43)
+    static let paper = Color(hex: 0xF5EDE0)   // master cream
+    static let soft = Color(hex: 0xD5C7E0)    // cool lavender-cream for dark night panels
+    static let dim = Color(hex: 0xB4A6C9)     // master secondary muted (brighter on #2B2136)
+    static let gold = Color(hex: 0xF2CC99)    // master gold
+    static let good = Color(hex: 0x9CDC9C)    // master green
+    static let bad = Color(hex: 0xFFA080)     // warm alert
+    static let mana = Color(hex: 0x9CC4F4)    // master blue
+    static let box = Color(hex: 0x241B30)     // deep night panel inside oak frames
+    static let line = Color(hex: 0x8E6444)    // master oak highlight rim
 }
 
 /// Pixel-look frame: square corners of 4 pt, one thin rim.
@@ -180,7 +180,7 @@ struct SynergyLine: View {
     }
 }
 
-/// 소망 → 소원 → 인연 as three steps on one line down. The step in progress is open and bright, reached ones carry a tick, later ones are dim.
+/// 작은 소원 → 소원 → 인연 as three steps on one line down. The step in progress is open and bright, reached ones carry a tick, later ones are dim.
 struct WishSteps: View {
     let member: PartyMember
     var progress = true                 // false before the guest has joined
@@ -189,7 +189,7 @@ struct WishSteps: View {
     var body: some View {
         if let w = SkillBook.wishes[member.id], let b = SkillBook.bonds[member.id] {
             VStack(alignment: .leading, spacing: 0) {
-                row(1, "소망", reward: "스킬 +30%", done: member.hoped, now: !member.hoped, last: false, count: progress && !member.hoped ? "\(Int(min(member.hopeGoal, member.wish ?? 0))) / \(Int(member.hopeGoal))" : "") {
+                row(1, "작은 소원", reward: "스킬 +30%", done: member.hoped, now: !member.hoped, last: false, count: progress && !member.hoped ? "\(Int(min(member.hopeGoal, member.wish ?? 0))) / \(Int(member.hopeGoal))" : "") {
                     if !member.hoped {
                         numberedText(SkillBook.hopeText(member.id, since: member.since ?? 1)).fixedSize(horizontal: false, vertical: true)
                         if progress { WishMeter(member: member, bare: true) }
@@ -211,10 +211,13 @@ struct WishSteps: View {
 
     private func row<C: View>(_ n: Int, _ title: String, reward: String, done: Bool, now: Bool, last: Bool, count: String = "", @ViewBuilder _ content: () -> C) -> some View {
         HStack(alignment: .top, spacing: 6) {
-            Text(done ? "✓" : "\(n)").font(InnFont.ui(12, bold: true)).foregroundColor(done ? Color(hex: 0x2B1B12) : (now ? InfoInk.gold : InfoInk.dim))
-                .frame(width: 18, height: 18)
-                .background(NotchRect().fill(done ? InfoInk.gold : Color(hex: 0x2B2026)))
-                .overlay(NotchRect().strokeBorder(done || now ? InfoInk.gold : InfoInk.line, lineWidth: 1))
+            // UI 시트 4 check box: kit_box_on once the step is done, the empty kit_box with its number otherwise (27 dots shown at 2/3).
+            ZStack {
+                PixelImage(name: done ? "kit_box_on" : "kit_box", unit: 2.0 / 3)
+                if !done { Text("\(n)").font(InnFont.ui(11, bold: true)).foregroundColor(now ? InfoInk.gold : InfoInk.dim) }
+            }
+            .frame(width: 18, height: 18).brightness(now || done ? 0 : -0.15)
+            .accessibilityLabel(done ? "\(n)단계 완료" : "\(n)단계")
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
                     Text(title).font(InnFont.ui(13, bold: true)).foregroundColor(done || now ? InfoInk.paper : InfoInk.dim).fixedSize()
@@ -235,7 +238,7 @@ struct WishSteps: View {
     }
 }
 
-/// What the 소망 counts, as a filled line with the number.
+/// What the 작은 소원 counts, as a filled line with the number.
 struct WishMeter: View {
     let member: PartyMember
     var bare = false            // the line only
@@ -263,7 +266,7 @@ struct WishNext: View {
     var body: some View {
         if let w = SkillBook.wishes[member.id], let b = SkillBook.bonds[member.id] {
             HStack(alignment: .top, spacing: 6) {
-                RewardTag(text: member.grown ? "인연" : (member.hoped ? "소원" : "소망"), lit: member.grown)
+                RewardTag(text: member.grown ? "3단계 인연" : (member.hoped ? "2단계 소원" : "1단계 작은 소원"), lit: member.grown)
                 if member.grown { numberedText(b.name + " · " + b.text).fixedSize(horizontal: false, vertical: true) }
                 else if member.hoped { numberedText(w.scene).fixedSize(horizontal: false, vertical: true) }
                 else { WishMeter(member: member) }

@@ -1,4 +1,4 @@
-// Foley toolkit for the effects of the game (docs/41_SOUND_PLAN.md), used by make_blows.js and make_monsters.js.
+// Foley toolkit for the effects of the game (docs/art/04_SOUND_PLAN.md), used by make_blows.js and make_monsters.js.
 // Casual, but no instruments: short, light and springy noises of wood, steel, glass, fire, water, jelly, bone and throats.
 // Nothing holds a pitch one could sing. A `pop` slides more than an octave within a blink, a `growl` is a rough throat.
 'use strict';

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Moves of the bosses and the red-door elites (docs/38 §4). Data only: BattleScene shows the warning, waits `lead` seconds of battle time and then lands it.
+/// Moves of the bosses and the red-door elites (docs/game/08 §4). Data only: BattleScene shows the warning, waits `lead` seconds of battle time and then lands it.
 /// Same numbers as tools/balance/sim.js (`--moves=plan`).
 struct BossMove {
     /// Whom it is for. Chosen once, when the warning starts: whoever is marked is whoever is hit.
@@ -123,12 +123,23 @@ struct BossMove {
          "frost_stag": "문틈에 고드름이 거꾸로 자랐다", "puppet_master": "문 위에서 가느다란 줄이 내려와 있다", "blank_archivist": "문패의 글씨가 읽는 동안 지워진다", "empty_butler": "안에서 종이 한 번 울리고 발소리가 정돈된다", "dawn_guardian": "문이 손님의 이름을 하나씩 부른다"][boss] ?? "이 구역의 마지막 문이다"
     }
 
-    /// 새벽 문 수호자 (docs/19): each line is said once per fight.
+    /// 새벽 문 수호자 (docs/game/13 §1-5, docs/game/24 §6): each line is said once per fight. The lie he was given: 새벽이 오면 손님이 사라진다.
     static let dawnLines: [String: [(who: String, text: String)]] = [
-        "open": [("새벽 문 수호자", "멈추세요! 이 문을 열면 아침이 옵니다. 아침이 오면 손님들이 모두 사라져요."), ("루미에", "사라지는 게 아니에요. 아침이 되면 다들 집으로 돌아가는 거예요.")],
-        "summon": [("새벽 문 수호자", "문을 못 열게 막아야 합니다. 모두 나와서 도와주세요!")],
-        "seal": [("새벽 문 수호자", "이 손님은 제가 지키겠습니다. 사라지지 않게 가둬 둘게요.")],
-        "haste": [("새벽 문 수호자", "안 돼요, 문이 열리고 있어요! 빨리 막아야 합니다!")],
-        "fall": [("새벽 문 수호자", "예전 주인님이 아침이 오면 손님들이 사라진다고 하셨어요. …그런데 왜 다들 그대로 있죠?"), ("루미에", "그 말은 사실이 아니었어요. 보세요, 모두 여기 있잖아요. 이제 문을 열게요.")],
+        "open": [("새벽 문 수호자", "멈추세요! 이 문을 열면 새벽이 와요. 새벽이 오면 손님들이 모두 사라져요."), ("루미에", "사라지는 게 아니에요. 소원을 이룬 분은 집으로 돌아가는 거예요.")],
+        "summon": [("새벽 문 수호자", "문을 못 열게 막아야 해요. 모두 나와서 도와주세요!")],
+        "seal": [("새벽 문 수호자", "이 손님은 제가 가둬 둘게요. 그래야 사라지지 않으니까요.")],
+        "haste": [("새벽 문 수호자", "안 돼요, 문이 열리고 있어요! 빨리 막아야 해요!")],
+        "fall": [("새벽 문 수호자", "새벽이 오면 다 사라진다고 들었어요. …그런데 왜 다들 그대로 있죠?"), ("루미에", "그 말은 거짓말이었어요. 누가 우리를 붙잡아 두려고 한 거예요.")],
+    ]
+    /// The three 문지기 (room bosses of nights 5, 10, 14), by zone (docs/game/13 §3, docs/game/24 §6). "open": a voice from behind the door
+    /// (the old owner, never named or shown). "fall": the gatekeeper repeats the lie it was given, each zone less sure; 루미에 answers.
+    /// "@boss" is replaced by the name of tonight's boss.
+    static let gateLines: [Int: [String: [(who: String, text: String)]]] = [
+        1: ["open": [("문 너머 목소리", "종은 아직 안 울렸어요. 그러니 조금만 더 쉬어 가세요.")],
+            "fall": [("@boss", "새벽이 오면 손님이 사라진다고 했어. 그래서 막은 거야."), ("루미에", "누가 그런 말을 했어요? 우리 말고 누가 이 여관에 있어요.")]],
+        2: ["open": [("문 너머 목소리", "돌아오겠다고 약속했지요. 빈방은 그때까지 제가 돌볼게요.")],
+            "fall": [("@boss", "새벽이 오면 사라진다고… 그런데 떠난 손님은 웃고 있었어."), ("루미에", "예전 주인이 그렇게 말했군요. 그분은 정말 여기 있었어요.")]],
+        3: ["open": [("문 너머 목소리", "오늘 밤만 그대로 두면 돼요. 열쇠는 제가 가지고 있으니까요.")],
+            "fall": [("@boss", "그 말이 거짓이었다면… 나는 왜 이 문을 지킨 거지?"), ("루미에", "누가 아침을 막으려고 당신을 세운 거예요. 이제 쉬어요.")]],
     ]
 }

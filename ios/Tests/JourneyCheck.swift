@@ -1,6 +1,6 @@
 import Foundation
 
-/// Rule checks for the full-party recruit flow (docs/26). Built with Mac Catalyst by verify-journey.sh.
+/// Rule checks for the full-party recruit flow (docs/game/21). Built with Mac Catalyst by verify-journey.sh.
 @main
 enum JourneyCheck {
     static func main() {
@@ -40,7 +40,22 @@ enum JourneyCheck {
             precondition(InnTheme.allCases.contains { t in j.visitors.filter { SkillBook.theme($0, front: true) == t }.count >= 2 }, "no pair among the first guests")
             precondition(!j.visitors.contains("dragon") && !j.visitors.contains("innkeeper"), "wrong first guest")
         }
-        // docs/31: tables are complete and every guest belongs to exactly one synergy with four members.
+        // docs/game/23 §1: the guided first journey. Same four first guests, two plain doors for night 2, the shop and the 15 gold seed once.
+        let fr = JourneyState(); var guidedRuns = 0
+        for _ in 0..<300 {
+            fr.reset(tutorial: true)
+            guard fr.level == 0 else { break }          // a Mac with a higher saved level is not a first run
+            precondition(fr.visitors == JourneyState.guidedVisitors && fr.guardsThisNight && fr.startRelics.isEmpty, "guided start")
+            let ds = fr.drawDoors(night: 2)
+            precondition(ds.count == 2 && ds.allSatisfy { $0.isFight && $0.elite == nil && $0.kind != .mystery && $0.kind != .rest && $0.gift != .curse }, "night 2 doors: two plain rooms")
+            fr.party = ["innkeeper", "giant", "hunter"].map { PartyMember(id: $0, hpFrac: 1) }
+            fr.night = 2; fr.gold = 22; fr.enterMaintenance()
+            precondition(fr.shopOpen && fr.gold == 37 && fr.stock.contains { fr.price($0) <= fr.gold }, "night 2: shop, seed, something to buy")
+            fr.enterMaintenance(); precondition(fr.gold == 37, "the seed is given once"); guidedRuns += 1
+        }
+        print("guided first journey: \(guidedRuns) runs checked")
+        for _ in 0..<200 { fr.reset(); precondition(!fr.guardsThisNight, "no guard without the tutorial") }
+        // docs/game/03: tables are complete and every guest belongs to exactly one synergy with four members.
         for id in JourneyState.guestPool {
             precondition(SkillBook.skill(id, front: true) != nil && SkillBook.wishes[id] != nil && SkillBook.bonds[id] != nil, "missing skill, wish or bond: " + id)
             precondition(SkillBook.theme(id, front: true) != nil && SkillBook.theme(id, front: true) == SkillBook.theme(id, front: false), "synergy must not depend on the row: " + id)
@@ -87,15 +102,15 @@ enum JourneyCheck {
         g.picking = 1; g.tapSlot(3)
         precondition(g.party.map(\.id) == ["innkeeper", "cook", "giant", "tailor"], "nobody is moved to the front")
 
-        // docs/31 §11: 작은 소망 adds up between nights, then the 소원 opens the bond once.
+        // docs/game/03 §11: 작은 소원 adds up between nights, then the 소원 opens the bond once.
         let w = JourneyState()
         w.party = [PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "hunter", hpFrac: 1)]
         w.fightEnded(win: true, hp: [:], progress: ["hunter": 3])
-        precondition(w.party[1].wish == 3 && !w.party[1].hoped && JourneyState.wishProgress(w.party[1]) == "소망 3/6", "progress must be kept")
-        precondition(JourneyState.wishNote(w.party[1]) == "소망 · 스킬 3/6" && JourneyState.wishNote(w.party[0]) == nil, "screens must say what is counted")
+        precondition(w.party[1].wish == 3 && !w.party[1].hoped && JourneyState.wishProgress(w.party[1]) == "작은 소원 3/6", "progress must be kept")
+        precondition(JourneyState.wishNote(w.party[1]) == "1단계 작은 소원 · 스킬 3/6" && JourneyState.wishNote(w.party[0]) == nil, "screens must say what is counted")
         w.fightEnded(win: true, hp: [:], hopes: ["hunter"], progress: ["hunter": 6])
-        precondition(w.party[1].hoped && !w.party[1].grown && w.newHopes == ["hunter"] && w.newWishes.isEmpty, "소망 must not open the bond")
-        precondition(JourneyState.wishProgress(w.party[1]) == "소원 도전" && w.lastGain == JourneyState.goldGain(night: 1, wishes: 0), "소망 gives no gold")
+        precondition(w.party[1].hoped && !w.party[1].grown && w.newHopes == ["hunter"] && w.newWishes.isEmpty, "작은 소원 must not open the bond")
+        precondition(JourneyState.wishProgress(w.party[1]) == "소원 도전" && w.lastGain == JourneyState.goldGain(night: 1, wishes: 0), "작은 소원 gives no gold")
         w.fightEnded(win: true, hp: [:], wishes: ["hunter"])
         precondition(w.party[1].grown && w.newWishes == ["hunter"] && w.newHopes.isEmpty && JourneyState.wishProgress(w.party[1]) == nil, "bond must open")
         precondition(w.lastGain == JourneyState.goldGain(night: 1, wishes: 1), "소원 gives gold")
@@ -127,7 +142,7 @@ enum JourneyCheck {
         for c in ShopData.allCards { if let s = c.needsSynergy { precondition(names.contains(s), "unknown synergy: " + s) } }
         for id in JourneyState.guestPool + ["innkeeper"] { precondition(ShopData.card("gc_" + id) != nil, "no skill card: " + id) }
 
-        // docs/39 §3: grades, no two cards with the same text, epics at most twice, no epic on the first nights.
+        // docs/game/04 §3: grades, no two cards with the same text, epics at most twice, no epic on the first nights.
         precondition(Set(ShopData.allCards.map(\.text)).count == ShopData.allCards.count && Set(ShopData.allRelics.map(\.text)).count == ShopData.allRelics.count, "two items do the same")
         precondition(ShopData.epics.count == 12 && ShopData.epics.allSatisfy { $0.grade == .epic } && ShopData.allCards.count == 90 && ShopData.allRelics.count == 42)
         precondition(CardGrade.allCases.map { g in ShopData.allRelics.filter { $0.grade == g }.count } == [10, 14, 12, 6], "relic grades")
@@ -154,7 +169,7 @@ enum JourneyCheck {
             }
         }
 
-        // docs/39 §4 배웅: gift for the rest of the journey, the newcomer's 소망 is met. Without a bond: half of the progress.
+        // docs/game/04 §4 배웅: gift for the rest of the journey, the newcomer's 작은 소원 is met. Without a bond: half of the progress.
         let f = JourneyState()
         f.party = [PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "hunter", hpFrac: 1, grown: true), PartyMember(id: "tailor", hpFrac: 1, wish: 125), PartyMember(id: "cook", hpFrac: 1)]
         let base = f.effectiveBuffs.attack
@@ -169,7 +184,7 @@ enum JourneyCheck {
 
         precondition(JourneyState.offers(["k_pot", "c_blade", "cc_purse", "k_dice"], owned: ["k_cushion"]) == ["k_dice", "c_blade"])
 
-        // docs/39 §1 등불: old saves turn their 평판 into 등불; every longer night costs 등불 and nothing else opens one.
+        // docs/game/04 §1 등불: old saves turn their 평판 into 등불; every longer night costs 등불 and nothing else opens one.
         var m = try! JSONDecoder().decode(MetaProgress.self, from: Data("{\"reputation\":190,\"journeys\":3}".utf8))
         precondition(m.lanterns == 190 && m.nextLevelPrice == 200 && !m.openLevel(), "not enough 등불")
         precondition(MetaProgress.score(nightsWon: 4, wishes: 0, cleared: false) == 32 && MetaProgress.score(nightsWon: 5, wishes: 0, cleared: false) == 55 && MetaProgress.score(nightsWon: 14, wishes: 0, cleared: false) == 213)
@@ -181,14 +196,14 @@ enum JourneyCheck {
         while m.openLevel() {}
         precondition(m.maxLevel == 5 && m.lanterns == 9999 - 1800 && m.nextLevelPrice == nil)
 
-        // docs/42 §1 난이도: only the enemies change, each level keeps the rules of the ones before.
+        // docs/game/05 §1 난이도: only the enemies change, each level keeps the rules of the ones before.
         let den = JourneyState.doorTable[.wolfDen]!
         func night(_ n: Int, _ l: Int) -> Encounter { JourneyState.encounter(night: n, door: n == 15 ? JourneyState.doorTable[.dawn]! : den, level: l) }
         for n in 1...15 {
             let plain = JourneyState.encounter(night: n, door: n == 15 ? JourneyState.doorTable[.dawn]! : den), boss = JourneyState.isBossNight(n)
             for l in 0...5 {
                 let e = night(n, l)
-                let t = NightLevel.tough[l], k = n == 1 ? 1 : (n < 6 ? (1 + t) / 2 : t)
+                let t = NightLevel.tough[l], k = n == 1 ? 1 : (n < 6 ? 1 + (t - 1) * 0.75 : t)
                 precondition(abs(e.foeHp / plain.foeHp - k) < 0.001 && abs(e.foeAtk / plain.foeAtk - k.squareRoot()) < 0.001, "every foe a little tougher")
                 precondition(e.strong == (n <= 2 || boss || l == 0 ? 0 : (l == 5 ? 2 : 1)), "강화 몬스터")
                 precondition(abs(e.bossHp / plain.bossHp - (l >= 3 ? 1.15 : 1)) < 0.001 && abs(e.bossAtk / plain.bossAtk - (l >= 3 ? 1.1 : 1)) < 0.001, "문지기")
@@ -204,13 +219,13 @@ enum JourneyCheck {
                 let before = j.gold
                 j.fightEnded(win: true, hp: ["innkeeper": 0.1, "hunter": 0.1, "witch": 0.1, "tailor": 0.1])
                 precondition(j.gold - before == JourneyState.goldGain(night: n, wishes: 0) + (l >= 3 && n != 3 ? 30 : 0), "boss gold")
-                let want = l >= 4 && n != 3 ? 3 : 1
+                let want = l >= 4 && n != 3 ? 2 : 1
                 for k in 1...want {
                     precondition(j.step == .reward && j.picksDone == k - 1 && j.rewardOptions.count == j.rewardCount, "pick \(k) of \(want)")
                     if k > 1 { precondition(j.rewardOptions.allSatisfy { ShopData.card($0) != nil }, "extra picks are cards") }
                     j.pickReward(j.rewardOptions.first { ["c_blade", "c_coat", "c_gear"].contains($0) }!)
                 }
-                precondition(j.step == .maintenance && abs(j.party[1].hpFrac - (l >= 2 ? 0.6 : 0.7)) < 0.001, "heal between the nights")
+                precondition(j.step == .maintenance && abs(j.party[1].hpFrac - (l >= 5 ? 0.55 : l >= 2 ? 0.6 : 0.7)) < 0.001, "heal between the nights")
             }
         }
         var h = MetaProgress()
@@ -219,7 +234,7 @@ enum JourneyCheck {
         _ = h.record(nightsWon: 15, wishes: 0, cleared: true, level: 5)
         precondition(h.honour == "새벽을 본 사람" && NightLevel.all.count == MetaProgress.levelCap + 1)
 
-        // docs/39 §1-2: room rewards are dealt at random, never twice among the doors shown together, and stay in the save.
+        // docs/game/04 §1-2: room rewards are dealt at random, never twice among the doors shown together, and stay in the save.
         var seen: [DoorKind: Set<RoomGift>] = [:]
         let d = JourneyState()
         for n in [2, 3, 4, 6, 7, 8, 9, 11, 12, 13] {
@@ -263,7 +278,11 @@ enum JourneyCheck {
                           "fight", "fight.boss", "fight.low", "fight.down", "fight.wish", "door", "door.red", "door.rest", "door.mystery", "door.boss", "clear", "lost", "lost.near"]
         for g in CodexBook.guests {
             let rows = InnTalk.book[g.id] ?? [:]
-            precondition(rows.values.reduce(0) { $0 + $1.count } == 100, "not 100 lines: " + g.id)
+            // docs/game/24 §6 (대사 2차): zone clues, the dawn door and 배웅 come on top of the 100.
+            let extra = ["night.boss.z1", "night.boss.z2", "night.boss.z3", "door.dawn", "farewell"]
+            precondition(rows.filter { !extra.contains($0.key) }.values.reduce(0) { $0 + $1.count } == 100, "not 100 lines: " + g.id)
+            for k in extra.dropLast() { precondition(rows[k]?.count == 1 && rows[k]!.allSatisfy { $0.count <= 50 }, "2차 row: " + g.id + " " + k) }
+            precondition(g.id == "innkeeper" ? rows["farewell"] == nil : rows["farewell"]?.count == 3, "farewell words: " + g.id)
             for s in situations { precondition(rows[s]?.isEmpty == false, "no line: " + g.id + " " + s) }
             for (k, v) in rows {
                 if k.hasPrefix("fight") { precondition(v.allSatisfy { $0.count < 20 }, "bubble too long: " + g.id) }
@@ -277,7 +296,7 @@ enum JourneyCheck {
 }
 
 extension JourneyCheck {
-    /// docs/42 §2: the relics and cards that change the journey itself.
+    /// docs/game/05 §2: the relics and cards that change the journey itself.
     static func checkNewItems() {
         func inn(_ n: Int, _ ids: [String] = ["innkeeper", "tailor", "hunter", "cook"]) -> JourneyState {
             let j = JourneyState(); j.party = ids.map { PartyMember(id: $0, hpFrac: 0.5) }; j.night = n; j.gold = 100; j.door = JourneyState.doorTable[.wolfDen]; return j

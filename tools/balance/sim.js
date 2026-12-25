@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* Guest and synergy balance check (docs/31). Compares the CURRENT battle rules (mirror of BattleScene.swift at c4df0ce)
-   with the mana/skill DESIGN of docs/31. Approximation: no cards, relics, elite or room-boss moves (only the slam).
+/* Guest and synergy balance check (docs/game/03). Compares the CURRENT battle rules (mirror of BattleScene.swift at c4df0ce)
+   with the mana/skill DESIGN of docs/game/03. Approximation: no cards, relics, elite or room-boss moves (only the slam).
    node tools/balance/sim.js [current|design] [fights per measurement] [--synergy | --bonds | --all-bonds] [--grow=attack,hp per night]
    Measure = "power": the enemy strength multiplier at which a party wins half of its fights (staircase search). 100 = average party. */
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
@@ -31,7 +31,7 @@ const PAIRS = { fire:['hunter','witch'], needle:['tailor'], warp:['clockmaker','
   shard:['potter','tailor'], express:['courier','hunter'], farewell:['ferryman'], bastion:['giant','potter'], warmth:['bathkeeper','cook'], beacon:['guide','ferryman'], dash:['rabbit','courier'],
   breath:['dragon','witch'], chime:['clockmaker','bard'], spring:['bathkeeper','rabbit'] };
 
-// Room-boss moves and elite abilities (docs/16, docs/38). Only used when opt.moves is set (journey.js --moves). Minion: [kind, hp x, atk x, cooldown x, hp share]
+// Room-boss moves and elite abilities (docs/game/09, docs/game/08). Only used when opt.moves is set (journey.js --moves). Minion: [kind, hp x, atk x, cooldown x, hp share]
 const MINION = { slime:['slime',1,1,1,.6], wolf_pup:['slime',.8,1,.8,.8], skeleton:['warrior',.95,1.1,.95,.8], gate:['warrior',.95,1.1,.95,.7], ant:['slime',.9,1,.8,.7], nol_archer:['mage',1.1,1.25,.95,.7], eyeball:['mage',1.3,1.5,.9,.7], puppet:['slime',1.5,1.2,1,.5], walking_bag:['slime',1.1,1.05,.9,.7] };
 const EVERY2 = { wolf_alpha:[8,7], mushroom_lord:[8,7], nol_captain:[8,7], clock_keeper:[10,8], dragon_king:[14,11] };      // --moves=skills
 const EVERY = { skeleton_captain:[9,9], ant_queen:[15,10], wolf_alpha:[12,8], mushroom_lord:[7,6], orc_chief:[10,10], nol_captain:[10,8], clock_keeper:[12,8], dragon_king:[15,15], abyss_being:[8,8], dawn_guardian:[10,20], frost_stag:[9,8], puppet_master:[9,8], blank_archivist:[9,8], empty_butler:[11,9] };
@@ -66,7 +66,7 @@ function fight(party, enc, hard, opt = {}) {
   if (!cur && !opt.noSyn) {
     for (const id of party) if (NEW.guests[id].theme) T[NEW.guests[id].theme]++;
     keep = opt.keep || keeperPick(party, lum); for (const t of keep) T[t]++;      // 루미에 is the bridge: two groups per row
-    if (opt.crest) for (const t in T) if (T[t] && (opt.crest === 'top' ? T[t] === Math.max(...Object.values(T)) && !T.done : opt.crest === t)) { T[t]++; Object.defineProperty(T, 'done', { value: 1, enumerable: false }); }      // docs/39: 문장
+    if (opt.crest) for (const t in T) if (T[t] && (opt.crest === 'top' ? T[t] === Math.max(...Object.values(T)) && !T.done : opt.crest === t)) { T[t]++; Object.defineProperty(T, 'done', { value: 1, enumerable: false }); }      // docs/game/04: 문장
   }
   if (!cur) for (const [c, t] of [['e_ember', 'ember'], ['e_wall', 'wall'], ['e_step', 'step'], ['e_warm', 'warm']]) if (has2(c) && T[t]) T[t]++;
   if (has2('x_lone')) for (const t in T) T[t] = Math.min(1, T[t]);
@@ -92,7 +92,7 @@ function fight(party, enc, hard, opt = {}) {
     if (src) wish(src, Math.min(v, v - Math.max(0, o))); if (T.warm >= 5 && o > 0) soaked += o * N.warm5Burn; if (T.warm >= 3 && o > 0) u.sh = Math.max(u.sh, Math.min(u.hpM * N.warmWall, u.sh + o)); };
   const wall = (u, v) => { u.sh += v * (T.wall >= 2 ? N.wallUp : 1) * (has2('e_wall') ? RV.crest[1] : 1); };
   const five = !cur && Object.values(T).some(n => n >= 5); let saved4 = -1, hearth = false, burst = 0, soaked = 0, pulse = 3; const again4 = [];      // synergies of four and five
-  let candled = false, gateUsed = false, lampUsed = false, braveAt = 0, bloodW = -1, bloodN = 0, blows = 0;      // docs/42 §2
+  let candled = false, gateUsed = false, lampUsed = false, braveAt = 0, bloodW = -1, bloodN = 0, blows = 0;      // docs/game/05 §2
   const ignite = (f, t) => { f.burn = Math.max(f.burn, t + (T.ember >= 2 ? N.emberTime : 0) + (has2('e_ember') ? RV.crest[0] : 0)); if (f.bt <= 0) f.bt = 1; if (T.ember >= 4 && !leap) { leap = true; const q = near(f, alive(F).filter(x => x !== f && !(x.burn > 0)))[0]; if (q) ignite(q, 4); leap = false; } }; let leap = false;
   const gain = (u, v) => { if (!cur && u.on) u.mana = X.size ? Math.min(u.cost, u.mana + v) : u.mana + v; };
   const addCh = () => { if (!S.chorus) return; chor = chor.filter(t => t > clock); for (let i = 0; i < (S.chime ? 2 : 1); i++) if (chor.length < (S.chime ? 4 : 3)) chor.push(clock + 6); };
@@ -103,7 +103,7 @@ function fight(party, enc, hard, opt = {}) {
   /// One boss move: whom it hits is fixed when the wind-up starts. [wind-up, action]
   function moveOf(u) {
     const al = alive(A), row = al.filter(a => !a.row), front = row.length || !mv.fix ? row : al, p2 = u.p2, single = L => { const t = mv.taunt && al.find(a => a.taunt > clock); return t || someone(L); }, strike = (L, m, t = 1) => [t, () => L.forEach(a => hurt(a, u.atk * m, u))];
-    if (mv.skills) {      // docs/38 §4: one mark of its own for every boss
+    if (mv.skills) {      // docs/game/08 §4: one mark of its own for every boss
       u.tn = (u.tn || 0) + 1; const odd = u.tn % 2 === 1, hit = (L, m, after, t = 1, splash = 1) => [t, () => L.filter(a => a.on).forEach((a, i) => { const h = a.hp + a.sh; hurt(a, u.atk * m * (i ? splash : 1), u); if (after && a.on && a.hp + a.sh !== h) after(a); })];
       const backOf = t => al.filter(a => a.row && !t.row).sort((a, b) => Math.abs(a.y - t.y) - Math.abs(b.y - t.y)).slice(0, 1), T0 = mv.taunt && al.find(a => a.taunt > clock);
       switch (boss) {
@@ -216,13 +216,13 @@ function fight(party, enc, hard, opt = {}) {
   const pick = u => { const L = alive(u.ally ? F : A); if (!L.length) return null; if (!u.ally) { const t = L.find(a => a.taunt > clock); if (t) return t; } else { const m = L.filter(f => f.focus > clock)[0]; if (m) return m; }
     if (!u.ally && mv && mv.skills) { const f = L.filter(x => !x.row), b = L.filter(x => x.row), n = u.lane + u.sw, r = f.length ? f : L; return u.rg && b.length && n % 3 === 2 ? b[Math.floor(n / 3) % b.length] : r[n % r.length]; }      // as in the app: blows are shared out, every third shot goes to the back row
     const fr = L.filter(x => !x.row); return near(u, fr.length ? fr : L)[0]; };
-  // docs/42 §3: one guest at a time. Skills start QUEUE seconds apart, whoever has waited longest goes first; the others go on with their blows
+  // docs/game/05 §3: one guest at a time. Skills start QUEUE seconds apart, whoever has waited longest goes first; the others go on with their blows
   const QUEUE = process.env.QUEUE == null ? .75 : +process.env.QUEUE; let castAt = -9;
   const myTurn = u => { for (const a of A) if (a.on && a.mana >= a.cost && a.rd == null) a.rd = clock; return !QUEUE || clock - castAt >= QUEUE && !A.some(a => a !== u && a.on && a.mana >= a.cost && a.busy <= 0 && a.rd < u.rd && a.id !== 'giant'); };
   const pow = u => u.atk * atkB * legacy * (five ? N.fiveAtk : 1) * (u.buff > clock ? ((has2('gc_bard') ? GV.bard.song : N.song) - 1) * up('bard') + 1 : 1) * (X.size ? edge(u) : 1);
   const edge = u => { let p = 1; if (has2('x_lone')) p *= RV.x_lone; if (has2('c_whetstone') && u.row) p *= 1 + RV.c_whetstone / atkB; if (u.lamp > clock) p *= RV.r_lastlamp[1]; if (has2('e_promise') && bd(u.id)) p *= RV.e_promise; if (has2('x_hush') && clock < 10) p *= RV.x_hush[0]; if (has2('r_fang')) p *= 1 + RV.r_fang[0] * Math.min(RV.r_fang[1], kills); if (has2('r_wall') && u.row && A.every(a => a.row || a.on)) p *= RV.r_wall;
     if (has2('k_shield') && u.sh > 0) p *= RV.k_shield; if (has2('sc_steam') && u.hp >= u.hpM * .9) p *= RV.sc_steam; if (has2('k_first') && firstK === u) p *= RV.k_first; if (has2('k_solo') && !themes(u).some(t => T[t] >= 2)) p *= RV.k_solo; if (has2('k_last') && u.hp <= u.hpM * RV.k_last[0]) p *= RV.k_last[1]; return p; };
-  function cast(u, t, again) {      // docs/31 skills. k = values of design.json. again = 두 번째 종소리
+  function cast(u, t, again) {      // docs/game/03 skills. k = values of design.json. again = 두 번째 종소리
     const c0 = gc(u); if (!again) casts++; castBy[u.id] = (castBy[u.id] || 0) + 1; u.casting = true; wish('cast_' + u.id); if (!first) first = clock; lastCast[u.id] = clock;
     if (party.length > 3 && party.every(x => lastCast[x] != null)) M.win4 = Math.min(M.win4, clock - Math.min(...party.map(x => lastCast[x])));
     if (u.id === 'bard') songers = new Set(); else if (u.buff > clock) { songers.add(u.id); M.song = Math.max(M.song, songers.size); }

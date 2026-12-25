@@ -1,18 +1,34 @@
 import SwiftUI
 
-/// The inn's own look for cards, windows, buttons and bars (art: tools/art/gen_ui.js, one dot = 1 pt).
-/// Nine-slice: corners keep their size, the wood between them repeats.
+/// The inn's own look for cards, windows, buttons and bars. 2026-12-26: UI 시트 1~4 (tools/art/apply_ui_kit.sh, one dot = 2 pt);
+/// the top and bottom bars and 품절 are still tools/art/gen_ui.js (one dot = 1 pt).
+/// Nine-slice: corners keep their size, the edges between them stretch (card rims: 18 pt corners).
 struct Skin: View {
     let name: String
-    var inset: CGFloat = 14
-    var mode: Image.ResizingMode = .tile
-    init(_ name: String, inset: CGFloat = 14, mode: Image.ResizingMode = .tile) { self.name = name; self.inset = inset; self.mode = mode }
+    var inset: CGFloat = 18
+    var mode: Image.ResizingMode = .stretch
+    init(_ name: String, inset: CGFloat = 18, mode: Image.ResizingMode = .stretch) { self.name = name; self.inset = inset; self.mode = mode }
     var body: some View {
         if let cg = PixelArt.cgImage(name) {
             Image(uiImage: UIImage(cgImage: cg, scale: 1, orientation: .up)).interpolation(.none)
                 .resizable(capInsets: EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: inset), resizingMode: mode)
                 .allowsHitTesting(false).accessibilityHidden(true)
         } else { Rectangle().fill(innWood) }
+    }
+}
+
+/// UI 시트 1 gauge: kit_track behind, kit_full shown up to `ratio` (the whole bar glows gold once it is full). One dot = 1 pt.
+struct KitGauge: View {
+    let ratio: Double
+    var body: some View {
+        let k = CGFloat(min(1, max(0, ratio)))
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Skin("kit_track", inset: 5)
+                Skin("kit_full", inset: 5).mask(alignment: .leading) { Rectangle().frame(width: g.size.width * k) }.opacity(k > 0 ? 1 : 0)
+            }
+        }
+        .frame(height: 13).accessibilityHidden(true)
     }
 }
 
@@ -44,9 +60,9 @@ struct SkinButtonStyle: ButtonStyle {
         var body: some View {
             let base = !enabled ? "off" : kind == .primary ? "gold" : kind == .danger ? "red" : "wood", down = configuration.isPressed && enabled
             configuration.label
-                .foregroundColor(!enabled ? Color(hex: 0xA8968E) : kind == .primary ? Color(hex: 0x2E1608) : InnInk.cream)
+                .foregroundColor(!enabled ? Color(hex: 0xC8BCB4) : kind == .danger ? InnInk.cream : Color(hex: 0x2E1608))      // dark ink on the light UI 시트 1 wood
                 .offset(y: down ? 1 : -1)
-                .background(Skin("ui_skin_" + base + (down ? "_down" : ""), inset: 12, mode: .stretch))
+                .background(Skin("ui_skin_" + base + (down ? "_down" : ""), inset: 14, mode: .stretch))
                 .contentShape(Rectangle())
         }
     }
@@ -73,18 +89,34 @@ struct InnModal<Lines: View>: View {
     var width: CGFloat = 440
     var fills = false                   // big tables take the whole height
     var close: (() -> Void)? = nil
+    var holes: [CGRect] = []            // tutorial read steps: places left undimmed so the line can point at them; taps are still eaten
     @ViewBuilder var lines: () -> Lines
     @State private var up = false
     var body: some View {
         ZStack {
-            Color(hex: 0x0B0610).opacity(0.72).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { close?() }
+            if holes.isEmpty {
+                Color(hex: 0x0B0610).opacity(0.72).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { close?() }
+            } else {
+                GeometryReader { g in
+                    let screen = Path(CGRect(origin: .zero, size: g.size).insetBy(dx: -400, dy: -400))
+                    ZStack {
+                        TutorialSpotlight.dim(screen, minus: holes).fill(Color(hex: 0x0B0610).opacity(0.72))
+                        ForEach(holes.indices, id: \.self) { i in
+                            Skin("kit_focus", inset: 10)
+                                .frame(width: holes[i].width + 8, height: holes[i].height + 8)
+                                .position(x: holes[i].midX, y: holes[i].midY)
+                        }
+                    }
+                    .contentShape(screen).onTapGesture { close?() }
+                }
+            }
             VStack(alignment: .leading, spacing: 8) {
                 if title != nil || close != nil {
                     HStack(spacing: 10) {
                         if let title { Text(title).font(InnFont.ui(20, bold: true)).foregroundColor(InnInk.picked).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader) }
                         if let note { Text(note).font(InnFont.ui(12)).foregroundColor(InfoInk.soft).lineLimit(1).minimumScaleFactor(0.7) }
                         Spacer(minLength: 0)
-                        if let close { InnButton(title: "닫기", action: close) }
+                        if let close { InnButton(title: "닫기", icon: "kit_close", action: close) }
                     }
                 }
                 if fills { lines() } else {
@@ -94,11 +126,12 @@ struct InnModal<Lines: View>: View {
             .foregroundColor(InnInk.cream)
             .padding(.horizontal, 26).padding(.vertical, 24)
             .frame(maxWidth: width).frame(maxHeight: fills ? .infinity : nil)
-            .background(Skin("ui_panel", inset: 24))
+            .background(Skin("ui_panel", inset: 26))
             .padding(6)
             .scaleEffect(up ? 1 : 0.94).opacity(up ? 1 : 0)
         }
         .onAppear { withAnimation(.easeOut(duration: 0.14)) { up = true } }
+        .tutorialQuiet()      // the tutorial spotlight steps aside while a window is open (TutorialCoach.swift)
     }
 }
 
@@ -129,9 +162,12 @@ struct InnAsk: View {
 struct InnSwitch: View {
     let title: String
     @Binding var on: Bool
+    /// Sound rows: kit_sound while on, kit_mute while off.
+    var sound = false
     var body: some View {
         Button { on.toggle(); InnSound.play("tap", volume: 0.6) } label: {
             HStack {
+                if sound { PixelImage(name: on ? "kit_sound" : "kit_mute", unit: 1).accessibilityHidden(true) }
                 Text(title).font(InnFont.ui(16))
                 Spacer(minLength: 12)
                 PixelImage(name: on ? "ui_switch_on" : "ui_switch_off", unit: 1)
@@ -180,16 +216,29 @@ struct InnSettingsRows: View {
     @AppStorage("inn.reduceMotion") private var reduceMotion = false
     var body: some View {
         VStack(spacing: 2) {
-            InnSwitch(title: "배경 음악", on: $musicOn).onChange(of: musicOn) { _ in InnSound.refreshMusic() }
-            InnSwitch(title: "효과음", on: $effectsOn)
+            InnSwitch(title: "배경 음악", on: $musicOn, sound: true).onChange(of: musicOn) { _ in InnSound.refreshMusic() }
+            InnSwitch(title: "효과음", on: $effectsOn, sound: true)
             InnVolume(title: "효과음 크기", value: $sfxVol).disabled(!effectsOn)
             InnSwitch(title: "진동", on: $hapticOn)
             if motion { InnSwitch(title: "화면 움직임 줄이기", on: $reduceMotion) }
+            if motion { InnSwitch(title: "첫 판 안내", on: tutorialOn).accessibilityHint("끄면 안내 없이 시작합니다. 다시 켜면 다음 새 여정부터 처음부터 안내합니다") }
+            if motion, PlayLog.on, #available(iOS 16.0, *) {      // TestFlight only (TutorialCoach.swift, PlayLog)
+                ShareLink(item: PlayLog.export(), subject: Text("테스트 기록")) {
+                    Text("테스트 기록 보내기").font(InnFont.ui(14, bold: true)).foregroundColor(InnInk.cream)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }.accessibilityHint("어디까지 진행했는지 적힌 기록을 개발팀에 보냅니다")
+            }
         }
+    }
+    @State private var tutorial = TutorialFlow(sandbox: TestMode.on)
+    @State private var tutorialShown: Bool?
+    /// docs/game/23 §4: one switch. Off ends the tutorial, on starts it again from the next new journey.
+    private var tutorialOn: Binding<Bool> {
+        Binding(get: { tutorialShown ?? tutorial.enabled }, set: { tutorial.enabled = $0; tutorialShown = $0 })
     }
 }
 
-/// What makes a card "사냥꾼 전용" at a glance: the guest's own colour on the frame and one line in the guest's voice (docs/42 §2).
+/// What makes a card "사냥꾼 전용" at a glance: the guest's own colour on the frame and one line in the guest's voice (docs/game/05 §2).
 enum GuestTone {
     private static let table: [String: (rgb: UInt32, line: String)] = [
         "innkeeper": (0xD8573F, "제 여관에서는 제 규칙대로 해요."),
@@ -272,7 +321,7 @@ struct PairPane: View {
                 }
             }
         }
-        .padding(3).background(Skin("ui_tile", inset: 6, mode: .stretch))
+        .padding(3).background(Skin("ui_tile", inset: 10, mode: .stretch))
     }
 }
 
@@ -294,6 +343,6 @@ struct GuestPane: View {
                 }
             }
         }
-        .padding(3).background(Skin("ui_tile", inset: 6, mode: .stretch))
+        .padding(3).background(Skin("ui_tile", inset: 10, mode: .stretch))
     }
 }

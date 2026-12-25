@@ -1,4 +1,4 @@
-// Shared cues of the fight, sounds of the screens and of the results (docs/41_SOUND_PLAN.md §4). Quiet things: paper, wood, coins, cloth, water, a wick.
+// Shared cues of the fight, sounds of the screens and of the results (docs/art/04_SOUND_PLAN.md §4). Quiet things: paper, wood, coins, cloth, water, a wick.
 // Usage: node tools/audio/make_cues.js <outDir> [name ...]    (writes sfx_<name>.wav, 44.1 kHz mono)
 'use strict';
 const { TAU, rnd, between, hit, arc, gust, air, weight, cracks, cloud, bubbles, flame, pop, growl, make, run } = require('./foley.js');

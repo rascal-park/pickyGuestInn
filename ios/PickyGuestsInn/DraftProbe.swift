@@ -1,6 +1,6 @@
 import Foundation
 
-/// 임시(draft)/확정(committed) 공통 틀. 영입·배치·카드·상점 화면이 같이 쓴다 (docs/30 C-25).
+/// 임시(draft)/확정(committed) 공통 틀. 영입·배치·카드·상점 화면이 같이 쓴다 (옛 docs/30 C-25(git cc11251)).
 /// 규칙: 확정(commit)을 눌러야만 값이 바뀐다. 취소·앱 종료·복귀 시에는 committed가 그대로다.
 /// Foundation만 사용 → Android(Kotlin) 포팅 때 그대로 옮길 수 있는 구조.
 struct DraftBox<Value: Equatable> {
@@ -45,7 +45,7 @@ final class AppliedLog {
     }
 }
 
-/// 화면별 탭 수·되돌아간 횟수·취소 횟수·확정까지 걸린 시간 계측 (docs/30 C-26).
+/// 화면별 탭 수·되돌아간 횟수·취소 횟수·확정까지 걸린 시간 계측 (옛 docs/30 C-26(git cc11251)).
 /// 호출부에서는 `#if DEBUG`로 감싸 출시 빌드에는 넣지 않는다(출시 노출 여부는 대표님 결정 대기).
 final class UIProbe {
     struct Session { var screen: String; var task: String; var start: Double

@@ -1,4 +1,4 @@
-// Songs of the rooms (docs/41_SOUND_PLAN.md §2). Loaded by make_score.js. Every melody is written by hand; the room's boss varies it.
+// Songs of the rooms (docs/art/04_SOUND_PLAN.md §2). Loaded by make_score.js. Every melody is written by hand; the room's boss varies it.
 'use strict';
 module.exports = (K) => {
   const { midi, Song, bell, flute, fiddle, strings, choir, brass, bass, cello, clarinet, accordion, lowpad, celesta, drum, shaker, snare, tambourine,

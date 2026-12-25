@@ -1,7 +1,7 @@
 import SpriteKit
 import SwiftUI
 
-/// Title picture (docs/title-preview/v7.html): the painted inn with a living fire, candles, door and guests. 1344 x 618 dots, always filling the screen.
+/// Title picture (art-src/title-preview/v7.html): the painted inn with a living fire, candles, door and guests. 1344 x 618 dots, always filling the screen.
 /// Two pictures exist: `six` is the title of the game, `hall` is the alternative that the test menu can switch on.
 struct TitlePicture {
     static let width: CGFloat = 1344, height: CGFloat = 618
@@ -19,14 +19,23 @@ struct TitlePicture {
     var breathing: [[CGFloat]] = []      // painted guests: left, right, top, chest, feet, amount
     var cast: [(id: String, x: CGFloat, y: CGFloat, flipped: Bool, anchors: [CGPoint])] = []     // drawn guests, two cuts each
     var notes: CGPoint? = nil
+    /// In-game dot guests (b_<id>_idle_0...3, the 18-cut sheets) standing in the painting: feet at (x, y), `flipped` = facing left.
+    var dots: [(id: String, x: CGFloat, y: CGFloat, flipped: Bool)] = []
+    /// Painting pixels per guest dot.
+    var dotScale: CGFloat = 1.5
+    /// Monster shadows (walk cuts in black, two eyes lit) that go past outside the open door now and then.
+    var prowl = false
+    /// Picture shown under the scene and with Reduce Motion (nil = title_<name>_still).
+    var stillName: String? = nil
 
     /// Where the camera dives in, as a part of the shown picture.
     var hole: CGPoint { CGPoint(x: 385 / Self.width, y: (345 - top) / Self.height) }
-    var still: String { "title_\(name)_still" }
+    var still: String { stillName ?? "title_\(name)_still" }
 
     /// Points of the screen per dot: the picture covers the whole screen.
     static func unit(_ screen: CGSize) -> CGFloat { max(screen.width / width, screen.height / height) }
-    static var current: TitlePicture { TestMode.available && UserDefaults.standard.bool(forKey: testKey) ? hall : six }
+    /// 2026-12-26 대표 지시: the title is the inn with the in-game guests (`inn`). The test menu switch brings back 6번 네 사람의 밤.
+    static var current: TitlePicture { TestMode.available && UserDefaults.standard.bool(forKey: testKey) ? six : inn }
 
     private static func points(_ list: [[CGFloat]]) -> [CGPoint] { list.map { CGPoint(x: $0[0], y: $0[1]) } }
 
@@ -51,6 +60,18 @@ struct TitlePicture {
         cast: [("tailor", 500, 508, false, points([[56, 191], [54, 190]])), ("bard", 672, 512, false, points([[88, 225], [88, 228]])),
                ("innkeeper", 912, 492, true, points([[69, 214], [68, 210]])), ("bathkeeper", 972, 576, true, points([[46, 203], [46, 203]]))],
         notes: CGPoint(x: 715, y: 320))
+
+    /// 타이틀 구성안 (디자이너 2026-12-25): 여관 홀 + 대기 손님 4명 (여관주인 화롯가 쪽 가운데, 바드 문 옆, 용 바 의자, 요리사 왼쪽 탁자)
+    /// + 열린 문 틈으로 몬스터 그림자가 지나감. Effects are the hall's (fire, candles, lamps, stars, mist).
+    static let inn = TitlePicture(
+        name: "hall", song: "bgm_title_night", top: 72,
+        candles: hall.candles, lamps: hall.lamps, stars: hall.stars,
+        fire: hall.fire, fireBox: hall.fireBox, fireWide: hall.fireWide, steam: hall.steam,
+        lampLight: hall.lampLight, ray: hall.ray, mist: hall.mist * 0.8,
+        door: hall.door,
+        notes: CGPoint(x: 590, y: 380),
+        dots: [("cook", 190, 606, false), ("bard", 545, 590, false), ("innkeeper", 705, 600, true), ("dragon", 975, 568, true)],
+        prowl: true, stillName: "title_hall")
 }
 
 /// Sprites that are placed anew on every frame.
@@ -95,6 +116,12 @@ final class TitleScene: SKScene {
     private var ray: SKSpriteNode?
     private var guests: [(cuts: [(low: SKSpriteNode, high: SKSpriteNode, chest: CGFloat)], base: CGFloat)] = []
     private var notes: [(ink: SKLabelNode, gold: SKLabelNode)] = []
+    private var dotGuests: [(node: SKSpriteNode, cuts: [SKTexture])] = []
+    private var prowler: SKSpriteNode?
+    private var prowlEyes: [SKSpriteNode] = []
+    private var prowlCuts: [[SKTexture]] = []
+    /// Screen captures: start the clock where a monster stands in the doorway (`-shot title+prowl`).
+    private let clockStart: CGFloat = TestMode.shotPanel == "prowl" ? 20 + 7.8 : 20      // capture.sh waits about 4.5 s: the walk is half done then
     private var start: TimeInterval?
 
     private static let moon = UIColor(Color(hex: 0x4A78E0)), haze = UIColor(Color(hex: 0x7A94C8)), star = UIColor(Color(hex: 0xCFE4FF)), eye = UIColor(Color(hex: 0x8FF0FF))
@@ -165,6 +192,33 @@ final class TitleScene: SKScene {
             }
             guests.append((cuts, CGFloat(i)))
         }
+        for (i, g) in pic.dots.enumerated() {
+            let cuts = (0..<4).compactMap { InnArt.texture("b_\(g.id)_idle_\($0)") }
+            guard let first = cuts.first, let e = GuestArt.table[g.id] else { continue }
+            let w = first.size().width * pic.dotScale, h = first.size().height * pic.dotScale
+            let shadow = SKShapeNode(ellipseOf: CGSize(width: e.box.width * pic.dotScale * 0.9, height: 14))
+            shadow.fillColor = UIColor(white: 0, alpha: 0.38); shadow.strokeColor = .clear
+            shadow.position = CGPoint(x: g.x, y: TitlePicture.height - (g.y - pic.top)); shadow.zPosition = 4 + CGFloat(i) * 2
+            addChild(shadow)
+            let node = SKSpriteNode(texture: first, size: CGSize(width: w, height: h))
+            node.anchorPoint = CGPoint(x: (e.box.midX) / first.size().width, y: 1 - e.feet)       // feet on (x, y), body centred
+            node.position = shadow.position
+            node.xScale = g.flipped ? -1 : 1
+            node.color = UIColor(Color(hex: 0xFFB060)); node.colorBlendFactor = 0.1     // the room's warm light on them
+            node.zPosition = 5 + CGFloat(i) * 2
+            addChild(node)
+            dotGuests.append((node, cuts))
+        }
+        if pic.prowl {
+            prowlCuts = ["wolf", "skeleton"].map { id in (0..<8).compactMap { InnArt.texture("b_\(id)_walk_\($0)") } }
+            let m = SKSpriteNode(); m.color = Self.dark; m.colorBlendFactor = 1; m.isHidden = true
+            inDoor.node.parent?.addChild(m)
+            prowler = m
+            for _ in 0..<2 {
+                let e = SKSpriteNode(texture: TitleBrush.soft, size: CGSize(width: 9, height: 9)); e.color = Self.eye; e.colorBlendFactor = 1; e.blendMode = .add; e.isHidden = true
+                m.parent?.addChild(e); prowlEyes.append(e)
+            }
+        }
         if pic.notes != nil {
             for i in 0..<5 {
                 let pair = [UIColor(Color(hex: 0x2A120E)), UIColor(Color(hex: 0xFFE08A))].map { color -> SKLabelNode in
@@ -217,7 +271,7 @@ final class TitleScene: SKScene {
 
     override func update(_ now: TimeInterval) {
         if start == nil { start = now }
-        let t = 20 + CGFloat(now - (start ?? now))
+        let t = clockStart + CGFloat(now - (start ?? now))
         let flicker = 0.8 + 0.2 * noise(t * 7, 1) + 0.12 * sin(t * 13) * noise(t * 3, 2)
         time.floatValue = Float(t)
         light.floatValue = Float(0.55 + 0.35 * flicker)
@@ -228,7 +282,30 @@ final class TitleScene: SKScene {
         drawLights(t)
         back.end()
         drawGuests(t)
+        drawProwl(t)
         drawFront(t)
+    }
+
+    /// Every 9 s a wolf or a skeleton (in turn) walks past outside the door, right to left, black against the moonlit mist.
+    private func drawProwl(_ t: CGFloat) {
+        guard let m = prowler else { return }
+        let round = Int(t / 9), k = (t.truncatingRemainder(dividingBy: 9) - 3) / 4.6       // 0...1 while it walks
+        let cuts = prowlCuts.isEmpty ? [] : prowlCuts[round % prowlCuts.count]
+        guard k > 0, k < 1, !cuts.isEmpty else { m.isHidden = true; prowlEyes.forEach { $0.isHidden = true }; return }
+        let wolf = round % prowlCuts.count == 0, scale: CGFloat = wolf ? 0.62 : 0.78
+        let tex = cuts[Int(t * 10) % cuts.count], w = tex.size().width * scale, h = tex.size().height * scale
+        let x = 455 - k * 190, ground = TitlePicture.height - ((wolf ? 488 : 492) - pic.top)
+        m.texture = tex; m.size = CGSize(width: w, height: h); m.anchorPoint = CGPoint(x: 0.5, y: 0.06)
+        m.position = CGPoint(x: x, y: ground)
+        m.alpha = min(1, min(k, 1 - k) * 6) * 0.92
+        m.isHidden = false
+        // eyes: near the front of the head (cuts face left)
+        let eye = wolf ? CGPoint(x: -0.30, y: 0.66) : CGPoint(x: -0.12, y: 0.86), blink = part(t * 0.7) > 0.93 ? 0 : 1.0
+        for (i, e) in prowlEyes.enumerated() {
+            e.isHidden = false
+            e.position = CGPoint(x: x + eye.x * w + CGFloat(i) * 5, y: ground + eye.y * h)
+            e.alpha = m.alpha * blink
+        }
     }
 
     private func drawDoor(_ t: CGFloat) {
@@ -321,6 +398,9 @@ final class TitleScene: SKScene {
 
     /// Two smiling cuts in turn, with the upper body sinking a little for each breath.
     private func drawGuests(_ t: CGFloat) {
+        for (i, g) in dotGuests.enumerated() where !g.cuts.isEmpty {
+            g.node.texture = g.cuts[Int(t / 0.22 + CGFloat(i) * 1.3) % g.cuts.count]      // the battle idle loop, a little slower
+        }
         for g in guests {
             let shown = part(t * 0.34 + g.base * 0.37) < 0.42 ? 1 : 0, sink = 1.1 + 1.1 * sin(t * 1.9 + g.base * 1.7)
             for (n, c) in g.cuts.enumerated() {
@@ -369,28 +449,27 @@ struct TitleStage: View {
 }
 
 /// Title buttons: gold for the way into the night, brown wood for the rest.
+/// Side menu of the title: a kit icon (assets/ui/kit) and the word. The icon is 27 dots, shown at 2/3 so it sits inside the 35 pt sign.
+struct TitleMenuLabel: View {
+    let title: String, icon: String
+    var body: some View {
+        HStack(spacing: 4) { PixelImage(name: icon, unit: 2.0 / 3).accessibilityHidden(true); Text(title) }
+    }
+}
+
 struct TitleButtonStyle: ButtonStyle {
     var gold = false
     var size: CGFloat = 14
+    /// UI 시트 1 wooden sign (ui_skin_wood / ui_skin_gold, 2 pt a dot); it sinks while pressed.
     func makeBody(configuration: Configuration) -> some View {
         let down = configuration.isPressed
-        let face: [Gradient.Stop] = gold
-            ? [.init(color: Color(hex: 0xFFDF88), location: 0), .init(color: Color(hex: 0xEEB048), location: 0.5), .init(color: Color(hex: 0xC47C28), location: 1)]
-            : [.init(color: Color(hex: 0x8A522C), location: 0), .init(color: Color(hex: 0x6A3A20), location: 0.55), .init(color: Color(hex: 0x4E2818), location: 1)]
-        let edge = Color(hex: 0x1B0E1C)
         return configuration.label
             .font(InnFont.ui(size, bold: true)).lineLimit(1).fixedSize()
-            .foregroundColor(gold ? Color(hex: 0x3A1A0C) : Color(hex: 0xFFF0D0))
-            .shadow(color: gold ? Color(hex: 0xFFEEB0) : Color(hex: 0x2A120E), radius: 0, y: gold ? 1 : 2)
+            .foregroundColor(Color(hex: 0x2E1608))
+            .shadow(color: Color(hex: 0xFFE2A0).opacity(0.6), radius: 0, y: 1)
+            .offset(y: down ? 1 : -1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background {
-                LinearGradient(stops: face, startPoint: .top, endPoint: .bottom)
-                    .overlay(Rectangle().inset(by: 2).strokeBorder(gold ? Color(hex: 0x8A4A18) : Color(hex: 0x3A1C14), lineWidth: 2))
-                    .overlay(Rectangle().strokeBorder(gold ? Color(hex: 0xFFF2C0) : Color(hex: 0xC88A48), lineWidth: 2))
-                    .background(edge.padding(-2).padding(.bottom, down ? 0 : -4))
-            }
-            .brightness(down ? -0.06 : 0)
-            .offset(y: down ? 3 : 0)
+            .background(Skin("ui_skin_" + (gold ? "gold" : "wood") + (down ? "_down" : ""), inset: 14, mode: .stretch))
             .contentShape(Rectangle().inset(by: -4))
             .onChange(of: down) { if $0 { InnSound.play("tap", volume: 0.6) } }
     }

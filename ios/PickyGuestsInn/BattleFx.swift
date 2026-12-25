@@ -1,7 +1,7 @@
 import SpriteKit
 import UIKit
 
-/// Battle effects. Every picture is drawn by code (docs/battle-preview/fx-*.js) and baked by `node tools/art/bake_fx.js` into
+/// Battle effects. Every picture is drawn by code (art-src/battle-preview/fx-*.js) and baked by `node tools/art/bake_fx.js` into
 /// `fxb_<name>.png` (in front of the body), `fxb_<name>_b.png` (behind it) and one table, `fxb_sheets.json`. One dot = 1/1.5 pt.
 /// A second set under the same names, `fxd_...` (tools/art/bake_dot.js), replaces the skills and synergies while the test menu's switch is on.
 enum FxArt {
@@ -232,7 +232,7 @@ enum FxBook {
     }
 }
 
-/// HP and mana over the head (docs/42 §3): a small plate with a brass rim, for monsters an iron-red one with HP only.
+/// HP and mana over the head (docs/game/05 §3): a small plate with a brass rim, for monsters an iron-red one with HP only.
 /// Every dot is one point. A ward goes on behind the HP in mint.
 final class Plate: SKNode {
     static let guestSize = CGSize(width: 54, height: 14), foeSize = CGSize(width: 42, height: 9)

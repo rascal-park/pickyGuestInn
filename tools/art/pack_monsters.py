@@ -1,12 +1,12 @@
-# 승인된 시안(docs/monster-75/sprites)을 앱용 그림으로 옮긴다: python3 tools/art/pack_monsters.py  (PIL, numpy 필요. 저장소 루트에서)
+# 승인된 시안(art-src/monster-75/sprites)을 앱용 그림으로 옮긴다: python3 tools/art/pack_monsters.py  (PIL, numpy 필요. 저장소 루트에서)
 # 만드는 것: assets/monsters/<id>/pixel/<동작>_<n>.png, ios/PickyGuestsInn/MonsterArt.swift, ios/native-assets.txt 의 몬스터 줄
 # 그림은 자르기만 한다: 크기 바꾸기, 색 바꾸기, 다시 그리기 없음. 발 위치(foot)가 모든 컷에서 같은 점에 온다.
-# 새벽 문 수호자는 이미 앱용으로 나온 그림(docs/dawn-boss-trial/app 에서 뽑은 것)을 그대로 두고 표의 줄만 다시 쓴다.
+# 새벽 문 수호자는 이미 앱용으로 나온 그림(art-src/dawn-boss-trial/app 에서 뽑은 것)을 그대로 두고 표의 줄만 다시 쓴다.
 # 이어서 swift tools/art/gen_body_width.swift 를 돌린다. 안드로이드 포팅 때도 같은 표를 쓴다.
 import json, os, re, shutil
 import numpy as np
 from PIL import Image
-SRC, DST, SWIFT, LIST = 'docs/monster-75/sprites', 'assets/monsters', 'ios/PickyGuestsInn/MonsterArt.swift', 'ios/native-assets.txt'
+SRC, DST, SWIFT, LIST = 'art-src/monster-75/sprites', 'assets/monsters', 'ios/PickyGuestsInn/MonsterArt.swift', 'ios/native-assets.txt'
 IDS = dict(zip([p + '%02d' % (r + 5 * k) for k in range(4) for p in 'abc' for r in range(5)], '''
 slime skeleton ant wolf orc nol gear snowball bookworm quilt_ghost mushroom dragon_red shade puppet key_soldier
 slime_warrior zombie ant_soldier wolf_pup orc_warrior nol_soldier gear_soldier frost_fox biting_book walking_bag mushroom_toxic dragon_blue tentacle jack_box lock_guard

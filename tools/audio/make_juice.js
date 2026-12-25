@@ -1,4 +1,4 @@
-// Small sounds of the game feel pass (docs/42): heartbeat, kill streak 2-4, blue light of a rare card.
+// Small sounds of the game feel pass (docs/game/05): heartbeat, kill streak 2-4, blue light of a rare card.
 // node tools/audio/make_juice.js  -> assets/audio/sfx_heart|streak2..4|rare.wav
 const fs = require('fs'), path = require('path'), R = 44100, out = path.join(__dirname, '../../assets/audio');
 const save = (name, len, f) => {

@@ -24,7 +24,7 @@ struct CodexRoom: Identifiable {
     let foes: [CodexEntry]
 }
 
-/// Songs of a room, opened together once its boss has been beaten (docs/41_SOUND_PLAN.md §5).
+/// Songs of a room, opened together once its boss has been beaten (docs/art/04_SOUND_PLAN.md §5).
 struct CodexSong: Identifiable {
     let file: String, name: String, place: String
     var id: String { file }
@@ -45,19 +45,19 @@ struct CodexSong: Identifiable {
 }
 
 enum CodexBook {
-    /// Every monster in room order (rooms are in `CodexRooms.swift`, generated from docs/11).
+    /// Every monster in room order (rooms are in `CodexRooms.swift`, generated from docs/game/10).
     static var foes: [CodexEntry] { rooms.flatMap(\.foes) }
     static func legacyFoe(_ id: String) -> CodexEntry { legacyFoes.first { $0.id == id }! }
 
     static let guests: [CodexEntry] = [
         CodexEntry(id: "innkeeper", name: "루미에", role: "밤에 갇힌 여관의 주인",
-                   note: "이 여관의 모든 방을 열 수 있다. 딱 하나, 밖으로 나가는 문만 빼고. 그래서 밤마다 손님들과 그 문까지 걸어간다.",
+                   note: "이 여관의 모든 방을 열 수 있다. 밖으로 나가는 문은 소원을 이룬 손님에게만 열린다. 루미에에게는 아직 한 번도 열리지 않았다.",
                    wish: "손님을 웃으며 배웅할 아침을 되찾는 것",
                    farewell: "", tip: "", partner: ""),
         CodexEntry(id: "hunter", name: "사냥꾼", role: "사흘에 한마디 하는 활잡이",
                    note: "말은 사흘에 한 번, 화살은 한 번에 하나. 대신 빗나가지 않는다. 평생 딱 한 번 놓쳤다는데, 그 이야기만 나오면 창밖을 본다.",
                    wish: "평생 딱 한 번 놓친 사냥감을 다시 만나는 것",
-                   farewell: "등불 덕에 과녁이 잘 보였어요. 그 녀석은 또 놓쳤습니다. 이번엔 일부러요.", tip: "", partner: ""),
+                   farewell: "등불 덕에 과녁이 잘 보였어요. 그 녀석은 또 놓쳤습니다. 이번엔 일부러 보내 줬습니다. 이제 안 쫓아도 됩니다.", tip: "", partner: ""),
         CodexEntry(id: "tailor", name: "재단사", role: "인사보다 소매를 먼저 보는 바늘잡이",
                    note: "단추 하나만 떨어져도 그냥 못 보낸다. 싸움이 한창일 때도 바늘을 들고 뛰어온다. 바늘이 지나간 자리에는 방벽이 선다.",
                    wish: "한쪽 소매만 남은 옷의 주인을 찾는 것",
@@ -69,11 +69,11 @@ enum CodexBook {
         CodexEntry(id: "clockmaker", name: "시계공", role: "멈춘 시계 앞을 떠나지 않는 기술자",
                    note: "여관의 멈춘 시계 앞에 의자를 놓고 앉았다. 고칠 수 있는데 고치지 않는다. 대신 동료의 태엽을 감고, 적의 태엽은 뺀다.",
                    wish: "시계가 멈춘 진짜 이유를 알아내는 것",
-                   farewell: "시계는 안 고쳤습니다. 고장이 아니었으니까요. 태엽만 감아 뒀으니, 때가 되면 알아서 갈 겁니다.", tip: "", partner: ""),
+                   farewell: "시계는 안 고쳤습니다. 고장이 아니었으니까요. 태엽은 감아 뒀습니다. 멈추게 한 사람만 찾으면 알아서 갈 겁니다.", tip: "", partner: ""),
         CodexEntry(id: "bard", name: "음유시인", role: "마지막 소절을 못 쓴 가수",
                    note: "모르는 노래가 없는데 끝까지 부르는 노래도 없다. 후렴만은 끝내준다. 듣고 있으면 칼이 저절로 박자를 탄다.",
                    wish: "끝나지 않은 노래의 마지막 소절을 쓰는 것",
-                   farewell: "마지막 소절, 여기 두고 가요. 가사는 없어요. 문 여는 소리면 충분하더라고요.", tip: "", partner: ""),
+                   farewell: "마지막 소절, 여기 두고 가요. 가사는 없어요. 제가 문을 열고 나가는 소리, 그게 끝 소절이에요.", tip: "", partner: ""),
         CodexEntry(id: "cook", name: "요리사", role: "늘 한 그릇을 더 뜨는 손",
                    note: "싸움터에도 솥을 메고 온다. 솥으로 막고, 솥으로 치고, 끝나면 그 솥에 국을 끓인다. 씻었느냐고는 묻지 않는 편이 좋다.",
                    wish: "모두가 한자리에 앉는 아침 밥상을 차리는 것",
@@ -89,7 +89,7 @@ enum CodexBook {
         CodexEntry(id: "potter", name: "도공", role: "깨진 그릇을 모으는 장인",
                    note: "흙을 두 겹 두르고 앞에 선다. 맞을 때마다 맑은 소리가 난다. 소리가 탁해지면 비키라는데, 정작 본인은 비킨 적이 없다.",
                    wish: "깨져도 다시 쓸 수 있는 그릇을 굽는 것",
-                   farewell: "찻잔 하나를 두고 갑니다. 금이 가면 버리지 말고 불러 주세요. 금 간 자리가 제일 예쁘거든요.", tip: "", partner: ""),
+                   farewell: "찻잔 하나를 두고 갑니다. 금이 가면 버리지 말고 불러 주세요. 고친 금 자리가 제일 예쁘거든요. 같이 버틴 자국이니까요.", tip: "", partner: ""),
         CodexEntry(id: "courier", name: "배달부", role: "한 통을 못 전한 발 빠른 손님",
                    note: "세상에서 가장 빠르다. 본인 말이다. 편지 만 통을 전했고 한 통을 못 전했다. 그 한 통 이야기만 나오면 걸음이 느려진다.",
                    wish: "마지막 한 통을 제 주인에게 전하는 것",
@@ -173,7 +173,7 @@ enum CodexRecord {
     static func beat(_ ids: [String]) { for id in Set(ids) { add(id, to: beatenKey) } }
 
     static func see(_ id: String) { add(id, to: seenKey) }
-    /// 배웅 (docs/39 §4): the guest left after their 소원 came true.
+    /// 배웅 (docs/game/04 §4): the guest left after their 소원 came true.
     static func farewell(_ id: String) { add(id, to: farewellKey) }
 
     private static func add(_ id: String, to key: String) {

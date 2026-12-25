@@ -5,7 +5,7 @@
 - 지금 상황과 다음 할 일: [docs/00_STATUS.md](docs/00_STATUS.md)
 - 문서 목록: [docs/README.md](docs/README.md)
 - 안티그래비티 작업 안내: [AGENTS.md](AGENTS.md)
-- 앱 실행과 TestFlight: [docs/05_IOS_BUILD.md](docs/05_IOS_BUILD.md) ([Xcode 프로젝트](ios/PickyGuestsInn.xcodeproj))
+- 앱 실행과 TestFlight: [docs/ops/05_IOS_BUILD.md](docs/ops/05_IOS_BUILD.md) ([Xcode 프로젝트](ios/PickyGuestsInn.xcodeproj))
 
 | 폴더 | 내용 |
 |---|---|

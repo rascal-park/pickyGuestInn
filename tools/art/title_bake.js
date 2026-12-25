@@ -1,2 +1,2 @@
-// 타이틀 그림 굽기: node tools/art/title_bake.js assets/title/stage 를 켜 두고, docs/title-preview/v7.html 장면의 parts(room, near, men)와 draw 결과를 127.0.0.1:8792/<파일명>으로 보내면 저장한다.
+// 타이틀 그림 굽기: node tools/art/title_bake.js assets/title/stage 를 켜 두고, art-src/title-preview/v7.html 장면의 parts(room, near, men)와 draw 결과를 127.0.0.1:8792/<파일명>으로 보내면 저장한다.
 require('http').createServer((q,r)=>{r.setHeader('Access-Control-Allow-Origin','*');if(q.method!=='POST')return r.end('ok');const n=decodeURIComponent(q.url.slice(1));if(!/^[\w.]+$/.test(n)){r.statusCode=400;return r.end()}const b=[];q.on('data',d=>b.push(d));q.on('end',()=>{require('fs').writeFileSync(process.argv[2]+'/'+n,Buffer.concat(b));r.end('ok')})}).listen(8792,'127.0.0.1');
