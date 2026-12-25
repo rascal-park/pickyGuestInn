@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inn the Night — 남은 캐릭터 2D 일러스트 프롬프트 팩 (매력·노출 보정판)</title>
+<style>
+  :root {
+    --bg: #1A1426;
+    --panel: #2B2136;
+    --border: #8E6444;
+    --gold: #F2CC99;
+    --text: #F5EDE0;
+    --muted: #B4A6C9;
+    --accent: #E86A24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { color: var(--gold); font-size: 20px; margin: 0 0 8px; }
+  .meta {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 13px;
+  }
+  .meta strong { color: var(--gold); }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; margin-bottom: 14px;
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 8px;
+  }
+  .title { font-size: 16px; font-weight: 700; color: var(--gold); }
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 99px;
+    background: #3d2e4c; color: var(--muted); border: 1px solid var(--border);
+  }
+  .badge.opt { color: #FFA060; border-color: #FFA060; }
+  .files {
+    font-size: 12px; color: var(--muted); margin-bottom: 8px;
+    background: #1f172b; padding: 8px 10px; border-radius: 8px;
+  }
+  .files code { color: var(--gold); font-family: ui-monospace, Menlo, monospace; }
+  .desc { font-size: 12.5px; color: var(--text); margin-bottom: 8px; }
+  .point {
+    font-size: 12px; color: #ffcf96; margin-bottom: 8px;
+    padding: 6px 9px; background: #261b33; border-left: 3px solid var(--accent); border-radius: 4px;
+  }
+  pre {
+    background: #15101f; border: 1px solid #4a375e; border-radius: 8px;
+    padding: 10px 12px; margin: 0 0 10px; font-size: 12px;
+    white-space: pre-wrap; word-break: break-word; color: #ece3d5;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  button {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  button:hover { opacity: 0.92; }
+  button.done { background: #3b7a4a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Inn the Night — 남은 캐릭터 2D 일러스트 프롬프트 팩 (가슴선·허벅지 보정판)</h1>
+  <div class="meta">
+    <div><strong>다운로드 폴더</strong>: <code>~/Downloads/inn_illust_remaining/</code> (항상 <code>00_공통배경_title_hall.jpg</code> + 캐릭터 파일 2장 첨부)</div>
+    <div><strong>구글 플로우 설정</strong>: <code>Nano Banana 3</code> · <code>2:3 포스터</code> · <code>x1</code> · <code>2K</code> · 확인창 <code>안 함</code></div>
+    <div><strong>수정 사항</strong>: 모든 캐릭터에 <strong>원작 의상 유지</strong> 하에 <strong>가슴선(V넥·키홀·스위트하트) + 허벅지(하이 슬릿·숏팬츠+스트랩)</strong>가 <code>dragon_flagship.jpg</code> 수준(15세 이용가)으로 분명히 드러나도록 강화했습니다.</div>
+  </div>
+  <div id="list"></div>
+</div>
+<script>
+const ITEMS = [
+  {
+    id: "01",
+    name: "거인 (giant)",
+    badge: "필수 1/8",
+    files: ["00_공통배경_title_hall.jpg", "01_거인_giant.png"],
+    point: "가슴선: V컷/키홀 오픈 튜닉으로 윗가슴·쇄골 강조 · 허벅지: 앞/옆 트임 스커트 + 짧은 다크 쇼츠로 탄탄한 맨허벅지 노출",
+    summary: "술통 옆 낮은 오크 벤치에 비스듬히 앉아 앞으로 기대고 거대 돌망치(빨간 리본 의자 참 유지)를 바닥에 세운 포즈",
+    prompt: `High-quality 2D anime fantasy game flagship character illustration, crisp clean lineart and refined painterly cel-shading matching Genshin Impact / modern gacha RPG polish, 7.5 to 8 head tall curvy athletic adult proportions. COMPLETELY NEW POSE AND CAMERA ANGLE — DO NOT copy the standing front-facing pose from the second reference image! Depict the giantess warrior woman from the second reference image seated casually inside the rustic wooden fantasy inn from the first reference image. Preserve her exact character design: warm tan skin, golden amber eyes, joyful confident grin, thick voluminous wavy copper-red hair swept into a massive long braid, large gold hoop earrings, ornate royal-blue and gold embroidered tunic dress with gold shoulder pauldrons, thick brown leather waist belts with pouch and brass buckle, arm bracers, and tall dark brown laced-and-buckled leather boots (strictly TWO boots, anatomically correct feet and legs). Alluring 15+ outfit upgrade (keep original colors, embroidery & theme 100% recognizable): reshape the blue-and-gold tunic chest with an open deep V-cut keyhole neckline showing flattering cleavage and collarbone (classy 15+ gacha-RPG appeal), and replace the long baggy trousers with dark fitted shorts under dramatically high-slit blue-gold skirt panels that clearly reveal her strong bare toned thighs above her tall boots while seated. Iconic prop: her gigantic mossy stone warhammer with brass bands AND the cute tiny wooden miniature chair charm tied with a red ribbon dangling from the hammer head! Pose (MUST be seated, totally different from reference): sitting relaxed sideways on a sturdy low oak tavern bench next to large wooden ale barrels, leaning forward slightly with one forearm resting across her knee and smiling warmly toward the viewer, her other hand gripping the handle of the giant stone warhammer planted firmly on the floorboards beside her. Setting: a lively timber-framed corner near the heavy oak entrance beam and barrel alcove of the moonlit inn (NOT the fireplace counter clone). Warm amber hanging lanterns, stone-and-timber walls, wooden mug on a crate, trailing purple wildflowers near a small arched starry window. Full-body vertical portrait with both boots completely visible. No text, no UI, no logo, no border, no pixel art.`
+  },
+  {
+    id: "02",
+    name: "길잡이 (guide)",
+    badge: "필수 2/8",
+    files: ["00_공통배경_title_hall.jpg", "02_길잡이_guide.png"],
+    point: "가슴선: 흰 블라우스 윗단추 깊게 오픈(V넥)으로 쇄골·가슴선 강조 · 허벅지: 긴 바지 대신 짧은 다크 레더 쇼츠+벨트 스트랩으로 맨허벅지 노출",
+    summary: "2층 목재 계단 난간에 기대 한 발을 계단에 올린 여유로운 포즈 · 별무늬 후드 망토·나침반 지팡이·허리 등불 유지",
+    prompt: `High-quality 2D anime fantasy game flagship character illustration, crisp clean lineart and refined painterly cel-shading matching Genshin Impact / modern gacha RPG polish, 7.5 to 8 head tall slender curvy adult proportions. COMPLETELY NEW POSE AND CAMERA ANGLE — DO NOT copy the standing front-facing pose from the second reference image! Depict the female starlight guide from the second reference image inside the cozy rustic wooden fantasy inn from the first reference image. Preserve her exact character design: short tousled pale blonde hair, warm amber eyes, star earrings, deep teal-green hooded cloak embroidered with gold stars and pale cream lace lining, ornate brown leather vest with gold embroidery and buttons, leather belt with compass medallion, scroll pouch and glowing mini lantern charm, and tall buckled lace-up brown leather boots (strictly TWO boots, anatomically correct legs and feet). Alluring 15+ outfit upgrade (keep original colors & identity 100% recognizable): wear the white puff-sleeve blouse unbuttoned lower into an alluring open V-neckline under the fitted leather vest showing flattering collarbone and cleavage (classy 15+ gacha-RPG appeal), and replace the long brown trousers with stylish fitted dark leather shorts accented with a delicate thigh strap, clearly revealing her slender bare thighs above her tall boots. Iconic prop: her tall brass-and-wood compass star staff. Pose (MUST be completely different from reference): casually leaning her back and hip against the upper wooden staircase banister/railing inside the inn, one knee bent gracefully with her boot resting on a lower stair step, angled three-quarter toward the viewer with a warm mysterious smile, holding the compass staff diagonally across her side. Setting: the cozy wooden staircase landing of the moonlit inn looking toward a tall arched lattice window with a deep starry indigo sky (do NOT copy the fireplace counter layout). Warm amber hanging lanterns, oak beams, trailing purple wildflowers. Full-body vertical portrait with both boots completely visible. No text, no UI, no logo, no border, no pixel art.`
+  },
+  {
+    id: "03",
+    name: "사냥꾼 (hunter)",
+    badge: "필수 3/8",
+    files: ["00_공통배경_title_hall.jpg", "03_사냥꾼_hunter.png"],
+    point: "가슴선: 갈색 가죽 코르셋을 낮은 스위트하트/V넥으로 핏팅해 가슴선 강조 · 허벅지: 긴 바지 대신 숏 레더 팬츠+허벅지 가죽 스트랩으로 맨허벅지 노출",
+    summary: "여관 정문 옆 벤치/창틀에 비스듬히 걸터앉아 석궁을 허벅지 위에 얹은 포즈 · 붉은 땋은 머리·초록 망토·화살통 유지",
+    prompt: `High-quality 2D anime fantasy game flagship character illustration, crisp clean lineart and refined painterly cel-shading matching Genshin Impact / modern gacha RPG polish, 7.5 to 8 head tall athletic curvy adult proportions. COMPLETELY NEW POSE AND CAMERA ANGLE — DO NOT copy the standing front-facing pose from the second reference image! Depict the female crossbow hunter from the second reference image resting inside the cozy rustic wooden fantasy inn from the first reference image. Preserve her exact character design: long wavy auburn-red hair in a thick side braid with white flower hairclip, freckles, golden eyes, forest-green cloak with golden leaf-embroidery and cream lining, leather belt with utility pouches and hunting dagger, leather quiver full of arrows on her back, and tall buckled lace-up brown leather boots with knee guards (strictly TWO boots, anatomically correct legs and feet). Alluring 15+ outfit upgrade (keep original colors & gear 100% recognizable): tailor the dark brown leather corset vest with a lower curved sweetheart/V-cut neckline over the casually open cream shirt, showing flattering cleavage and collarbone (classy 15+ gacha-RPG appeal), and replace the full-length riding pants with fitted dark leather short-shorts accented with a buckled thigh holster strap, clearly revealing her athletic bare thighs above her knee-guard boots. Iconic prop: her ornate wooden-and-steel crossbow with gold leaf motif. Pose (MUST be perched/seated, totally different from reference): perched sideways on the edge of a wide wooden window bench inside the inn, one boot planted on the floor and the other leg bent up gracefully, resting the crossbow lightly across her bare thigh with one hand while leaning back on her other hand, smiling toward the viewer with a bold confident smirk. Setting: the quiet front entryway alcove near a rustic oak coat rack, wooden chest, and tall arched window showing pine trees under a starry moonlit sky (do NOT copy the fireplace counter layout). Warm hanging lanterns, dried herbs, purple wildflowers. Full-body vertical portrait with both boots completely visible. No text, no UI, no logo, no border, no pixel art.`
+  },
+  {
+    id: "04",
+    name: "사서 (librarian)",
+    badge: "필수 4/8",
+    files: ["00_공통배경_title_hall.jpg", "04_사서_librarian.png"],
+    point: "가슴선: 크림 케이프를 살짝 벌려 짙은 보라 드레스에 오픈 키홀/스위트하트 넥라인 적용 · 허벅지: 다리 꼰 채 긴 치마의 깊은 옆 트임으로 맨허벅지·가터 포인트 노출",
+    summary: "2층 높은 책장 옆 안락의자에 우아하게 앉아 다리를 꼬고 고서를 펼쳐 안경을 고쳐 쓰는 포즈 · 은발 올림머리·안경 유지",
+    prompt: `High-quality 2D anime fantasy game flagship character illustration, crisp clean lineart and refined painterly cel-shading matching Genshin Impact / modern gacha RPG polish, 7.5 to 8 head tall glamorous adult proportions. COMPLETELY NEW POSE AND CAMERA ANGLE — DO NOT copy the standing front-facing pose from the second reference image! Depict the silver-haired female librarian from the second reference image inside the cozy rustic wooden fantasy inn from the first reference image. Preserve her exact character design: soft silver-grey hair styled in a loose elegant updo with gold botanical hairpins and green gemstone drop earrings, refined thin gold-rimmed glasses, warm green eyes, gentle knowing smile, cream embroidered shoulder capelet fastened with an emerald brooch, deep plum-indigo gold-trimmed dress, brown leather waist belt with scroll tube and satchel, and brown lace-up heeled ankle boots (strictly TWO boots, anatomically correct legs and feet). Alluring 15+ outfit upgrade (keep original colors & elegance 100% recognizable): drape the cream capelet slightly wider across her shoulders to reveal a refined open teardrop keyhole/V-cut neckline on the fitted plum bodice showing flattering cleavage and collarbone (classy 15+ gacha-RPG appeal), and give the long pleated plum skirt a dramatic high side slit with a subtle thin gold-and-leather thigh band, clearly revealing her slender bare crossed thigh above her boots while seated. Iconic prop: her thick leather-bound gold-embossed ancient book with a red ribbon bookmark. Pose (MUST be seated, totally different from reference): seated gracefully with legs crossed on a cushioned carved wooden armchair beside floor-to-ceiling inn bookshelves, holding the open ancient tome lightly on her lap with one hand while the other delicately adjusts her glasses, looking over them with a playful alluring smile. Setting: the warm quiet library corner on the inn's mezzanine floor (do NOT copy the fireplace counter layout). Tall oak bookshelves, rolling wooden ladder, glowing table lantern, arched starry night window, purple wildflowers. Full-body vertical portrait with both boots completely visible. No text, no UI, no logo, no border, no pixel art.`
+  },
+  {
+    id: "05",
+    name: "도공 (potter)",
+    badge: "필수 5/8",
+    files: ["00_공통배경_title_hall.jpg", "05_도공_potter.png"],
+    point: "가슴선: 올리브색 랩 블라우스 V넥을 여유 있게 열어 쇄골·가슴선 강조 · 허벅지: 트임 앞치마 사이로 짧은 롤업 쇼츠를 입은 맨허벅지 노출",
+    summary: "작업대 스툴에 비스듬히 앉아 킨츠기 청자 그릇을 양손으로 감싸며 올려다보는 포즈 · 비녀 2개·물감 묻은 앞치마 유지",
+    prompt: `High-quality 2D anime fantasy game flagship character illustration, crisp clean lineart and refined painterly cel-shading matching Genshin Impact / modern gacha RPG polish, 7.5 to 8 head tall curvy warm adult proportions. COMPLETELY NEW POSE AND CAMERA ANGLE — DO NOT copy the standing front-facing pose from the second reference image! Depict the female ceramicist potter from the second reference image inside the cozy rustic wooden fantasy inn from the first reference image. Preserve her exact character design: warm tanned skin, messy curly dark brown hair piled into a high bun held with strictly TWO wooden hairpins/modeling sticks, golden hoop earrings, expressive warm dark eyes, bright playful smile, olive-green wrap blouse with rolled-up sleeves, terracotta-red waist sash, clay-splattered rustic brown canvas split apron with pockets holding wooden sculpting tools, sponge and towel, and sturdy brown lace-up ankle boots (strictly TWO boots, anatomically correct legs and feet). Alluring 15+ outfit upgrade (keep original colors & craft vibe 100% recognizable): open the olive-green wrap blouse loosely into a flattering crossover V-neckline showing alluring collarbone, slight shoulder line, and tasteful cleavage (classy 15+ gacha-RPG appeal), and replace the long baggy work trousers with short rolled dark canvas work shorts beneath the wide-parted split apron, clearly revealing her bare toned thighs above her boots while seated. Iconic prop: her exquisite jade-green celadon ceramic bowl repaired with shimmering gold kintsugi veins! Pose (MUST be seated, totally different from reference): seated slightly sideways on a rustic wooden work stool beside a crafting shelf covered in handmade jars and bowls, leaning forward playfully with one knee angled out, cradling the gold-veined celadon bowl lovingly between both hands while glancing up toward the viewer with a charming warm smile. Setting: the cozy craft alcove of the moonlit inn near a stone wall shelf packed with ceramic vases, warm amber hanging lanterns, small arched starry window, purple wildflowers (do NOT copy the fireplace counter layout). Full-body vertical portrait with both boots completely visible. No text, no UI, no logo, no border, no pixel art.`
+  },
+  {
+    id: "06",
+    name: "토끼 (rabbit)",
+    badge: "필수 6/8",
+    files: ["00_공통배경_title_hall.jpg", "06_토끼_rabbit.png"],
+    point: "가슴선: 크림 기모노 이너 깃을 오픈해 쇄골·윗가슴선 강조 · 허벅지: 펑퍼짐한 바지 대신 달무늬 짧은 플리츠 쇼츠/미니스커트로 맨허벅지 노출",
+    summary: "달빛 창가 스툴에 걸터앉아 다리를 꼬고 떡메를 어깨에 얹은 발랄한 포즈 · 긴 토끼귀·보라 달무늬·털부츠 유지",
+    prompt: `High-quality 2D anime fantasy game flagship character illustration, crisp clean lineart and refined painterly cel-shading matching Genshin Impact / modern gacha RPG polish, cute-yet-alluring adult proportions (7 to 7.5 heads tall). COMPLETELY NEW POSE AND CAMERA ANGLE — DO NOT copy the standing front-facing pose from the second reference image! Depict the cheerful white rabbit-folk woman from the second reference image inside the cozy rustic wooden fantasy inn from the first reference image. Preserve her exact character design: fluffy white fur, tall expressive rabbit ears with soft pink interiors, fluffy curly silver-white hair with purple wildflower & gold tassel hair ornament, bright sparkling violet eyes, playful fang smile, ornate violet-purple outer haori jacket embroidered with golden crescent moons and clouds, purple sash belt with gold moon charm and pink tassels, fluffy white round tail, and fur-trimmed brown lace-up boots (strictly TWO boots, anatomically correct feet and legs). Alluring 15+ outfit upgrade (keep original purple/gold moon motif 100% recognizable): wear the cream kimono inner blouse loosely parted into an alluring V-neckline showing flattering collarbone and tasteful cleavage (classy 15+ gacha-RPG appeal), and replace the long baggy purple pants with stylish short purple moon-embroidered pleated shorts/mini-hakama skirt, clearly revealing her slender bare thighs above her fur-trimmed boots while seated. Iconic prop: her chunky polished wooden mochi mallet (rice-cake hammer) held solidly by the handle. Pose (MUST be seated/perched, totally different from reference): perched playfully sideways on a low wooden stool or window bench next to a tea table with steaming cups and rice cakes, legs crossed and swinging lightly, resting the wooden mallet over one shoulder with one hand while flashing a playful peace sign or touching her cheek with the other, beaming brightly at the viewer. Setting: a warm moonlit window-seat tea nook of the rustic fantasy inn (do NOT copy the fireplace counter layout). Tall arched lattice window showing a glowing full moon and starry sky, hanging lanterns, trailing purple wildflowers, cozy rug. Full-body vertical portrait with both boots completely visible. No text, no UI, no logo, no border, no pixel art.`
+  },
+  {
+    id: "07",
+    name: "검사 (swordsman)",
+    badge: "필수 7/8",
+    files: ["00_공통배경_title_hall.jpg", "07_검사_swordsman.png"],
+    point: "가슴선: 흰 셔츠 단추를 깊게 열고 가죽 코르셋 라인을 낮춰 탄탄한 가슴선 강조 · 허벅지: 청금 코트 안쪽을 숏 레더 팬츠+허벅지 스트랩으로 바꿔 맨허벅지 노출",
+    summary: "참나무 기둥 앞 벤치/탁자 모서리에 반쯤 걸터앉아 장검을 바닥에 비스듬히 짚고 씨익 웃는 포즈 · 언더컷 숏컷·은색 견갑 유지",
+    prompt: `High-quality 2D anime fantasy game flagship character illustration, crisp clean lineart and refined painterly cel-shading matching Genshin Impact / modern gacha RPG polish, 7.5 to 8 head tall athletic curvy adult proportions. COMPLETELY NEW POSE AND CAMERA ANGLE — DO NOT copy the standing front-facing pose from the second reference image! Depict the cool tomboyish female swordsman from the second reference image relaxing inside the rustic wooden fantasy inn from the first reference image. Preserve her exact character design: tousled deep navy-blue short hair with edgy shaved undercut side, sharp amber-green eyes, bold confident grin, diamond earring, silver layered pauldron on one shoulder with golden lion/sun crest, thick waist belt with blue tassel, royal-blue long open coat-tail embroidered with gold laurel leaves and eagle, fingerless bracers, and tall brown buckled lace-up leather boots (strictly TWO boots, anatomically correct legs and feet). Alluring 15+ outfit upgrade (keep original colors & knightly style 100% recognizable): unbutton the rolled-sleeve cream linen shirt deeper into a sleek open V-neck under the fitted dark brown buckled leather corset-vest, revealing flattering collarbone and athletic cleavage (classy 15+ gacha-RPG appeal), and replace the full-length leather pants with fitted dark leather short-shorts accented with buckled thigh straps beneath her open royal-blue coat-tails, clearly revealing her strong bare athletic thighs above her tall boots. Iconic prop: her ornate steel longsword with golden winged crossguard. Pose (MUST be completely different from reference): lounging casually half-seated on the edge of a solid oak table leaning back against a thick timber pillar, one leg extended down and the other knee bent up with her boot resting on a stool/bench edge, one hand draped lazily over the upright hilt of her longsword planted tip-down on the floor, looking at the viewer with a daring crooked smile. Setting: the rustic tavern floor near a sturdy oak support beam, wooden door frame, hanging lanterns, and arched starry night window with purple wildflowers (do NOT copy the fireplace counter layout). Full-body vertical portrait with both boots completely visible. No text, no UI, no logo, no border, no pixel art.`
+  },
+  {
+    id: "08",
+    name: "마녀 (witch)",
+    badge: "마지막 1명!",
+    files: ["00_공통배경_title_hall.jpg", "08_마녀_witch.png"],
+    point: "가슴선: 깊은 스위트하트/플런지 코르셋으로 가슴골 직접 노출 · 허벅지: 스타킹/레깅스 없이 허리까지 찢어진 하이 슬릿으로 양/한쪽 맨허벅지+금빛 허벅지 스트랩 직접 노출",
+    summary: "창가 나무 의자에 우아하게 다리를 꼬고 앉아 천문 나침반과 고서를 든 매혹적 포즈 · 천문시계 마녀모자·부츠 2개 유지",
+    prompt: `High-quality 2D anime fantasy game flagship character illustration, crisp clean lineart and refined painterly cel-shading matching Genshin Impact / modern gacha RPG polish, 7.5 to 8 head tall glamorous curvy adult proportions. COMPLETELY NEW SEATED POSE — DO NOT copy the standing front-facing pose from the second reference image! Depict the celestial witch woman from the second reference image inside the rustic wooden fantasy inn from the first reference image. Preserve her exact character design: long cascading dark plum-purple wavy hair, violet eyes with liner, confident alluring smile, diamond earrings, iconic wide-brimmed purple witch hat with golden astronomical clock/armillary dial, purple flowers and gold chains, royal-purple velvet cloak and gold astrolabe embroidery, structured dark leather corset, belt with scroll pouch and brass magnifying glass, and pointed purple-brown heeled lace-up boots (strictly TWO boots). EXPLICIT 15+ ALLURING OUTFIT DESIGN (same colors & motif, NO high collar, NO leggings, NO tights): deep plunging sweetheart corset neckline that clearly exposes her collarbone and prominent cleavage line; dramatic waist-high side slit on the royal-purple velvet skirt that falls wide open over her crossed legs, fully exposing her smooth bare skin thighs from hip to knee with a thin gold-and-amethyst thigh garter strap above her boots. Iconic props: a golden brass armillary compass held delicately in one hand and her open ancient spellbook showing astronomical diagrams softly floating beside her other hand. Pose: seated elegantly sideways with bare legs crossed gracefully on a carved dark oak chair in a candlelit window nook, leaning slightly back looking warmly and seductively at the viewer. Setting: enchanting moonlit upper window alcove of the rustic wooden inn (NO fireplace counter clone), tall arched leaded window with starry indigo sky and glowing moon, brass candles, dried lavender, stacked grimoires, purple wildflowers. Full-body vertical portrait with both boots completely visible. No text, no UI, no logo, no border, no pixel art.`
+  },
+  {
+    id: "09",
+    name: "뱃사공 (ferryman) — 포즈 재작업용",
+    badge: "선택",
+    opt: true,
+    files: ["00_공통배경_title_hall.jpg", "09_뱃사공_재작업용_ferryman.png"],
+    point: "가슴선: 아이보리 셔츠 윗단추를 깊게 열어 쇄골·가슴선 강조 · 허벅지: 창가 벤치에 앉아 다리를 꼬고 남색 랩스커트 깊은 트임으로 맨허벅지 노출",
+    summary: "기존 생성본이 원작 정면 포즈를 그대로 복사해, 정말 새 포즈(창가 낮은 벤치 앉기) + 가슴선·허벅지 매력 강화로 다시 뽑고 싶으실 때 사용",
+    prompt: `High-quality 2D anime fantasy game flagship character illustration, crisp clean lineart and refined painterly cel-shading matching Genshin Impact / modern gacha RPG polish, 7.5 to 8 head tall curvy adult proportions. COMPLETELY NEW SEATED POSE — DO NOT copy or trace the standing front-facing pose from the second reference image! Depict the female ferryman from the second reference image sitting relaxed inside the cozy rustic wooden fantasy inn from the first reference image. Preserve her exact character design: warm tan skin, expressive dark eyes, long wavy dark blue-black hair gathered into a thick braid over one shoulder, teal gemstone drop earrings, and tiny wooden boat necklace. Alluring 15+ outfit upgrade (keep original colors & maritime theme 100% recognizable): wear the cream ivory ribbed linen shirt unbuttoned deeper into a flattering open V-neckline clearly revealing collarbone and alluring cleavage (classy 15+ gacha-RPG appeal), and give the layered deep navy wrap skirt with silver wave embroidery a dramatic high side slit while seated with legs crossed, clearly revealing her toned bare thigh above her tall dark brown buckled leather boots (strictly TWO boots, anatomically correct feet and legs). Keep her thick braided cream rope belt with tassels, small brown leather satchel, and glowing pale-blue glass fishing-float orb charm on her hip. Pose (MUST be seated sideways, totally different from reference): sitting casually on a low wooden riverside window bench inside the inn with her legs crossed gracefully, leaning back slightly with one hand braced on the bench beside her, her long polished wooden boat oar resting diagonally across the window sill and held casually with her other hand, smiling warmly toward the viewer over her shoulder. Setting: a distinct riverside arched-window alcove of the moonlit inn (do NOT copy the fireplace counter layout). Starry indigo night sky, bright full moon, shimmering moonlit river reflecting distant lantern-lit houses outside the arched lattice window, hanging warm lanterns, coiled rope, barrels, purple wildflowers. Full-body vertical portrait with both boots completely visible. No text, no UI, no logo, no border, no pixel art.`
+  }
+];
+
+const list = document.getElementById("list");
+ITEMS.forEach(item => {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `
+    <div class="card-head">
+      <div class="title">${item.id}. ${item.name}</div>
+      <span class="badge ${item.opt ? 'opt' : ''}">${item.badge}</span>
+    </div>
+    <div class="files">첨부 2장: <code>${item.files[0]}</code> + <code>${item.files[1]}</code></div>
+    <div class="point">매력 포인트(15세): ${item.point}</div>
+    <div class="desc">${item.summary}</div>
+    <pre>${item.prompt}</pre>
+    <button type="button">프롬프트 복사</button>
+  `;
+  const btn = el.querySelector("button");
+  btn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(item.prompt);
+      btn.textContent = "복사 완료!";
+      btn.classList.add("done");
+      setTimeout(() => { btn.textContent = "프롬프트 복사"; btn.classList.remove("done"); }, 1500);
+    } catch {
+      const r = document.createRange();
+      r.selectNodeContents(el.querySelector("pre"));
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+      btn.textContent = "선택됨 (⌘C)";
+    }
+  });
+  list.appendChild(el);
+});
+</script>
+</body>
+</html>

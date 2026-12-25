@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inn the Night — 타이틀 연출 에셋 & 구글 플로우 프롬프트 팩</title>
+<style>
+  :root {
+    --bg: #1A1426; --panel: #241B30; --oak: #8E6444;
+    --gold: #F2CC99; --ink: #F5EDE0; --muted: #B4A6C9; --cyan: #8FF0FF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  header { border: 2px solid var(--oak); background: var(--panel); padding: 14px 18px; margin-bottom: 16px; }
+  h1 { margin: 0 0 4px; font-size: 18px; color: var(--gold); }
+  p.sub { margin: 0; font-size: 13px; color: var(--muted); }
+  .card { border: 2px solid var(--oak); background: var(--panel); padding: 14px 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 6px; font-size: 15px; color: var(--gold); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .meta b { color: var(--cyan); }
+  pre {
+    margin: 0; padding: 10px 12px; background: #120D1B; border: 1px solid #4A3857;
+    color: #EDE4F5; font-size: 12px; white-space: pre-wrap; word-break: break-word;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  button.copy {
+    background: #5A4030; color: var(--gold); border: 1px solid var(--oak);
+    padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  button.copy:hover { background: var(--oak); color: #1A1426; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .step { border: 1px solid var(--oak); background: #2B2136; padding: 10px; font-size: 12px; }
+  .step strong { color: var(--gold); display: block; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Inn the Night — 타이틀 연출 에셋 & 구글 플로우 프롬프트 팩</h1>
+    <p class="sub">기준: 확정된 <code>assets/title/stage/title_hall.jpg</code> + 승인된 전투 태세 레퍼런스 구도 (A안 인게임 도트 레이어 & 트레일러 영상용)</p>
+  </header>
+
+  <div class="steps">
+    <div class="step"><strong>1단계 (0~3.5초)</strong>평화로운 밤 홀 · 따뜻한 등불 · 4인 대기(idle)</div>
+    <div class="step"><strong>2단계 (3.5~4.8초)</strong>등불 깜빡임 · 실내 전체 푸른 톤 감광</div>
+    <div class="step"><strong>3단계 (4.8~6.2초)</strong>문틈 푸른 안개 + 방패·검 기사 실루엣 & 청백 눈 점등</div>
+    <div class="step"><strong>4단계 (6.2초~)</strong>4인 전투 태세 전환(여관주인 등불 치켜듦) + 루프</div>
+  </div>
+
+  <div class="card">
+    <h2>① 문틈 안개 + 기사 몬스터 실루엣 오버레이 <span><button class="copy" onclick="copyText('p1', this)">복사</button></span></h2>
+    <div class="meta">출력: <b>title_door_fog_knight.png</b> · 권장 설정: Nano Banana 3 / <b>첨부 0장</b> / 단색 <b>#00FF00</b> 배경 / 16:9</div>
+    <pre id="p1">Pixel art game asset, 2D crisp pixel art with 1px dark plum outline (#241B30), NO blur, NO glow halo, NO text, NO watermark.
+Centered on a flat solid chroma green (#00FF00) background: a dark silhouetted medieval armored knight monster standing upright inside eerie cold blue-grey forest fog (#16273E, #233B57), holding a heavy battered shield and broadsword pointing down-right.
+Only the two small sharp glowing cyan-white eyes (#8FF0FF) pierce the dark visor shadow. Minimal bare dead tree branch silhouettes behind the fog. Designed to layer inside an open arched wooden inn doorway at night.</pre>
+  </div>
+
+  <div class="card">
+    <h2>② 4인 전투 태세 스프라이트 시트 (여관주인·바드·목욕관리사·요리사) <span><button class="copy" onclick="copyText('p2', this)">복사</button></span></h2>
+    <div class="meta">출력: <b>title_cast_ready_sheet.png</b> · 권장 설정: Nano Banana 3 / 첨부: <b>기존 title_cast_* 대기 시트</b> / 단색 <b>#FF00FF</b> 배경</div>
+    <pre id="p2">Crisp 2D pixel art character sprite sheet, 3-head chibi RPG proportions, 1px dark plum outline (#241B30), NO anti-aliasing, NO blur, NO floor shadow, NO text, NO grid lines.
+Flat solid magenta (#FF00FF) background. Four cozy fantasy inn characters facing LEFT in tense battle-ready stances (arranged cleanly left to right with generous spacing):
+1. Blonde innkeeper woman in red dress, red hair bow, purple cape, big golden key at waist, stepping forward leaning left holding a glowing amber lantern extended high toward the left.
+2. Short-haired dark blue bard in feathered cap, purple cape, teal skirt, gripping a wooden lute tightly with both hands ready.
+3. Brown-haired bathhouse keeper in white off-shoulder blouse and navy patterned skirt, gripping a long wooden bath paddle diagonally across her body in guard stance.
+4. Brown-haired cook assistant with orange headband, brown apron, holding a wooden soup bowl defensively while braced back slightly.
+Match existing warm amber night lighting on left-facing edges and dark plum cool shadows.</pre>
+  </div>
+
+  <div class="card">
+    <h2>③ 트레일러 · 앱스토어 미리보기용 영상 (구글 플로우 Veo) <span><button class="copy" onclick="copyText('p3', this)">복사</button></span></h2>
+    <div class="meta">용도: <b>앱스토어 미리보기 / 트레일러 전용</b> (인게임은 A안 도트 레이어 사용) · 첨부: <b>title_hall.jpg</b> 시작 프레임</div>
+    <pre id="p3">Animate the attached cozy pixel-art fantasy inn hall image seamlessly as a 6-second cinematic game trailer opening, keeping exact crisp pixel-art style, 2D camera locked in place, NO camera shake, NO text overlays:
+0-2s: Warm amber hearth fire gently crackles under the cauldron, hanging lanterns sway very softly, peaceful starry night outside the open arched wooden door.
+2-3.5s: The ceiling and wall lanterns flicker twice as a cold draft blows in; the overall room lighting cools slightly.
+3.5-5s: Beyond the open wooden door, the starry sky fades into eerie cold blue-grey mist as a tall dark armored knight silhouette with battered shield and sword steps slowly into the doorway, two sharp cyan-white eyes blinking open.
+5-6s: Warm hearth fire flares slightly behind four tiny brave inn defenders snapping into alert battle-ready stances facing left toward the door, blonde innkeeper lifting her glowing lantern high.</pre>
+  </div>
+</div>
+<script>
+function copyText(id, btn) {
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => {
+    const old = btn.textContent; btn.textContent = '복사됨!';
+    setTimeout(() => btn.textContent = old, 1200);
+  });
+}
+</script>
+</body>
+</html>

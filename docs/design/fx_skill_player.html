@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inn the Night — 17명 스킬 공격 + 개성 이펙트 라이브 플레이어</title>
+<style>
+  :root {
+    --bg: #151020; --panel: #231a30; --panel-2: #2d223d; --border: #8E6444;
+    --gold: #f2cc99; --text: #f5ede0; --muted: #b4a6c9; --accent: #e86a24; --amber: #ffae4a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 12px; display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 10px;
+  }
+  header h1 { margin: 0; font-size: 17px; color: var(--gold); }
+  header p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .ctrl { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    background: #332547; color: var(--text); border: 1.5px solid #5e4778;
+    border-radius: 6px; padding: 5px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn.active { background: var(--accent); border-color: var(--amber); color: #fff; }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px;
+  }
+  .card {
+    background: var(--panel); border: 2px solid #4a375e; border-radius: 10px;
+    padding: 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .c-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .c-head strong { color: var(--gold); }
+  .c-head span { font-size: 11px; color: var(--muted); }
+  canvas {
+    width: 100%; height: 150px; border-radius: 7px; border: 1.5px solid var(--border);
+    background: radial-gradient(circle at 50% 62%, #2c203a 0%, #1a1426 78%);
+    image-rendering: pixelated; image-rendering: crisp-edges; display: block;
+  }
+  .meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+  .note { margin-top: 12px; font-size: 12px; color: var(--muted); }
+  a.back { color: var(--gold); text-decoration: none; font-size: 12px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Inn the Night — 17명 스킬 공격 + 개성 이펙트(fx-v2) 라이브 플레이어</h1>
+      <p>실제 저장된 <code>pixel-motion-test/*_motion18_test.*</code> 공격 4컷 + <code>fx-v2/fx_sheet_*.jpg/.png</code> 4컷 크로마키 자동 투명 합성</p>
+    </div>
+    <div class="ctrl">
+      <button class="btn active" id="playBtn">⏸ 일시정지</button>
+      <button class="btn active" data-spd="1">1× 속도</button>
+      <button class="btn" data-spd="0.45">0.45× 슬로우</button>
+      <button class="btn" id="stepBtn">다음 컷 ▶</button>
+      <a class="back" href="art_hub.html">← 허브로</a>
+    </div>
+  </header>
+  <div class="grid" id="grid"></div>
+  <div class="note">※ 왼쪽: 캐릭터 공격 모션(Row 3, 4컷) · 오른쪽: 개성 스킬/타격 이펙트(4컷). 각 프레임은 <code>#00FF00</code>/<code>#FF00FF</code> 실시간 투명 처리됩니다.</div>
+</div>
+<script>
+const BASE_M = "../../assets/incoming/pixel-motion-test/";
+const BASE_FX = "../../assets/incoming/fx-v2/";
+
+const CHARS = [
+  { id:"innkeeper", ko:"여관주인", m:"innkeeper_motion18_test.jpg", mbg:"m", fx:"fx_sheet_1_innkeeper_dragon_bard_witch.jpg", row:0, rows:4, fxbg:"g" },
+  { id:"dragon",    ko:"용",       m:"dragon_motion18_test.png",    mbg:"m", fx:"fx_sheet_1_innkeeper_dragon_bard_witch.jpg", row:1, rows:4, fxbg:"g" },
+  { id:"bard",      ko:"바드",     m:"bard_motion18_test.jpg",      mbg:"m", fx:"fx_sheet_1_innkeeper_dragon_bard_witch.jpg", row:2, rows:4, fxbg:"g" },
+  { id:"witch",     ko:"마녀",     m:"witch_motion18_test.png",     mbg:"g", fx:"fx_sheet_1_innkeeper_dragon_bard_witch.jpg", row:3, rows:4, fxbg:"g" },
+
+  { id:"bathkeeper",ko:"목욕탕지기",m:"bathkeeper_motion18_test.png",mbg:"m", fx:"fx_sheet_2_bath_clock_cook_courier.jpg", row:0, rows:4, fxbg:"g" },
+  { id:"clockmaker",ko:"시계장인",  m:"clockmaker_motion18_test.png",mbg:"m", fx:"fx_sheet_2_bath_clock_cook_courier.jpg", row:1, rows:4, fxbg:"g" },
+  { id:"cook",      ko:"요리사",    m:"cook_motion18_test.png",      mbg:"m", fx:"fx_sheet_2_bath_clock_cook_courier.jpg", row:2, rows:4, fxbg:"g" },
+  { id:"courier",   ko:"배달부",    m:"courier_motion18_test.png",   mbg:"m", fx:"fx_sheet_2_bath_clock_cook_courier.jpg", row:3, rows:4, fxbg:"g" },
+
+  { id:"ferryman",  ko:"뱃사공",    m:"ferryman_motion18_test.png",  mbg:"m", fx:"fx_sheet_3_ferry_giant_guide_hunter.jpg", row:0, rows:4, fxbg:"m" },
+  { id:"giant",     ko:"거인",      m:"giant_motion18_test.jpg",     mbg:"m", fx:"fx_sheet_3_ferry_giant_guide_hunter.jpg", row:1, rows:4, fxbg:"m" },
+  { id:"guide",     ko:"길잡이",    m:"guide_motion18_test.jpg",     mbg:"m", fx:"fx_sheet_3_ferry_giant_guide_hunter.jpg", row:2, rows:4, fxbg:"m" },
+  { id:"hunter",    ko:"사냥꾼",    m:"hunter_motion18_test.jpg",    mbg:"m", fx:"fx_sheet_3_ferry_giant_guide_hunter.jpg", row:3, rows:4, fxbg:"m" },
+
+  { id:"librarian", ko:"사서",      m:"librarian_motion18_test.png", mbg:"m", fx:"fx_sheet_4_librarian_potter_rabbit_sword.jpg", row:0, rows:4, fxbg:"g" },
+  { id:"potter",    ko:"도공",      m:"potter_motion18_test.png",    mbg:"m", fx:"fx_sheet_4_librarian_potter_rabbit_sword.jpg", row:1, rows:4, fxbg:"g" },
+  { id:"rabbit",    ko:"토끼",      m:"rabbit_motion18_test.png",    mbg:"g", fx:"fx_sheet_4_librarian_potter_rabbit_sword.jpg", row:2, rows:4, fxbg:"g" },
+  { id:"swordsman", ko:"검사",      m:"swordsman_motion18_test.png", mbg:"m", fx:"fx_sheet_4_librarian_potter_rabbit_sword.jpg", row:3, rows:4, fxbg:"g" },
+
+  { id:"tailor",    ko:"재단사",    m:"tailor_motion18_test.png",    mbg:"m", fx:"fx_sheet_5_tailor_and_title_bonus.png", row:0, rows:3, fxbg:"g" }
+];
+
+const imgCache = new Map();
+function loadImg(src) {
+  if (!imgCache.has(src)) {
+    imgCache.set(src, new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = rej;
+      im.src = src;
+    }));
+  }
+  return imgCache.get(src);
+}
+
+function keyFrame(img, sx, sy, sw, sh, bgType) {
+  const tw = 160, th = Math.round(160 * sh / sw);
+  const c = document.createElement("canvas");
+  c.width = tw; c.height = th;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+  const d = ctx.getImageData(0, 0, tw, th);
+  const px = d.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i], g = px[i+1], b = px[i+2];
+    if (bgType === "g") {
+      if (g > 155 && g > r + 45 && g > b + 45) px[i+3] = 0;
+    } else {
+      if (r > 155 && b > 155 && g < 120) px[i+3] = 0;
+    }
+  }
+  ctx.putImageData(d, 0, 0);
+  return c;
+}
+
+const grid = document.getElementById("grid");
+const states = [];
+CHARS.forEach(ch => {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `<div class="c-head"><strong>${ch.ko} (${ch.id})</strong><span class="fidx">컷 1/4</span></div><canvas width="320" height="180"></canvas><div class="meta"><span>공격 4컷</span><span>개성 이펙트 4컷</span></div>`;
+  grid.appendChild(el);
+  const cv = el.querySelector("canvas");
+  const st = { ch, cv, ctx: cv.getContext("2d"), lbl: el.querySelector(".fidx"), charFrames: null, fxFrames: null };
+  states.push(st);
+  Promise.all([loadImg(BASE_M + ch.m), loadImg(BASE_FX + ch.fx)]).then(([mim, fim]) => {
+    const mw = mim.width / 4, mh = mim.height / 4;
+    st.charFrames = [0,1,2,3].map(f => keyFrame(mim, f * mw, 2 * mh, mw, mh, ch.mbg));
+    const fw = fim.width / 4, fh = fim.height / ch.rows;
+    st.fxFrames = [0,1,2,3].map(f => keyFrame(fim, f * fw, ch.row * fh, fw, fh, ch.fxbg));
+  }).catch(() => { st.lbl.textContent = "로드 실패"; });
+});
+
+let playing = true, speed = 1, frame = 0, last = 0;
+const labels = ["시동 1/4", "발동 2/4", "정점 3/4", "소멸 4/4"];
+function draw() {
+  states.forEach(st => {
+    const ctx = st.ctx;
+    ctx.clearRect(0, 0, 320, 180);
+    ctx.imageSmoothingEnabled = false;
+    // ground line
+    ctx.strokeStyle = "rgba(242,204,153,0.18)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(16, 152); ctx.lineTo(304, 152); ctx.stroke();
+    if (st.charFrames) {
+      const cf = st.charFrames[frame];
+      const dh = 132, dw = dh * cf.width / cf.height;
+      ctx.drawImage(cf, 92 - dw / 2, 152 - dh, dw, dh);
+    }
+    if (st.fxFrames) {
+      const ff = st.fxFrames[frame];
+      const dh = 124, dw = dh * ff.width / ff.height;
+      ctx.drawImage(ff, 224 - dw / 2, 92 - dh / 2, dw, dh);
+    }
+    st.lbl.textContent = labels[frame];
+  });
+}
+function loop(ts) {
+  if (playing && ts - last > (260 / speed)) {
+    frame = (frame + 1) % 4;
+    last = ts;
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+document.getElementById("playBtn").addEventListener("click", e => {
+  playing = !playing;
+  e.target.textContent = playing ? "⏸ 일시정지" : "▶ 재생";
+  e.target.classList.toggle("active", playing);
+});
+document.getElementById("stepBtn").addEventListener("click", () => {
+  playing = false;
+  const pb = document.getElementById("playBtn");
+  pb.textContent = "▶ 재생"; pb.classList.remove("active");
+  frame = (frame + 1) % 4; draw();
+});
+document.querySelectorAll("[data-spd]").forEach(b => {
+  b.addEventListener("click", () => {
+    speed = parseFloat(b.dataset.spd);
+    document.querySelectorAll("[data-spd]").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+  });
+});
+</script>
+</body>
+</html>

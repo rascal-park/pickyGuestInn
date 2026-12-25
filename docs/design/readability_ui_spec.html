@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inn the Night — 가독성 UI 시안 (문 안내판 · 아이콘 · 소원 · 스킬 규칙 · 안전 영역)</title>
+<style>
+  @font-face {
+    font-family: "GalmuriFallback";
+    src: local("Galmuri11"), local("Galmuri9"), local("Apple SD Gothic Neo");
+  }
+  :root {
+    --bg: #1A1426;
+    --panel: #2B2136;
+    --panel-deep: #151020;
+    --oak: #5A4030;
+    --oak-hi: #8E6444;
+    --gold: #F2CC99;
+    --lantern: #E86A24;
+    --lantern-glow: #FFAE4A;
+    --text: #F5EDE0;
+    --muted: #B4A6C9;
+    --r-common: #EBC6A2;
+    --r-uncommon: #9CDC9C;
+    --r-rare: #9CC4F4;
+    --r-epic: #FFA060;
+    --danger-normal: #9CC4F4;
+    --danger-elite: #F0A848;
+    --danger-boss: #FF6B5E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Galmuri11", "Galmuri9", "Apple SD Gothic Neo", "Pretendard", sans-serif;
+    line-height: 1.5;
+    padding: 18px;
+  }
+  body.mono { filter: grayscale(100%) contrast(1.08); }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+  header {
+    background: linear-gradient(135deg, #2D213A, #1C1429);
+    border: 3px solid var(--oak-hi);
+    box-shadow: inset 0 0 0 2px #1A1426, 0 6px 20px rgba(0,0,0,0.45);
+    border-radius: 6px;
+    padding: 14px 18px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  header h1 { font-size: 18px; color: var(--gold); letter-spacing: -0.2px; }
+  header p { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .ctrl-btn {
+    background: #3A2A4D; color: var(--gold); border: 2px solid var(--gold);
+    padding: 7px 12px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer;
+    font-family: inherit;
+  }
+  .ctrl-btn.on { background: var(--lantern); color: #1A1426; border-color: #FFD08A; }
+
+  section {
+    background: var(--panel);
+    border: 2px solid var(--oak);
+    box-shadow: inset 0 0 0 2px #1D1628;
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .sec-title {
+    font-size: 15px; color: var(--gold); font-weight: 700; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sec-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+
+  /* ① 문 안내판 4칸 고정 구조 (가로형 4개 나란히) */
+  .door-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    background: radial-gradient(circle at 50% 0%, #312147 0%, #161021 75%);
+    padding: 16px;
+    border: 2px solid #3C2E4F;
+    border-radius: 6px;
+  }
+  @media (max-width: 780px) {
+    .door-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .placard {
+    background: #24192F;
+    border: 3px solid var(--oak-hi);
+    box-shadow: inset 0 0 0 2px #140E1C, 0 4px 0 #0F0A16;
+    border-radius: 4px;
+    padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+    min-height: 220px;
+  }
+  .placard.elite { border-color: var(--danger-elite); box-shadow: inset 0 0 0 2px #2B1E0D, 0 0 12px rgba(240,168,72,0.22); }
+  .placard.boss  { border-color: var(--danger-boss); box-shadow: inset 0 0 0 2px #341214, 0 0 14px rgba(255,107,94,0.28); }
+  .slot-label { font-size: 10px; color: var(--muted); letter-spacing: 0.4px; }
+
+  .d-name {
+    font-size: 15px; font-weight: 700; color: var(--gold);
+    background: #181122; border: 1px solid #4A385C; padding: 5px 8px; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .d-reward {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: #1B1326; border: 1px solid #3F3052; padding: 8px;
+  }
+  .d-reward .rw-text { font-size: 13px; font-weight: 700; color: var(--text); }
+  .d-danger {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 5px 8px; border-radius: 3px; font-size: 12px; font-weight: 700;
+    border: 2px solid currentColor;
+  }
+  .d-danger.normal { color: var(--danger-normal); background: rgba(156,196,244,0.12); }
+  .d-danger.elite  { color: var(--danger-elite);  background: rgba(240,168,72,0.15); }
+  .d-danger.boss   { color: var(--danger-boss);   background: rgba(255,107,94,0.18); }
+  .d-enemy {
+    margin-top: auto;
+    background: #161020; border: 1px dashed #4E3E63; padding: 6px 8px;
+    font-size: 12px; color: var(--text); text-align: center;
+  }
+  .d-enemy b { color: var(--gold); }
+
+  /* 픽셀 도트 캔버스 */
+  canvas.px {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  /* ② 아이콘 그리드 */
+  .icon-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px;
+  }
+  .icon-card {
+    background: #1C1527; border: 2px solid #443559; border-radius: 4px;
+    padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  }
+  .icon-card .iname { font-size: 13px; font-weight: 700; color: var(--gold); }
+  .icon-card .ishape { font-size: 11px; color: var(--muted); }
+
+  /* ③ 소원 & HUD 게이지 3상태 */
+  .wish-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 680px) { .wish-grid { grid-template-columns: 1fr; } }
+  .wish-card {
+    background: #1C1527; border: 2px solid #4A3960; border-radius: 4px; padding: 12px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .wish-card h3 { font-size: 14px; color: var(--gold); margin-bottom: 2px; }
+  .wish-card p { font-size: 12px; color: var(--muted); }
+
+  .gauge-list { display: flex; flex-direction: column; gap: 10px; }
+  .gauge-row {
+    background: #191224; border: 1px solid #453559; border-radius: 4px; padding: 10px 12px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .g-label { width: 120px; font-size: 12px; font-weight: 700; color: var(--gold); }
+  .g-bar {
+    flex: 1; min-width: 180px; height: 18px;
+    background: #0F0A17; border: 2px solid var(--oak-hi); position: relative;
+  }
+  .g-fill { height: 100%; }
+  .g-fill.empty { width: 0%; }
+  .g-fill.mid { width: 60%; background: linear-gradient(90deg, #C76A20, #F2B555); }
+  .g-fill.full { width: 100%; background: linear-gradient(90deg, #E86A24, #FFE296); box-shadow: 0 0 10px rgba(255,226,150,0.45); }
+  .g-ticks { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); pointer-events: none; }
+  .g-ticks span { border-right: 2px solid #1A1426; }
+  .g-ticks span:last-child { border-right: none; }
+  .g-meta { font-size: 12px; color: var(--text); width: 150px; }
+
+  /* ④ 스킬·카드 설명 규칙 & Galmuri 단계표 */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 780px) { .two-col { grid-template-columns: 1fr; } }
+  .card-demo {
+    background: #1B1426; border: 3px solid var(--r-rare); border-radius: 5px; padding: 12px;
+  }
+  .card-demo.before { border-color: #6B5C80; opacity: 0.9; }
+  .cd-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .cd-badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 3px; color: #1A1426; }
+  .cd-lines { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+  .num { color: #FFD070; font-weight: 700; }
+  .dur { color: #9CC4F4; font-weight: 700; }
+  .eff { color: var(--text); }
+
+  table.scale { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  table.scale th, table.scale td { border: 1px solid #443559; padding: 7px 9px; text-align: left; }
+  table.scale th { background: #1A1326; color: var(--gold); }
+
+  /* ⑤ 툴팁·안내 창 안전 영역 와이어프레임 (가로형 19.5:9) */
+  .safe-frame {
+    position: relative; width: 100%; max-width: 844px; aspect-ratio: 844 / 390;
+    background: linear-gradient(180deg, #1E1630 0%, #161021 55%, #24192E 100%);
+    border: 3px solid var(--oak-hi); border-radius: 14px; margin: 0 auto; overflow: hidden;
+  }
+  .zone {
+    position: absolute; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; text-align: center; padding: 4px; border-radius: 4px;
+  }
+  .z-hud     { left: 2%; right: 2%; top: 3%; height: 12%; background: rgba(156,196,244,0.16); border: 2px solid var(--r-rare); color: var(--r-rare); }
+  .z-tip-ok  { left: 20%; right: 20%; top: 18%; height: 14%; background: rgba(92,196,122,0.20); border: 2px dashed #5CC47A; color: #9EE6B2; }
+  .z-doors   { left: 4%; right: 4%; top: 36%; height: 42%; background: rgba(242,204,153,0.10); border: 2px solid var(--gold); color: var(--gold); }
+  .z-ban     { left: 4%; right: 4%; top: 81%; height: 15%; background: rgba(255,107,94,0.16); border: 2px dashed #FF6B5E; color: #FFA299; }
+  .z-grade   { position: absolute; right: 2%; top: 17%; width: 16%; height: 16%; background: rgba(255,160,96,0.20); border: 2px solid var(--r-epic); color: var(--r-epic); font-size: 11px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Inn the Night — 가독성 UI 시안 v1</h1>
+      <p>가로형 기준 · 남색 밤(#1A1426) &amp; 등불 주황(#E86A24) · Galmuri 최소 12pt · 흑백에서도 모양으로 구분</p>
+    </div>
+    <button class="ctrl-btn" id="monoToggle">흑백 모양 테스트: OFF</button>
+  </header>
+
+  <!-- ① 문 안내판 4칸 고정 구조 -->
+  <section>
+    <div class="sec-title">① 문 안내판 틀 — 고정 4칸 구조 (가로형 4개 나란히)</div>
+    <div class="sec-sub">순서 고정: <b>[1] 문 이름</b> → <b>[2] 보상 아이콘 + 요약</b> → <b>[3] 위험도(모양+색)</b> → <b>[4] 나오는 적</b>. 팔 길이 거리 3초 안에 구분되도록 한 칸에 정보 하나씩만 둡니다.</div>
+    <div class="door-row">
+      <div class="placard">
+        <div class="d-name">이끼 낀 창고 문</div>
+        <div class="d-reward"><canvas class="px" data-icon="gold" width="32" height="32"></canvas><span class="rw-text">골드 +25</span></div>
+        <div class="d-danger normal"><canvas class="px" data-icon="d_normal" width="20" height="20"></canvas><span>보통</span></div>
+        <div class="d-enemy">적: <b>슬라임 · 박쥐</b></div>
+      </div>
+      <div class="placard">
+        <div class="d-name">오래된 서재 문</div>
+        <div class="d-reward"><canvas class="px" data-icon="card" width="32" height="32"></canvas><span class="rw-text">고급 카드 1장</span></div>
+        <div class="d-danger normal"><canvas class="px" data-icon="d_normal" width="20" height="20"></canvas><span>보통</span></div>
+        <div class="d-enemy">적: <b>책벌레 · 촛불령</b></div>
+      </div>
+      <div class="placard elite">
+        <div class="d-name">쇠창살 보물 문</div>
+        <div class="d-reward"><canvas class="px" data-icon="relic" width="32" height="32"></canvas><span class="rw-text">희귀 소품 1개</span></div>
+        <div class="d-danger elite"><canvas class="px" data-icon="d_elite" width="20" height="20"></canvas><span>정예</span></div>
+        <div class="d-enemy">적: <b>갑옷 기사 정예</b></div>
+      </div>
+      <div class="placard boss">
+        <div class="d-name">종소리의 문지기</div>
+        <div class="d-reward"><canvas class="px" data-icon="heal" width="32" height="32"></canvas><span class="rw-text">체력 회복 + 보상</span></div>
+        <div class="d-danger boss"><canvas class="px" data-icon="d_boss" width="20" height="20"></canvas><span>문지기</span></div>
+        <div class="d-enemy">적: <b>밤의 문지기</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 보상 아이콘 6종 + 위험도 3단계 -->
+  <section>
+    <div class="sec-title">② 보상 아이콘 6종 &amp; 위험도 표시 3단계 (16×16 도트 · 정수배 확대)</div>
+    <div class="sec-sub">흑백 버튼을 눌러 색을 빼도 <b>외곽 실루엣</b>만으로 바로 구분되는지 확인하세요.</div>
+    <div class="icon-grid">
+      <div class="icon-card"><canvas class="px" data-icon="gold" width="48" height="48"></canvas><div class="iname">골드</div><div class="ishape">둥근 동전 + 별</div></div>
+      <div class="icon-card"><canvas class="px" data-icon="card" width="48" height="48"></canvas><div class="iname">카드</div><div class="ishape">세로 직사각 2장 겹침</div></div>
+      <div class="icon-card"><canvas class="px" data-icon="relic" width="48" height="48"></canvas><div class="iname">소품</div><div class="ishape">네모 보물 상자 + 잠금</div></div>
+      <div class="icon-card"><canvas class="px" data-icon="heal" width="48" height="48"></canvas><div class="iname">회복</div><div class="ishape">굵은 하트 / 십자</div></div>
+      <div class="icon-card"><canvas class="px" data-icon="reroll" width="48" height="48"></canvas><div class="iname">다시 뽑기</div><div class="ishape">둥근 화살표 2개</div></div>
+      <div class="icon-card"><canvas class="px" data-icon="mystery" width="48" height="48"></canvas><div class="iname">? (미지)</div><div class="ishape">큰 물음표 방패</div></div>
+      <div class="icon-card"><canvas class="px" data-icon="d_normal" width="48" height="48"></canvas><div class="iname">보통</div><div class="ishape">원 1개 (실루엣 단순)</div></div>
+      <div class="icon-card"><canvas class="px" data-icon="d_elite" width="48" height="48"></canvas><div class="iname">정예</div><div class="ishape">마름모 + 뿔 2개</div></div>
+      <div class="icon-card"><canvas class="px" data-icon="d_boss" width="48" height="48"></canvas><div class="iname">문지기</div><div class="ishape">왕관 / 가시 방패</div></div>
+    </div>
+  </section>
+
+  <!-- ③ 소원 단계 아이콘 3종 + HUD 게이지 3상태 -->
+  <section>
+    <div class="sec-title">③ 소원 단계 아이콘 3종 &amp; HUD 게이지 3상태</div>
+    <div class="sec-sub">소망·소원·인연이 같은 모양으로 보이지 않도록 <b>불씨 → 별등불 → 매듭 하트</b> 3단 실루엣으로 완전히 분리합니다.</div>
+    <div class="wish-grid">
+      <div class="wish-card">
+        <canvas class="px" data-icon="w_small" width="48" height="48"></canvas>
+        <div><h3>작은 소원</h3><p>작은 불씨/새싹 씨앗 (1단계)</p></div>
+      </div>
+      <div class="wish-card">
+        <canvas class="px" data-icon="w_done" width="48" height="48"></canvas>
+        <div><h3>소원 이룸</h3><p>활짝 핀 별 등불 (2단계)</p></div>
+      </div>
+      <div class="wish-card">
+        <canvas class="px" data-icon="w_bond" width="48" height="48"></canvas>
+        <div><h3>인연</h3><p>리본 매듭 쌍하트 (3단계)</p></div>
+      </div>
+    </div>
+    <div class="gauge-list">
+      <div class="gauge-row">
+        <div class="g-label">상태 1 · 비어 있음</div>
+        <div class="g-bar"><div class="g-fill empty"></div><div class="g-ticks"><span></span><span></span><span></span></div></div>
+        <div class="g-meta">0 / 3 · 어두운 테두리</div>
+      </div>
+      <div class="gauge-row">
+        <div class="g-label">상태 2 · 진행 중</div>
+        <div class="g-bar"><div class="g-fill mid"></div><div class="g-ticks"><span></span><span></span><span></span></div></div>
+        <div class="g-meta">2 / 3 · 등불 주황 채움</div>
+      </div>
+      <div class="gauge-row">
+        <div class="g-label">상태 3 · 달성(만충)</div>
+        <div class="g-bar"><div class="g-fill full"></div><div class="g-ticks"><span></span><span></span><span></span></div></div>
+        <div class="g-meta">3 / 3 · 밝은 금빛 + 테두리</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 스킬·카드 설명 글 규칙 + Galmuri 크기 단계표 -->
+  <section>
+    <div class="sec-title">④ 스킬·카드 설명 줄 나누기 규칙 &amp; Galmuri 글자 크기 단계</div>
+    <div class="sec-sub">문장 하나로 이어 쓰지 않고 <b>① 효과 / ② 수치(강조색) / ③ 지속시간</b>으로 줄을 나눕니다. 등급 색: 일반 #EBC6A2 · 고급 #9CDC9C · 희귀 #9CC4F4 · 에픽 #FFA060</div>
+    <div class="two-col">
+      <div class="card-demo before">
+        <div class="cd-head"><strong style="font-size:14px;">변경 전 (뭉친 한 줄)</strong><span class="cd-badge" style="background:var(--r-common);">읽기 느림</span></div>
+        <p style="font-size:12px;color:#C8BCD8;">파티 전체의 공격 속도를 5초 동안 25% 올려 주고 소음 파동을 날려 앞줄 적에게 피해를 입히며 방어력을 잠시 낮춥니다.</p>
+      </div>
+      <div class="card-demo">
+        <div class="cd-head"><strong style="font-size:14px;color:var(--r-rare);">변경 후 (3줄 규칙 · 희귀)</strong><span class="cd-badge" style="background:var(--r-rare);">희귀</span></div>
+        <div class="cd-lines">
+          <div class="eff">• 효과: 아군 전체 공속 상승</div>
+          <div class="eff">• 수치: 공속 <span class="num">+25%</span> · 피해 <span class="num">18</span></div>
+          <div class="eff">• 지속: <span class="dur">5초간 유지</span></div>
+        </div>
+      </div>
+    </div>
+    <table class="scale">
+      <thead><tr><th>단계</th><th>Galmuri 크기</th><th>용도</th><th>색 기준</th></tr></thead>
+      <tbody>
+        <tr><td><b>제목 (Title)</b></td><td>18pt (굵음)</td><td>화면 제목, 문지기 안내, 팝업 헤더</td><td>#F2CC99 (크림 금빛)</td></tr>
+        <tr><td><b>소제목 (Sub)</b></td><td>15pt (굵음)</td><td>문 이름, 카드 이름, 스킬명</td><td>등급 색 또는 #F2CC99</td></tr>
+        <tr><td><b>본문 (Body)</b></td><td>13pt</td><td>보상 요약, 스킬 효과/수치/지속 줄</td><td>#F5EDE0 (수치 #FFD070)</td></tr>
+        <tr><td><b>보조 (Caption)</b></td><td><b>12pt (최소)</b></td><td>나오는 적, 짧은 힌트, 게이지 숫자</td><td>#B4A6C9 (12pt 미만 금지)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ⑤ 툴팁·안내 창 위치 규칙 -->
+  <section>
+    <div class="sec-title">⑤ 툴팁·안내 창 안전 영역 (가로형 844×390 기준)</div>
+    <div class="sec-sub">첫 등장 툴팁과 안내 창은 <b>상단 중앙 띠(y 18%~32%)</b>에만 띄워, <b>문 안내판 4개·우측 등급 이름표·속도/일시정지 버튼</b>을 절대 가리지 않습니다.</div>
+    <div class="safe-frame">
+      <div class="zone z-hud">상단 HUD (골드 · 밤 · 속도 · 일시정지) — 가리기 금지</div>
+      <div class="zone z-tip-ok">✅ 툴팁 / 안내 창 허용 구역 (상단 중앙 1줄~2줄)</div>
+      <div class="zone z-grade">등급 이름표<br>가리기 금지</div>
+      <div class="zone z-doors">문 4개 &amp; 문 안내판 4칸 고정 영역 — 툴팁 침범 금지</div>
+      <div class="zone z-ban">하단 버튼 / 파티 슬롯 영역 — 가리기 금지</div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#5CC47A"></i>허용 구역 (툴팁·힌트)</span>
+      <span><i class="dot" style="background:#F2CC99"></i>문 안내판 보호 구역</span>
+      <span><i class="dot" style="background:#FFA060"></i>등급 이름표 보호 구역</span>
+      <span><i class="dot" style="background:#FF6B5E"></i>하단 조작 보호 구역</span>
+    </div>
+  </section>
+</div>
+
+<script>
+const P = {
+  '.': null,
+  'K': '#1A1426', 'D': '#3D2A24', 'G': '#F2CC99', 'Y': '#FFD257', 'O': '#E86A24',
+  'W': '#FFF7E8', 'C': '#9CC4F4', 'B': '#4C79B8', 'N': '#9CDC9C', 'E': '#4D9E5C',
+  'R': '#FF6B5E', 'M': '#9E2B3B', 'P': '#C78BFF', 'V': '#6E3FA3', 'T': '#A87449', 'L': '#FFAE4A'
+};
+
+// 16x16 integer-scaled pixel art icons (shape-distinct even in monochrome!)
+const ICONS = {
+  gold: [
+    '................',
+    '......KKKK......',
+    '....KKYYYYKK....',
+    '...KYWWYYYYYK...',
+    '..KYWYYYYYYYOK..',
+    '..KYYYYWWYYYYK..',
+    '.KYYYYWWYYYYYOK.',
+    '.KYYWWWWWWYYYOK.',
+    '.KYYYYWWYYYYYOK.',
+    '.KYYYYWWYYYYYOK.',
+    '..KYYYYYYYYYOK..',
+    '..KYYOOOOOOOYK..',
+    '...KYYOOOOYYK...',
+    '....KKOOOOKK....',
+    '......KKKK......',
+    '................',
+  ],
+  card: [
+    '................',
+    '..KKKKKKKK......',
+    '..KWWWWWCBK.....',
+    '..KWCCCCCBKKKK..',
+    '..KWCKKKKBWWWWK.',
+    '..KWCKWKKBCBBWK.',
+    '..KWCKKKKBCBBWK.',
+    '..KWCCCCCBKBBWK.',
+    '..KWWWWWCBKBBWK.',
+    '..KBBBBBBBKBBWK.',
+    '..KKKKKKKKKBBWK.',
+    '......KBBBWBBWK.',
+    '......KWWWWWWWK.',
+    '......KKKKKKKKK.',
+    '................',
+    '................',
+  ],
+  relic: [
+    '................',
+    '................',
+    '..KKKKKKKKKKKK..',
+    '.KTTTTYYYYTTTTK.',
+    '.KTGGYYYYYYGGTK.',
+    '.KTTTTTTTTTTTTK.',
+    '.KKKKKKKKKKKKKK.',
+    '.KDDDDKYYKDDDDK.',
+    '.KDTTTKWWKTTTDK.',
+    '.KDTTTKYYKTTTDK.',
+    '.KDTTTKKKKTTTDK.',
+    '.KDDDDDDDDDDDDK.',
+    '.KDDDDDDDDDDDDK.',
+    '..KKKKKKKKKKKK..',
+    '................',
+    '................',
+  ],
+  heal: [
+    '................',
+    '................',
+    '...KKKK..KKKK...',
+    '..KRRRRKKRRRRK..',
+    '.KRWWRRRRRRRRRK.',
+    '.KRWRRRRRWWWRRK.',
+    '.KRRRRRRRWWWRRK.',
+    '.KRRRRRWWWWWWWK.',
+    '..KRRRRRRWWWRK..',
+    '...KRRRRRWWWK...',
+    '....KRRRRRRK....',
+    '.....KRRRRK.....',
+    '......KRRK......',
+    '.......KK.......',
+    '................',
+    '................',
+  ],
+  reroll: [
+    '................',
+    '.....KKKKKK..K..',
+    '...KKNNNNNNKKNK.',
+    '..KNNWWNNNNNNNK.',
+    '.KNNK...KKKKNNK.',
+    '.KNK........KNK.',
+    '.KNK.........KK.',
+    '..KK...KK...KK..',
+    '.KK...KCCK..KNK.',
+    '.KNK..KCCK..KNK.',
+    '.KNNKKKK...KNNK.',
+    '.KNNNNNNNNWWNNK.',
+    '.KNKKNNNNNNKK...',
+    '..K..KKKKKK.....',
+    '................',
+    '................',
+  ],
+  mystery: [
+    '................',
+    '...KKKKKKKKKK...',
+    '..KPPWWWWWWPPK..',
+    '.KPPWKKKKKKWPPK.',
+    '.KPPPK....KPPPK.',
+    '.KPPPK...KWPPPK.',
+    '.KPPPK..KWPPPVK.',
+    '.KPPPK..KPPPVVK.',
+    '.KPPPP..KPPPVVK.',
+    '..KPPPP.KPPPVK..',
+    '...KPPP..KKVK...',
+    '...KPPPKWKKVK...',
+    '....KPPKPPVK....',
+    '.....KPPPPK.....',
+    '......KKKK......',
+    '................',
+  ],
+  d_normal: [
+    '................',
+    '................',
+    '.....KKKKKK.....',
+    '...KKCCCCCCKK...',
+    '..KCWWCCCCCCCK..',
+    '..KCWCCCCCCCCK..',
+    '.KCCCCCCCCCCCCK.',
+    '.KCCCCCCCCBBBBK.',
+    '.KCCCCCCCCBBBBK.',
+    '..KCCCCCCBBBBK..',
+    '..KCCBBBBBBBBK..',
+    '...KKBBBBBBKK...',
+    '.....KKKKKK.....',
+    '................',
+    '................',
+    '................',
+  ],
+  d_elite: [
+    '................',
+    '..KK........KK..',
+    '..KYYK.KK.KYYK..',
+    '..KYYKKYYKKYYK..',
+    '...KYYYYYYYYK...',
+    '...KYYWWWWYYK...',
+    '..KYYWWOOOOYYK..',
+    '..KYYOOOOOOYYK..',
+    '...KYYOOOOYYK...',
+    '....KYYOOYYK....',
+    '.....KYYYYK.....',
+    '......KYYK......',
+    '.......KK.......',
+    '................',
+    '................',
+    '................',
+  ],
+  d_boss: [
+    '................',
+    '.KK...KKKK...KK.',
+    '.KMK.KRRRRK.KMK.',
+    '.KRRKKRWWKRKKRK.',
+    '.KRRRRRWWWRRRRK.',
+    '..KRRKKRRKKRRK..',
+    '..KRWWRRRRWWRK..',
+    '..KRRRRMMMRRRK..',
+    '..KMMMRMMMRMMK..',
+    '...KMMMMMMMMK...',
+    '...KMMRRRRMMK...',
+    '....KMMMMMMK....',
+    '.....KMMMMK.....',
+    '......KKKK......',
+    '................',
+    '................',
+  ],
+  w_small: [
+    '................',
+    '................',
+    '.......KK.......',
+    '......KYYK......',
+    '.....KYYYYK.....',
+    '.....KWWWWK.....',
+    '....KYYWWYYK....',
+    '....KOOYYOOK....',
+    '.....KOOOOK.....',
+    '......KKKK......',
+    '................',
+    '....KK.KK.KK....',
+    '...KTTKTTKTTK...',
+    '....KKKKKKKK....',
+    '................',
+    '................',
+  ],
+  w_done: [
+    '................',
+    '......KKKK......',
+    '.....KYYYYK.....',
+    '..KK.KWWWWK.KK..',
+    '.KYYKKYWWYKKYYK.',
+    '..KKKYYYYYYKKK..',
+    '...KOOYYYYOOK...',
+    '..KOOYYWWYYOOK..',
+    '..KOOYYYYYYOOK..',
+    '...KOOOOOOOOOK..',
+    '....KKOOOOOKK...',
+    '.....KDDDDDK....',
+    '....KTTTTTTTK...',
+    '.....KKKKKKK....',
+    '................',
+    '................',
+  ],
+  w_bond: [
+    '................',
+    '..KKKK....KKKK..',
+    '.KRRRRK..KPPPPK.',
+    'KRWWRRRKKPWPPPK.',
+    'KRWRRRRRPPPWPPPK',
+    'KRRRRRRRRPPPPPPK',
+    '.KRRRRYYYYPPPPK.',
+    '..KRRYYYYYYPPK..',
+    '...KRRWWWWPPK...',
+    '....KYYYYYYK....',
+    '...KYYK..KYYK...',
+    '..KYYK....KYYK..',
+    '...KK......KK...',
+    '................',
+    '................',
+    '................',
+  ]
+};
+
+document.querySelectorAll('canvas.px').forEach(cv => {
+  const key = cv.dataset.icon;
+  const grid = ICONS[key];
+  if (!grid) return;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const scale = cv.width / 16;
+  grid.forEach((row, y) => {
+    for (let x = 0; x < 16; x++) {
+      const col = P[row[x]];
+      if (col) {
+        ctx.fillStyle = col;
+        ctx.fillRect(x * scale, y * scale, scale, scale);
+      }
+    }
+  });
+});
+
+const btn = document.getElementById('monoToggle');
+btn.onclick = () => {
+  const on = document.body.classList.toggle('mono');
+  btn.classList.toggle('on', on);
+  btn.textContent = on ? '흑백 모양 테스트: ON (모양만 구분)' : '흑백 모양 테스트: OFF';
+};
+</script>
+</body>
+</html>

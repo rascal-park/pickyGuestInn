@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inn the Night — 필살기 17종 + 시너지 8종 (12프레임) 프롬프트 팩</title>
+<style>
+  :root {
+    --bg: #1A1426; --panel: #2B2136; --oak: #5A4030; --oak-hi: #8E6444;
+    --gold: #F2CC99; --text: #F5EDE0; --muted: #B4A6C9; --accent: #E86A24;
+    --ok: #3b7a4a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; line-height: 1.5; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { color: var(--gold); font-size: 20px; margin: 0 0 8px; }
+  h2 { color: var(--gold); font-size: 16px; margin: 22px 0 10px; border-bottom: 1px solid var(--oak-hi); padding-bottom: 4px; }
+  .meta { background: var(--panel); border: 1px solid var(--oak-hi); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 12.5px; }
+  .meta strong { color: var(--gold); }
+  .warn { background: #361d24; border: 1px solid #d95d5d; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 12px; color: #ffd9d9; }
+  .tabs { display: flex; gap: 8px; margin: 14px 0; }
+  .tab { background: #21182c; color: var(--muted); border: 1px solid var(--oak); border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; font-weight: 700; }
+  .tab.active { background: var(--oak-hi); color: var(--gold); border-color: var(--gold); }
+  .card { background: var(--panel); border: 1px solid var(--oak-hi); border-radius: 12px; padding: 13px 14px; margin-bottom: 12px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; }
+  .title { font-size: 14.5px; font-weight: 700; color: var(--gold); }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #233b2d; color: #9CDC9C; border: 1px solid #9CDC9C; }
+  .badge.mag { background: #3c1f3a; color: #ff9be5; border-color: #ff9be5; }
+  .badge.syn { background: #212e47; color: #9CC4F4; border-color: #9CC4F4; }
+  .desc { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  pre { background: #15101f; border: 1px solid #4a375e; border-radius: 8px; padding: 10px; margin: 0 0 9px; font-size: 11.5px; white-space: pre-wrap; color: #ece3d5; font-family: ui-monospace, Menlo, monospace; }
+  button.copy { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 7px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  button.copy.done { background: var(--ok); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Inn the Night — 필살기 17종 + 시너지 8종 (전부 12프레임 연속 시트)</h1>
+  <div class="meta">
+    <div><strong>규격</strong>: <strong>1장 = 1스킬 = 12프레임 (3행 × 4열)</strong>, 왼쪽→오른쪽 / 위→아래 순서</div>
+    <div><strong>흐름</strong>: 1~3컷(응축·시동) → 4~6컷(발사·팽창) → 7~9컷(정점·폭발) → 10~12컷(잔향·소멸)</div>
+    <div><strong>구글 플로우 설정</strong>: <code>Nano Banana 3</code> · <code>4:3</code> (또는 <code>16:9</code>) · <code>x1</code> · <code>2K</code> · <code>확인창: 안 함</code></div>
+    <div class="warn">
+      <strong>중요 — 이미지 첨부 금지!</strong> 기존 <code>fx_sheet_1</code>을 첨부하면 모델이 옛 평타 컷을 그대로 복제하고 용 머리까지 그려 넣습니다.<br>
+      이번 25종은 <strong>첨부 0장(텍스트 전용)</strong>으로 뽑아야 프레임이 1~12번까지 자연스럽게 이어지고, 인게임 캐릭터와 겹쳐도 어색하지 않습니다.
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-filter="all">전체 25종</button>
+    <button class="tab" data-filter="ult">필살기 17종</button>
+    <button class="tab" data-filter="syn">시너지 8종</button>
+  </div>
+  <div id="list"></div>
+</div>
+<script>
+const BASE = (bgName, bgHex, colors, title, f13, f46, f79, f1012) =>
+`Pure 2D retro arcade pixel art VFX sprite sheet ONLY. NO characters, NO faces, NO animals, NO dragon head or body, NO hands, NO text, NO numbers, NO grid lines, NO borders, NO watermark.
+Style: chunky crisp pixel art, clean dark pixel outlines, STRICTLY 5 solid opaque colors (${colors}) with ZERO transparency, ZERO blur, ZERO anti-aliasing, ZERO soft glow fade.
+Background: completely flat uniform solid bright ${bgName} chroma-key (${bgHex}) filling the entire canvas with wide clean margins around every frame.
+Layout: EXACTLY 12 sequential animation frames arranged in 3 evenly spaced horizontal rows of 4 columns (3 rows x 4 columns), read left-to-right, top-to-bottom. Every frame is the SAME single evolving effect seen at the same scale and center baseline, smoothly transitioning from frame 1 to frame 12 (never jump to an unrelated shape).
+Effect: ${title}
+- Frames 1-3 (Row 1 start, charge/anticipation): ${f13}
+- Frames 4-6 (Row 1 end to Row 2 mid, unleash/expand): ${f46}
+- Frames 7-9 (Row 2 end to Row 3 start, peak climax explosion): ${f79}
+- Frames 10-12 (Row 3, dissipate/fade): ${f1012}`;
+
+const ULTS = [
+  { id: "innkeeper", name: "1. 여관주인 — 황금 열쇠 결계문", bg: "GREEN", hex: "#00FF00", colors: "#2B1F17, #8E5620, #D49538, #FFCE68, #FFF5D2",
+    desc: "열쇠 인장 응축 → 황금 아치문 개방 → 빛기둥 폭발 → 금빛 입자 소멸",
+    f13: "a glowing brass sanctuary key sigil spins and draws in golden sparks",
+    f46: "the sigil unfolds upward into a tall golden-brass arched doorway bursting wide open with light rays",
+    f79: "a grand pillar of bright golden light erupts straight from the open archway with crisp star flares",
+    f1012: "the golden doorway shrinks into floating brass dust chunks and tiny diamond sparkles fading away" },
+  { id: "dragon", name: "2. 용 — 거대 화염 브레스", bg: "GREEN", hex: "#00FF00", colors: "#2B0F12, #8C1E1E, #E85A1F, #FFB838, #FFF6CC",
+    desc: "캐릭터/용 머리 없음! 화구 응축 → 직선 화염 기둥 분출 → 대폭발 → 잔불 소멸",
+    f13: "a compact swirling fireball core builds heat on the left edge, sucking in fiery ember arcs",
+    f46: "the fireball shoots horizontally right as a roaring thick inferno flame beam growing wider",
+    f79: "the flame beam hits peak width and erupts on the right into a massive billowing jagged fire blast",
+    f1012: "the giant fire blast breaks into swirling flame tongues and glowing embers shrinking into nothing" },
+  { id: "bard", name: "3. 바드 — 대합창 음파 폭풍", bg: "GREEN", hex: "#00FF00", colors: "#2A1935, #7B3F8C, #E08538, #FFD268, #FFF6DC",
+    desc: "높은음자리표 진동 → 동심원 음파 확산 → 음표·별 폭풍 정점 → 잔향 소멸",
+    f13: "a golden-purple treble clef rune pulses at center emitting one tight crescent wave",
+    f46: "thick concentric golden and violet soundwave rings expand rapidly outward carrying pixel music notes",
+    f79: "the soundwave rings burst into a huge swirling symphony shockwave of sharp musical stars and ribbons",
+    f1012: "the outer rings fracture into tiny bouncing notes and sparkles scattering and vanishing" },
+  { id: "witch", name: "4. 마녀 — 유성우 메테오", bg: "GREEN", hex: "#00FF00", colors: "#1B102E, #56298A, #9D57E0, #F5C55C, #FFF4FF",
+    desc: "별 시계 마법진 전개 → 자수정 운석 낙하 → 마법진 크레이터 대폭발 → 별가루 소멸",
+    f13: "a crisp purple astronomical clock circle ignites and rotates flat at the center",
+    f46: "a huge blazing amethyst meteor with a jagged golden tail streaks diagonally down into the circle",
+    f79: "impact erupts into a massive purple-and-gold starlight crater explosion with flying crystal shards",
+    f1012: "the shattered circle and crystal fragments drift outward and shrink into tiny twinkles" },
+  { id: "bathkeeper", name: "5. 목욕탕지기 — 온천 해일", bg: "GREEN", hex: "#00FF00", colors: "#142A3E, #266996, #55B5D9, #A9E5F5, #F2FDFF",
+    desc: "온천 물방울 소용돌이 → 거대 파도 솟구침 → 증기 돔 폭발 → 김과 물방울 소멸",
+    f13: "a bubbling pool ripple swells upward with crisp white foam curls",
+    f46: "a towering curved hot-spring wave surges across the frame trailing thick steam puffs",
+    f79: "the wave crashes into a huge boiling water-and-steam geyser dome with splashing droplets",
+    f1012: "the steam puffs float apart upward and shrink into tiny clear water beads" },
+  { id: "clockmaker", name: "6. 시계장인 — 시간 정지 시계판", bg: "GREEN", hex: "#00FF00", colors: "#231B24, #6E5132, #C99640, #F2CE74, #FFF6DA",
+    desc: "톱니·바늘 회전 → 거대 황동 시계판 확장 → 12시 정지 충격파 → 톱니 파편 소멸",
+    f13: "small interlocking brass gears spin quickly around a glowing golden pivot point",
+    f46: "an ornate brass Roman-numeral clock face expands wide as its long hands snap rapidly around",
+    f79: "the clock hands lock sharply at twelve unleashing crisp jagged golden time-stop shock rings",
+    f1012: "the dial rings crack into drifting golden ticks and tiny gear sparks fading away" },
+  { id: "cook", name: "7. 요리사 — 가마솥 스튜 간헐천", bg: "GREEN", hex: "#00FF00", colors: "#361A14, #A63E1E, #E87A2A, #FFC35A, #FFF5D6",
+    desc: "들끓는 거품 → 황금 스튜 간헐천 분출 → 별 스팀 대폭발 → 온기 김 소멸",
+    f13: "a warm golden bubble ring pops and trembles low at the bottom center",
+    f46: "a hearty thick orange-gold soup geyser rockets straight upward with chunky splash arcs",
+    f79: "the geyser bursts at the peak into a huge dome of stylized steam clouds and warm golden stars",
+    f1012: "the steam clouds drift upward breaking into small warm sparkles and droplets" },
+  { id: "courier", name: "8. 배달부 — 특급 밀랍 폭격", bg: "MAGENTA", hex: "#FF00FF", colors: "#2B161E, #8F2632, #D94848, #FFAE4A, #FFF3D8",
+    desc: "붉은 봉인 응축 → 날개 편지 폭풍 → 거대 붉은 왁스 스탬프 폭발 → 종이·불꽃 소멸",
+    f13: "three crisp cream-and-gold pixel envelopes with red seals gather into a spinning arc",
+    f46: "a rapid swirling barrage of winged sealed letters dives together toward the center point",
+    f79: "they detonate into a giant crimson wax-seal starburst shockwave with sharp gold impact spikes",
+    f1012: "the seal burst breaks into fluttering pixel paper bits and golden sparks disappearing" },
+  { id: "ferryman", name: "9. 뱃사공 — 달빛 소용돌이", bg: "MAGENTA", hex: "#FF00FF", colors: "#102230, #1E5B70, #42A5B5, #99E2E8, #EEFDFF",
+    desc: "청록 물결 회전 → 거대 강 소용돌이 → 등불 물기둥 폭발 → 물안개 소멸",
+    f13: "calm teal crescent ripples spin tightly around a bright pale moonlit center",
+    f46: "a huge churning teal-and-aqua river maelstrom rises in a tall swirling spiral cone",
+    f79: "bright cyan water pillars erupt straight up from the vortex eye with crisp foam crowns",
+    f1012: "the vortex unwinds into drifting aqua droplets and thin moonlit mist curls" },
+  { id: "giant", name: "10. 거인 — 대지 균열 충격파", bg: "GREEN", hex: "#00FF00", colors: "#261C18, #69503B, #A68562, #E8C07A, #FFF2D0",
+    desc: "바위 가루 응축 → 거대 충격 균열 → 솟아오르는 바위 기둥 폭발 → 흙먼지 소멸",
+    f13: "jagged golden tremor lines crack outward along the lower center baseline",
+    f46: "a massive downward impact shockwave shatters the ground, launching chunky stone wedges upward",
+    f79: "tall jagged rock pillars erupt across the cell ringed by a huge golden dust-blast wave",
+    f1012: "the stone pillars crumble into bouncing pebbles and flat cloud puffs shrinking away" },
+  { id: "guide", name: "11. 길잡이 — 북극성 나침반 레이저", bg: "MAGENTA", hex: "#FF00FF", colors: "#14212B, #235C63, #4FA8A0, #FFE07D, #FFF9DF",
+    desc: "청동 나침반 정렬 → 별빛 빔 발사 → 십자 별빛 관통 폭발 → 별 먼지 소멸",
+    f13: "a geometric teal-and-gold compass star ring snaps open and aligns sharply on center",
+    f46: "the compass core charges and fires a thick piercing golden-white starlight beam horizontally right",
+    f79: "the beam peaks into a blinding four-point North Star cross flare bursting with sharp rays",
+    f1012: "the beam snaps thin and dissolves into drifting teal sparks and tiny star points" },
+  { id: "hunter", name: "12. 사냥꾼 — 잎사귀 화살비", bg: "MAGENTA", hex: "#FF00FF", colors: "#16261B, #32613A, #65A64E, #E8BA55, #FFF6D6",
+    desc: "바람 잎 응축 → 사선 화살비 집중 → 황금 십자 관통 폭발 → 잎사귀·깃털 소멸",
+    f13: "sharp green pixel wind streaks and golden arrowhead glints gather at upper left",
+    f46: "a tight diagonal volley of glowing green-winged bolts streaks swiftly toward lower right",
+    f79: "the volley converges into a giant crisp golden-green crossburst explosion with sharp shock spikes",
+    f1012: "pixel leaf shards and bright gold sparks spiral outward and shrink away" },
+  { id: "librarian", name: "13. 사서 — 금서 페이지 회오리", bg: "GREEN", hex: "#00FF00", colors: "#221433, #5E3582, #A66AD4, #F2CE74, #FFF7E0",
+    desc: "보라 룬 고리 점화 → 빛나는 페이지 회오리 → 대아카이브 폭발 → 룬 불꽃 소멸",
+    f13: "a glowing purple geometric rune ring forms as bright cream parchment slivers lift off",
+    f46: "a tall spinning tornado of glowing golden-edged pages and purple runes funnels rapidly upward",
+    f79: "the page storm bursts outward into a huge radial arcane starburst of rune glyphs and flashes",
+    f1012: "loose fluttering pages and purple rune sparks scatter outward and vanish" },
+  { id: "potter", name: "14. 도공 — 황금 킨츠기 노바", bg: "GREEN", hex: "#00FF00", colors: "#172924, #3A6E5C, #7BB89C, #F2C249, #FFF7D9",
+    desc: "청자 구체 금빛 균열 → 번개 같은 킨츠기 선 확산 → 전면 파열 폭발 → 금·비취 파편 소멸",
+    f13: "a crisp celadon jade sphere develops bright glowing jagged gold kintsugi cracks",
+    f46: "the golden cracks spread wildly and flash outward like sharp lightning seams",
+    f79: "the sphere bursts into a huge celadon-and-gold nova explosion with bold jagged gold rays",
+    f1012: "chunky celadon ceramic shards edged in gold drift apart and fade out" },
+  { id: "rabbit", name: "15. 토끼 — 보름달 별빛 강타", bg: "GREEN", hex: "#00FF00", colors: "#251436, #6E3A96, #B873E0, #FFE17D, #FFF9E8",
+    desc: "초승달 고리 응축 → 달빛 파동 낙하 → 별빛 충격 링 폭발 → 달가루 소멸",
+    f13: "a crisp golden crescent moon arc glows and rises high over a tiny purple ring",
+    f46: "the glowing moon arc slams downward trailing a thick purple-and-gold comet ribbon",
+    f79: "impact erupts into a huge starry purple-and-gold shock ring bursting with sharp five-point stars",
+    f1012: "the starry ring breaks into bouncing little pixel moons and sparkles shrinking away" },
+  { id: "swordsman", name: "16. 검사 — 독수리 쌍날개 대참격", bg: "GREEN", hex: "#00FF00", colors: "#141E36, #2B4D96, #5C8CE8, #FFE07D, #FFFFFF",
+    desc: "검기 섬광 응축 → 거대 청금 초승달 참격 → 쌍날개 십자 폭발 → 검기 파편 소멸",
+    f13: "a bright razor-thin white-and-gold diagonal spark line charges tightly across center",
+    f46: "a colossal curved royal-blue-and-gold sword slash crescent whips dramatically forward",
+    f79: "two huge winged energy arcs cross into a blazing white-gold X-slash impact burst",
+    f1012: "the blue slash ribbons splinter into razor-sharp sparks and fading streaks" },
+  { id: "tailor", name: "17. 재단사 — 붉은 비단 결계", bg: "GREEN", hex: "#00FF00", colors: "#2E1521, #8F2848, #E05C7A, #FFC7D4, #FFF5F7",
+    desc: "붉은 실 교차 → 비단 거미줄 결계 → 은빛 절단 폭발 → 꽃잎·실밥 소멸",
+    f13: "two taut glowing crimson silk threads zip diagonally across each other from the corners",
+    f46: "a dense lattice web of razor-bright crimson-and-pink silk seams weaves rapidly across the frame",
+    f79: "a giant brilliant white-pink scissor-flash X-cut slices the whole web into bursting sparks",
+    f1012: "snapped crimson thread curls and petal-like pink sparks flutter away" }
+];
+
+const SYNS = [
+  { id: "syn_bastion", name: "시너지 1. 방벽 (bastion)", bg: "GREEN", hex: "#00FF00", colors: "#1A2233, #3E5A8A, #7DA4D9, #DCEBFA, #FFFFFF",
+    desc: "육각 철벽 인장 → 돔 방벽 전개 → 충격파 반사 정점 → 청은빛 링 소멸",
+    f13: "crisp blue-steel hexagonal shield tiles lock into place at center",
+    f46: "the tiles expand outward into a thick rounded armored energy dome",
+    f79: "the dome flashes bright white-blue emitting a sturdy hexagonal barrier ring burst",
+    f1012: "the barrier ring splits into small steel glint sparks fading away" },
+  { id: "syn_blaze", name: "시너지 2. 불씨 (blaze)", bg: "GREEN", hex: "#00FF00", colors: "#2B100E, #8C2519, #E8621F, #FFC145, #FFF6CC",
+    desc: "불씨 3점 점화 → 나선 화염 고리 → 전면 화염 폭발 → 불꽃 가루 소멸",
+    f13: "three bright orange ember cores spiral tightly inward to a single hot spark",
+    f46: "a roaring jagged ring of flame blades expands violently outward",
+    f79: "the ring detonates into a blazing golden-orange circular firestorm burst",
+    f1012: "the flames break into small rising curling sparks and embers disappearing" },
+  { id: "syn_dash", name: "시너지 3. 질주 (dash)", bg: "MAGENTA", hex: "#FF00FF", colors: "#142629, #2B6E6E, #63C4B8, #CCF7ED, #FFFFFF",
+    desc: "바람 집중선 → 고속 잔상 돌진 → 관통 회오리 폭발 → 바람 꼬리 소멸",
+    f13: "sharp horizontal cyan speed lines pull tightly back toward the left",
+    f46: "a bold piercing wind-cone arrow rockets straight across left to right trailing rings",
+    f79: "the wind cone bursts into a dramatic spiral cyclone shockwave with crisp streaks",
+    f1012: "the cyclone unravels into thin horizontal wind wisps fading cleanly" },
+  { id: "syn_express", name: "시너지 4. 특급 (express)", bg: "MAGENTA", hex: "#FF00FF", colors: "#2B1814, #99342B, #E8743B, #FFD166, #FFF7E0",
+    desc: "화살표 표식 점멸 → 고속 직선 질주 파동 → 충격 별 폭발 → 황금 꼬리 소멸",
+    f13: "bright golden chevron markers flash sequentially forward from the left",
+    f46: "a blazing orange-gold express streak blasts horizontally with double sonic rings",
+    f79: "the streak detonates into a crisp sharp golden starburst impact ring",
+    f1012: "small chevron flecks and sparks trail off to the right and disappear" },
+  { id: "syn_meal", name: "시너지 5. 만찬/식사 (meal)", bg: "GREEN", hex: "#00FF00", colors: "#2B1E14, #8C5828, #E09840, #FFE08A, #FFFBE6",
+    desc: "따뜻한 김 소용돌이 → 황금 원형 파동 → 별·하트 없는 온기 폭발 → 김 방울 소멸",
+    f13: "warm cream-gold aroma curl ribbons rise gently and coil at center",
+    f46: "the ribbons swell into a cozy glowing golden-amber circle ring with steam puffs",
+    f79: "the ring bursts warmly upward into a bright radiant lantern-gold puff explosion with crisp sparkles",
+    f1012: "the warm steam puffs drift upward breaking into tiny golden dots" },
+  { id: "syn_needle", name: "시너지 6. 바늘 (needle)", bg: "GREEN", hex: "#00FF00", colors: "#24162E, #6B367A, #C95B9E, #FFD1E8, #FFFFFF",
+    desc: "예리한 십자 빛 → 초고속 관통 실선 → 핀포인트 파열 폭발 → 실밥 소멸",
+    f13: "a tiny razor-sharp white-pink pinpoint star tightens intensely at center",
+    f46: "multiple needle-thin magenta-and-white piercing lance lines shoot straight through center",
+    f79: "the crossing lines pop into a crisp diamond-shaped pinpoint starburst explosion",
+    f1012: "fine snapped thread slivers drift outward and shrink away" },
+  { id: "syn_shard", name: "시너지 7. 파편 (shard)", bg: "GREEN", hex: "#00FF00", colors: "#191E33, #3E548C, #7AB8E8, #D9F4FF, #FFFFFF",
+    desc: "수정 핵 응축 → 다각 파편 사출 → 결정 대폭발 → 미세 조각 소멸",
+    f13: "sharp icy-blue angular crystal wedges lock tightly into a floating diamond core",
+    f46: "cracks flash bright white as the core splinters violently into spinning shards",
+    f79: "the shards explode outward in a sharp geometric crystalline starburst ring",
+    f1012: "tiny glittering pixel fragments spin apart and shrink to nothing" },
+  { id: "syn_warmth", name: "시너지 8. 온기 (warmth)", bg: "GREEN", hex: "#00FF00", colors: "#261B14, #824E24, #D99238, #FFD87A, #FFF9E6",
+    desc: "등불 불빛 확산 → 둥근 온기 파도 → 황금 치유 링 정점 → 별가루 상승 소멸",
+    f13: "a gentle warm golden spark swells softly at the center floor",
+    f46: "thick concentric warm amber-and-gold aura rings expand evenly upward and outward",
+    f79: "the aura peaks into a bright comforting golden halo pillar ringed by crisp diamond flares",
+    f1012: "the halo drifts upward dissolving into tiny rising warm starlight specks" }
+];
+
+const list = document.getElementById("list");
+function render(filter) {
+  list.innerHTML = "";
+  const items = [
+    ...(filter === "all" || filter === "ult" ? ULTS.map(x => ({ ...x, kind: "ult" })) : []),
+    ...(filter === "all" || filter === "syn" ? SYNS.map(x => ({ ...x, kind: "syn" })) : [])
+  ];
+  let lastKind = "";
+  items.forEach(item => {
+    if (item.kind !== lastKind) {
+      const h = document.createElement("h2");
+      h.textContent = item.kind === "ult" ? "필살기 17종 (각 12프레임 · 3행×4열)" : "시너지 스킬 8종 (각 12프레임 · 3행×4열)";
+      list.appendChild(h);
+      lastKind = item.kind;
+    }
+    const prompt = BASE(item.bg, item.hex, item.colors, item.name, item.f13, item.f46, item.f79, item.f1012);
+    const el = document.createElement("div");
+    el.className = "card";
+    const bgCls = item.bg === "MAGENTA" ? "badge mag" : "badge";
+    const synTag = item.kind === "syn" ? `<span class="badge syn">시너지</span>` : "";
+    el.innerHTML = `<div class="card-head"><div class="title">${item.name}</div><div class="badges">${synTag}<span class="${bgCls}">${item.hex} ${item.bg === "MAGENTA" ? "마젠타" : "초록"}</span><span class="badge">12f (3×4)</span></div></div><div class="desc">${item.desc}</div><pre></pre><button type="button" class="copy">프롬프트 복사</button>`;
+    el.querySelector("pre").textContent = prompt;
+    const btn = el.querySelector("button");
+    btn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(prompt); btn.textContent = "복사 완료!"; btn.classList.add("done"); setTimeout(() => { btn.textContent = "프롬프트 복사"; btn.classList.remove("done"); }, 1400); }
+      catch { const r = document.createRange(); r.selectNodeContents(el.querySelector("pre")); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "선택됨 (⌘C)"; }
+    });
+    list.appendChild(el);
+  });
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  t.classList.add("active");
+  render(t.dataset.filter);
+}));
+render("all");
+</script>
+</body>
+</html>

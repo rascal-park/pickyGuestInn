@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inn the Night — 타이틀 연출 5단계 콘티 & 와이어프레임</title>
+<style>
+  :root {
+    --bg: #1A1426;
+    --panel: #241B30;
+    --panel-2: #2B2136;
+    --oak: #5A4030;
+    --oak-hi: #8E6444;
+    --gold: #F2CC99;
+    --ink: #F5EDE0;
+    --muted: #B4A6C9;
+    --lantern: #E86A24;
+    --glow: #FFAE4A;
+    --moon: #4A78E0;
+    --eye: #8FF0FF;
+    --ok: #9CDC9C;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header {
+    border: 2px solid var(--oak-hi); background: var(--panel);
+    padding: 18px 22px; margin-bottom: 18px;
+  }
+  h1 { margin: 0 0 6px; font-size: 20px; color: var(--gold); }
+  h2 { margin: 22px 0 10px; font-size: 16px; color: var(--gold); border-bottom: 1px solid var(--oak); padding-bottom: 5px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .badge {
+    font-size: 12px; padding: 3px 9px;
+    background: var(--panel-2); border: 1px solid var(--oak-hi); color: var(--gold);
+  }
+  .badge.warn { border-color: var(--lantern); color: var(--glow); }
+
+  /* Timeline bar */
+  .timeline {
+    display: grid;
+    grid-template-columns: 40fr 18fr 12fr 26fr 24fr;
+    gap: 4px; margin: 14px 0 18px;
+  }
+  .tseg {
+    padding: 10px 8px; text-align: center; font-size: 12px;
+    border: 2px solid var(--oak); background: var(--panel-2);
+    cursor: pointer; transition: transform .1s, border-color .1s;
+  }
+  .tseg:hover, .tseg.active { border-color: var(--gold); transform: translateY(-2px); }
+  .tseg .t { color: var(--glow); font-weight: 700; display: block; font-size: 12px; }
+  .tseg .n { color: var(--ink); font-weight: 600; }
+  .tseg[data-s="1"] { background: #332329; }
+  .tseg[data-s="2"] { background: #2D222B; }
+  .tseg[data-s="3"] { background: #1E1A2E; }
+  .tseg[data-s="4"] { background: #16182C; }
+  .tseg[data-s="5"] { background: #2E2133; }
+
+  /* Interactive 1344x618 wireframe preview */
+  .stage-wrap {
+    border: 2px solid var(--oak-hi); background: #0C0A12; padding: 12px;
+  }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin-bottom: 10px; font-size: 12px; color: var(--muted);
+  }
+  .btn {
+    background: var(--oak); color: var(--gold); border: 2px solid var(--oak-hi);
+    padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn:hover { background: var(--oak-hi); color: #1A1426; }
+  .stage {
+    position: relative; width: 100%; aspect-ratio: 1344 / 618;
+    background: #231924; border: 1px solid var(--oak); overflow: hidden;
+    user-select: none;
+  }
+  .stage .bg-room {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 35% 45% at 60% 65%, rgba(232,106,36,0.42), transparent 70%),
+      radial-gradient(ellipse 20% 25% at 28% 45%, rgba(74,120,224,0.38), transparent 70%),
+      linear-gradient(180deg, #1E1629 0%, #2C1F2B 58%, #3B2822 100%);
+    transition: filter .25s ease;
+  }
+  .stage .door-poly {
+    position: absolute; left: 22.3%; top: 21.2%; width: 9%; height: 49%;
+    border: 2px solid #6E503C; background: linear-gradient(180deg, #162348 0%, #273E73 70%, #3A548A 100%);
+    overflow: hidden;
+  }
+  .stage .door-dark {
+    position: absolute; inset: 0; background: #07080C; opacity: 0; transition: opacity .25s ease;
+  }
+  .stage .prowler {
+    position: absolute; bottom: 4%; left: 105%; width: 42px; height: 64px;
+    background: #07080C; border-radius: 6px 6px 0 0; opacity: 0;
+    display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; gap: 6px;
+  }
+  .stage .prowler .eye {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--eye);
+    box-shadow: 0 0 8px var(--eye);
+  }
+  .stage .hearth {
+    position: absolute; left: 57.5%; top: 59.5%; width: 6%; height: 10%;
+    border: 1px dashed var(--glow); background: rgba(255,174,74,0.28);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--gold);
+  }
+  .stage .lamp {
+    position: absolute; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--glow); box-shadow: 0 0 18px 8px rgba(255,174,74,0.45);
+    transition: opacity .1s linear;
+  }
+  .stage .logo-box {
+    position: absolute; left: 50%; top: 2.5%; transform: translateX(-50%);
+    width: 34%; height: 22%; border: 2px solid var(--gold);
+    background: rgba(42,26,20,0.88);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .stage .logo-box strong { color: var(--gold); font-size: 16px; letter-spacing: 1px; }
+  .stage .logo-box span { color: var(--muted); font-size: 11px; }
+  .stage .guest {
+    position: absolute; transform: translate(-50%, -100%);
+    width: 58px; height: 74px; border: 2px solid var(--ok);
+    background: rgba(36,27,48,0.88);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 11px; text-align: center; transition: border-color .2s, transform .2s;
+  }
+  .stage .guest .dir { font-size: 13px; color: var(--glow); font-weight: 700; }
+  .stage .guest.ready { border-color: var(--glow); box-shadow: 0 0 10px rgba(255,174,74,0.5); }
+  .stage .btn-main-wrap {
+    position: absolute; left: 50%; bottom: 4.5%; transform: translateX(-50%);
+    display: flex; gap: 10px;
+  }
+  .stage .ui-btn {
+    border: 2px solid var(--gold); background: linear-gradient(180deg, #E8C07A, #B7843D);
+    color: #2E1608; font-weight: 800; font-size: 12px; padding: 8px 18px;
+  }
+  .stage .ui-btn.wood {
+    background: linear-gradient(180deg, #7A563E, #4B3324); border-color: var(--oak-hi); color: var(--gold);
+  }
+  .stage .btn-side {
+    position: absolute; right: 2.5%; bottom: 4.5%; width: 10.5%;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .stage .btn-side .ui-btn { padding: 4px 6px; font-size: 11px; text-align: center; }
+  .stage .stage-tag {
+    position: absolute; left: 10px; top: 10px; font-size: 12px;
+    background: rgba(26,20,38,0.9); border: 1px solid var(--oak-hi);
+    padding: 4px 8px; color: var(--gold);
+  }
+
+  /* Tables & cards */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--panel); margin-bottom: 16px; }
+  th, td { border: 1px solid var(--oak); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel-2); color: var(--gold); font-weight: 700; }
+  code {
+    background: #140F1E; border: 1px solid #3D2E4F; padding: 1px 5px;
+    font-size: 12px; color: #FFE2AC; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--oak-hi); background: var(--panel); padding: 14px; font-size: 13px; }
+  .card h3 { margin: 0 0 6px; font-size: 14px; color: var(--gold); }
+  .note { color: var(--muted); font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Inn the Night — 타이틀 연출 5단계 콘티 &amp; 개발 와이어프레임</h1>
+    <p class="sub">기준 캔버스: 가로형 <code>1344 × 618</code> (<code>title_hall.jpg</code> 상단 <code>top: 72</code> 오프셋) · 총 12.0초 루프 · "아침은 없다" 밤/달빛 원칙 엄수</p>
+    <div class="badges">
+      <span class="badge">A안 추천: 인게임 도트 라이브 연출 (TitleScene.swift 확장)</span>
+      <span class="badge">기존 로고: title_logo_inn.png 유지</span>
+      <span class="badge">도트 손님 4명: cook · bard · innkeeper · dragon</span>
+      <span class="badge warn">구글 플로우 영상: 트레일러·스토어 미리보기 전용</span>
+    </div>
+  </header>
+
+  <div class="timeline" id="timeline">
+    <div class="tseg active" data-s="1" onclick="setStage(1)"><span class="t">0.0 ~ 4.0초 (4.0s)</span><span class="n">1. 평화</span></div>
+    <div class="tseg" data-s="2" onclick="setStage(2)"><span class="t">4.0 ~ 5.8초 (1.8s)</span><span class="n">2. 등불 깜빡임</span></div>
+    <div class="tseg" data-s="3" onclick="setStage(3)"><span class="t">5.8 ~ 7.0초 (1.2s)</span><span class="n">3. 문틈 어두워짐</span></div>
+    <div class="tseg" data-s="4" onclick="setStage(4)"><span class="t">7.0 ~ 9.6초 (2.6s)</span><span class="n">4. 몬스터 실루엣</span></div>
+    <div class="tseg" data-s="5" onclick="setStage(5)"><span class="t">9.6 ~ 12.0초 (2.4s)</span><span class="n">5. 전투 태세 &amp; 회복</span></div>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="controls">
+      <button class="btn" onclick="togglePlay()" id="playBtn">▶ 12초 시퀀스 미리보기</button>
+      <span id="stageDesc">1단계 (0.0~4.0s): 평화로운 밤의 여관. 화롯불·촛불 안정, 손님 4명 idle 루프, 음표·반딧불 부유.</span>
+    </div>
+    <div class="stage" id="stage">
+      <div class="bg-room" id="bgRoom"></div>
+      <div class="door-poly">
+        <div class="door-dark" id="doorDark"></div>
+        <div class="prowler" id="prowler"><span class="eye"></span><span class="eye"></span></div>
+      </div>
+      <div class="lamp" id="l1" style="left:16.6%; top:12.9%;"></div>
+      <div class="lamp" id="l2" style="left:44.7%; top:18.6%;"></div>
+      <div class="lamp" id="l3" style="left:11.9%; top:34.7%;"></div>
+      <div class="lamp" id="l4" style="left:38.6%; top:35.2%;"></div>
+      <div class="lamp" id="l5" style="left:90.1%; top:5.0%;"></div>
+      <div class="hearth" id="hearth">화로<br>811,470</div>
+
+      <div class="logo-box">
+        <strong>INN THE NIGHT</strong>
+        <span>title_logo_inn.png · top 8pt · h ≤ 34% (max 140pt)</span>
+      </div>
+
+      <!-- 4 dot guests at exact TitlePicture.inn positions (y adjusted by top: 72) -->
+      <div class="guest" id="g-cook" style="left:14.1%; top:86.4%;">
+        <span class="dir" id="d-cook">→</span><span>cook</span><span>190,606</span>
+      </div>
+      <div class="guest" id="g-bard" style="left:40.5%; top:83.8%;">
+        <span class="dir" id="d-bard">→</span><span>bard</span><span>545,590</span>
+      </div>
+      <div class="guest" id="g-innkeeper" style="left:52.4%; top:85.4%;">
+        <span class="dir" id="d-innkeeper">←</span><span>innkeeper</span><span>705,600</span>
+      </div>
+      <div class="guest" id="g-dragon" style="left:72.5%; top:80.1%;">
+        <span class="dir" id="d-dragon">←</span><span>dragon</span><span>975,568</span>
+      </div>
+
+      <div class="btn-main-wrap">
+        <div class="ui-btn">이어하기 (166pt)</div>
+        <div class="ui-btn wood">새 여정 (166pt)</div>
+      </div>
+      <div class="btn-side">
+        <div class="ui-btn wood">방명록</div>
+        <div class="ui-btn wood">관찰 일지</div>
+        <div class="ui-btn wood">옷장</div>
+        <div class="ui-btn wood">설정</div>
+      </div>
+      <div class="stage-tag" id="stageTag">1/5 · 평화 (0.0~4.0s)</div>
+    </div>
+  </div>
+
+  <h2>1. 단계별 연출 콘티 (총 12.0초 루프 · Reduce Motion 시 1단계 정지 화면)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:12%">단계 / 타이밍</th>
+        <th style="width:24%">조명·배경·문틈 연출</th>
+        <th style="width:24%">사용 인게임 스프라이트 &amp; 동작</th>
+        <th style="width:20%">UI·버튼 상태</th>
+        <th style="width:20%">개발 파라미터 메모</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1. 평화</strong><br><code>0.0 ~ 4.0s</code><br>(4.0초)</td>
+        <td>화롯불(<code>fire: 811,470</code>) 온기 정상. 촛불 7·등불 7 안정 점등. 열린 문에 밤하늘 별·유성·옅은 달빛 안개(<code>ray α=0.30</code>). 음표 <code>♪ ♫</code> 상승.</td>
+        <td><code>b_cook_idle_0..3</code> (190,606 →)<br><code>b_bard_idle_0..3</code> (545,590 →)<br><code>b_innkeeper_idle_0..3</code> (705,600 ←)<br><code>b_dragon_idle_0..3</code> (975,568 ←)<br>0.22초/프레임 루프.</td>
+        <td>로고·중앙 하단 주 버튼·우측 하단 보조 버튼 4종 모두 <strong>100% 표시 &amp; 즉시 탭 가능</strong> (연출 대기 금지).</td>
+        <td><code>flicker: 0.8~1.0</code><br><code>doorDark α = 0.0</code><br>웜 틴트 <code>#FFB060</code> <code>colorBlendFactor: 0.10</code></td>
+      </tr>
+      <tr>
+        <td><strong>2. 등불 깜빡임</strong><br><code>4.0 ~ 5.8s</code><br>(1.8초)</td>
+        <td>등불·촛불이 3회 불규칙 점멸(꺼질 듯 흔들림). 화로 밝기 감소. 음표 페이드 아웃. 바닥 반딧불 멈춤.</td>
+        <td>손님 4명 <code>idle_0</code> 유지(미세 긴장). <code>innkeeper</code>·<code>dragon</code>은 <code>5.2s</code>에 먼저 문 쪽을 응시하는 호흡 정지.</td>
+        <td>모든 버튼·로고 고정(위치/불투명도 변화 없음).</td>
+        <td><code>lamp</code> 배율 키프레임:<br><code>4.0s: 1.0 → 4.3s: 0.25 → 4.6s: 0.90 → 5.0s: 0.15 → 5.5s: 0.65</code></td>
+      </tr>
+      <tr>
+        <td><strong>3. 문틈 어두워짐</strong><br><code>5.8 ~ 7.0s</code><br>(1.2초)</td>
+        <td><code>door</code> 폴리곤 마스크 안쪽 달빛·별빛을 깊은 밤(<code>#07080C</code>)으로 잠식. <code>ray α: 0.30 → 0.08</code>. 실내 전체를 차가운 남색(<code>#1A1426</code>)으로 톤 다운.</td>
+        <td>손님 4명 웜 틴트 <code>0.10 → 0.02</code> 감소, 푸른 역광 느낌으로 전환.</td>
+        <td>로고 금빛 테두리는 가독성 유지(어둡게 덮지 않음).</td>
+        <td><code>doorDark α: 0.0 → 0.72</code> (easeIn)<br><code>fire</code> glow: <code>0.40 → 0.18</code></td>
+      </tr>
+      <tr>
+        <td><strong>4. 몬스터 실루엣</strong><br><code>7.0 ~ 9.6s</code><br>(2.6초)</td>
+        <td>문틈 어둠 사이로 몬스터 검은 실루엣이 우→좌(<code>x: 455 → 265</code>) 가로지름. 청록빛 눈 2개(<code>#8FF0FF</code>)가 점멸. 통과 후 안개 잔향.</td>
+        <td>홀수 회차: <code>b_wolf_walk_0..7</code> (<code>scale 0.62</code>, <code>y=488</code>)<br>짝수 회차: <code>b_skeleton_walk_0..7</code> (<code>scale 0.78</code>, <code>y=492</code>)<br><code>color: #07080C</code>, <code>colorBlendFactor: 1.0</code>, 눈 2개 <code>TitleBrush.soft</code> add.</td>
+        <td>버튼 클릭 시 즉시 <code>KeyholeTransition</code> 진입(실루엣 연출 중에도 터치 무반응 금지).</td>
+        <td><code>prowler α = min(1, min(k,1-k)*6) * 0.92</code><br>눈 깜빡임: <code>part(t*0.7) &gt; 0.93 ? 0 : 1</code></td>
+      </tr>
+      <tr>
+        <td><strong>5. 전투 태세 &amp; 회복</strong><br><code>9.6 ~ 12.0s</code><br>(2.4초)</td>
+        <td><code>9.6~11.2s</code>: 손님 발밑·무기 주변에 작은 대비 글로우(화로 주황 <code>#FFAE4A</code>).<br><code>11.2~12.0s</code>: 등불·화로가 부드럽게 복귀하며 1단계로 자연 루프.</td>
+        <td>4명 모두 <strong>문 방향(왼쪽)</strong> 주시:<br>• <code>cook</code>·<code>bard</code>: <code>xScale = -1</code>로 반전<br>• <code>innkeeper</code>·<code>dragon</code>: 원래 <code>-1</code> 유지<br>프레임: <code>attack_0 → attack_1</code>(0.18s) 홀드 후 <code>11.4s</code>에 <code>idle_0</code> 복귀(<code>cook</code>·<code>bard</code> 방향 원복).</td>
+        <td>주 버튼(<code>여정 시작/이어하기</code>) 테두리에 미세한 금빛 숨쉬기(1회).</td>
+        <td><code>cook</code>/<code>bard</code> 반전 시 발밑 <code>anchorPoint</code> 유지 필수(좌우 튐 방지). <code>hit</code>/<code>down</code> 미사용.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2. 고정 레이아웃 &amp; 에셋 좌표 명세 (<code>TitleStage.swift</code> · <code>InnApp.swift</code> 기준)</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>고정 UI·버튼 위치 (Safe Area 대응)</h3>
+      <ul>
+        <li><strong>타이틀 로고</strong>: <code>title_logo_inn.png</code> (<code>1376×765</code>), 상단 중앙 <code>padding(.top, 8)</code>, 높이 <code>min(fullH * 0.34, 140)</code>.</li>
+        <li><strong>하단 중앙 주 버튼</strong>: 높이 <code>46pt</code>, <code>padding(.bottom, 16)</code>. 세이브 있음: <code>이어하기</code>(금빛, <code>166pt</code>) + <code>새 여정</code>(나무, <code>166pt</code>), 간격 <code>16pt</code>. 세이브 없음: <code>여정 시작</code>(금빛, <code>230pt</code>).</li>
+        <li><strong>우측 하단 보조 버튼</strong>: 4개 세로 스택(<code>방명록 · 관찰 일지 · 옷장 · 설정</code>), 너비 <code>112pt</code>, 높이 <code>35×4 + 9×3 = 167pt</code>, <code>trailing: ins.trailing &gt; 0 ? 56 : 16</code>, <code>bottom: 16</code>.</li>
+        <li><strong>참고</strong>: 우측 4버튼이 <code>dragon (975, 568)</code>과 살짝 가까우니, 실화면 캡처 때 겹치면 <code>dragon</code>을 <code>x: 920</code>으로 좌측 이동.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>지켜야 할 비주얼 원칙 ("아침은 없다")</h3>
+      <ul>
+        <li><strong>시간대</strong>: 밤·달밤만 사용. 아침/노을/한낮 하늘 금지.</li>
+        <li><strong>색상</strong>: 깊은 밤 <code>#1A1426</code>, 패널 <code>#2B2136</code>, 등불 <code>#E86A24/#FFAE4A</code>, 달빛 <code>#4A78E0</code>, 실루엣 눈 <code>#8FF0FF</code>.</li>
+        <li><strong>도트 유지</strong>: 인게임 손님 4명과 몬스터는 Nearest Neighbor 유지, 흐림·반투명 오버레이 최소화.</li>
+        <li><strong>음향 연동(후속)</strong>: 2단계 나무 삐걱/바람, 4단계 낮은 늑대 울음/뼈 소리(Claude 음향 담당 연결).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+const stageInfo = {
+  1: { tag: "1/5 · 평화 (0.0~4.0s)", desc: "1단계 (0.0~4.0s): 평화로운 밤의 여관. 화롯불·촛불 안정, 손님 4명 idle 루프, 음표·반딧불 부유.", dark: 0.0, lamp: 1.0, filter: "brightness(1) saturate(1)", prowl: false, ready: false },
+  2: { tag: "2/5 · 등불 깜빡임 (4.0~5.8s)", desc: "2단계 (4.0~5.8s): 등불·촛불이 불규칙하게 3회 점멸하고 화로가 약해집니다. 음표가 사라집니다.", dark: 0.2, lamp: 0.28, filter: "brightness(0.76) saturate(0.85)", prowl: false, ready: false },
+  3: { tag: "3/5 · 문틈 어두워짐 (5.8~7.0s)", desc: "3단계 (5.8~7.0s): 열린 문 안쪽 달빛·별빛을 깊은 밤 어둠(#07080C)이 잠식합니다.", dark: 0.72, lamp: 0.42, filter: "brightness(0.62) saturate(0.75) hue-rotate(-8deg)", prowl: false, ready: false },
+  4: { tag: "4/5 · 몬스터 실루엣 (7.0~9.6s)", desc: "4단계 (7.0~9.6s): 늑대/해골 검은 실루엣이 문틈을 우→좌 통과하며 청록 눈(#8FF0FF)이 점멸합니다.", dark: 0.76, lamp: 0.35, filter: "brightness(0.58) saturate(0.72) hue-rotate(-10deg)", prowl: true, ready: false },
+  5: { tag: "5/5 · 전투 태세 (9.6~12.0s)", desc: "5단계 (9.6~12.0s): 손님 4명 전원 문(왼쪽)을 보고 attack_0..1 전투 태세! 이후 등불 회복 루프.", dark: 0.35, lamp: 0.8, filter: "brightness(0.88) saturate(0.95)", prowl: false, ready: true }
+};
+
+let playing = false, timer = null, prowlerTimer = null;
+function setStage(n) {
+  const s = stageInfo[n];
+  document.querySelectorAll(".tseg").forEach(el => el.classList.toggle("active", Number(el.dataset.s) === n));
+  document.getElementById("stageTag").textContent = s.tag;
+  document.getElementById("stageDesc").textContent = s.desc;
+  document.getElementById("doorDark").style.opacity = s.dark;
+  document.getElementById("bgRoom").style.filter = s.filter;
+  ["l1","l2","l3","l4","l5"].forEach(id => document.getElementById(id).style.opacity = s.lamp);
+  document.getElementById("hearth").style.opacity = s.lamp;
+  const prowler = document.getElementById("prowler");
+  clearInterval(prowlerTimer);
+  if (s.prowl) {
+    prowler.style.opacity = 0.95;
+    let x = 105;
+    prowler.style.left = x + "%";
+    prowlerTimer = setInterval(() => {
+      x -= 2.4;
+      prowler.style.left = x + "%";
+      if (x < -45) x = 105;
+    }, 45);
+  } else {
+    prowler.style.opacity = 0;
+  }
+  const cookDir = document.getElementById("d-cook");
+  const bardDir = document.getElementById("d-bard");
+  cookDir.textContent = s.ready ? "←⚔" : "→";
+  bardDir.textContent = s.ready ? "←♪" : "→";
+  document.getElementById("d-innkeeper").textContent = s.ready ? "←🗝" : "←";
+  document.getElementById("d-dragon").textContent = s.ready ? "←🔥" : "←";
+  ["g-cook","g-bard","g-innkeeper","g-dragon"].forEach(id => document.getElementById(id).classList.toggle("ready", s.ready));
+}
+
+function togglePlay() {
+  const btn = document.getElementById("playBtn");
+  if (playing) {
+    playing = false; clearTimeout(timer); btn.textContent = "▶ 12초 시퀀스 미리보기"; return;
+  }
+  playing = true; btn.textContent = "■ 정지";
+  const seq = [[1,4000],[2,1800],[3,1200],[4,2600],[5,2400]];
+  let i = 0;
+  function next() {
+    if (!playing) return;
+    const [st, ms] = seq[i % seq.length];
+    setStage(st); i++;
+    timer = setTimeout(next, ms);
+  }
+  next();
+}
+setStage(1);
+</script>
+</body>
+</html>

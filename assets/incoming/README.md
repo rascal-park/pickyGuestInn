@@ -7,4 +7,4 @@
 - 고친 그림은 덮어쓰지 않고 `_2`, `_3` 을 붙인다.
 - 폴더마다 `NOTE.md` 에 파일 이름, 무엇을 그렸는지, 아쉬운 곳을 한 줄씩 적는다.
 
-규칙은 [AGENTS.md](../../AGENTS.md), 할 일은 [07_ART_REQUESTS.md](../../docs/07_ART_REQUESTS.md).
+규칙은 [AGENTS.md](../../AGENTS.md), 할 일은 [art/03_ART_REQUESTS.md](../../docs/art/03_ART_REQUESTS.md).
