@@ -174,11 +174,11 @@ struct DoorHall: View {
                 Text(s.name).font(InnFont.ui(14, bold: true)).foregroundColor(Color(hex: s.red ? 0xFFA296 : 0xF5CE90)).lineLimit(1)
             }
             // One sign holds two pieces of two lines. Once the guide knows who is inside, that takes the place of the room's mood (still in the spoken label).
-            if let e = s.extra { Text(e).font(InnFont.ui(12)).foregroundColor(Color(hex: 0x9CC4F4)).lineLimit(2) }
-            else { Text(s.hint).font(InnFont.ui(12)).foregroundColor(Color(hex: 0xD5C7E0)).lineLimit(2) }
+            if let e = s.extra { Text(e).font(InnFont.ui(12)).foregroundColor(InfoInk.mana).lineLimit(2) }
+            else { Text(s.hint).font(InnFont.ui(12)).foregroundColor(InfoInk.soft).lineLimit(2) }
             HStack(spacing: 3) {
                 PixelImage(name: rewardIcon(s.reward), unit: 0.42)
-                Text(s.reward).font(InnFont.ui(12, bold: true)).foregroundColor(Color(hex: 0xF2CC99)).lineLimit(2)
+                Text(s.reward).font(InnFont.ui(12, bold: true)).foregroundColor(InfoInk.gold).lineLimit(2)
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, maxHeight: .infinity)

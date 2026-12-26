@@ -84,28 +84,16 @@ enum CodexNotes {
             "“큰 불은 다들 멀리서 보았다. 작은 불은 가까이 와서 쬐더구나. 산을 밝힐 때는 몰랐다. 사람 손이 이렇게 작고, 이렇게 자주 시리다는 것을.”"]),
     ]
 
-    /// Damage of one hit of the skill: as it is, after the 작은 소원, after the 소원.
-    static func damageLine(_ id: String, front: Bool) -> String? {
-        guard let spec = BattleScene.specs[id] else { return nil }
-        let share: CGFloat
-        if id == "innkeeper" { if front { return nil }; share = 3 * JourneyState.keeperAtk(row: 1) }
-        else if let d = guests[id]?.damage { share = d } else { return nil }
-        let n = { (k: CGFloat) -> Int in Int((spec.atk * share * k).rounded()) }
-        if id == "innkeeper" { return "한 번에 \(n(1)) 피해" }
-        return "한 번에 \(n(1)) 피해 → 작은 소원 \(n(SkillBook.hopeUp)) → 소원 \(n(SkillBook.wishUp))"
-    }
-
     /// Moves of a boss for the diary: name, whom it hits, warning length, what stops it. The same table the battle uses.
     struct MoveLine: Identifiable { let id: Int, name: String, text: String, late: Bool }
     static func moves(_ boss: String) -> [MoveLine] {
-        if boss == "slime_king" { return [line(0, .slam, every: "여덟 번째 공격마다", late: false), line(1, .leap, every: "여덟 번째 공격마다", late: false)] }
+        if boss == "slime_king" { return [line(0, .slam, every: "네 번째 공격마다", late: false), line(1, .leap, every: "여덟 번째 공격마다", late: false), line(2, .spatter, every: "열두 번째 공격마다", late: false)] }
         var out: [MoveLine] = [], known: Set<String> = []
         for (phase2, phase3) in [(false, false), (true, false), (true, true)] {
             guard let every = BossMove.every(boss, phase2: phase2, phase3: phase3) else { continue }
-            let turns = (1...2).map { BossMove.turn(boss, phase2: phase2, phase3: phase3, n: $0) }
+            let cycle = BossMove.cycle(boss), turns = (1...cycle).map { BossMove.turn(boss, phase2: phase2, phase3: phase3, n: $0) }
             for m in turns.joined() where known.insert(m.name + target(m.aim)).inserted {
-                let both = turns.allSatisfy { $0.contains { $0.name == m.name } }
-                out.append(line(out.count, m, every: "\(Int(every) * (both ? 1 : 2))초마다", late: phase2))
+                out.append(line(out.count, m, every: "\(Int((every * Double(cycle)).rounded()))초마다", late: phase2))
             }
         }
         return out
@@ -123,11 +111,13 @@ enum CodexNotes {
         case .venom: return "3초 중독"
         case .burn: return "3초 화상"
         case .grip: return "1.5초 붙잡음"
+        case .frost: return "1초 얼림"
+        case .rage: return "5초 동안 공격 속도 +30%"
         case .drink: return "체력 3% 회복"
         case .smoke: return "5초 동안 공격이 두 번에 한 번 빗나감"
         case .gust: return "마나 20 감소"
         case .shield: return "체력 5%만큼 방벽"
-        case .rewind: return "체력 6% 회복"
+        case .rewind: return "체력 5% 회복"
         }
     }
     private static func target(_ aim: BossMove.Aim) -> String {
@@ -136,6 +126,7 @@ enum CodexNotes {
         case .firstFront: return "앞열 한 명"
         case .line: return "앞열 한 명과 그 뒤 손님"
         case .back: return "뒷열 한 명"
+        case .backRow: return "뒷열 전원"
         case .weakest: return "체력이 가장 적은 한 명"
         case .own: return "자신"
         case .anyone: return "아무나 한 명"

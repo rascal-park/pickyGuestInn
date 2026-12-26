@@ -88,6 +88,94 @@ enum FxArt {
     }
 }
 
+/// The painted skills (assets/fx/ult, packed by docs/design/make_ult.py): `ult_<name>.png` is a strip of square cuts, about eleven.
+/// `five_<group>.png` is the picture of a synergy of five on 384 x 216 dots, `five_<group>_bits.png` its loose pieces in one row.
+enum UltArt {
+    struct Bit { let texture: SKTexture, size: CGSize, at: CGPoint, gold: Bool, shard: Bool }       // in dots; `at`: left top corner in the picture; `gold`: a piece of warm light; `shard`: a copy of one crystal of the barrier
+    private static var strips: [String: (cuts: [SKTexture], side: CGFloat)] = [:]
+    private static func load(_ file: String) -> SKTexture? {
+        guard let url = Bundle.main.url(forResource: file, withExtension: "png", subdirectory: "Art"), let img = UIImage(contentsOfFile: url.path)?.cgImage else {
+            #if INN_TEST
+            print("[ult] no picture:", file)
+            #endif
+            return nil
+        }
+        let t = SKTexture(cgImage: img); t.filteringMode = .nearest; return t
+    }
+    static func strip(_ name: String) -> (cuts: [SKTexture], side: CGFloat)? {
+        if let s = strips[name] { return s }
+        guard let all = load("ult_" + name) else { return nil }
+        let side = all.size().height, n = Int(all.size().width / side)
+        let cuts = (0..<n).map { i -> SKTexture in
+            let t = SKTexture(rect: CGRect(x: CGFloat(i) / CGFloat(n), y: 0, width: 1 / CGFloat(n), height: 1), in: all); t.filteringMode = .nearest; return t
+        }
+        strips[name] = (cuts, side)
+        return (cuts, side)
+    }
+    private static var fives: [InnTheme: (whole: SKTexture, bits: [Bit])] = [:]
+    private static let table: [String: [[CGFloat]]] = {
+        guard let url = Bundle.main.url(forResource: "five_bits", withExtension: "json", subdirectory: "Art"), let d = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: [[CGFloat]]].self, from: d)) ?? [:]
+    }()
+    /// nil while the picture of this group has not been painted yet.
+    static func five(_ t: InnTheme) -> (whole: SKTexture, bits: [Bit])? {
+        if let f = fives[t] { return f }
+        guard let rows = table[t.rawValue], let whole = load("five_" + t.rawValue), let row = load("five_\(t.rawValue)_bits") else { return nil }
+        let w = row.size().width, h = row.size().height
+        let bits = rows.filter { $0.count == 6 }.map { b -> Bit in
+            let x = SKTexture(rect: CGRect(x: b[0] / w, y: 1 - b[2] / h, width: b[1] / w, height: b[2] / h), in: row); x.filteringMode = .nearest
+            return Bit(texture: x, size: CGSize(width: b[1], height: b[2]), at: CGPoint(x: b[3], y: b[4]), gold: b[5] == 1, shard: b[5] == 2)
+        }
+        fives[t] = (whole, bits)
+        return (whole, bits)
+    }
+    /// 불씨: the flames waver, charred wood holds still. 발걸음: everything stands still, only light runs along the cracks. 온기: the hearth fire and the steam sway slowly, stones and lamps hold still. 방벽: light runs over the crystals and the blows flash, the inn never moves. Whole dots, no new colours.
+    private static var shaders: [InnTheme: SKShader] = [:]
+    static func shader(_ t: InnTheme) -> SKShader {
+        if let s = shaders[t] { return s }
+        let s = SKShader(source: """
+        float hs(vec2 p) { return fract(sin(dot(p, vec2(12.71, 31.17))) * 437.585); }
+        float nz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), f.x), f.y); }
+        float held(vec2 d) {
+            float y = 215.0 - d.y;
+            if (y > 160.0 || (y > 104.0 && (d.x < 28.0 || (y < 123.0 && d.x < 60.0)))) { return 1.0; }
+            if (y < 49.0 && ((d.x > 28.0 && d.x < 51.0) || (d.x > 326.0 && d.x < 346.0))) { return 1.0; }
+            if (y < 37.0 && ((d.x > 122.0 && d.x < 136.0) || (d.x > 225.0 && d.x < 240.0) || (d.x > 310.0 && d.x < 323.0))) { return 1.0; }
+            return 0.0;
+        }
+        void main() {
+            vec2 dots = vec2(384.0, 216.0), d = floor(v_tex_coord * dots);
+            float q = floor(mod(u_time, 60.0) * 15.0) / 15.0;
+            vec4 c = texture2D(u_texture, (d + 0.5) / dots);
+            float lit = max(c.r, max(c.g, c.b));
+            if (u_fire > 2.5) {
+                vec2 o = floor(vec2((nz(vec2(d.x / 14.0, d.y / 16.0 - q * 1.6)) - 0.5) * 6.0, (nz(vec2(d.x / 12.0 + 40.0, d.y / 14.0 - q * 2.2)) - 0.6) * 6.0) + 0.5);
+                vec2 e = clamp(d + o, vec2(0.0), dots - 1.0);
+                if (held(d) < 0.5 && held(e) < 0.5) { c = texture2D(u_texture, (e + 0.5) / dots); }
+            } else if (u_fire > 1.5) {
+                float run = fract((d.x + d.y * 0.35) / 170.0 - q * 1.5);
+                if (c.a > 0.5 && c.b > 0.85 && run > 0.86) { c = vec4(1.0); }
+            } else if (u_fire > 0.5) {
+                if (c.a < 0.5 || lit > 0.3) {
+                    vec2 o = floor(vec2((nz(vec2(d.x / 11.0, d.y / 13.0 - q * 3.2)) - 0.5) * 7.0, (nz(vec2(d.x / 9.0 + 40.0, d.y / 11.0 - q * 4.0)) - 0.65) * 8.0) + 0.5);
+                    vec4 m = texture2D(u_texture, (clamp(d + o, vec2(0.0), dots - 1.0) + 0.5) / dots);
+                    if (m.a < 0.5 || max(m.r, max(m.g, m.b)) > 0.3) { c = m; }
+                }
+            } else if (c.a > 0.5) {
+                float run = fract((d.x * 0.6 + d.y) / 150.0 - q * 1.4), k = nz(d / 14.0 + vec2(q * 5.0, -q * 3.0));
+                if (c.g > c.r + 0.15 && c.g > 0.6 && run > 0.92) { c = vec4(1.0, 0.96, 0.81, 1.0); }
+                else if (c.r > 0.9 && d.y < 160.0 && d.x > 55.0 && d.x < 215.0) { c = k > 0.62 ? vec4(1.0, 0.96, 0.81, 1.0) : k < 0.3 ? vec4(1.0, 0.72, 0.29, 1.0) : c; }
+            }
+            gl_FragColor = c * v_color_mix.a;
+        }
+        """)
+        s.uniforms = [SKUniform(name: "u_fire", float: t == .ember ? 1 : t == .step ? 2 : t == .warm ? 3 : 0)]
+        shaders[t] = s
+        return s
+    }
+}
+
 /// One running effect: a picture in front of the body and one behind it, stepped together.
 final class FxNode: SKNode {
     let sheet: FxArt.Sheet
@@ -166,6 +254,13 @@ enum FxBook {
 
     /// Prefix of a guest's own sheets.
     static func own(_ voice: String) -> String { voice == "innkeeper_key" ? "key" : voice == "innkeeper_lantern" ? "lantern" : voice }
+
+    /// Kind of weapon by voice: which mark an ordinary attack leaves (`fxhit_<kind>_0..4`).
+    static let weapon: [String: String] = [
+        "swordsman": "slash", "tailor": "slash",
+        "innkeeper_key": "blunt", "giant": "blunt", "cook": "blunt", "potter": "blunt", "bathkeeper": "blunt",
+        "hunter": "shot", "courier": "shot", "guide": "shot", "rabbit": "shot",
+        "innkeeper_lantern": "magic", "witch": "magic", "dragon": "magic", "librarian": "magic", "clockmaker": "magic", "bard": "magic", "ferryman": "magic"]
 
     /// Attack of an ordinary monster: `foe_<kind>` for a blow, `foe_<kind>_shot` and `foe_<kind>_pop` for a shot.
     static let kind: [String: String] = [

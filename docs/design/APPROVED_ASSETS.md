@@ -4,7 +4,7 @@
 
 - **최종 갱신**: 2026-12-25
 - **통합 시안 허브**: `docs/design/art_hub.html`
-- **가독성 UI 시안**: `docs/design/readability_ui_spec.html`
+- **가독성 UI 시안**: `docs/design/art_hub.html`의 "가독성 UI 시안" 탭
 - **도트 화풍 기준**: `docs/art/02_STYLE.md`
 
 ---

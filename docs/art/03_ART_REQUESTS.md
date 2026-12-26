@@ -9,6 +9,7 @@
 | 2 | 타이틀 그림 | `assets/incoming/title/` | 대기. 대표가 방향을 정한 뒤 시작 |
 | 3 | 여관 안 장소(홀, 객실, 문 고르는 복도, 상점) | `assets/incoming/inn/` | 대기. 받은 그림 4장은 `art-src/monster-75/maps/inn_*.png` |
 | 4 | 동작 사이 그림 | `assets/incoming/motions/` | 대기. 몬스터 시안을 승인한 뒤 어색한 것만 |
+| 5 | 손님 스킬 이펙트, 5인 시너지 장면, 소품 42개, 카드 82개 | [05 요청서](05_EFFECT_ICON_REQUESTS.md) | 타이틀 다음. 각각 먼저 1개만 만들어 승인받기 |
 
 ## 1. 방문 18개
 

@@ -156,16 +156,19 @@ struct SynergyBox: View {
 /// One synergy of the party in two lines: name with its count, and what it does now (or will do).
 struct SynergyLine: View {
     let syn: JourneyState.SynProgress
+    var twoLines = false                // the low strip under the guest cards: from three guests on, the first effect sits beside the pips
     var body: some View {
+        let beside = twoLines && syn.have >= 3
         HStack(spacing: 6) {
             PixelIcon(name: syn.icon, size: 24)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     Text(syn.name).font(InnFont.ui(12, bold: true)).foregroundColor(syn.lit ? InfoInk.gold : InfoInk.soft)
                     SynergyPips(have: syn.have)
+                    if beside { numberedText(syn.theme.shortTwo, size: 12) }
                 }
                 if syn.lit {
-                    numberedText(syn.theme.shortTwo, size: 12)
+                    if !beside { numberedText(syn.theme.shortTwo, size: 12) }
                     if syn.have >= 3 { ForEach(3...min(5, max(3, syn.have)), id: \.self) { numberedText(syn.theme.short($0), size: 12) } }
                 } else {
                     numberedText("1명 더 · " + syn.theme.shortTwo, size: 12, color: InfoInk.dim, number: InfoInk.dim)

@@ -4,6 +4,16 @@ import Foundation
 @main
 enum JourneyCheck {
     static func main() {
+        // 0) Free seats (docs/game/03): three on the first night may all leave the front row, nobody shares a seat, newcomers take a free one.
+        var trio = ["innkeeper", "tailor", "hunter"].map { PartyMember(id: $0, hpFrac: 1) }
+        precondition(trio.seats == [0, 1, 2], "without a choice: party order")
+        trio.move(from: 0, to: 3); precondition(trio.map(\.id) == ["tailor", "hunter", "innkeeper"] && trio.seats == [1, 2, 3], "into the empty back seat")
+        trio.move(from: 1, to: 2); precondition(trio.map(\.id) == ["hunter", "tailor", "innkeeper"] && trio.seats == [1, 2, 3], "a taken seat changes places")
+        trio.remove(at: 0); precondition(trio.seats == [2, 3], "an empty front row is allowed")
+        precondition(BattleScene.stand(seat: 2, among: [2, 3]) == 2 && BattleScene.stand(seat: 2, among: [0, 1, 2]) == 3, "alone in a column stands low")
+        trio.append(PartyMember(id: "cook", hpFrac: 1)); precondition(trio.seats == [2, 3, 0], "a newcomer takes the first free seat")
+        let reread = try! JSONDecoder().decode([PartyMember].self, from: JSONEncoder().encode(trio)); precondition(reread.seats == [2, 3, 0], "seats are saved")
+
         // 1) Full party: accepting a visitor waits for a choice and changes nothing yet.
         let j = JourneyState()
         j.party = [PartyMember(id: "innkeeper", hpFrac: 1), PartyMember(id: "tailor", hpFrac: 1),
@@ -53,6 +63,10 @@ enum JourneyCheck {
             precondition(fr.shopOpen && fr.gold == 37 && fr.stock.contains { fr.price($0) <= fr.gold }, "night 2: shop, seed, something to buy")
             fr.enterMaintenance(); precondition(fr.gold == 37, "the seed is given once"); guidedRuns += 1
         }
+        // 회복약: not sold while everyone is well, sold once somebody is hurt.
+        fr.stock = ["heal", "heal_big"]; fr.gold = 100; fr.party = ["innkeeper", "giant"].map { PartyMember(id: $0, hpFrac: 1) }
+        fr.buy("heal"); precondition(fr.gold == 100 && fr.stock.count == 2, "potion sold to a healthy party")
+        fr.party[1].hpFrac = 0.5; fr.buy("heal"); precondition(fr.gold == 75 && abs(fr.party[1].hpFrac - 0.9) < 0.001, "potion for a hurt guest")
         print("guided first journey: \(guidedRuns) runs checked")
         for _ in 0..<200 { fr.reset(); precondition(!fr.guardsThisNight, "no guard without the tutorial") }
         // docs/game/03: tables are complete and every guest belongs to exactly one synergy with four members.
@@ -203,11 +217,11 @@ enum JourneyCheck {
             let plain = JourneyState.encounter(night: n, door: n == 15 ? JourneyState.doorTable[.dawn]! : den), boss = JourneyState.isBossNight(n)
             for l in 0...5 {
                 let e = night(n, l)
-                let t = NightLevel.tough[l], k = n == 1 ? 1 : (n < 6 ? 1 + (t - 1) * 0.75 : t)
+                let t = NightLevel.tough[l], k = n == 1 ? 1 : (n < 6 ? 1 + (t - 1) * NightLevel.early : t)
                 precondition(abs(e.foeHp / plain.foeHp - k) < 0.001 && abs(e.foeAtk / plain.foeAtk - k.squareRoot()) < 0.001, "every foe a little tougher")
                 precondition(e.strong == (n <= 2 || boss || l == 0 ? 0 : (l == 5 ? 2 : 1)), "강화 몬스터")
-                precondition(abs(e.bossHp / plain.bossHp - (l >= 3 ? 1.15 : 1)) < 0.001 && abs(e.bossAtk / plain.bossAtk - (l >= 3 ? 1.1 : 1)) < 0.001, "문지기")
-                precondition(e.waves[0].count == plain.waves[0].count + (l >= 4 && n >= 6 ? 1 : 0) && e.waves.dropFirst().elementsEqual(plain.waves.dropFirst()) && e.waves[0].count <= 5, "불청객")
+                precondition(e.bossHp == plain.bossHp && e.bossAtk == plain.bossAtk && (!boss || n == 1 || plain.waves.count == 2), "문지기")
+                precondition(e.waves[0].count == plain.waves[0].count + (l >= 4 && n >= NightLevel.extraFrom ? 1 : 0) && e.waves.dropFirst().elementsEqual(plain.waves.dropFirst()) && e.waves[0].count <= 5, "불청객")
             }
         }
         for l in 0...5 {

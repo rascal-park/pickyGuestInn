@@ -81,8 +81,28 @@ struct PartyMember: Equatable, Codable {
     var wish: CGFloat? = nil  // 작은 소원 progress of this journey (SkillBook.hopeGoal); optional so older saves load
     var hope: Bool? = nil     // 작은 소원 reached: stronger skill, the 소원 can come true from the next night on
     var since: Int? = nil     // first night this guest fights in (late guests have a smaller goal)
+    var seat: Int? = nil      // 0, 1 front row, 2, 3 back row; nil = the first free one in party order (older saves, newcomers)
     var hoped: Bool { grown || hope == true }
     var hopeGoal: CGFloat { SkillBook.hopeGoal(id, since: since ?? 1) }
+}
+
+/// Who stands where. Any of the four seats may stay empty, the whole front row too.
+extension Array where Element == PartyMember {
+    /// The seat of every member, in party order. No seat is ever given twice.
+    var seats: [Int] {
+        var out = [Int?](repeating: nil, count: count), taken = Set<Int>()
+        for (i, m) in enumerated() { if let s = m.seat, (0..<4).contains(s), taken.insert(s).inserted { out[i] = s } }
+        for i in indices where out[i] == nil { let s = (0..<4).first { !taken.contains($0) } ?? 3; taken.insert(s); out[i] = s }
+        return out.map { $0! }
+    }
+    func index(seat: Int) -> Int? { seats.firstIndex(of: seat) }
+    /// Moves whoever sits at `a` to `b`; a guest already there changes places. The party stays in seat order.
+    mutating func move(from a: Int, to b: Int) {
+        let now = seats
+        guard a != b, (0..<4).contains(b), now.contains(a) else { return }
+        for i in indices { self[i].seat = now[i] == a ? b : now[i] == b ? a : now[i] }
+        sort { $0.seat! < $1.seat! }
+    }
 }
 
 enum RewardKind: String, CaseIterable, Codable {
@@ -113,7 +133,6 @@ final class JourneyState: ObservableObject {
     /// Room boss nights: the last night of zones 1 and 2 (5, 10) and night 14 in zone 3, because night 15 is the dawn door (final boss).
     static let roomBossNights: Set<Int> = [5, 10, 14]
     static func isBossNight(_ night: Int) -> Bool { roomBossNights.contains(night) || night == totalNights }
-    static let zoneNames = ["", "첫 번째 구역", "두 번째 구역", "세 번째 구역"]
     static let guestPool = ["witch", "hunter", "tailor", "clockmaker", "bard", "cook", "swordsman", "librarian", "potter",
                             "courier", "ferryman", "giant", "bathkeeper", "guide", "rabbit", "dragon"]
     static let clearsKey = "clearCount"
@@ -327,7 +346,6 @@ final class JourneyState: ObservableObject {
     /// docs/game/19: the innkeeper's role follows her place. Front row = key (tank), back row = lantern (dealer).
     static func keeperAtk(row: Int) -> CGFloat { row == 0 ? 0.7 : 2.2 }
     static func keeperHp(row: Int) -> CGFloat { row == 0 ? 1.3 : 1.15 }
-    static func keeperRole(slot: Int) -> String { slot < 2 ? "열쇠·탱커" : "랜턴·딜러" }
 
     func tapSlot(_ i: Int) {
         guard i < party.count else { return }
@@ -340,21 +358,21 @@ final class JourneyState: ObservableObject {
     /// docs/game/07_BALANCE.md. Foes: HP +11% and ATK +3% per night, times `nightK`: a clear step up on nights 6 and 11, gentle inside a zone. Boss nights +5% HP more,
     /// and the boss unit has its own multipliers (`bossBoost`). Player rewards are additive (see `pick`/`buy`), so a pure-attack
     /// build tops out near x3.2 instead of x8. Numbers come from tools/balance/journey.js, which has the same tables; confirm by playing.
-    private static let nightK: [CGFloat] = [1, 1.33, 1.39, 1.41, 1.43, 1.41, 1.55, 1.57, 1.59, 1.61, 1.57, 1.72, 1.74, 1.76, 1.64, 1.57]
+    private static let nightK: [CGFloat] = [1, 1.33, 1.39, 1.41, 1.43, 1.41, 1.46, 1.48, 1.51, 1.52, 1.55, 1.6, 1.61, 1.63, 1.62, 1.57]
     /// [HP, attack] that make the rooms of one zone about as hard, and the bosses that can stand on one night as well.
     private static let roomScale: [DoorKind: (hp: CGFloat, atk: CGFloat)] = [
         .graveyard: (0.92, 0.88), .antNest: (1.15, 1.1), .wolfDen: (1.06, 1.05), .theater: (0.97, 0.97), .mountain: (0.9, 0.92),
         .clocktower: (1.1, 1.08), .library: (1.12, 1.12), .frost: (1.02, 1.02), .abyss: (0.9, 0.88)]
     private static let guardScale: [DoorKind: (hp: CGFloat, atk: CGFloat)] = [
-        .graveyard: (0.8, 0.75), .antNest: (0.96, 0.93), .rooms: (0.96, 0.95), .plains: (0.95, 0.92), .theater: (0.97, 0.97), .wolfDen: (1.15, 1.15),
-        .abyss: (0.92, 0.9), .library: (1.12, 1.12), .clocktower: (1.05, 1.15), .mountain: (0.92, 0.9), .frost: (1.08, 1.08)]
+        .graveyard: (0.8, 0.94), .antNest: (0.96, 1.19), .rooms: (0.96, 1.3), .mushroom: (1, 1.24), .plains: (0.95, 1.14), .theater: (0.97, 1.21), .wolfDen: (1.15, 1.36),
+        .dock: (1, 1.16), .abyss: (0.92, 1.29), .library: (1.12, 1.2), .clocktower: (1.05, 1.57), .mountain: (0.92, 1.08), .frost: (1.08, 1.4)]
     private static func scale(_ n: Int) -> (hp: CGFloat, atk: CGFloat) {
         let k = nightK[min(max(1, n), nightK.count - 1)]
         let hp = 1 + 0.11 * CGFloat(n - 1) + (isBossNight(n) ? 0.05 : 0)
         return (hp * k, (1 + 0.03 * CGFloat(n - 1)) * k.squareRoot())
     }
     private static func bossBoost(_ n: Int) -> (hp: CGFloat, atk: CGFloat) {
-        switch n { case 10: return (1.15, 1.05); case 14: return (1.4, 1.1); case 15: return (1.9, 1.3); default: return (1, 1) }
+        switch n { case 5: return (1.25, 1.3); case 10: return (1.4, 1.4); case 14: return (1.7, 1.35); case 15: return (1.9, 1.73); default: return (1, 1) }
     }
     static let hasteFloor: CGFloat = 0.5    // attack interval never goes below 50% of normal
 
@@ -363,12 +381,11 @@ final class JourneyState: ObservableObject {
         var e = encounter(night: night, door: door)
         if roomBossNights.contains(night) { e.gate = zone(of: night) }
         if level >= 1, night >= 3, !isBossNight(night) { e.strong = level >= 5 ? 2 : 1 }
-        if night >= 2 {      // every foe tougher: 3/4 of it until night 5 (was 1/2, the first zone felt the same at every level), all of it from night 6
-            let t = NightLevel.tough[min(max(0, level), NightLevel.tough.count - 1)], k = night < 6 ? 1 + (t - 1) * 0.75 : t
+        if night >= 2 {      // every foe tougher: a part of it until night 5, all of it from night 6
+            let t = NightLevel.tough[min(max(0, level), NightLevel.tough.count - 1)], k = night < 6 ? 1 + (t - 1) * NightLevel.early : t
             e.foeHp *= k; e.foeAtk *= k.squareRoot()
         }
-        if level >= 3 { e.bossHp *= NightLevel.bossHp; e.bossAtk *= NightLevel.bossAtk }
-        if level >= 4, night >= 6, let more = e.waves.first?.first { e.waves[0].append(more) }
+        if level >= 4, night >= NightLevel.extraFrom, let more = e.waves.first?.first { e.waves[0].append(more) }
         return e
     }
     static func encounter(night: Int, door: JourneyDoor?) -> Encounter {
@@ -432,6 +449,7 @@ final class JourneyState: ObservableObject {
         let own = hp, sc = scale(night)      // the boss does not share what the room's own monsters have less or more
         let rs = roomScale[kind] ?? (1, 1)
         hp *= sc.hp * rs.hp; atk *= sc.atk * rs.atk
+        if isBossNight(night) { waves = Array(waves.prefix(1)) }               // docs/game/27: one ordinary wave, then the boss
         if isBossNight(night) { waves.append([AreaData.bossId(for: kind)]) }   // room boss (docs/game/10): last picked room; night 15 = dawn guardian
         let title = night == totalNights ? "마지막 밤 · " + (door?.name ?? "") : (door?.name ?? "")
         let eliteId = isBossNight(night) || night == totalNights ? nil : door?.elite
@@ -740,7 +758,7 @@ final class JourneyState: ObservableObject {
     }
 
     static func newcomer(_ id: String, after old: PartyMember, since: Int) -> PartyMember {
-        var m = PartyMember(id: id, hpFrac: 1, since: since)
+        var m = PartyMember(id: id, hpFrac: 1, since: since); m.seat = old.seat
         if old.grown { m.hope = true; return m }
         let share = old.hoped ? 1 : min(1, (old.wish ?? 0) / max(1, old.hopeGoal))
         m.wish = (m.hopeGoal * share * 0.5).rounded(.down)
@@ -755,12 +773,6 @@ final class JourneyState: ObservableObject {
     }
 
     func cancelJoin() { joining = nil }
-
-    func refuse(_ id: String) {
-        refused.insert(id)
-        visitors.removeAll { $0 == id }
-        if joining == id { joining = nil }
-    }
 
     /// 안내인: the first wave of a door is revealed (names of the foes).
     func foePreview(_ d: JourneyDoor) -> String? {
@@ -1017,6 +1029,7 @@ final class JourneyState: ObservableObject {
     func buy(_ id: String) {
         let before = effectiveBuffs; defer { noteDelta(before) }
         guard let i = stock.firstIndex(of: id), gold >= price(id), !appliedTx.contains("n\(night).buy.\(id)") else { return }
+        if id.hasPrefix("heal"), !anyoneHurt { return }      // nobody to heal: keep the gold
         if id.hasPrefix("g_"), party.count >= partyCap || ids.contains(String(id.dropFirst(2))) { return }     // a full inn cannot take an introduced guest
         appliedTx.insert("n\(night).buy.\(id)")
         gold -= price(id)
@@ -1037,6 +1050,8 @@ final class JourneyState: ObservableObject {
         }
         autosaveNow()
     }
+    var lowestHp: CGFloat { party.map(\.hpFrac).filter { $0 > 0 }.min() ?? 1 }
+    var anyoneHurt: Bool { lowestHp < 0.995 }      // what the shop rounds to 100%
     private func healAll(_ f: CGFloat) { for i in party.indices where party[i].hpFrac > 0 { party[i].hpFrac = f < 0 ? max(0.1, party[i].hpFrac + f) : min(1, party[i].hpFrac + f) } }
     // MARK: 수상한 문 events (EventData.swift)
     func eventEnabled(_ o: EventOption) -> Bool {
@@ -1109,27 +1124,26 @@ extension JourneyState {
             step = .fight
         case .five(let t):
             testNight(6)
-            party = (["innkeeper"] + SkillBook.members(of: t).prefix(3)).map { PartyMember(id: $0, hpFrac: 1) }
-            setKeeper([t, InnTheme.allCases.first { $0 != t }!]); ruleCards = ["e_" + t.rawValue]
+            testFive(t)
             door = Self.doorTable[.wolfDen]; visited = [.wolfDen]
             step = .fight
         case .firstNight:
-            testParty(3)
+            testParty(3); testFive(TestStage.autoFive)
             step = .fight
         case .fight(let kind):
             testNight((Self.firstZone(kind) - 1) * Self.zoneNights + 2)
             door = Self.doorTable[kind]
-            visited = [kind]
+            visited = [kind]; testFive(TestStage.autoFive)
             step = .fight
         case .elite(let ability):
             testNight(3)
             door = Self.redDoor(.wolfDen, ability: ability)
-            visited = [.wolfDen]
+            visited = [.wolfDen]; testFive(TestStage.autoFive)
             step = .fight
         case .boss(let kind):
             testNight(kind == .dawn ? Self.totalNights : [5, 10, 14][Self.firstZone(kind) - 1])
             party = ["innkeeper", "giant", "witch", "hunter"].map { PartyMember(id: $0, hpFrac: 1) }       // 도발 and 끊기 can both be seen
-            visited = [kind]
+            visited = [kind]; testFive(TestStage.autoFive)
             door = drawDoors(night: night).first
             step = .fight
         case .rewardThree:
@@ -1200,6 +1214,13 @@ extension JourneyState {
 
     private func testParty(_ count: Int) {
         party = ["innkeeper", "swordsman", "hunter", "witch"].prefix(count).map { PartyMember(id: $0, hpFrac: 1) }
+    }
+
+    /// Four guests and the crest of the group: a synergy of five. nil leaves the party as it is.
+    private func testFive(_ t: InnTheme?) {
+        guard let t else { return }
+        party = (["innkeeper"] + SkillBook.members(of: t).prefix(3)).map { PartyMember(id: $0, hpFrac: 1) }
+        setKeeper([t, InnTheme.allCases.first { $0 != t }!]); ruleCards = ["e_" + t.rawValue]
     }
 
     /// Later nights get roughly the strength a run would have by then (not balance data).

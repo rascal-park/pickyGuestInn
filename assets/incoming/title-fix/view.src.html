@@ -1,0 +1,39 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>타이틀 시안</title><style>
+@font-face{font-family:G;src:url(%BOLD%)}@font-face{font-family:S;src:url(%SMALL%)}
+body{margin:0;background:#17111f;color:#efe4d0;font:15px/1.6 -apple-system,"Apple SD Gothic Neo",sans-serif;padding:18px 18px 60px}h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:34px 0 6px}p{margin:0 0 10px;opacity:.85;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}.bar span{display:flex;gap:4px}.bar button{font:inherit;font-size:14px;color:#efe4d0;background:#2b2138;border:1px solid #57466c;border-radius:6px;padding:5px 11px;cursor:pointer}.bar button[aria-pressed=true]{background:#e2a94a;color:#24140a;border-color:#e2a94a;font-weight:600}.bar button:focus-visible{outline:2px solid #fff}
+.box{width:100%;overflow:hidden;border-radius:10px;position:relative;background:#000}.scr{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;font-family:G;color:#ffe2ac}
+.scr canvas{position:absolute}.scr .ab{position:absolute}.sg{display:flex;align-items:center;justify-content:center;color:#2e1608;font-weight:700;white-space:nowrap;image-rendering:pixelated;box-sizing:border-box}
+.gold{border:14px solid transparent;border-image:url(%GOLD%) 14 fill stretch;font-size:20px}.wood{border:14px solid transparent;border-image:url(%WOOD%) 14 fill stretch;font-size:20px}.kit{border:8px solid transparent;border-image:url(%KIT%) 8 fill stretch;font-size:14px}.sg i{font-style:normal;margin:-14px}
+.t-brown .gold{color:#6e3a12;text-shadow:0 1px 0 #ffe9ac}.t-brown .wood,.t-cream .gold,.t-cream .wood{color:#fff0cf;text-shadow:0 1px 0 #5a2f12,0 -1px 0 #5a2f12,1px 0 0 #5a2f12,-1px 0 0 #5a2f12,0 2px 0 #3f1f0c}.nm{display:block;white-space:nowrap;color:#fff3d6}.nm.sm{font:11px/12px G;word-spacing:-3px}.nm.out{text-shadow:1px 0 #1b0e14,-1px 0 #1b0e14,0 1px #1b0e14,0 -1px #1b0e14,1px 1px #1b0e14,-1px 1px #1b0e14,1px -1px #1b0e14,-1px -1px #1b0e14}.cap{text-shadow:0 0 2px #1b0e1c,0 1px 1px #1b0e1c}table{border-collapse:collapse;font-size:14px;margin-top:8px}td,th{border-bottom:1px solid #3d3150;padding:6px 14px 6px 0;text-align:left;vertical-align:top}</style>
+<h1>타이틀 시안: 움직임과 버튼 배치</h1>
+<div class="bar" id="bar"></div><div class="box" data-main="1"></div>
+<h2>나란히 보기</h2>
+<p><b>E. 아이콘, 오른쪽 아래 한 줄 (추천)</b></p><div class="box" data-l="E"></div>
+<p style="margin-top:20px"><b>D. 아이콘, 오른쪽 위에서 세로로</b></p><div class="box" data-l="D"></div>
+<p style="margin-top:20px"><b>C. 글자 버튼, 아래 한 줄</b></p><div class="box" data-l="C"></div>
+<p style="margin-top:20px"><b>A. 지금 앱</b></p><div class="box" data-l="A"></div>
+<script>const FRAME="%FRAME%",ROOM="%ROOM%",CAST="%CAST%",LOGO="%LOGO%",LAMP="%LAMP%",ICON=[["방명록","%I1%","%M1%"],["관찰 일지","%I2%","%M2%"],["옷장","%I3%","%M3%"],["설정","%I4%","%M4%"]];
+%MOTION%
+const st={n:'tile',t:'cream',l:'E',d:'17',s:0};const DEV={17:[874,402,62],se:[667,375,0]};
+const el=(s,css,html='',cls='')=>{const e=document.createElement('div');e.className='ab '+cls;e.style.cssText=css;e.innerHTML=html;s.appendChild(e);return e;};
+function build(box,L){const [w,h,ins]=DEV[st.d];box.innerHTML='';const s=document.createElement('div');s.className='scr t-'+(L==='A'?'now':st.t);if(st.d==='17')s.style.borderRadius='55px';s.style.width=w+'px';s.style.height=h+'px';box.appendChild(s);
+ const u=Math.max(w/1344,h/618),c=document.createElement('canvas');c.className='pic';c.width=1344;c.height=618;c.style.cssText=`width:${1344*u}px;height:${618*u}px;left:${(w-1344*u)/2}px;top:${(h-618*u)/2}px`;s.appendChild(c);
+ const lh=Math.min(h*.34,140);
+ el(s,`left:${w/2-250}px;top:-138px;width:500px;height:${L==='A'?300:280}px;background:radial-gradient(closest-side,rgba(12,5,8,.78),rgba(12,5,8,.5) 45%,rgba(12,5,8,0))`);
+ el(s,`left:0;right:0;bottom:0;height:${h*.26}px;background:linear-gradient(0deg,rgba(12,5,8,.66),rgba(12,5,8,0))`);
+ el(s,`left:0;right:0;top:${L==='A'?8:5}px;height:${lh}px;background:url(${LOGO}) center/contain no-repeat`);
+ el(s,`left:${ins?64:18}px;top:12px;font-size:13px;display:flex;align-items:center;gap:4px`,L==='A'?'등불 775':`<img src="${LAMP}" width="24" height="24" style="image-rendering:pixelated" alt="등불">775`,'cap');
+ const sg=(x,y,ww,hh,t,k,fs)=>el(s,`left:${x}px;top:${y}px;width:${ww}px;height:${hh}px;${fs?`font-size:${fs}px`:''}`,`<i>${t}</i>`,'sg '+k);
+ const M=['방명록','관찰 일지','옷장','설정'],R=w-(ins?56:16);
+ if(L!=='C'){const sm=L==='E'&&w<700,nm=st.n!=='icon',tl=st.n==='tile',TW=58,TH=59,P=tl?61:54,ROW=tl?P*4-3:P*4-(nm?0:10);const Q=w-12-ROW-8;if(sm&&st.s){sg(Q-114,h-62,114,46,'새 여정','wood',17);sg(Q-114-148,h-62,140,46,'이어하기','gold',19);}else if(sm)sg(Math.min(w/2-105,Q-210),h-64,210,50,'여정 시작','gold');else if(st.s){sg(w/2-162,h-64,156,50,'이어하기','gold');sg(w/2+6,h-64,156,50,'새 여정','wood');}else sg(w/2-115,h-64,230,50,'여정 시작','gold');
+  if(L==='A')M.forEach((m,i)=>sg(R-112,h-183+i*44,112,35,m,'kit'));else ICON.forEach(([n,u,m],i)=>{const D=L==='D';if(st.n==='tile'){const x=D?w-(ins?56:16)-TW:w-(ins?18:10)-ROW+i*P,y=D?10+i*61:h-TH-10;el(s,`left:${x}px;top:${y}px;width:${TW}px;height:${TH}px;box-sizing:border-box;border:8px solid transparent;border-image:url(${FRAME}) 6 fill stretch;image-rendering:pixelated`);el(s,`left:${x+(TW-33.33)/2}px;top:${y+(i%3?5:8)}px;width:33.33px;height:32px;background:url(${m}) center/100% 100%;image-rendering:pixelated`);el(s,`left:${x-15}px;top:${y+TH-20}px;width:${TW+30}px;text-align:center`,`<span class="nm sm">${n}</span>`);}
+ else{const x=D?R-44:w-(ins?18:10)-ROW+(nm?(P-44)/2:0)+i*P,y=D?12+i*62:h-(nm?(ins?70:66):(ins?60:56));el(s,`left:${x}px;top:${y}px;width:44px;height:43px;background:url(${u}) center/100% 100%;image-rendering:pixelated`);if(nm)el(s,`left:${x-20}px;top:${y+47}px;width:84px;text-align:center`,`<span class="nm sm out">${n}</span>`);}});}
+ else{const se=w<700,mw=se?[56,70,46,46]:[66,82,56,56],g=se?4:6,tot=mw.reduce((a,b)=>a+b)+g*3;let x=R-tot;const right=x-(se?8:16);M.forEach((m,i)=>{sg(x,h-50,mw[i],36,m,'kit',se?12:14);x+=mw[i]+g;});
+  if(st.s){const a=se?130:150,b=se?104:120;sg(right-b,h-58,b,46,'새 여정','wood',se?16:18);sg(right-b-8-a,h-58,a,46,'이어하기','gold',se?18:20);}else{const a=se?190:220;const cx=Math.min(w/2-a/2,right-a);sg(cx,h-62,a,50,'여정 시작','gold');}}
+ if(ins)el(s,`left:14px;top:${h/2-62}px;width:36px;height:124px;border-radius:18px;background:#000`);
+ const k=box.clientWidth/w;s.style.transform=`scale(${k})`;box.style.height=h*k+'px';}
+function all(){document.querySelectorAll('.box').forEach(b=>build(b,b.dataset.main?st.l:b.dataset.l));
+ const B=document.getElementById('bar');B.innerHTML='';const grp=(L,get,set)=>{const s=document.createElement('span');L.forEach(([v,n])=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',get()===v);b.onclick=()=>{set(v);all();};s.appendChild(b);});B.appendChild(s);};
+ grp([['E','E 아이콘 오른쪽 아래'],['D','D 아이콘 오른쪽 위'],['C','C 글자 한 줄'],['A','A 지금']],()=>st.l,v=>st.l=v);grp([['tile','틀 안에 이름'],['name','틀 밑에 이름'],['icon','아이콘만']],()=>st.n,v=>st.n=v);grp([['cream','글자 크림색'],['brown','글자 밤색'],['now','글자 지금']],()=>st.t,v=>st.t=v);grp([['17','아이폰 17'],['se','아이폰 SE']],()=>st.d,v=>st.d=v);grp([[0,'처음 시작'],[1,'이어하기 있음']],()=>st.s,v=>st.s=v);grp([[true,'이펙트 켬'],[false,'움직임만']],()=>fxOn,v=>fxOn=v);}
+addEventListener('resize',all);all();start().then(()=>requestAnimationFrame(draw)).catch(e=>{document.getElementById('bar').textContent='그림을 움직이지 못했습니다: '+e.message;});</script></html>

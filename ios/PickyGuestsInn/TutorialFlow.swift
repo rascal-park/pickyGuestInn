@@ -113,7 +113,7 @@ extension TutorialStep {
         case .settlement: return "이긴 밤엔 오른쪽 위에 골드가 쌓이고, 이룬 소원은 왼쪽에 적혀요."
         case .pickCard: return "카드 한 장을 골라 오늘 밤을 기억해 두세요, 넘기면 골드로 받아요."
         case .readHud: return "가장자리가 붉어지면 누가 위험하다는 뜻이고, 마나가 차면 기술이 나가요."
-        case .shop: return "모은 골드는 여기서 써요, 체력 회복 하나쯤은 살 수 있을 거예요."
+        case .shop: return "골드는 여기서 써요, 마음에 드는 게 없으면 그냥 다음 밤으로 가도 돼요."
         }
     }
     /// Every step opens as a window that stops the game (확인 / 건너뛰기). Read-only steps end at 확인;

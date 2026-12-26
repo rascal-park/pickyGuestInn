@@ -1,7 +1,5 @@
 import SwiftUI
 
-private let boardPaper = Color(red: 0.96, green: 0.91, blue: 0.84)
-private let boardGold = Color(red: 0.96, green: 0.81, blue: 0.51)
 
 /// Two steps on one line: the 작은 소원 fills the first half, the 소원 lights the second one.
 struct WishBar: View {
@@ -18,7 +16,7 @@ struct WishBar: View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.16))
-                Capsule().fill(boardGold).frame(width: g.size.width * share)
+                Capsule().fill(InfoInk.gold).frame(width: g.size.width * share)
             }
         }
     }
@@ -26,7 +24,7 @@ struct WishBar: View {
 
 /// Every guest of the party side by side: skill, then 작은 소원 → 소원 → 인연 as steps. Opened from the lineup, the pause menu and the party cards of the fight.
 struct GuestBoard: View {
-    let party: [PartyMember]                              // party order: the first two stand in front
+    let party: [PartyMember]                              // in party order
     var tonight: ((String) -> String?)? = nil             // fight only: the live HUD note of a guest ("소원 6번 맞고 서서 승리 2/6")
     let close: () -> Void
 
@@ -34,7 +32,7 @@ struct GuestBoard: View {
         InnModal(title: "손님 정보", note: "작은 소원을 이루면 다음 밤부터 소원에 도전합니다. 이긴 밤에만 인정됩니다.", width: .infinity, fills: true, close: close) {
             HStack(alignment: .top, spacing: 2) {
                 ForEach(Array(party.enumerated()), id: \.offset) { i, m in
-                    ScrollView(showsIndicators: false) { column(m, front: i < 2).padding(.bottom, 12).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 1).padding(.trailing, 5) }.fadesBelow().padding(8)
+                    ScrollView(showsIndicators: false) { column(m, front: party.seats[i] < 2).padding(.bottom, 12).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 1).padding(.trailing, 5) }.fadesBelow().padding(8)
                         .frame(minWidth: 0, maxWidth: .infinity)        // equal columns
                         .background(Skin("ui_tile", inset: 10))
                 }

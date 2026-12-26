@@ -71,7 +71,7 @@ extension CodexBook {
             CodexEntry(id: "tentacle", name: "촉수", role: "", note: "끝이 먼저 나와 바닥을 짚어 본다. 보이는 길이의 두 배쯤 뻗는다. 나머지가 어디 붙어 있는지는 알고 싶지 않다.", wish: "", farewell: "", tip: "", partner: ""),
             CodexEntry(id: "eyeball", name: "눈알", role: "", note: "눈꺼풀이 없어 한 번도 깜빡이지 않는다. 눈싸움은 하지 말 것. 거인이 했다가 졌다.", wish: "", farewell: "", tip: "", partner: ""),
             CodexEntry(id: "name_eater", name: "이름 먹는 자", role: "", note: "찢어진 숙박부를 몸에 감았다. 배의 입이 이름을 부른다. 대답하지 않는 것이 좋다.", wish: "", farewell: "", tip: "", partner: ""),
-            CodexEntry(id: "abyss_being", name: "심연의 존재", role: "보스", note: "어둠이 뭉쳐 생긴 것 같기도 하고, 어둠이 여기서 새어 나온 것 같기도 하다. 등불이 꺼지면 우리 공격도 길을 잃는다.", wish: "", farewell: "", tip: "", partner: ""),
+            CodexEntry(id: "abyss_being", name: "심연의 존재", role: "보스", note: "어둠이 여기서 새어 나온다. 등불이 꺼지면 우리 공격도 길을 잃는다. 누구 편이냐고 묻자 문 뒤를 가리켰다.", wish: "", farewell: "", tip: "", partner: ""),
         ]),
         CodexRoom(id: "frost", name: "얼어붙은 고개", intro: "이정표가 얼어서 어느 쪽도 가리키지 않는다. 반쯤 묻힌 마차에 아직 온기가 있다.", foes: [
             CodexEntry(id: "snowball", name: "눈덩이", role: "", note: "잃어버린 털모자를 쓰고 굴러온다. 구를수록 커진다. 배달부가 모자 주인을 안다고 했다.", wish: "", farewell: "", tip: "", partner: ""),

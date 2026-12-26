@@ -1,0 +1,74 @@
+"""빙결 4인(다음 업데이트) 프롬프트. 설정과 규칙은 docs/game/26_ICE_SYNERGY.md를 따른다."""
+import effect_prompts as ep
+from prompt_ui import card
+from guest_prompts import ILL_STYLE, idle, motion, hold
+from item_prompts import icons_prompt
+F = 'ice'; ICE = '#241B3A #6E6A9C #A9D8D6 #E4F7F2 #FFFFFF'
+# 이름: 한글, 체형(한글), 역할, 모습(영어), 드는 것, 공격, 장소와 포즈, 도트 배경색
+WHO = {
+ 'bear': ('북극곰', '큰 체형 · 큰 가슴', '앞열 버팀', 'an adult polar bear beastkin woman in her late twenties, the tallest and sturdiest of the group, broad shoulders, full-figured build with a large bust. Fluffy cream-colored bob hair, small round white bear ears growing from her head, a short round tail, big furry white bear-paw hands and feet, sleepy half-closed dark eyes. She wears loose navy striped pajamas buttoned up, with a mustard yellow quilted blanket worn like a cape',
+   'she hugs a very large white pillow in one arm', 'she lifts the pillow behind her shoulder, steps in, swings it hard to the right with both paws, then pulls it back.', 'She sits on a thick rug beside the inn fireplace, leaning against a heap of cushions, holding her pillow and yawning behind one paw. Snow falls outside the arched window', '#FF00FF'),
+ 'skater': ('얼음 무희', '날씬한 체형 · 작은 가슴', '앞열 공격', 'an adult dancer woman in her mid twenties with a mature, sharp face and a slender, flat-chested athletic build with long legs. Short silver hair, calm gray eyes. She wears a long-sleeved black velvet bodice with silver embroidery, a layered wine-red skirt over opaque black tights, a faded stage ribbon on one shoulder and silver ice skates',
+   'she wears her silver ice skates', 'she bends one knee, spins on one skate, kicks the other blade out to the right at waist height, then lands lightly.', 'She practices one graceful skating pose on the freshly polished wooden floor of the inn hall at night, arms open, looking back over her shoulder. Candles and empty chairs around her like a small stage', '#00FF00'),
+ 'snowmaiden': ('설녀', '굴곡 있는 체형 · 큰 가슴', '뒷열 광역', 'an adult snow spirit woman who looks about thirty, tall and graceful with a soft full-figured build and a large bust. Very long straight white hair fading to pale violet at the tips, pale violet eyes, a gentle lonely smile. She wears a long lavender winter overcoat with silver-gray embroidery, closed with a wide sash, a thick white fur collar and thick white mittens. It is not a kimono',
+   'she wears thick white mittens and a few snowflakes float near her feet', 'she gathers her mittens in front of her chest, leans back, pushes one open hand out to the right, then lowers it.', 'She stands by the frosted window at the far end of the hall, holding one mitten halfway off and looking at her own bare hand with curiosity. The fireplace glows far behind her', '#00FF00'),
+ 'icemaker': ('빙수 장수', '보통 체형 · 보통 가슴', '뒷열 지원', 'a cheerful adult street vendor woman in her mid twenties with an average build. Braided chestnut hair under a coral headscarf, bright brown eyes, a wide grin. She wears a mint work jacket over a cream shirt, a coral apron, rolled brown trousers and sturdy boots, and carries a wooden ice box on her back with small bottles of colorful syrup and a tiny plain pennant without letters',
+   'she holds a large wooden ice shaver plane in one hand', 'she scoops a chunk of ice from her box, winds up, throws it to the right with a big overarm swing, then dusts off her hands.', 'She leans over a table in the inn kitchen corner and proudly offers a tall bowl of shaved ice with fruit and syrup, her ice box open beside her', '#FF00FF'),
+}
+WHO = {k: WHO[k] for k in ('snowmaiden', 'bear', 'skater', 'icemaker')}      # 만드는 순서
+FX = '''
+bear # 이불 속으로 · 눈처럼 폭신한 이불이 앞을 막고 깃털과 눈이 날림 # WRAP # A giant quilted blanket of snow that rises like a wall and wraps protectively around an open middle space # #2A2147 #6E6A9C #D9A441 #F4E9CF #FFFFFF
+three small feathers and a snowflake near the ground | more feathers swirl in a low ring | a quilted edge of snow rises from the ground on both sides | the quilt climbs higher, with clear square stitching | the two sides curl inward over the top | a thick blanket of snow forms an arch, big feathers fly out | the largest moment, a huge puffy quilted arch with snow heaped on it and many feathers around | the arch bounces once and throws off chunks of snow | the quilt loosens and its squares separate | square patches of snow drop down | a few feathers drift | empty
+skater_a # 세 바퀴 반 · 바닥을 가르며 나아가는 은빛 회전 자국 # FLY # A spinning silver skate slash that travels along the ice and leaves three sharp looping trails # #24182E #7A2740 #9AA3B8 #DDE6EE #FFFFFF
+a thin silver scratch at the left | the scratch curls into a small loop | a sharp crescent blade shape appears | the crescent spins and grows, ice chips fly | a second loop joins behind it | two wide crescents chase each other to the right | the third loop appears and all three trails cross | the largest moment, three huge crossing silver crescents with wine-red ribbons and ice chips | the crescents reach the right side and crack | the trails break into curved splinters | a few splinters slide on | empty
+skater_b # 세 바퀴 반이 닿는 순간 · 얼음이 별 모양으로 갈라짐 # GROUND # A star-shaped burst of cut ice # #24182E #7A2740 #9AA3B8 #DDE6EE #FFFFFF
+a small white scratch | two scratches cross | three scratches form a star | the star cracks open with sharp ice points | ice blades shoot out sideways | tall ice blades rise around the star | the largest moment, a wide crown of ice blades with a red ribbon curl | the blades split along clean cuts | large shards fly outward | shards fall in arcs | a few chips slide | empty
+snowmaiden_a # 흰 숨 · 화면을 가로지르는 눈보라 숨결 # FLY # A long sweeping breath of snow made of layered curling wind bands and large snow crystals # #241B3A #6E6A9C #B9A7DC #E9E4F7 #FFFFFF
+a tiny puff at the left | the puff curls once | a short band of white wind with one snow crystal | the band stretches right and splits in two | three curling wind bands with several crystals | the bands widen and swirl around each other | a huge rolling snow wave with big six-pointed crystals | the largest moment, the wave fills the frame with curled crests and crystals | the front crest breaks into separate curls | the curls thin out, crystals tumble | a few crystals float | empty
+snowmaiden_b # 흰 숨이 닿는 순간 · 커다란 눈 결정이 피었다가 깨짐 # GROUND # A giant six-pointed snow crystal that grows out of the ground and shatters # #241B3A #6E6A9C #B9A7DC #E9E4F7 #FFFFFF
+a small frost spot on the ground line | frost branches spread flat | short ice needles rise | a small standing snow crystal forms | the crystal doubles in size | side branches grow with clear details | the largest moment, an enormous standing six-pointed snow crystal with ice pillars at its foot | bright cracks run through it | it breaks into six big arms flying outward | the arms split into shards | tiny shards drop | empty
+icemaker # 빙수 한 그릇 · 솟아오르는 빙수 산과 시럽 물결 # WRAP # A generous fountain of shaved ice and colorful syrup that curls around an open middle space # #2B2036 #E8705F #7FD1BE #FFE3B0 #FFFFFF
+a few ice flakes near the ground | flakes swirl into a small ring | a wooden bowl rim shape appears low at the bottom | shaved ice piles up on both sides of the ring | the piles climb, coral syrup runs over them | mint and coral syrup ribbons curl upward | the largest moment, tall fluffy ice hills on both sides joined by syrup ribbons, with fruit pieces and star-shaped sprinkles | the ribbons splash into round drops | the hills loosen into flakes | drops and flakes fall gently | three sparkles | empty
+'''
+COVER = 'The power of FREEZING everything solid and then shattering it. An endless winter swallows the screen. Two howling blizzards full of jagged ice crash in from the left and right and meet across the top like a freezing avalanche. They are made of streaming snow, curling frost currents and dense clusters of sharp ice pillars that are growing and snapping at the same time. Huge broken ice blocks, long icicles and snow crystal fragments tumble down at steep angles with trails of frost. Along the bottom the floor freezes over and splits in zigzag cracks full of white light, and ice spikes erupt out of them. Freezing, sharp and overwhelming'
+ICONS = [('ice_icons_1', '빙결 문장, 살얼음판, 처마 고드름, 거위털 베개, 새로 간 날, 긴 한숨', ['EMBLEM with one bold white and mint snow crystal', 'a cracked sheet of thin ice with two footprints on it', 'a broken piece of wooden roof eave with three large icicles', 'a plump white goose-feather pillow with navy stripes and two loose feathers', 'one shining silver ice-skate blade on a black boot', 'a small window pane fogged by white breath, with a clear hand-wiped arc']),
+ ('ice_icons_2', '곱빼기, 외풍 드는 방, 스노볼, 얼음 상자, 빙결 시너지 표시', ['a huge heaped bowl of shaved ice with coral syrup and a spoon', 'CURSED: a broken window with snow blowing in and a red wax seal on its frame', 'a snow globe on a wooden base with a tiny inn inside', 'a wooden ice box with iron bands, the lid slightly open, blocks of ice inside', 'one simple bold snow crystal symbol with six arms, very few details, readable at 20 pixels'])]
+def state_sheet(bg): return f'''A pixel art sprite sheet of ice status marks for a side-view battle game. 16:9 canvas, EXACTLY 6 cells in 2 rows x 3 columns. {ep.NO}, no grid lines.
+Style: {ep.style(ICE)} Every pixel has the same size in all cells.
+Background: one flat solid {bg} everywhere. Never use {bg} inside the marks.
+Row 1, three small floating marks: 1. one snowflake. 2. two snowflakes side by side. 3. three snowflakes in a small arc. All snowflakes have the same shape and size.
+Row 2, one block of ice in three states, same size and same ground line, tall enough to hold a monster, hollow in the middle with only a thick icy rim and a few bright streaks so the monster inside stays visible: 4. the ice closing in from the ground, half height. 5. the complete ice block. 6. the ice block bursting into large shards flying outward.
+Keep the right edge of the canvas empty.'''
+def shots(bg): return f'''A pixel art projectile sheet for a side-view battle game. 16:9 canvas, EXACTLY 8 frames in 2 rows x 4 columns. {ep.NO}, no grid lines.
+Style: {ep.style(ICE)} Use coral #E8705F only as the small syrup drops in row 2. Every pixel has the same size in all cells.
+Background: one flat solid {bg} everywhere. Never use {bg} inside the effect.
+Both projectiles fly to the RIGHT. The front is at the right, a short trail follows at the left. All frames of a row have the same size and the same center.
+Row 1: a six-pointed snow crystal with a short curling wind trail. It turns a little in each frame.
+Row 2: a chunky block of ice with three small syrup drops behind it. It tumbles a little in each frame.
+Small and simple: these are ordinary attacks and must look much weaker than a skill.'''
+def look(w, small=False):
+    t = WHO[w][3]
+    if small: t = t.replace(' with a large bust', '').replace(' and a large bust', '').replace('slender, flat-chested athletic', 'slender athletic')      # 3등신 도트에서는 키와 덩치로만 구분한다
+    return 'Character: ' + t + '. She is clearly an adult.'
+def items(root):
+    out = []; add = lambda **k: out.append(card(root, folder=F, **k))
+    ref = 'Use the attached illustration ONLY as a reference for art style, line work, lighting and level of detail. Draw a completely new character and a new pose.\n\n'
+    for w, (n, body, role, _, wp, atk, scene, bg) in WHO.items():
+        add(f=w + '_illust', g=w, ko=f'{n} · 1단계 일러스트', d=f'{body}, {role}', r='2:3', attach='용 일러스트 1장. 화풍만 맞추는 용도입니다.', save=('dragon_flagship.jpg', 'ill:dragon'),
+            p=ref + f'{look(w)}\nScene: inside a cozy medieval fantasy inn at night, with oak beams, lanterns and stone walls. {scene}. In this picture {wp}.\nLighting: warm fire and lantern light as the main light, deep navy shadows, a warm rim light on the hair and shoulders.\n{ILL_STYLE if w != "bear" else ILL_STYLE.replace("two hands with five fingers", "two big furry paw hands").replace("two shoes", "two furry feet")}')
+        add(f=w + '_idle', g=w, ko=f'{n} · 2단계 대기 도트 4컷', d='일러스트의 옷과 얼굴을 3등신 도트로 옮김', r='16:9', bg=bg, wait=w + '_illust', attach=f'방금 받은 {n} 일러스트와 뱃사공 대기 도트, 2장. 일러스트는 생김새, 도트는 화풍 기준입니다.', save=('ferryman_idle_now.png', 'idle:ferryman'),
+            p=idle(look(w, True), hold(wp), bg, 'Two pictures are attached. The painted illustration shows WHO to draw: copy her face, hair, outfit and colors. The pixel art sheet shows HOW to draw: copy only its pixel size, outline, shading, head-to-body proportions and layout. Do not copy the woman or the oar from the pixel art sheet.\n\n'))
+        add(f=w + '_motion', g=w, ko=f'{n} · 3단계 전투 도트 18컷', d='대기 4, 걷기 4, 공격 4, 맞음 2, 쓰러짐 4', r='16:9', bg=bg, wait=w + '_idle', attach=f'확정한 {n} 대기 도트 1장만.', p=motion(hold(wp), atk, bg))
+    L = FX.strip().split('\n')
+    for h, fr in zip(L[::2], L[1::2]):
+        f, d, where, t, c = [x.strip() for x in h.split(' # ')]; k = f.split('_')[0]
+        add(f=f + '_fx' if '_' not in f else f, g='fx', ko=f'{WHO[k][0]} · 스킬' + {'a': ' (본모습)', 'b': ' (터짐)'}.get(f[-2:].strip('_') if '_' in f else '', ''), d=d, r='4:3', bg='#00FF00' if k != 'icemaker' else '#FF00FF', colors=c, attach='마녀 별똥 1장. 도트 굵기만 맞추는 용도입니다.', save=('witch_a.png', 'size:'),
+            p=ep.SIZE + ep.sheet(c, '#00FF00' if k != 'icemaker' else '#FF00FF', getattr(ep, where), t, fr, False))
+    add(f='five_ice_cover_2', g='fx', ko='빙결 5인 · 끝나지 않는 겨울', d='절정 그림 1장. 눈보라와 얼음이 양옆과 천장에서 몰아쳐 화면을 덮음', r='16:9', bg='#00FF00', colors=ICE, attach='불씨 절정 그림 1장. 구도와 세기를 맞추는 용도입니다.', save=('five_ember_cover_2.png', 'ember:'), p=ep.peak(ICE, '#00FF00', COVER + '.'))
+    add(f='ice_shots', g='fx', ko='평타 투사체 2종', d='설녀의 눈 결정, 빙수 장수의 얼음 조각. 맞는 이펙트는 무기군 4종을 그대로 씁니다', r='16:9', bg='#FF00FF', colors=ICE, p=shots('#FF00FF'))
+    add(f='ice_status', g='fx', ko='냉기와 얼음 표시', d='머리 위 눈송이 1~3개, 얼음에 갇힘 3단계', r='16:9', bg='#FF00FF', colors=ICE, p=state_sheet('#FF00FF'))
+    for f, n, d in ICONS: add(f=f, g='icon', ko='아이콘 · ' + n, d=f'{len(d)}개. 짝 카드 2장은 손님 그림을 쓰므로 만들지 않습니다', r='16:9', bg='#00FF00' if f[-1] == '1' else '#FF00FF', p=icons_prompt(d, '#00FF00' if f[-1] == '1' else '#FF00FF', '', '' if len(d) == 6 else '\nThe sixth cell (bottom right) stays empty.'))
+    return out
+TABLE = '<div class="scroll"><table><tr><th>손님</th><th>체형</th><th>역할</th><th>색과 구분점</th><th>스킬</th><th>평타가 맞는 모습</th></tr>' + ''.join(f'<tr><td><b>{WHO[k][0]}</b></td><td>{WHO[k][1]}</td><td>{WHO[k][2]}</td><td>{c}</td><td>{s}</td><td>{h}</td></tr>' for k, c, s, h in (
+ ('bear', '크림, 남색, 겨자색. 곰 귀, 이불 망토, 베개', '이불 속으로: 적을 끌어오고 덜 아프게 맞음', '내려치기'), ('skater', '와인, 검정, 은색. 짧은 은발, 스케이트', '세 바퀴 반: 적 3명을 미끄러지며 벰', '베기'),
+ ('snowmaiden', '흰색, 연보라. 긴 머리, 벙어리장갑', '흰 숨: 적 전체에 냉기', '마법'), ('icemaker', '산호, 민트, 나무색. 머릿수건, 얼음 상자', '빙수 한 그릇: 다친 동료 2명 회복', '쏘기'))) + '</table></div>'

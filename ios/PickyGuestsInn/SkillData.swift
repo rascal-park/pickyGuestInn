@@ -16,11 +16,12 @@ enum SynTune {
     static let emberSkill4: CGFloat = 2.5, leap: TimeInterval = 4
     static let wall4: CGFloat = 0.12, again: TimeInterval = 3
     static let warm4: CGFloat = 0.3
-    static let fiveAtk: CGFloat = 1.5, fiveGuard: CGFloat = 0.6, bossHalf: CGFloat = 0.5       // any five: everybody hits harder and takes less; bosses feel half of the big scenes
-    static let blaze5: CGFloat = 120, blazeEvery = 3
-    static let ward5: CGFloat = 0.15, wardHit5: CGFloat = 60, wardEvery: TimeInterval = 8
-    static let stop5: TimeInterval = 2, stopHit5: CGFloat = 60, stopEvery: TimeInterval = 10
-    static let hearth5: CGFloat = 0.15, hearthHit5: CGFloat = 60, hearthEvery: TimeInterval = 8
+    static let fiveAtk: CGFloat = 1.5, fiveGuard: CGFloat = 0.6, bossHalf: CGFloat = 0.5, eliteHit5: CGFloat = 0.5       // any five: everybody hits harder and takes less; bosses feel half of the big scenes
+    static let fiveStart: TimeInterval = 0.8, fiveEvery: TimeInterval = 10      // all four alike: when a wave has walked in, then again while it stands
+    static let blaze5: CGFloat = 120
+    static let ward5: CGFloat = 0.15, wardHit5: CGFloat = 60
+    static let stop5: TimeInterval = 2, stopHit5: CGFloat = 60
+    static let hearth5: CGFloat = 0.15, hearthHit5: CGFloat = 60
     static func pct(_ v: CGFloat) -> Int { Int((v * 100).rounded()) }
 }
 
@@ -69,12 +70,12 @@ enum InnTheme: String, CaseIterable {
     var textFive: String {
         let own: String
         switch self {
-        case .ember: own = "스킬 \(SynTune.blazeEvery)번마다 불길이 적 전체를 덮칩니다."
-        case .wall: own = "\(Int(SynTune.wardEvery))초마다 전원 방벽 \(SynTune.pct(SynTune.ward5))%, 막은 피해를 적 전체에게 돌려줍니다."
-        case .step: own = "\(Int(SynTune.stopEvery))초마다 적이 \(Int(SynTune.stop5))초 멈추고 전원 마나가 가득 찹니다."
-        case .warm: own = "\(Int(SynTune.hearthEvery))초마다 전원 회복, 적은 불에 뎁니다. 전투마다 한 번 전원 완전 회복."
+        case .ember: own = "불길이 방을 덮칩니다."
+        case .wall: own = "전원 방벽 \(SynTune.pct(SynTune.ward5))%, 막은 피해를 적에게 돌려줍니다."
+        case .step: own = "적이 \(Int(SynTune.stop5))초 멈추고 전원 마나가 가득 찹니다."
+        case .warm: own = "전원 회복. 전투마다 한 번 전원 완전 회복."
         }
-        return "\(fiveName)! 전원 피해 +\(SynTune.pct(SynTune.fiveAtk - 1))%, 받는 피해 -\(SynTune.pct(1 - SynTune.fiveGuard))%. " + own
+        return "\(fiveName)! 전원 피해 +\(SynTune.pct(SynTune.fiveAtk - 1))%, 받는 피해 -\(SynTune.pct(1 - SynTune.fiveGuard))%. 파도가 시작되면 바로, 그 뒤 \(Int(SynTune.fiveEvery))초마다 발동: " + own + " 보통 몬스터는 모두 쓰러집니다."
     }
     /// What the n-th member adds.
     func step(_ n: Int) -> String { n <= 2 ? textTwo : n == 3 ? textThree : n == 4 ? textFour : textFive }

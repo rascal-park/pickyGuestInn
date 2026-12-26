@@ -2,7 +2,7 @@ import Foundation
 
 @main
 enum Smoke {
-    static func main() { checkDraftProbe(); checkBossMoves(); checkTutorialFlow() }
+    static func main() { checkDraft(); checkBossMoves(); checkTutorialFlow() }
 }
 
 // MARK: - Boss moves (docs/game/08 §2, §4)
@@ -11,7 +11,7 @@ func checkBossMoves() {
     for b in bosses {
         for p2 in [false, true] {
             guard let every = BossMove.every(b, phase2: p2) else { preconditionFailure(b + " has no timer") }
-            for n in 1...2 {
+            for n in 1...BossMove.cycle(b) {
                 let turn = BossMove.turn(b, phase2: p2, n: n)
                 precondition(!turn.isEmpty, b + " has an empty turn")
                 precondition(turn.reduce(0) { $0 + $1.lead + 0.3 } < every, b + " warns longer than its interval")
@@ -22,6 +22,8 @@ func checkBossMoves() {
                 }
             }
         }
+        precondition(Set((1...BossMove.cycle(b)).map { BossMove.turn(b, phase2: false, n: $0)[0].name }).count == BossMove.cycle(b), b + " repeats a move within its cycle")
+        if case .single = BossMove.blow(b) { preconditionFailure(b + " hits like the slime king") }
         precondition(BossMove.phaseNote(b) != "분노" && !BossMove.doorHint(b).hasPrefix("이 구역"), b + " has no text")
     }
     precondition(BossMove.every("slime_king", phase2: true) == nil && BossMove.slam.mult == 0.9, "slam belongs to the slime king and has no timer")
@@ -29,14 +31,15 @@ func checkBossMoves() {
                  && !BossMove.turn("dawn_guardian", phase2: true, n: 1)[0].canBeTaunted && !BossMove.turn("mushroom_lord", phase2: false, n: 1)[0].canBeTaunted, "taunt rule")
     // docs/game/24 §6: the 문지기 of zones 1-3 and 새벽 문 수호자. Every key has words, no line is too long, and the lie is about 새벽 (no 아침 comes).
     for z in 1...3 { precondition(BossMove.gateLines[z]?["open"]?.isEmpty == false && BossMove.gateLines[z]?["fall"]?.first?.who == "@boss", "zone \(z) gatekeeper words") }
-    let spoken = BossMove.gateLines.values.flatMap { $0.values.joined() } + BossMove.dawnLines.values.joined()
+    for (id, words) in BossMove.loyalLines { precondition(BossMove.every(id, phase2: false) != nil && words["open"]?.count == 2 && words["fall"]?.first?.who == "@boss", id + " loyal words") }
+    let spoken = (Array(BossMove.gateLines.values) + BossMove.loyalLines.values).flatMap { $0.values.joined() } + BossMove.dawnLines.values.joined()
     precondition(spoken.allSatisfy { $0.text.count <= 50 && !$0.text.contains("퇴실") && !$0.text.contains("아침이 옵") && !$0.text.contains("아침이 오면") }, "boss words break the length or dawn rule")
     precondition(["open", "summon", "seal", "haste", "fall"].allSatisfy { BossMove.dawnLines[$0] != nil }, "새벽 문 수호자 lost a key the fight calls")
     print("Boss move checks passed: 14 timers, warnings shorter than intervals, marks fit the moves, taunt rule.")
 }
 
 // MARK: - DraftBox / AppliedLog / UIProbe (옛 docs/30 C-25, C-26(git cc11251))
-func checkDraftProbe() {
+func checkDraft() {
     var box = DraftBox(["a", "b"])
     box.edit { $0.append("c") }
     precondition(box.committed == ["a", "b"] && box.shown == ["a", "b", "c"] && box.isDirty, "draft must not touch committed")
@@ -47,14 +50,7 @@ func checkDraftProbe() {
     precondition(!box.commit() && box.committed == ["a", "b", "c"], "second commit changes nothing")
     box.edit { _ in }
     precondition(!box.isDirty && !box.commit(), "no-op edit is not a change")
-
-    let log = AppliedLog(); var gold = 0
-    precondition(log.applyOnce("tx1") { gold += 10 } && !log.applyOnce("tx1") { gold += 10 } && gold == 10, "transaction applied twice")
-
-    var t = 0.0; let p = UIProbe { t }
-    p.start(screen: "shop", task: "buy"); p.tap(); t = 2; p.tap(revealsHiddenInfo: true); p.cancel(); p.finish()
-    precondition(p.results.count == 1 && p.results[0].taps == 2 && p.results[0].hiddenInfoTaps == 1 && p.results[0].seconds == 2, "probe numbers")
-    print("Draft/probe checks passed: cancel keeps committed; commit once; transactionId applied once; probe counts taps.")
+    print("Draft checks passed: cancel keeps committed; commit once.")
 }
 
 // MARK: - First-play tutorial steps (docs/game/22 §5)

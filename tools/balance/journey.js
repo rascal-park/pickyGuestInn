@@ -38,12 +38,14 @@ const R = {
   rooms: { z: [1], k: [s(1.1, 1.05, .9), w(1.05, 1.05, 1), m(.9, 1.1, .9), w(1.2, 1, 1.15)], w: ['abc', 'adbc'], heal: 0 },
   abyss: { z: [3], k: [w(1.45, 1.4, .8), s(1.5, 1.4, .9), m(1.3, 1.5, .9)], w: ['abc', 'aabc'], heal: .1 },
 };
-const DAWN = [[w(1.4, 1.2, 1.1), w(1.45, 1.4, .8), m(1.1, 1.25, .95), m(1.3, 1.5, .9)], [w(1, 1.1, .9), w(.95, 1.1, .95), m(1.1, 1.1, 1), w(1.45, 1.4, .8)]];
-const BOSS = Object.assign({ 1: [1, 1], 5: [1, 1], 10: [1.15, 1.05], 14: [1.4, 1.1], 15: [1.9, 1.3] }, process.env.BOSS ? JSON.parse(process.env.BOSS) : {}), ELITE = [2, 4, 7, 9, 12];
+const DAWN = [[w(1.4, .95, 1.1), w(1.45, 1.1, .8), m(1.1, 1, .95), m(1.3, 1.2, .9)], [w(1, 1.1, .9), w(.95, 1.1, .95), m(1.1, 1.1, 1), w(1.45, 1.4, .8)]];
+const BOSS = Object.assign({ 1: [1, 1], 5: [1.25, 1.3], 10: [1.4, 1.4], 14: [1.7, 1.35], 15: [1.9, 1.73] }, process.env.BOSS ? JSON.parse(process.env.BOSS) : {}), ELITE = [2, 4, 7, 9, 12];
 /// `JourneyState.nightK`: how much stronger every foe is on top of the plain growth per night
-const K = process.env.K ? JSON.parse(process.env.K) : [0, 1.33, 1.39, 1.41, 1.43, 1.41, 1.55, 1.57, 1.59, 1.61, 1.57, 1.72, 1.74, 1.76, 1.64, 1.57];
+const K = process.env.K ? JSON.parse(process.env.K) : [0, 1.33, 1.39, 1.41, 1.43, 1.41, 1.46, 1.48, 1.51, 1.52, 1.55, 1.6, 1.61, 1.63, 1.62, 1.57];
 /// `JourneyState.roomScale` and `bossScale` of the app: [hp, attack] so that the rooms of one zone, and the bosses of one night, are about as hard
-const ROOM = Object.assign({ graveyard: [.92, .88], antNest: [1.15, 1.1], wolfDen: [1.06, 1.05], theater: [.97, .97], mountain: [.9, .92], clocktower: [1.1, 1.08], library: [1.12, 1.12], frost: [1.02, 1.02], abyss: [.9, .88] }, process.env.ROOM ? JSON.parse(process.env.ROOM) : {}), GUARD = Object.assign({ skeleton_captain: [.8, .75], ant_queen: [.96, .93], empty_butler: [.96, .95], orc_chief: [.95, .92], puppet_master: [.97, .97], wolf_alpha: [1.15, 1.15], abyss_being: [.92, .9], blank_archivist: [1.12, 1.12], clock_keeper: [1.05, 1.15], dragon_king: [.92, .9], frost_stag: [1.08, 1.08] }, process.env.GUARD ? JSON.parse(process.env.GUARD) : {});
+const ROOM = Object.assign({ graveyard: [.92, .88], antNest: [1.15, 1.1], wolfDen: [1.06, 1.05], theater: [.97, .97], mountain: [.9, .92], clocktower: [1.1, 1.08], library: [1.12, 1.12], frost: [1.02, 1.02], abyss: [.9, .88] }, process.env.ROOM ? JSON.parse(process.env.ROOM) : {}), GUARD = Object.assign({ skeleton_captain: [0.8, 0.94], ant_queen: [0.96, 1.19], empty_butler: [0.96, 1.3], mushroom_lord: [1, 1.24], orc_chief: [0.95, 1.14], puppet_master: [0.97, 1.21], wolf_alpha: [1.15, 1.36], nol_captain: [1, 1.16], abyss_being: [0.92, 1.29], blank_archivist: [1.12, 1.2], clock_keeper: [1.05, 1.57], dragon_king: [0.92, 1.08], frost_stag: [1.08, 1.4] }, process.env.GUARD ? JSON.parse(process.env.GUARD) : {});
+/// Seconds between two blows, against 1.8 (`Spec.cooldown` of each boss in the app, docs/game/27)
+const TEMPO = { skeleton_captain: .94, wolf_alpha: .78, mushroom_lord: 1.06, orc_chief: 1.22, nol_captain: .89, clock_keeper: .89, dawn_guardian: .83, dragon_king: 1.17, frost_stag: 1.06, puppet_master: .94, empty_butler: .83 };
 const FO = { slime: [40, 6, 1.3], warrior: [75, 10, 1.5], mage: [45, 9, 1.9] };
 /// Waves with other head counts. Same mix (all three kinds first, melee in front); `keep` = same total hp and damage as the app's waves.
 function resize(waves, size, keep) {
@@ -61,7 +63,9 @@ const BOSS_OF = { graveyard: 'skeleton_captain', antNest: 'ant_queen', wolfDen: 
 /// Boss moves: now = the app today, tele = wind-up of docs/game/08, rules = + 끊기 and 도발, slim = + only 슬라임킹 slams
 const MOVES = { now: {}, tele: { tele: 1 }, rules: { tele: 1, cut: 1, taunt: 1 }, slim: { tele: 1, cut: 1, taunt: 1, oneSlam: 1 }, plan: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1, wait: 1 }, skills: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1, wait: 1, skills: 1 }, nowait: { tele: 1, cut: 1, taunt: 1, oneSlam: 1, fix: 1 } };
 /// every foe from night 2 on, by difficulty (NightLevel.tough in the app)
-const TOUGH = process.env.TOUGH ? JSON.parse(process.env.TOUGH) : [1, 1.04, 1.08, 1.17, 1.22, 1.25];
+const TOUGH = process.env.TOUGH ? JSON.parse(process.env.TOUGH) : [1, 1.02, 1.05, 1.15, 1.21, 1.26];
+/// how much of it already counts on nights 2-5 (NightLevel.early)
+const EARLY = +process.env.EARLY || .4;
 function encounter(n, room, elite, O) {
   if (n === 1) return { n, hard: O.plan ? O.plan.first || 1 : 1, w: resize([[s(.96, .82, 1), s(.96, .82, 1), s(.96, .82, 1)], [s(.96, .82, 1), m(.96, .82, 1), m(.96, .82, 1)]], O.size, O.keep).concat([[['king', .96, .82, 1]]]) };
   const r = R[room], extra = (r && n !== LAST && r.hp || 1), B12 = O.boss12 || O.plan && O.plan.boss12, boss = n === LAST && B12 ? [B12, BOSS[LAST][1]] : BOSS[n];
@@ -73,11 +77,12 @@ function encounter(n, room, elite, O) {
   // docs/game/05 §1, `--level=1..5`: rules of the longer nights, each on top of the ones before
   const LV = +process.env.LEVEL || 0;
   if (LV >= 1 && n >= 3 && !boss) waves.slice(0, LV >= 5 ? 2 : 1).forEach((x, i) => { const e = x[elite && i === waves.length - 1 ? 1 : 0]; e[1] *= 1.2; e[2] *= 1.4; });
-  if (LV >= 4 && n >= (+process.env.EXTRA_FROM || 6)) waves[0].push(R[room] && n !== LAST ? r.k[0].map((v, i) => i === 1 ? v * extra * over * rs[0] : i === 2 ? v * rs[1] : v) : DAWN[0][0].slice());
+  if (LV >= 4 && n >= (+process.env.EXTRA_FROM || 11)) waves[0].push(R[room] && n !== LAST ? r.k[0].map((v, i) => i === 1 ? v * extra * over * rs[0] : i === 2 ? v * rs[1] : v) : DAWN[0][0].slice());
   if (elite) { const e = waves[waves.length - 1][0]; e[1] *= 2.5; e[2] *= 1.3; e[4] = ['barrier', 'charge', 'summon', 'rage'][Math.floor(rnd() * 4)]; }
   const who = n === LAST ? 'dawn_guardian' : BOSS_OF[room], tune = O.plan && O.moves && O.moves.fix && O.plan.bosses && O.plan.bosses[who] || GUARD[who] || [1, 1];
-  if (boss) waves.push([['king', boss[0] * over * tune[0] * (LV >= 3 ? 1.15 : 1), boss[1] * tune[1] * (LV >= 3 ? 1.1 : 1), 1]]);
-  return { n, boss: n === LAST ? 'dawn_guardian' : BOSS_OF[room], hard: (n < 6 ? 1 + (TOUGH[LV] - 1) * .75 : TOUGH[LV]) * (P ? P.k : O.hard ? O.hard(n) : K[n]), w: waves };
+  if (boss) waves.splice(1, 1);      // docs/game/27: one ordinary wave, then the boss
+  if (boss) waves.push([['king', boss[0] * over * tune[0], boss[1] * tune[1], TEMPO[who] || 1]]);
+  return { n, boss: n === LAST ? 'dawn_guardian' : BOSS_OF[room], hard: (n < 6 ? 1 + (TOUGH[LV] - 1) * EARLY : TOUGH[LV]) * (P ? P.k : O.hard ? O.hard(n) : K[n]), w: waves };
 }
 // ---- cards and relics, read from the app so the numbers never drift apart
 const SHOP = (() => { const src = require('fs').readFileSync(require('path').join(__dirname, '../../ios/PickyGuestsInn/ShopData.swift'), 'utf8'), out = {}, num = (l, k) => { const m = l.match(new RegExp('[ (]' + k + ': (-?[\\d.]+)')); return m ? +m[1] : null; }, str = (l, k) => { const m = l.match(new RegExp(k + ': "([^"]*)"')); return m && m[1]; };

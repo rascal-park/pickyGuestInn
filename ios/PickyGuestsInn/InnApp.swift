@@ -95,37 +95,43 @@ struct InnRoot: View {
                     let logoH = min(fullH * 0.34, 140)
                     Image(decorative: logo, scale: 1).interpolation(.high).resizable()
                         .frame(width: logoH * CGFloat(logo.width) / CGFloat(logo.height), height: logoH)
-                        .padding(.top, 8).frame(maxHeight: .infinity, alignment: .top)
+                        .padding(.top, 5).frame(maxHeight: .infinity, alignment: .top)
                         .accessibilityLabel("Inn the Night").accessibilityAddTraits(.isHeader)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    if meta.showsLanterns { Text("등불 \(meta.lanterns)").font(InnFont.ui(13)) }
+                    if meta.showsLanterns {
+                        HStack(spacing: 4) { KitGlyph(name: "kit_icon_lantern"); Text("\(meta.lanterns)").font(InnFont.ui(13, bold: true)) }
+                            .accessibilityElement(children: .ignore).accessibilityLabel("등불 \(meta.lanterns)")
+                    }
                     if JourneyState.clearCount > 0 { Text("새벽 맞이 \(JourneyState.clearCount)번" + (meta.bestCleared > 0 ? " · 난이도 \(meta.bestCleared) 완주" : "")).font(InnFont.ui(11)).opacity(0.85) }
                     if let h = meta.honour { Text(h).font(InnFont.ui(12, bold: true)) }
                 }
                 .foregroundColor(Color(hex: 0xFFE2AC)).shadow(color: Color(hex: 0x1B0E1C), radius: 1).shadow(color: Color(hex: 0x1B0E1C), radius: 1)
-                .padding(.leading, 64).padding(.top, 14)
+                .padding(.leading, ins.leading > 0 ? 64 : 18).padding(.top, 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).allowsHitTesting(false)
-                HStack(spacing: 16) {
-                    if JourneyState.hasSave {
-                        Button("이어하기") { resuming = true; diving = true }.buttonStyle(TitleButtonStyle(gold: true, size: 20)).frame(width: 166)
+                // The menu sits in the corner; the way into the night is centred, or as far right as the menu lets it.
+                let saved = JourneyState.hasSave, narrow = fullW < 700
+                let menuEdge: CGFloat = ins.trailing > 0 ? 18 : 10, menuW = TitleMenuButton.size.width * 4 + TitleMenuButton.gap * 3
+                let wide: CGFloat = saved ? (narrow ? 140 : 156) : (narrow ? 210 : 230), second: CGFloat = narrow ? 114 : 156, space: CGFloat = narrow ? 8 : 12
+                let row = saved ? wide + space + second : wide
+                HStack(spacing: space) {
+                    if saved {
+                        Button("이어하기") { resuming = true; diving = true }.buttonStyle(TitleButtonStyle(gold: true)).frame(width: wide)
                             .accessibilityIdentifier("title.resume")
                     }
-                    Button(JourneyState.hasSave ? "새 여정" : "여정 시작") { if meta.journeys > 0 { choosing = true } else { newJourney() } }
-                        .buttonStyle(TitleButtonStyle(gold: !JourneyState.hasSave, size: 20)).frame(width: JourneyState.hasSave ? 166 : 230)
+                    Button(saved ? "새 여정" : "여정 시작") { if meta.journeys > 0 { choosing = true } else { newJourney() } }
+                        .buttonStyle(TitleButtonStyle(gold: !saved, size: saved && narrow ? 17 : 20)).frame(width: saved ? second : wide)
                         .accessibilityIdentifier("title.start")
                 }
                 .frame(height: 50).padding(.bottom, 14).frame(maxHeight: .infinity, alignment: .bottom)
-                VStack(spacing: 9) {
-                    Button { page = .guestbook } label: { Text("방명록") }.accessibilityIdentifier("title.guestbook")
-                    Button { page = .bestiary } label: { Text("관찰 일지") }.accessibilityIdentifier("title.bestiary")
-                    Button { wardrobe = true } label: { Text("옷장") }.accessibilityIdentifier("title.wardrobe")
-                    Button { page = .settings } label: { Text("설정") }.accessibilityIdentifier("title.settings")
+                .offset(x: min(0, fullW / 2 - menuEdge - menuW - 10 - row / 2))
+                HStack(spacing: TitleMenuButton.gap) {
+                    TitleMenuButton(art: "guestbook", name: "방명록") { page = .guestbook }.accessibilityIdentifier("title.guestbook")
+                    TitleMenuButton(art: "bestiary", name: "관찰 일지") { page = .bestiary }.accessibilityIdentifier("title.bestiary")
+                    TitleMenuButton(art: "wardrobe", name: "옷장") { wardrobe = true }.accessibilityIdentifier("title.wardrobe")
+                    TitleMenuButton(art: "settings", name: "설정") { page = .settings }.accessibilityIdentifier("title.settings")
                 }
-                .buttonStyle(TitleButtonStyle(small: true))
-                .frame(width: 112, height: 35 * 4 + 9 * 3)
-                // 56 keeps clear of the camera hole when the phone is turned the other way
-                .padding(.trailing, ins.trailing > 0 ? 56 : 16).padding(.bottom, 16)
+                .padding(.trailing, menuEdge).padding(.bottom, 10)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 if wardrobe {
                     InnModal(title: "옷장", width: 400, close: { wardrobe = false }) {

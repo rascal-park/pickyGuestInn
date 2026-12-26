@@ -30,7 +30,11 @@ enum TestMode {
     /// `<key>+pause`, `<key>+detail`, `<key>+owned`: the same screen with that panel open.
     static var shotPanel: String? { shot.flatMap { s in s.contains("+") ? s.components(separatedBy: "+").last : nil } }
     /// Skill screens stop shortly after the first skill so that the picture shows it.
-    static var freezeOnCast: Bool { shot?.hasPrefix("skill") == true || shot?.hasPrefix("bond") == true }
+    /// `-noFreeze` lets them run on and starts everybody with almost full mana (filming the effects).
+    static let quickMana = available && ProcessInfo.processInfo.arguments.contains("-noFreeze")
+    /// `-noTips`: no first-tip windows over the screens (filming).
+    static let noTips = available && ProcessInfo.processInfo.arguments.contains("-noTips")
+    static var freezeOnCast: Bool { (shot?.hasPrefix("skill") == true || shot?.hasPrefix("bond") == true) && !quickMana }
 }
 
 enum TestStage: Hashable {
@@ -45,6 +49,10 @@ enum TestStage: Hashable {
     case doors, doorsFour, doorBoss
     case event(String)
     case endCleared, endDefeated, endForfeited
+
+    /// Picked at the top of the test menu: 전투, 정예 and 보스 tests start with the five of this synergy. nil = the usual test party.
+    static let fiveKey = "inn.test.five"
+    static var autoFive: InnTheme? { TestMode.available ? InnTheme(rawValue: UserDefaults.standard.string(forKey: fiveKey) ?? "") : nil }
 
     /// Skip the ordinary waves so that the boss or the elite stands on the field at once.
     var lastWaveOnly: Bool {
@@ -92,6 +100,7 @@ enum TestStage: Hashable {
     private static let fives: [Item] = InnTheme.allCases.map { Item(name: $0.name + " 5 · " + $0.fiveName, stage: .five($0)) }
 
     static let sections: [Section] = [
+        Section(name: "시너지 5인 바로 보기 (늑대굴)", items: fives, key: "five"),
         Section(name: "출발", items: [
             Item(name: "첫 손님 고르기", stage: .firstGuests),
             Item(name: "첫 소품", stage: .firstRelic),
@@ -125,7 +134,6 @@ enum TestStage: Hashable {
         Section(name: "스킬 (인연 잠김)", items: skills, key: "skill"),
         Section(name: "소원 도전 (작은 소원 이룸)", items: hopes, key: "hope"),
         Section(name: "스킬 (인연 열림)", items: bonds, key: "bond"),
-        Section(name: "시너지 다섯", items: fives, key: "five"),
         Section(name: "전투", items: slime + fights + [Item(name: "새벽 문 파도", stage: .fight(.dawn))], key: "fight"),
         Section(name: "전투 · 정예", items: elites, key: "elite"),
         Section(name: "전투 · 보스", items: slimeKing + bosses + finale, key: "boss"),
@@ -149,6 +157,7 @@ struct TestMenuScreen: View {
     let open: (TestStage) -> Void
     @AppStorage(TitlePicture.testKey) private var concert = false
     @AppStorage(FxArt.testKey) private var dotFx = false
+    @AppStorage(TestStage.fiveKey) private var five = ""
 
     var body: some View {
         VStack(spacing: 8) {
@@ -165,12 +174,20 @@ struct TestMenuScreen: View {
                         Text("메인화면").nightText(14, bold: true)
                         InnSwitch(title: "6번 네 사람의 밤으로 바꾸기", on: $concert).frame(maxWidth: 380).accessibilityIdentifier("test.title")
                             .onChange(of: concert) { _ in InnSound.music(.title) }
-                        Text(concert ? "지금 메인화면과 음악: 6번 네 사람의 밤" : "지금 메인화면: 여관 홀 + 도트 손님 4명 (기본)").nightText(11).opacity(0.7)
+                        Text(concert ? "지금 메인화면과 음악: 6번 네 사람의 밤" : "지금 메인화면: 평화로운 여관 7인 (기본)").nightText(11).opacity(0.7)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("전투 이펙트").nightText(14, bold: true)
                         InnSwitch(title: "새 도트 이펙트로 바꾸기", on: $dotFx).frame(maxWidth: 380).accessibilityIdentifier("test.fx")
-                        Text(dotFx ? "지금 스킬과 시너지: 새 도트 이펙트 (평타와 보스는 기존)" : "지금 스킬과 시너지: 기존 이펙트").nightText(11).opacity(0.7)
+                        Text("그려 받은 그림(손님 스킬, 불씨 5인)은 늘 나옵니다. 이 단추는 나머지 작은 이펙트만 바꿉니다.").nightText(11).opacity(0.7)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("시너지 5인 자동 편성").nightText(14, bold: true)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
+                            fiveButton("끄기", "")
+                            ForEach(InnTheme.allCases, id: \.self) { fiveButton($0.name, $0.rawValue) }
+                        }
+                        Text(fiveNote).nightText(11).opacity(0.7)
                     }
                     ForEach(TestStage.sections) { section in
                         VStack(alignment: .leading, spacing: 6) {
@@ -187,6 +204,17 @@ struct TestMenuScreen: View {
             }
         }
         .padding(.horizontal, 16).padding(.top, 10)
+    }
+
+    private func fiveButton(_ name: String, _ key: String) -> some View {
+        let on = five == key
+        return Button((on ? "✓ " : "") + name) { five = key }.buttonStyle(WoodButtonStyle()).opacity(on ? 1 : 0.6)
+            .accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("test.five." + (key.isEmpty ? "off" : key))
+    }
+    private var fiveNote: String {
+        guard let t = InnTheme(rawValue: five) else { return "고르면 아래 전투·정예·보스가 모두 그 시너지 5인으로 시작합니다." }
+        let names = SkillBook.members(of: t).prefix(3).map { BattleScene.specs[$0]?.name ?? $0 }.joined(separator: "·")
+        return "아래 전투·정예·보스가 여관주인·\(names) + \(t.name) 문장으로 시작합니다. (\(t.fiveName))"
     }
 }
 

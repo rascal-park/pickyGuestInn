@@ -104,8 +104,8 @@ struct BattleScreen: View {
         .onChange(of: hub) { _ in innMusic(); guide.closeTip(); DispatchQueue.main.async { offerTip() } }
         .onChange(of: guide.current) { _ in DispatchQueue.main.async { offerTip() } }      // a tip that waited for the guide step
         .onChange(of: journey.rewardOptions) { _ in DispatchQueue.main.async { offerTip() } }
-        .onChange(of: battle.waveText) { text in
-            if journey.step == .fight && battle.phase == .fight { InnSound.music(text.contains("보스") ? .boss : .battle) }
+        .onChange(of: battle.waveText) { _ in
+            if journey.step == .fight && battle.phase == .fight { InnSound.music(.battle) }
         }
     }
 
@@ -277,8 +277,10 @@ struct BattleScreen: View {
                     // 문 고르기: signs fill the top of the wall and doors the bottom; the tip lies as one band on the bare wall
                     // between them (about 31.5~45% of the height), so it hides no sign, door or night label (docs/game/25 §3).
                     let low = journey.step == .doors
-                    FirstTipCard(tip: t, width: low ? 560 : 588) { withAnimation { guide.closeTip() } }
-                        .padding(.top, low ? geo.size.height * 0.315 : 2).padding(.leading, low ? 0 : 12)
+                    // SE (667 x 375): the signs reach 36.5% there and the gold badge starts 150 pt from the edge.
+                    let small = geo.size.width < 700, room = min(588, geo.size.width - 158)
+                    FirstTipCard(tip: t, width: low ? 560 : room, inline: small || (!low && room < 588)) { withAnimation { guide.closeTip() } }
+                        .padding(.top, low ? geo.size.height * (small ? 0.366 : 0.315) : 2).padding(.leading, low ? 0 : 12)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: low ? .top : .topLeading)
                 }
             }
@@ -422,7 +424,7 @@ struct BattleScreen: View {
                                     ForEach(0..<3, id: \.self) { zone in
                                         HStack(spacing: 3) {
                                             ForEach(1...JourneyState.zoneNights, id: \.self) { i in
-                                                NotchRect().fill(zone * JourneyState.zoneNights + i <= beaten ? Color(hex: 0xF2CC99) : Color(hex: 0x1A1426))
+                                                NotchRect().fill(zone * JourneyState.zoneNights + i <= beaten ? InfoInk.gold : Color(hex: 0x1A1426))
                                                     .frame(height: 8).overlay(NotchRect().stroke(Color(hex: 0x8E6444), lineWidth: 1))
                                             }
                                         }
@@ -502,7 +504,6 @@ struct BattleScreen: View {
     // MARK: parts
     /// Chips: name only. Active = brass, inactive = dim. One tap opens the note above the chip, the next tap (on the chip or the note) closes it.
     private func synergyChips(_ list: [JourneyState.SynProgress], lit fired: Set<String> = [], compact: Bool = false) -> some View {
-        let brass = Color(red: 0.80, green: 0.62, blue: 0.28)
         return HStack(spacing: 4) {
             ForEach(list) { s in
                 let flash = fired.contains(s.name)
@@ -638,7 +639,7 @@ struct KeyholeTransition: View {
                     if t < Self.zoomTime || frames.isEmpty, let art {
                         let p = min(1, t / Self.zoomTime), e = p * p * p            // slow start, fast dive
                         let s = pow(Self.zoom, e)
-                        Image(decorative: art, scale: 1).interpolation(.high).resizable()
+                        Image(decorative: art, scale: 1).interpolation(.none).resizable()
                             .frame(width: imgW, height: imgH)
                             .position(x: x0 + imgW / 2, y: y0 + imgH / 2)
                             .scaleEffect(s, anchor: UnitPoint(x: kh.x / fullW, y: kh.y / fullH))

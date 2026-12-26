@@ -50,7 +50,7 @@ private struct BookSpread<Left: View, Right: View>: View {
     }
 }
 
-/// The shaded box a story or a note is written in, red ink bar on the left (book_spread_mockup.html `.story-box`).
+/// The shaded box a story or a note is written in, red ink bar on the left.
 private struct StoryBox<Content: View>: View {
     let unit: CGFloat
     @ViewBuilder let content: () -> Content
@@ -77,42 +77,6 @@ private struct Slot<Content: View>: View {
         }
         .frame(width: size, height: size)
         .clipped()
-    }
-}
-
-/// Section names at the top of a right page. The open one is underlined in red ink.
-private struct PageTabs<T: Hashable>: View {
-    let items: [(T, String)]
-    @Binding var open: T
-    let unit: CGFloat
-
-    var body: some View {
-        HStack(spacing: 4 * unit) {
-            ForEach(items, id: \.0) { item in
-                Button { open = item.0; InnHaptic.fire(.select); InnSound.play("page", volume: 0.6) } label: {
-                    VStack(spacing: 1 * unit) {
-                        Text(item.1).inkText(11 * unit, bold: true, color: innInk.opacity(open == item.0 ? 1 : 0.5))
-                        Rectangle().fill(open == item.0 ? innRedInk : Color.clear).frame(height: 1.5 * unit)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 24 * unit).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(open == item.0 ? .isSelected : [])
-            }
-        }
-    }
-}
-
-/// Red heading with ink text under it.
-private struct InkNote: View {
-    let head: String, text: String, unit: CGFloat
-    var dim = false
-    var body: some View {
-        VStack(alignment: .leading, spacing: 1 * unit) {
-            Text(head).inkText(8.5 * unit, bold: true, color: innRedInk)
-            Text(text).inkText(9.5 * unit, color: innInk.opacity(dim ? 0.5 : 1)).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -156,7 +120,7 @@ private struct CutSprite: View {
 
 // MARK: - Guestbook
 
-/// The guestbook (docs/design/book_spread_mockup.html, tab 1).
+/// The guestbook.
 /// Left page: the guests as a 3 x 3 grid of still pictures (9 a page), dots = stories opened. Right page: picture, who they are,
 /// and three clear steps (첫 클리어 · 2번째 클리어 · 3번째 클리어): each clear with the guest opens one story; the farewell letter sits under the 3rd.
 /// Skill numbers are not here: the recruit and battle screens show them where they are used.
@@ -281,7 +245,7 @@ struct GuestbookScreen: View {
     /// The page opens on the newest story read (or the first step when none).
     private func lastOpen(_ entry: CodexEntry) -> Int { max(0, opened(entry) - 1) }
 
-    private static let stepNames = ["첫 클리어", "2번째 클리어", "3번째 클리어"]
+    private static let stepNames = ["클리어 1", "클리어 2", "클리어 3", "남긴 글"]
 
     // MARK: Right page
 
@@ -312,9 +276,12 @@ struct GuestbookScreen: View {
             .frame(height: 132 * unit, alignment: .top)
             .clipped()
             stepTabs(entry, unit)
-            ScrollView(showsIndicators: false) {
-                StoryBox(unit: unit) { stepPage(entry, step, unit) }
+            // The largest letters that fit the free part of the page; only a very long page scrolls.
+            ViewThatFits(in: .vertical) {
+                ForEach([15, 14, 13, 12] as [CGFloat], id: \.self) { size in storyPage(entry, size, unit) }
+                ScrollView(showsIndicators: false) { storyPage(entry, 12, unit) }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .id(entry.id + "\(step)")          // a new page starts at its top
         }
     }
@@ -322,11 +289,11 @@ struct GuestbookScreen: View {
     private func stepTabs(_ entry: CodexEntry, _ unit: CGFloat) -> some View {
         let names = Self.stepNames, open = opened(entry)
         return HStack(spacing: 4 * unit) {
-            ForEach(0..<3, id: \.self) { i in
-                let on = step == i
+            ForEach(names.indices, id: \.self) { i in
+                let on = step == i, ready = i < 3 ? i < open : farewelled.contains(entry.id) || revealAll
                 Button { step = i; InnHaptic.fire(.select); InnSound.play("page", volume: 0.6) } label: {
-                    Text("\(i + 1). " + names[i])
-                        .inkText(10 * unit, bold: true, color: on ? innRedInk : innInk.opacity(i < open ? 0.75 : 0.4))
+                    Text(names[i])
+                        .inkText(10 * unit, bold: true, color: on ? innRedInk : innInk.opacity(ready ? 0.8 : 0.45))
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, minHeight: 24 * unit)
                         .background(on ? Color.white.opacity(0.45) : innInk.opacity(0.05))
@@ -340,35 +307,39 @@ struct GuestbookScreen: View {
         }
     }
 
-    @ViewBuilder private func stepPage(_ entry: CodexEntry, _ i: Int, _ unit: CGFloat) -> some View {
+    private func storyPage(_ entry: CodexEntry, _ size: CGFloat, _ unit: CGFloat) -> some View {
+        StoryBox(unit: unit) { stepPage(entry, step, size, unit) }
+    }
+
+    @ViewBuilder private func stepPage(_ entry: CodexEntry, _ i: Int, _ size: CGFloat, _ unit: CGFloat) -> some View {
         let stories = CodexNotes.guests[entry.id]?.stories ?? []
-        VStack(alignment: .leading, spacing: 5 * unit) {
+        VStack(alignment: .leading, spacing: size * 0.7 * unit) {
             if i < stories.count {
                 if i < opened(entry) {
-                    Text(stories[i]).inkText(10.5 * unit).lineSpacing(2 * unit).fixedSize(horizontal: false, vertical: true)
+                    Text(stories[i]).inkText(size * unit).lineSpacing(size * 0.42 * unit).fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text((entry.id == "innkeeper" ? "새벽까지 \(need(i))번 클리어하면" : "이 손님과 함께 \(need(i))번 클리어하면") + " 읽을 수 있어요. (\(together(entry))/\(need(i)))")
-                        .inkText(10 * unit, color: innInk.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+                        .inkText(min(size, 13) * unit, color: innInk.opacity(0.65)).lineSpacing(4 * unit).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if i == 2 { farewellNote(entry, unit: unit).padding(.top, 3 * unit) }
+            if i == 3 { farewellNote(entry, size, unit) }
         }
     }
 
-    @ViewBuilder private func farewellNote(_ entry: CodexEntry, unit: CGFloat) -> some View {
+    @ViewBuilder private func farewellNote(_ entry: CodexEntry, _ size: CGFloat, _ unit: CGFloat) -> some View {
         if entry.farewell.isEmpty {
             Text("떠나며 남긴 글은 비워 두었습니다. 루미에는 배웅하는 쪽이니까요.")
-                .inkText(9 * unit, color: innInk.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+                .inkText(min(size, 13) * unit, color: innInk.opacity(0.65)).lineSpacing(4 * unit).fixedSize(horizontal: false, vertical: true)
         } else if farewelled.contains(entry.id) || revealAll {
             VStack(alignment: .leading, spacing: 2 * unit) {
-                HStack { Text("떠나며 남긴 글").inkText(9.5 * unit, bold: true, color: innRedInk); Spacer(); InkStamp(text: "다녀갑니다", unit: unit * 0.6).offset(y: -5 * unit) }
-                Text("“" + entry.farewell + "”").inkText(10.5 * unit).lineSpacing(2 * unit).fixedSize(horizontal: false, vertical: true)
+                HStack { Text("떠나며 남긴 글").inkText(size * 0.85 * unit, bold: true, color: innRedInk); Spacer(); InkStamp(text: "다녀갑니다", unit: unit * 0.6).offset(y: -5 * unit) }
+                Text("“" + entry.farewell + "”").inkText(size * unit).lineSpacing(size * 0.42 * unit).fixedSize(horizontal: false, vertical: true)
             }
         } else {
             VStack(alignment: .leading, spacing: 2 * unit) {
-                Text("떠나며 남긴 글").inkText(9.5 * unit, bold: true, color: innRedInk.opacity(0.5))
+                Text("떠나며 남긴 글").inkText(size * 0.85 * unit, bold: true, color: innRedInk.opacity(0.65))
                 Text("소원을 이룬 뒤 배웅하면 여기에 한마디를 남기고 가요.")
-                    .inkText(10 * unit, color: innInk.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
+                    .inkText(min(size, 13) * unit, color: innInk.opacity(0.65)).lineSpacing(4 * unit).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -463,7 +434,7 @@ private struct GuestViewer: View {
 
 // MARK: - Observation diary
 
-/// The observation diary, kept room by room (docs/design/book_spread_mockup.html, tab 2).
+/// The observation diary, kept room by room.
 /// Left page: every room with how many of its monsters were seen. Right page: the room, its monsters, the chosen one
 /// and the innkeeper's note on it, then the room's songs. No numbers or tactics: the fight is automatic.
 struct BestiaryScreen: View {
@@ -613,8 +584,8 @@ struct BestiaryScreen: View {
             }
             StoryBox(unit: unit) {
                 Text(known ? entry.note : "밤의 전투에서 마주치면 여관주인이 이 칸에 적어 둬요.")
-                    .inkText(10.5 * unit, color: innInk.opacity(known ? 1 : 0.5))
-                    .lineSpacing(2 * unit).fixedSize(horizontal: false, vertical: true)
+                    .inkText(13 * unit, color: innInk.opacity(known ? 1 : 0.65))
+                    .lineSpacing(5 * unit).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -628,11 +599,11 @@ struct BestiaryScreen: View {
             .overlay(Rectangle().strokeBorder(innInk.opacity(boss ? 0 : 0.55), lineWidth: 1))
     }
 
-    /// The songs of the room and its boss. A song keeps playing while the pages turn; tapping it again brings the title song back.
+    /// The song of the room. A song keeps playing while the pages turn; tapping it again brings the title song back.
     private func songs(_ unit: CGFloat) -> some View {
         let open = room.foes.last.map { CodexRecord.beaten.contains($0.id) } ?? false
         return VStack(alignment: .leading, spacing: 0) {
-            ForEach(CodexSong.list(room)) { song in
+            if let song = CodexSong.of(room) {
                 let on = playing == song.file
                 Button {
                     playing = on ? nil : song.file
@@ -643,7 +614,7 @@ struct BestiaryScreen: View {
                         Text(on ? "■" : "♪").inkText(10 * unit, bold: true).frame(width: 12 * unit)
                         Text(open ? song.name : "???").inkText(10 * unit, bold: true)
                         Spacer(minLength: 4 * unit)
-                        Text(on ? "재생 중" : open || song.place == room.name ? song.place : "보스").inkText(8.5 * unit, color: innInk.opacity(0.65))
+                        Text(on ? "재생 중" : room.name).inkText(8.5 * unit, color: innInk.opacity(0.65))
                     }
                     .lineLimit(1)
                     .padding(.horizontal, 5 * unit).frame(height: 22 * unit)

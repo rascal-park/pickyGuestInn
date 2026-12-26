@@ -1,0 +1,16 @@
+<section id="tab-hits" class="section">
+<style>#tab-hits canvas{width:100%;display:block;border-radius:6px;background:#1c1628;image-rendering:pixelated}#tab-hits p{font-size:14px;margin:6px 0;color:#d8cee6;max-width:75ch}</style>
+<div class="card" style="margin-bottom:12px"><div style="padding:10px 14px"><p><b style="color:var(--gold)">평타가 맞는 순간: 무기군 4가지로 통일 (앱에 적용함)</b></p><p>위 줄은 예전, 아래 줄은 지금 앱입니다. 특정 손님의 물건이나 색이 없는 일반 이펙트를 새로 그렸습니다. 날아가는 투사체는 손님마다 그대로 둡니다.</p></div></div>
+<div id="htList"></div>
+<script>(()=>{const D=%DATA%,im=u=>{const i=new Image();i.src=u;return i;};
+const G=D.groups.map(g=>({...g,use:g.use.map(im),who:g.who.map(w=>({...w,own:w.own.map(im),W:w.W.map(im),S:w.shot?{...w.shot,I:im(w.shot.u)}:null}))})),FO=D.foes.map(im);
+document.getElementById('htList').innerHTML=G.map((g,i)=>`<div class="card" style="margin-bottom:12px"><div class="card-head"><span class="card-title">${g.n}</span><span class="card-sub">${g.d}</span></div><canvas id="ht${i}" width="1260" height="400"></canvas></div>`).join('');
+function draw(g,i,now){const x=document.getElementById('ht'+i).getContext('2d'),n=g.who.length,w=1260/Math.max(n,5),x0=(1260-w*n)/2,L=1.5;x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.fillStyle='#1c1628';x.fillRect(0,0,1260,400);
+ for(let r=0;r<2;r++){const Y=162+r*200;x.fillStyle=r?'#3a2a1c':'#241c31';x.fillRect(0,r*200,1260,198);x.font='bold 19px sans-serif';x.fillStyle=r?'#ffd98a':'#c4b7d9';x.textAlign='left';x.fillText(r?'지금 앱':'예전',10,r*200+24);
+  g.who.forEach((p,k)=>{const cx=x0+w*k,t=now%L,far=!!p.S,hitAt=.42,T=t-hitAt,K=.42,run=far?0:t<.3?t/.3:t<.6?1:t<.84?1-(t-.6)/.24:0,gx=cx+34+run*Math.max(0,w-155),fx=cx+w-62,pose=t<.12?p.W[1]:t<.24?p.W[2]:t<.6?p.W[3]:p.W[0],f=FO[(k+i)%FO.length];
+   const fk=Math.min(.62,92/f.width);if(T>0&&T<.09)x.filter='brightness(2)';x.drawImage(f,fx-f.width*fk/2+(T>0&&T<.15?3:0),Y-f.height*fk,f.width*fk,f.height*fk);x.filter='none';x.drawImage(pose,gx-pose.width*K/2,Y-pose.height*K,pose.width*K,pose.height*K);
+   if(far&&t>.17&&T<0){const c=p.S.front[Math.floor(t/.05)%p.S.front.length],q=(t-.17)/(hitAt-.17);if(c){x.save();x.translate(gx+20+(fx-gx-20)*q,Y-42);x.scale(.62,.62);x.drawImage(p.S.I,c[0],c[1],c[2],c[3],-c[4],-c[5],c[2],c[3]);x.restore();}}
+   const set=r?g.use:p.own,st=r?.055:.06,j=T<0?-1:Math.floor(T/st);if(j>=0&&j<set.length){const m=set[j],s=r?1.25:.86;x.drawImage(m,fx-m.width*s/2,Y-38-m.height*s/2,m.width*s,m.height*s);}
+   x.font='15px sans-serif';x.fillStyle='#e8ddf5';x.textAlign='center';x.fillText(p.n,cx+w/2,Y+21);});}}
+const go=n=>{requestAnimationFrame(go);if(document.getElementById('tab-hits').classList.contains('active'))G.forEach((g,i)=>draw(g,i,window.htHold??n/1000*.6));};requestAnimationFrame(go);})();</script>
+</section>

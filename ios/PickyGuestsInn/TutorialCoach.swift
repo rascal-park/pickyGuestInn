@@ -45,7 +45,7 @@ final class TutorialGuide: ObservableObject {
     @Published private(set) var tip: FirstTip?
     /// Shows the tip if it was never shown; marks it shown at once, so a restart in the middle does not bring it back.
     func offer(_ t: FirstTip) {
-        guard tip == nil, flow.tipShown(t) else { return }
+        guard !TestMode.noTips, tip == nil, flow.tipShown(t) else { return }
         tip = t
     }
     func closeTip() { tip = nil }
@@ -77,7 +77,7 @@ extension View {
 /// is blocked: a screen that forgot its tag must never lock the player in.
 struct TutorialSpotlight: View {
     let holes: [CGRect]
-    var hand = UnitPoint(x: 0.17, y: 0.3)      // finger tip, as a share of the first lit place
+    var hand: UnitPoint? = nil      // finger tip, as a share of the first lit place
     var body: some View {
         GeometryReader { g in
             let lit = holes.map { $0.insetBy(dx: -6, dy: -6) }
@@ -93,7 +93,7 @@ struct TutorialSpotlight: View {
                         .offset(x: lit[i].minX, y: lit[i].minY)
                         .allowsHitTesting(false)
                 }
-                if let first = lit.first { TutorialHand().offset(x: min(first.minX + first.width * hand.x, g.size.width - 50), y: min(first.minY + first.height * hand.y, g.size.height - 54)).allowsHitTesting(false) }
+                if let first = lit.first, let hand { TutorialHand().offset(x: min(first.minX + first.width * hand.x, g.size.width - 50), y: min(first.minY + first.height * hand.y, g.size.height - 54)).allowsHitTesting(false) }
             }
         }
         .transition(.opacity)
@@ -108,14 +108,10 @@ struct TutorialSpotlight: View {
 
 /// UI 시트 4 kit_hand (22×24 dots, ×2): sits at the lower right of the lit place and points up-left at it, nodding a little.
 struct TutorialHand: View {
-    /// Where the player has to tap first, on a bare spot of the first card or slot. At the corner of the lit area it lay on 다음 and 문을 연다 and hid the words.
-    static func spot(_ step: TutorialStep) -> UnitPoint {
-        switch step {
-        case .placement: return UnitPoint(x: 0.255, y: 0.14)      // right half of the first slot
-        case .pickCard: return UnitPoint(x: 0.22, y: 0.3)         // beside the picture of the first card
-        case .shop: return UnitPoint(x: 0.14, y: 0.24)            // first good on the shelf
-        default: return UnitPoint(x: 0.17, y: 0.2)                // beside the first guest
-        }
+    /// Only where the spot itself is the lesson (a slot of the board). Among guests, cards and goods a finger on the first one
+    /// read as "take this one" (대표 2026-12-26), so there the gold frame alone shows where to choose.
+    static func spot(_ step: TutorialStep) -> UnitPoint? {
+        step == .placement ? UnitPoint(x: 0.255, y: 0.14) : nil      // right half of the first slot
     }
     @State private var tap = false
     @Environment(\.accessibilityReduceMotion) private var still
@@ -132,19 +128,26 @@ struct TutorialHand: View {
 struct FirstTipCard: View {
     let tip: FirstTip
     var width: CGFloat = 560
+    var inline = false          // narrow phones: the title leads the first of two lines, so the band stays one title bar high
     let close: () -> Void
     var body: some View {
         HStack(alignment: .center, spacing: 12) { words; InnButton(title: TutorialWords.ack, action: close).fixedSize() }
-        .padding(.horizontal, 16).padding(.vertical, 8)
+        .padding(.horizontal, 16).padding(.vertical, inline ? 5 : 8)
         .frame(width: width, alignment: .leading)
         .background(Skin("kit_panel_sq", inset: 10))      // the low band has no room for the thick rim
         .accessibilityElement(children: .contain)
         .transition(.move(edge: .trailing).combined(with: .opacity))
     }
     private var words: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(tip.title).font(InnFont.ui(14, bold: true)).foregroundColor(Color(red: 0.96, green: 0.81, blue: 0.51)).accessibilityAddTraits(.isHeader)
+        let gold = InfoInk.gold
+        return VStack(alignment: .leading, spacing: 3) {
+            if inline {
+                (Text(tip.title + "  ").font(InnFont.ui(13, bold: true)).foregroundColor(gold) + Text(tip.text).font(InnFont.ui(13)).foregroundColor(InnInk.cream))
+                    .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+            } else {
+            Text(tip.title).font(InnFont.ui(14, bold: true)).foregroundColor(gold).accessibilityAddTraits(.isHeader)
             Text(tip.text).font(InnFont.ui(13)).foregroundColor(InnInk.cream).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+            }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -196,7 +199,7 @@ struct TutorialCoach: View {
     }
 
     private var hintLine: some View {
-        (Text(TutorialWords.speaker + "  ").font(InnFont.ui(12, bold: true)).foregroundColor(Color(red: 0.96, green: 0.81, blue: 0.51))
+        (Text(TutorialWords.speaker + "  ").font(InnFont.ui(12, bold: true)).foregroundColor(InfoInk.gold)
             + Text(step.line).font(InnFont.ui(14, bold: true)).foregroundColor(InnInk.cream))
             .lineSpacing(1).multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.85)
             .frame(maxWidth: .infinity, minHeight: 34, maxHeight: 34, alignment: .leading)

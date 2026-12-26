@@ -28,8 +28,7 @@ assets/                앱에 들어가는 그림·소리만 둔다
   audio/ fonts/ icon/
 art-src/               앱이 읽지 않는 원본과 시안. 도구가 읽으므로 지우지 않는다
   <작업>/              시안 페이지와 원본(monster-75, door-corridor, title-preview 등)
-  cards/native/        카드·소품 원본(코드 도트)                [gen_ui.js 가 읽음]
-  cards/pixellab/      카드·소품 원본(픽셀랩, 66칸)              [pad_items.js 가 넣음]
+  cards/pixellab/      회복·강화 표시 5개의 원본               [gen_ui.js 가 읽음]
 docs/                  문서. 00_STATUS, README 아래에
   game/                기획: 규칙, 밸런스, 방, 이야기
   art/                 아트: 분위기, 도트 화풍(02_STYLE), 그림 요청, 소리
@@ -59,7 +58,8 @@ tools/                 그림, 소리, 밸런스 도구
 
 | 만드는 것 | 명령 | 읽는 원본 |
 |---|---|---|
-| 카드, 창, 버튼 | `node tools/art/gen_ui.js` | `art-src/cards/native`, `art-src/cards/pixellab`, `art-src/battle-preview/style-*.js`, `art-src/title-preview/title-draw.js` |
+| 카드, 창, 버튼 | `node tools/art/gen_ui.js` | `art-src/cards/pixellab`, `art-src/battle-preview/style-*.js`, `art-src/title-preview/title-draw.js` |
+| 카드·소품 그림 124개 | `tools/art/items/` 의 `make.py` → `fix.py` → `install.py` | `assets/incoming/relic-dot`, `assets/incoming/card-dot` |
 | 몬스터 | `python3 tools/art/pack_monsters.py` 뒤에 `swift tools/art/gen_body_width.swift` | `art-src/monster-75/sprites` |
 | 전투 이펙트 | `node tools/art/bake_fx.js`, 확인은 `node tools/art/check_fx.js all` | `art-src/battle-preview/fx-*.js` |
 | 새 도트 이펙트 | `node tools/art/bake_dot.js` | `art-src/art-compare-preview/fx` |

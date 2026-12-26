@@ -19,7 +19,7 @@
    - 모든 화면(타이틀, 상점, 카드 선택창, 배치표, 정산표, 전투 HUD)에 **'밤의 여관' 공통 컬러 팔레트와 모듈형 도트 프레임**을 적용한다.
 4. **절대 기준점(Golden Reference) & 퀄리티 상향**
    - **인게임 도트 기준**: `art-src/characters-128/innkeeper_idle_128.png` (128 규격) — 이를 하한선으로 두고 전체 손님·맵·소품·UI의 밀도와 완성도를 한 단계 끌어올린다.
-   - **2D 일러스트 기준**: `assets/characters/innkeeper/portrait.png` (인물 화풍·조명) + `assets/incoming/innkeeper-illustration/innkeeper_service_cut.jpg` (15세 이용가 노출 상한선).
+   - **2D 일러스트 기준**: `assets/incoming/illust-v2/innkeeper_flagship.jpg` (인물 화풍·조명) + `assets/incoming/innkeeper-illustration/innkeeper_service_cut.jpg` (15세 이용가 노출 상한선).
    - **여관 공간 기준**: `assets/title/stage/title_hall.jpg` (타이틀 여관 홀) — 인게임 여관 맵과 2D 일러스트 속 여관 배경을 이 건축·인테리어 DNA로 전면 개선·통일한다.
 
 ---
@@ -80,7 +80,7 @@
 
 ### 4.1 화풍 & 기술 기준
 - **기준 레퍼런스**:
-  - 화풍·조명·여관 배경: `assets/characters/innkeeper/portrait.png`
+  - 화풍·조명·여관 배경: `assets/incoming/illust-v2/innkeeper_flagship.jpg`
   - 허용 노출 수위 상한선: `assets/incoming/innkeeper-illustration/innkeeper_service_cut.jpg`
 - **해상도 & 비율**: `1024×1536` (2:3 세로 기준, 모바일 상세 화면 및 방명록 최적화).
 - **선화 & 채색**:
@@ -192,6 +192,6 @@
 
 ## 8. 팀 협업 및 검수 체크리스트
 
-1. **선(先) 시범, 후(後) 양산**: 모든 영역은 **1~2점 시범본**을 먼저 제작해 기준 샘플(`innkeeper_idle_128.png`, `portrait.png`, `innkeeper_service_cut.jpg`)과 나란히 비교한다.
+1. **선(先) 시범, 후(後) 양산**: 모든 영역은 **1~2점 시범본**을 먼저 제작해 기준 샘플(`innkeeper_idle_128.png`, `innkeeper_flagship.jpg`, `innkeeper_service_cut.jpg`)과 나란히 비교한다.
 2. **대표님 승인 게이트**: 시범본의 도트 밀도·외곽선·팔레트·노출 수위를 대표님이 승인한 뒤 나머지 물량을 같은 방식으로 제작한다.
 3. **납품 경로**: 새 그림은 반드시 `assets/incoming/<작업명>/`에 원본과 `NOTE.md`로 전달하고, 코드·문서·앱 폴더 직접 수정은 하지 않는다. (앱 적용 및 `GuestArt.swift` 치수표 조정은 Claude가 이어서 진행)

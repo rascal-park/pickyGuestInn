@@ -93,14 +93,16 @@ struct NightLevel {
     static func title(_ level: Int) -> String { level == 0 ? all[0].name : "난이도 \(level) · " + of(level).name }
 
     static let strongAtk: CGFloat = 1.4, strongHp: CGFloat = 1.2, strongGold = 10
-    static let tough: [CGFloat] = [1, 1.04, 1.08, 1.17, 1.22, 1.25]      // HP of every foe; attack grows by its square root
-    static let bossHp: CGFloat = 1.15, bossAtk: CGFloat = 1.1, bossGold = 30
+    static let tough: [CGFloat] = [1, 1.02, 1.05, 1.15, 1.21, 1.26]      // HP of every foe; attack grows by its square root
+    static let early: CGFloat = 0.4      // share of `tough` that already counts on nights 2-5: there must be time to build a party
+    static let extraFrom = 11            // 불청객: from the third zone on
+    static let bossGold = 30
     static let all: [NightLevel] = [
         NightLevel(name: "보통의 밤", say: "처음 오신 분께 권하는 밤입니다.", foe: [], gain: [], lanterns: 1),
-        NightLevel(name: "강화 몬스터", say: "유난히 사나운 녀석이 하나 섞여 있습니다.", foe: ["3번째 밤부터 강화 몬스터 1마리 등장 (보스전 제외)", "강화 몬스터: 공격력 +40%, 체력 +20%", "모든 적 체력 +4%, 공격 +2%"], gain: ["강화 몬스터를 처치하면 골드 +10"], lanterns: 1.2),
-        NightLevel(name: "뒤척이는 밤", say: "바깥이 시끄러워 깊이 잠들지 못합니다.", foe: ["정비할 때 체력 회복 60% → 50%", "모든 적 체력 +8%, 공격 +4%"], gain: ["보상 카드 후보 3장 → 4장"], lanterns: 1.4),
-        NightLevel(name: "벼르고 온 문지기", say: "문지기가 이를 갈며 기다립니다.", foe: ["보스 체력 +15%, 공격력 +10%", "모든 적 체력 +17%, 공격 +8%"], gain: ["보스를 이기면 골드 +30"], lanterns: 1.7),
-        NightLevel(name: "불청객", say: "예약에 없던 손님이 하나 더 왔습니다.", foe: ["6번째 밤부터 몬스터 1마리 추가", "모든 적 체력 +22%, 공격 +10%"], gain: ["5번째, 10번째 밤을 넘기면 카드 1장 추가 선택"], lanterns: 2.1),
-        NightLevel(name: "새벽은 멀다", say: "오늘 밤은 유난히 깁니다.", foe: ["강화 몬스터가 두 번째 파도에도 등장", "정비할 때 체력 회복 50% → 45%", "모든 적 체력 +25%, 공격 +12%"], gain: ["완주하면 칭호 ‘새벽을 본 사람’"], lanterns: 2.6),
+        NightLevel(name: "강화 몬스터", say: "유난히 사나운 녀석이 하나 섞여 있습니다.", foe: ["3번째 밤부터 강화 몬스터 1마리 등장 (보스전 제외)", "강화 몬스터: 공격력 +40%, 체력 +20%", "모든 적 체력 +2%, 공격 +1%"], gain: ["강화 몬스터를 처치하면 골드 +10"], lanterns: 1.2),
+        NightLevel(name: "뒤척이는 밤", say: "바깥이 시끄러워 깊이 잠들지 못합니다.", foe: ["정비할 때 체력 회복 60% → 50%", "모든 적 체력 +5%, 공격 +2%"], gain: ["보상 카드 후보 3장 → 4장"], lanterns: 1.4),
+        NightLevel(name: "벼르고 온 문지기", say: "문지기가 이를 갈며 기다립니다.", foe: ["모든 적 체력 +15%, 공격 +7%"], gain: ["보스를 이기면 골드 +30"], lanterns: 1.7),
+        NightLevel(name: "불청객", say: "예약에 없던 손님이 하나 더 왔습니다.", foe: ["11번째 밤부터 몬스터 1마리 추가", "모든 적 체력 +21%, 공격 +10%"], gain: ["5번째, 10번째 밤을 넘기면 카드 1장 추가 선택"], lanterns: 2.1),
+        NightLevel(name: "새벽은 멀다", say: "오늘 밤은 유난히 깁니다.", foe: ["강화 몬스터가 두 번째 파도에도 등장", "정비할 때 체력 회복 50% → 45%", "모든 적 체력 +26%, 공격 +12%"], gain: ["완주하면 칭호 ‘새벽을 본 사람’"], lanterns: 2.6),
     ]
 }

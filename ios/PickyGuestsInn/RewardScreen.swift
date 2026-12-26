@@ -12,8 +12,8 @@ struct RewardScreen: View {
     @State private var detailId: String?
     @State private var showOwned = false
 
-    private let paper = Color(red: 0.96, green: 0.91, blue: 0.84)
-    private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
+    private let paper = InnInk.cream
+    private let gold = InfoInk.gold
 
 
     private let stripGap: CGFloat = 8
@@ -208,8 +208,8 @@ enum OfferLook {
             if c.needsSynergy != nil { return ("◆ 희귀 · 시너지", Color(hex: 0xC4AEFA), "violet") }
             switch c.grade {
             case .common: return ("일반 카드", Color(hex: 0xEBC6A2), "wood")
-            case .uncommon: return ("고급 카드", Color(hex: 0x9CDC9C), "green")
-            case .rare: return ("★ 희귀 카드", Color(hex: 0x9CC4F4), "blue")
+            case .uncommon: return ("고급 카드", InfoInk.good, "green")
+            case .rare: return ("★ 희귀 카드", InfoInk.mana, "blue")
             case .epic: return ("✦ 에픽 카드", Color(hex: 0xFFA060), "epic")
             }
         }
@@ -275,7 +275,7 @@ struct OfferCard: View {
     @ViewBuilder private var art: some View {
         if let pair = ShopData.card(id)?.pair { PairPane(pair: pair, tall: height > 215) }
         else if let guest { GuestPane(id: id, guest: guest, tall: height > 215) }
-        else { ItemIcon(id: id, size: height > 215 ? 66 : 44).padding(5).background(Skin("ui_tile", inset: 10, mode: .stretch)) }
+        else { ItemIcon(id: id, size: height > 215 ? 66 : 44).padding(height > 215 ? 14 : 10).background(Skin("ui_tile", inset: 10, mode: .stretch)) }
     }
     private var guest: String? { ShopData.card(id)?.needsGuest }
 }
@@ -325,7 +325,7 @@ struct OfferDetail: View {
         let info = JourneyState.rewardInfo(id)
         InnModal(title: info.name, note: OfferLook.of(id).label, close: close) {
             HStack(alignment: .top, spacing: 14) {
-            ItemIcon(id: id).padding(6).background(Skin("ui_tile", inset: 10, mode: .stretch))
+            ItemIcon(id: id).padding(14).background(Skin("ui_tile", inset: 10, mode: .stretch))
             VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(info.text.components(separatedBy: "\n").enumerated()), id: \.offset) { i, line in
                 Text(line).font(InnFont.ui(16)).foregroundColor(Color(hex: i > 0 ? 0xFFC4A8 : 0xFFF0D9)).fixedSize(horizontal: false, vertical: true)
@@ -340,8 +340,8 @@ struct OfferDetail: View {
 struct OwnedItemsPanel: View {
     @ObservedObject var journey: JourneyState
     let close: () -> Void
-    private let paper = Color(red: 0.96, green: 0.91, blue: 0.84)
-    private let gold = Color(red: 0.96, green: 0.81, blue: 0.51)
+    private let paper = InnInk.cream
+    private let gold = InfoInk.gold
 
     var body: some View {
         InnModal(title: "가진 것", note: totals, width: 740, fills: true, close: close) {
@@ -349,7 +349,7 @@ struct OwnedItemsPanel: View {
                 VStack(alignment: .leading, spacing: 10) {
                     heading("손님")
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 8, alignment: .top), GridItem(.flexible(), alignment: .top)], spacing: 8) {
-                        ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in guestCard(m, front: i < 2) }
+                        ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in guestCard(m, front: journey.party.seats[i] < 2) }
                     }
                     heading("카드")
                     itemList(journey.ruleCards + journey.statCards)
