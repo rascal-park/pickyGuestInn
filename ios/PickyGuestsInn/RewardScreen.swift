@@ -146,8 +146,10 @@ struct RewardScreen: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(journey.night)번째 밤 · " + (journey.door?.kind == .rest ? "보온병 한 잔" : "전투 보상")).font(InnFont.ui(12)).opacity(0.8)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text((allRelics ? "소품 선택" : "카드 선택") + (journey.picks > 1 ? " \(min(journey.picks, journey.picksDone + 1))/\(journey.picks)" : "")).font(InnFont.ui(20, bold: true))
+                Text("\(journey.night)번째 밤 · " + (journey.door?.kind == .rest ? "보온병 한 잔" : "전투 보상")).font(InnFont.ui(12)).opacity(0.8)
+                }.lineLimit(1).fixedSize()
                 ForEach(journey.newHopes, id: \.self) { id in
                     Text("✓ \(BattleScene.specs[id]?.name ?? id)의 작은 소원이 이루어졌다 · 스킬 +30%")
                         .font(InnFont.ui(12, bold: true)).foregroundColor(paper).lineLimit(1).minimumScaleFactor(0.8)
@@ -158,21 +160,21 @@ struct RewardScreen: View {
                 }
             }
             .layoutPriority(1)
-            TalkLine { journey.nightTalk() }.frame(maxWidth: .infinity)
+            TalkLine(size: 12) { journey.nightTalk() }.frame(maxWidth: .infinity)
             if journey.rewardOptions.count > 3 {
                 Text("후보 \(journey.rewardOptions.count)\(allRelics ? "개" : "장")").font(InnFont.ui(13, bold: true)).foregroundColor(Color(hex: 0xFFE4AC))
             }
-            InnBadge(text: "보유 \(journey.gold)G")
+            InnBadge(text: "보유 \(journey.gold)G").tutorialTarget(.settlement)      // the window talks about the gold up here
         }
-        .padding(.horizontal, 24).padding(.vertical, 4).frame(minHeight: 48)
+        .padding(.horizontal, 24).padding(.vertical, journey.newHopes.isEmpty && journey.newWishes.isEmpty ? 4 : 10).frame(minHeight: 48)
         .background { SkinBar() }
     }
 
     private var footer: some View {
         HStack(spacing: 8) {
             InnButton(title: "넘기기 +\(journey.skipGold)G") { picked = nil; journey.skipReward() }.tutorialTarget(.pickCard)
-            InnButton(title: "다시 뽑기 · \(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G")", enabled: journey.canReroll, icon: "kit_icon_reroll") { picked = nil; journey.rerollReward() }
-            InnButton(title: "가진 것 \(journey.ruleCards.count + journey.relics.count)") { showOwned = true }
+            InnButton(title: "다시 뽑기 · \(journey.rerollCost == 0 ? "무료" : "\(journey.rerollCost)G")", enabled: journey.canReroll) { picked = nil; journey.rerollReward() }
+            InnButton(title: "가진 것 \(journey.ruleCards.count + journey.statCards.count + journey.relics.count)") { showOwned = true }
             if journey.canUseKeys { InnButton(title: "열쇠로 +1장") { journey.useKeys() } }
             Spacer(minLength: 4)
             Text(previewText).font(InnFont.ui(13)).foregroundColor(paper).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
@@ -251,7 +253,7 @@ struct OfferCard: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 12).padding(.top, 9).padding(.bottom, 4)
+                .padding(.horizontal, 15).padding(.top, 9).padding(.bottom, 4)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
@@ -350,7 +352,7 @@ struct OwnedItemsPanel: View {
                         ForEach(Array(journey.party.enumerated()), id: \.offset) { i, m in guestCard(m, front: i < 2) }
                     }
                     heading("카드")
-                    itemList(journey.ruleCards)
+                    itemList(journey.ruleCards + journey.statCards)
                     if !journey.gifts.isEmpty { heading("배웅한 손님의 선물"); giftList }
                     heading("소품")
                     itemList(journey.relics)
@@ -378,8 +380,8 @@ struct OwnedItemsPanel: View {
             SkillBox(id: m.id, front: front, member: m)
             WishNext(member: m)
         }
-        .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(NotchRect().fill(Color.black.opacity(0.28)))
+        .padding(13).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Skin("ui_tile", inset: 10))
     }
 
     private var giftList: some View {
@@ -396,12 +398,13 @@ struct OwnedItemsPanel: View {
 
     @ViewBuilder private func itemList(_ ids: [String]) -> some View {
         if ids.isEmpty { Text("아직 없습니다.").font(InnFont.ui(13)).opacity(0.6) }
-        ForEach(ids, id: \.self) { id in
-            let info = JourneyState.rewardInfo(id)
+        let once = ids.enumerated().filter { ids.firstIndex(of: $0.element) == $0.offset }.map { $0.element }      // the same card twice = one line with ×2
+        ForEach(once, id: \.self) { id in
+            let info = JourneyState.rewardInfo(id), n = ids.filter { $0 == id }.count
             HStack(alignment: .top, spacing: 8) {
                 ItemIcon(id: id, size: 44)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(info.name).font(InnFont.ui(14, bold: true))
+                    Text(info.name + (n > 1 ? " ×\(n)" : "")).font(InnFont.ui(14, bold: true))
                     ForEach(Array(info.text.components(separatedBy: "\n").enumerated()), id: \.offset) { i, line in
                         numberedText(line, size: 13, color: i > 0 ? Color(hex: 0xFFC1C6) : paper, number: i > 0 ? Color(hex: 0xFFC1C6) : gold).fixedSize(horizontal: false, vertical: true)
                     }

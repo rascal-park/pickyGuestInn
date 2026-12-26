@@ -142,8 +142,8 @@ struct PartyBar: View {
     private func member(_ m: BattleScene.PartySlot) -> some View {
         let ready = m.alive && m.manaMax > 0 && m.mana >= m.manaMax
         let hp = Double(m.hp) / Double(max(1, m.maxHp)), low = hp < 0.35
-        return VStack(alignment: .leading, spacing: 1) {
-            HStack(alignment: .top, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 8) {
                 portrait(m)
                 VStack(spacing: 3) {
                     HStack(spacing: 3) {
@@ -152,7 +152,7 @@ struct PartyBar: View {
                         Spacer(minLength: 0)
                         if m.shield > 0 {
                             PixelIcon(name: "hud_ward", size: 12)
-                            Text("\(m.shield)").font(InnFont.ui(10, bold: true).monospacedDigit()).foregroundColor(HudColor.ward).fixedSize()
+                            Text("\(m.shield)").font(InnFont.ui(10, bold: true).monospacedDigit()).foregroundColor(HudColor.ward).fixedSize().padding(.trailing, 3)
                         }
                         Text("\(m.hp)").font(InnFont.ui(12, bold: true).monospacedDigit()).foregroundColor(low ? Color(red: 1, green: 0.6, blue: 0.49) : Color(red: 0.875, green: 0.953, blue: 0.72)).fixedSize()
                     }
@@ -173,11 +173,11 @@ struct PartyBar: View {
         ZStack(alignment: .top) {
             Color(red: 0.224, green: 0.145, blue: 0.114)
             if let art = InnArt.guest(m.artId) {
-                Image(uiImage: art).resizable().interpolation(.medium).scaledToFit().frame(height: 62).offset(y: 1).opacity(m.alive ? 1 : 0.55)
+                Image(uiImage: art).resizable().interpolation(.medium).scaledToFit().frame(height: 56).offset(y: 1).opacity(m.alive ? 1 : 0.55)
             }
         }
-        .frame(width: 34, height: 34, alignment: .top).clipped()
-        .overlay(NotchRect().stroke(Color(red: 0.56, green: 0.35, blue: 0.17), lineWidth: 1))
+        .frame(width: 30, height: 30, alignment: .top).clipped()
+        .padding(3).background(KitBox()).padding(-3)
     }
 
     /// Trouble (or 거인 waiting for the boss) first, then the open bond, the wish, or the row.
@@ -226,8 +226,8 @@ struct CaptionView: View {
                         .foregroundColor(Color(red: 1, green: 0.85, blue: 0.77)).lineLimit(1).minimumScaleFactor(0.8)
                     HudBar(track: "hud_boss_track", fill: "hud_boss_fill", ratio: caption.fill, height: 6)
                 }
-                .padding(.horizontal, 8).padding(.top, 4).padding(.bottom, 5).frame(width: 240)
-                .background(NotchRect().fill(Color(red: 0.235, green: 0.04, blue: 0.055).opacity(0.94))).overlay(NotchRect().strokeBorder(Color(red: 0.79, green: 0.33, blue: 0.27), lineWidth: 1))
+                .padding(.horizontal, 11).padding(.top, 6).padding(.bottom, 8).frame(width: 246)
+                .background(KitBox(rim: Color(red: 0.79, green: 0.33, blue: 0.27), fill: Color(red: 0.235, green: 0.04, blue: 0.055)))
             } else {
                 Text(caption.text).font(InnFont.ui(15, bold: true)).foregroundColor(caption.kind == .skill ? Color(red: 1, green: 0.914, blue: 0.66) : HudColor.text).lineLimit(1)
                     .padding(.horizontal, 16).frame(height: 28).background(Skin("ui_tag", inset: 12, mode: .stretch))

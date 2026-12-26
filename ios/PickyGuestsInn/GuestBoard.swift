@@ -31,12 +31,12 @@ struct GuestBoard: View {
     let close: () -> Void
 
     var body: some View {
-        InnModal(title: "손님 정보", note: "1단계 작은 소원 → 2단계 소원 → 3단계 인연. 작은 소원을 이루면 다음 밤부터 소원에 도전합니다. 이긴 밤에만 인정됩니다.", width: .infinity, fills: true, close: close) {
-            HStack(alignment: .top, spacing: 6) {
+        InnModal(title: "손님 정보", note: "작은 소원을 이루면 다음 밤부터 소원에 도전합니다. 이긴 밤에만 인정됩니다.", width: .infinity, fills: true, close: close) {
+            HStack(alignment: .top, spacing: 2) {
                 ForEach(Array(party.enumerated()), id: \.offset) { i, m in
-                    ScrollView(showsIndicators: false) { column(m, front: i < 2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.vertical, 6) }
+                    ScrollView(showsIndicators: false) { column(m, front: i < 2).padding(.bottom, 12).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 1).padding(.trailing, 5) }.fadesBelow().padding(8)
                         .frame(minWidth: 0, maxWidth: .infinity)        // equal columns
-                        .background(NotchRect().fill(Color.black.opacity(0.28)))
+                        .background(Skin("ui_tile", inset: 10))
                 }
             }
         }

@@ -221,7 +221,7 @@ struct GuestbookScreen: View {
 
     private func guestCell(_ entry: CodexEntry, width: CGFloat, unit: CGFloat) -> some View {
         let known = met.contains(entry.id), chosen = selected.id == entry.id, open = opened(entry)
-        let box = min(width * 0.92, 66 * unit)
+        let box = min(width * 0.92, 57 * unit)
         return Button {
             guard known else { return }
             selected = entry; step = lastOpen(entry)
@@ -361,9 +361,8 @@ struct GuestbookScreen: View {
                 .inkText(9 * unit, color: innInk.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
         } else if farewelled.contains(entry.id) || revealAll {
             VStack(alignment: .leading, spacing: 2 * unit) {
-                Text("떠나며 남긴 글").inkText(9.5 * unit, bold: true, color: innRedInk)
+                HStack { Text("떠나며 남긴 글").inkText(9.5 * unit, bold: true, color: innRedInk); Spacer(); InkStamp(text: "다녀갑니다", unit: unit * 0.6).offset(y: -5 * unit) }
                 Text("“" + entry.farewell + "”").inkText(10.5 * unit).lineSpacing(2 * unit).fixedSize(horizontal: false, vertical: true)
-                HStack { Spacer(); InkStamp(text: "다녀갑니다", unit: unit * 0.85) }
             }
         } else {
             VStack(alignment: .leading, spacing: 2 * unit) {
@@ -405,6 +404,7 @@ private struct Polaroid: View {
         .padding(.horizontal, width * 0.045)
         .padding(.top, width * 0.045)
         .background(Self.paper)
+        .compositingGroup()      // one shadow for the whole photo, none behind the name
         .shadow(color: .black.opacity(0.35), radius: 0, x: 2 * unit, y: 3 * unit)
         .overlay(alignment: .topLeading) {
             PixelImage(name: "ui_tape", unit: width / 70).rotationEffect(.degrees(-35)).offset(x: -width * 0.1, y: -width * 0.02)

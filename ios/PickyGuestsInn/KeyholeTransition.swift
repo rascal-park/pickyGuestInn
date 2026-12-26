@@ -168,20 +168,21 @@ struct DoorHall: View {
     }
 
     private func words(_ s: Sign) -> some View {
-        VStack(spacing: s.extra == nil ? 2 : 1) {
+        VStack(spacing: 3) {
             HStack(spacing: 4) {
                 PixelImage(name: riskIcon(s), unit: 0.45)
                 Text(s.name).font(InnFont.ui(14, bold: true)).foregroundColor(Color(hex: s.red ? 0xFFA296 : 0xF5CE90)).lineLimit(1)
             }
-            Text(s.hint).font(InnFont.ui(12)).foregroundColor(Color(hex: 0xD5C7E0)).lineLimit(2)
+            // One sign holds two pieces of two lines. Once the guide knows who is inside, that takes the place of the room's mood (still in the spoken label).
+            if let e = s.extra { Text(e).font(InnFont.ui(12)).foregroundColor(Color(hex: 0x9CC4F4)).lineLimit(2) }
+            else { Text(s.hint).font(InnFont.ui(12)).foregroundColor(Color(hex: 0xD5C7E0)).lineLimit(2) }
             HStack(spacing: 3) {
                 PixelImage(name: rewardIcon(s.reward), unit: 0.42)
                 Text(s.reward).font(InnFont.ui(12, bold: true)).foregroundColor(Color(hex: 0xF2CC99)).lineLimit(2)
             }
-            if let e = s.extra { Text(e).font(InnFont.ui(12)).foregroundColor(Color(hex: 0x9CC4F4)).lineLimit(1) }
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(Skin("ui_panel", inset: 16).opacity(0.92))
+        .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Skin("kit_panel_sq", inset: 10))
         .multilineTextAlignment(.center).minimumScaleFactor(0.7)
     }
 
@@ -194,9 +195,11 @@ struct DoorHall: View {
                 Button { s.open(g.frame(in: .global)) } label: { picture.colorMultiply(s.red ? Color(red: 1, green: 0.62, blue: 0.58) : Color(red: 0.93, green: 0.88, blue: 0.9)) }.buttonStyle(DoorPress())
             }
             .frame(width: w, height: h)
-            .background { picture.renderingMode(.template).foregroundColor(.black.opacity(0.32)).offset(x: 4 * dot, y: 0) }       // its shadow on the wall, two hard steps
-            .background { picture.renderingMode(.template).foregroundColor(.black.opacity(0.24)).offset(x: 9 * dot, y: -3 * dot) }
-            .background(alignment: .bottom) { Ellipse().fill(Color.black.opacity(0.5)).frame(width: w + 14 * dot, height: 15 * dot).offset(y: 7 * dot) }
+            .background(alignment: .bottom) {       // shadow on the wall and door sill (assets/doors/shadow, 224 x 240: door centred, 4 dots under its feet). Never tinted.
+                if let dark = InnDoor.still(s.asset.replacingOccurrences(of: "door_", with: "door_shadow_")) {
+                    Image(decorative: dark, scale: 1).interpolation(.none).resizable().frame(width: CGFloat(dark.width) * dot, height: CGFloat(dark.height) * dot).offset(y: 4 * dot).allowsHitTesting(false)
+                }
+            }
             .frame(height: 220 * dot, alignment: .bottom)
             .accessibilityLabel(s.label)
         }

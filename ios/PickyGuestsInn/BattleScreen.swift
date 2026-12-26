@@ -187,7 +187,7 @@ struct BattleScreen: View {
             VStack(spacing: 3) {
                 if let l = battle.line { bossLine(l) }
                 chipRow
-                PartyBar(party: battle.partyHUD).contentShape(Rectangle()).onTapGesture { openGuests() }
+                PartyBar(party: battle.partyHUD).tutorialTarget(.readHud).contentShape(Rectangle()).onTapGesture { openGuests() }
                     .accessibilityAction(named: "손님 정보") { openGuests() }
             }
         }
@@ -203,7 +203,7 @@ struct BattleScreen: View {
         (Text(l.who + "  ").font(InnFont.ui(11, bold: true)).foregroundColor(Color(red: 1, green: 0.85, blue: 0.6)) + Text(l.text).font(InnFont.ui(13, bold: true)))
             .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 14).padding(.vertical, 6)
-            .background(NotchRect().fill(Color(hex: 0x1B0E1C).opacity(0.86))).overlay(NotchRect().strokeBorder(InnInk.rim, lineWidth: 1))
+            .background(KitBox())
             .frame(maxWidth: 560).allowsHitTesting(false)
     }
 
@@ -269,15 +269,17 @@ struct BattleScreen: View {
             ZStack(alignment: .topTrailing) {
                 if let s = coachStep {
                     let hint = !guide.holds(s)
-                    if hint, !screenWindow, let marks = targets[s], !marks.isEmpty { TutorialSpotlight(holes: marks.map { geo[$0] }) }
+                    if hint, !screenWindow, let marks = targets[s], !marks.isEmpty { TutorialSpotlight(holes: marks.map { geo[$0] }, hand: TutorialHand.spot(s)) }
+                    if !(hint && screenWindow) {      // the hint line lay over the title of an open 상세 window
                     TutorialCoach(step: s, hint: hint, lit: hint ? [] : (targets[s] ?? []).map { geo[$0] }, ack: { guide.ack(s) }, skip: { guide.skipAll() })
-                } else if let t = guide.tip, !showPause, !showSettings, dive == nil {
+                    }
+                } else if let t = guide.tip, !screenWindow, !showPause, !showSettings, dive == nil {
                     // 문 고르기: signs fill the top of the wall and doors the bottom; the tip lies as one band on the bare wall
                     // between them (about 31.5~45% of the height), so it hides no sign, door or night label (docs/game/25 §3).
                     let low = journey.step == .doors
-                    FirstTipCard(tip: t, wide: low) { withAnimation { guide.closeTip() } }
-                        .padding(.top, low ? geo.size.height * 0.315 : 60).padding(.trailing, low ? 0 : 16)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: low ? .top : .topTrailing)
+                    FirstTipCard(tip: t, width: low ? 560 : 588) { withAnimation { guide.closeTip() } }
+                        .padding(.top, low ? geo.size.height * 0.315 : 2).padding(.leading, low ? 0 : 12)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: low ? .top : .topLeading)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topTrailing)
@@ -369,7 +371,7 @@ struct BattleScreen: View {
                     PixelImage(name: "kit_icon_lantern", unit: 0.55)
                     Text(title).font(InnFont.ui(14, bold: true)).foregroundColor(InnInk.picked).accessibilityAddTraits(.isHeader)
                 }
-                .padding(.horizontal, 14).padding(.vertical, 4).background(Skin("ui_tag", inset: 12, mode: .stretch))
+                .padding(.horizontal, 20).padding(.vertical, 6).background(Skin("ui_tag", inset: 12, mode: .stretch))
                 talk().frame(maxWidth: 620).shadow(color: .black, radius: 0, x: 1, y: 1)
             }.foregroundColor(InnInk.cream).allowsHitTesting(false)
         }
@@ -447,15 +449,15 @@ struct BattleScreen: View {
                                         }.accessibilityElement(children: .combine)
                                     }
                                 }
-                            }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                            }.padding(.top, 4).padding(.bottom, 14).frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .padding(5).background(Skin("ui_card_wood"))
+                        .fadesBelow().padding(.horizontal, 22).padding(.vertical, 13).background(Skin("ui_card_wood"))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     HStack(spacing: 8) {
                         InnButton(title: "여정 기록") { showJournal = true }
                         Spacer()
-                        InnButton(title: "타이틀로", icon: "kit_back", action: back)
+                        InnButton(title: "◀ 타이틀로", action: back)
                         InnButton(title: "새 여정", kind: .primary) { journey.reset(tutorial: TutorialFlow().enabled) }
                     }
                 }
@@ -517,9 +519,8 @@ struct BattleScreen: View {
                         }
                     }
                 }
-                    .padding(.leading, 2).padding(.trailing, 6).padding(.vertical, 1)
-                    .background(NotchRect().fill(flash ? Color(hex: 0x5A4030) : Color(hex: 0x241B30)))
-                    .overlay(NotchRect().stroke(s.lit ? Color(hex: 0xF2CC99) : Color(hex: 0x8E6444).opacity(0.55), lineWidth: 1))
+                    .padding(.leading, 4).padding(.trailing, 7).padding(.vertical, 2)
+                    .background(KitBox(rim: s.lit ? InfoInk.gold : nil, fill: flash ? Color(hex: 0x5A4030) : nil))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("시너지 \(s.name), \(s.have)명, " + (s.have >= 2 ? "\(min(5, s.have))명 효과" : "꺼짐"))
                     .scaleEffect(flash ? 1.12 : 1)
@@ -566,7 +567,7 @@ struct BattleScreen: View {
                             InnButton(title: "가진 것", wide: true) { showOwned = true }
                         }
                         HStack(spacing: 10) {
-                            InnButton(title: "설정", wide: true, icon: "kit_gear") { showSettings = true }
+                            InnButton(title: "설정", wide: true) { showSettings = true }
                             InnButton(title: "전투 나가기", kind: .danger, wide: true) { confirmQuit = true }
                         }
                     }.frame(maxWidth: .infinity)

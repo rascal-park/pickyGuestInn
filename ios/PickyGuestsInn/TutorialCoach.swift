@@ -77,6 +77,7 @@ extension View {
 /// is blocked: a screen that forgot its tag must never lock the player in.
 struct TutorialSpotlight: View {
     let holes: [CGRect]
+    var hand = UnitPoint(x: 0.17, y: 0.3)      // finger tip, as a share of the first lit place
     var body: some View {
         GeometryReader { g in
             let lit = holes.map { $0.insetBy(dx: -6, dy: -6) }
@@ -92,7 +93,7 @@ struct TutorialSpotlight: View {
                         .offset(x: lit[i].minX, y: lit[i].minY)
                         .allowsHitTesting(false)
                 }
-                if let first = lit.first { TutorialHand().offset(x: min(first.maxX - 10, g.size.width - 50), y: min(first.maxY - 8, g.size.height - 54)).allowsHitTesting(false) }
+                if let first = lit.first { TutorialHand().offset(x: min(first.minX + first.width * hand.x, g.size.width - 50), y: min(first.minY + first.height * hand.y, g.size.height - 54)).allowsHitTesting(false) }
             }
         }
         .transition(.opacity)
@@ -107,6 +108,15 @@ struct TutorialSpotlight: View {
 
 /// UI 시트 4 kit_hand (22×24 dots, ×2): sits at the lower right of the lit place and points up-left at it, nodding a little.
 struct TutorialHand: View {
+    /// Where the player has to tap first, on a bare spot of the first card or slot. At the corner of the lit area it lay on 다음 and 문을 연다 and hid the words.
+    static func spot(_ step: TutorialStep) -> UnitPoint {
+        switch step {
+        case .placement: return UnitPoint(x: 0.255, y: 0.14)      // right half of the first slot
+        case .pickCard: return UnitPoint(x: 0.22, y: 0.3)         // beside the picture of the first card
+        case .shop: return UnitPoint(x: 0.14, y: 0.24)            // first good on the shelf
+        default: return UnitPoint(x: 0.17, y: 0.2)                // beside the first guest
+        }
+    }
     @State private var tap = false
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
@@ -117,28 +127,22 @@ struct TutorialHand: View {
     }
 }
 
-/// A first tip: a small card at the top right. The game goes on; the card closes on 알겠어요 or when its screen goes away.
-/// `wide`: one low band (words left, button right) for 문 고르기, where it fits in the bare wall between the signs and the doors.
+/// A first tip: one low band, words left and button right. The game goes on; it closes on 알겠어요 or when its screen goes away.
+/// 문 고르기: on the bare wall between the signs and the doors. Elsewhere: over the title bar, short of the gold badge, so no card is covered.
 struct FirstTipCard: View {
     let tip: FirstTip
-    var wide = false
+    var width: CGFloat = 560
     let close: () -> Void
     var body: some View {
-        Group {
-            if wide {
-                HStack(alignment: .center, spacing: 12) { words; InnButton(title: TutorialWords.ack, action: close).fixedSize() }
-            } else {
-                VStack(alignment: .leading, spacing: 6) { words; HStack { Spacer(minLength: 0); InnButton(title: TutorialWords.ack, action: close) } }
-            }
-        }
-        .padding(.horizontal, 16).padding(.vertical, wide ? 8 : 12)
-        .frame(width: wide ? 560 : 300, alignment: .leading)
-        .background(Skin("ui_panel", inset: 16).opacity(0.96))
+        HStack(alignment: .center, spacing: 12) { words; InnButton(title: TutorialWords.ack, action: close).fixedSize() }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .frame(width: width, alignment: .leading)
+        .background(Skin("kit_panel_sq", inset: 10))      // the low band has no room for the thick rim
         .accessibilityElement(children: .contain)
         .transition(.move(edge: .trailing).combined(with: .opacity))
     }
     private var words: some View {
-        VStack(alignment: .leading, spacing: wide ? 3 : 6) {
+        VStack(alignment: .leading, spacing: 3) {
             Text(tip.title).font(InnFont.ui(14, bold: true)).foregroundColor(Color(red: 0.96, green: 0.81, blue: 0.51)).accessibilityAddTraits(.isHeader)
             Text(tip.text).font(InnFont.ui(13)).foregroundColor(InnInk.cream).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
         }.frame(maxWidth: .infinity, alignment: .leading)
@@ -159,9 +163,9 @@ struct TutorialCoach: View {
             if hint {
                 // Docked in the 48pt title bar (InnScaffold), not under it: at 56pt it covered the top row of every panel
                 // (grade plates of shop and reward cards, guest card headers). The right side stays clear for the gold badge.
-                HStack { hintLine; Spacer(minLength: 0) }
+                HStack(spacing: 5) { GuestIdleSprite(id: "innkeeper", height: 38).frame(width: 44, height: 44).background(KitBox()); hintLine; Spacer(minLength: 0) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .padding(.top, 3).padding(.leading, 12).padding(.trailing, 170)
+                    .padding(.top, 3).padding(.leading, 12).padding(.trailing, 148)
                     .allowsHitTesting(false)
             } else if asking {
                 InnAsk(title: TutorialWords.askTitle, text: TutorialWords.askText, yes: TutorialWords.askYes, no: TutorialWords.askNo,
@@ -197,8 +201,8 @@ struct TutorialCoach: View {
             .lineSpacing(1).multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.85)
             .frame(maxWidth: .infinity, minHeight: 34, maxHeight: 34, alignment: .leading)
             .padding(.horizontal, 14).padding(.vertical, 5)
-            .background(Skin("ui_panel", inset: 14).opacity(0.95))
-            .frame(maxWidth: 620)
+            .background(SideBubble())
+            .frame(maxWidth: 660)
     }
 }
 

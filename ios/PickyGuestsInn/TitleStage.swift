@@ -449,27 +449,23 @@ struct TitleStage: View {
 }
 
 /// Title buttons: gold for the way into the night, brown wood for the rest.
-/// Side menu of the title: a kit icon (assets/ui/kit) and the word. The icon is 27 dots, shown at 2/3 so it sits inside the 35 pt sign.
-struct TitleMenuLabel: View {
-    let title: String, icon: String
-    var body: some View {
-        HStack(spacing: 4) { PixelImage(name: icon, unit: 2.0 / 3).accessibilityHidden(true); Text(title) }
-    }
-}
 
 struct TitleButtonStyle: ButtonStyle {
     var gold = false
     var size: CGFloat = 14
+    var small = false
     /// UI 시트 1 wooden sign (ui_skin_wood / ui_skin_gold, 2 pt a dot); it sinks while pressed.
     func makeBody(configuration: Configuration) -> some View {
         let down = configuration.isPressed
         return configuration.label
             .font(InnFont.ui(size, bold: true)).lineLimit(1).fixedSize()
             .foregroundColor(Color(hex: 0x2E1608))
-            .shadow(color: Color(hex: 0xFFE2A0).opacity(0.6), radius: 0, y: 1)
-            .offset(y: down ? 1 : -1)
+            .offset(y: down ? 1 : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Skin("ui_skin_" + (gold ? "gold" : "wood") + (down ? "_down" : ""), inset: 14, mode: .stretch))
+            .background {
+                if small { Skin("kit_btn" + (down ? "_down" : ""), inset: 8) }      // one dot = 1 pt: the 2 pt rim left only 9 pt for the word on a 35 pt sign
+                else { Skin("ui_skin_" + (gold ? "gold" : "wood") + (down ? "_down" : ""), inset: 14) }
+            }
             .contentShape(Rectangle().inset(by: -4))
             .onChange(of: down) { if $0 { InnSound.play("tap", volume: 0.6) } }
     }

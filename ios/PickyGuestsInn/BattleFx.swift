@@ -1,4 +1,5 @@
 import SpriteKit
+import SwiftUI
 import UIKit
 
 /// Battle effects. Every picture is drawn by code (art-src/battle-preview/fx-*.js) and baked by `node tools/art/bake_fx.js` into
@@ -322,32 +323,62 @@ enum BodyRim {
     }
 }
 
-/// Speech bubble of the battle: dark line, brass rim and paper, like the frames of the game.
+/// Speech bubbles of UI 시트 4 (kit_bubble, kit_bubble_left), one dot = 1 pt. The sheet has the tail baked into the rim, so the box is put
+/// together from the parts beside it and the tail is laid on top: it can point at any spot. Nothing is redrawn.
 enum BubbleArt {
-    static func box(_ size: CGSize) -> SKTexture {
-        draw(size) { put in
-            let w = size.width, h = size.height
-            func notch(_ g: CGFloat, _ c: Int) { put(c, 4 + g, g, w - 8 - 2 * g, h - 2 * g); put(c, 2 + g, 2 + g, w - 4 - 2 * g, h - 4 - 2 * g); put(c, g, 4 + g, w - 2 * g, h - 8 - 2 * g) }
-            notch(0, 0x2A1512); notch(1, 0xA86A35); notch(2, 0xFBEFD3); put(0xE8CFA0, 6, h - 4, w - 12, 2)
-        }
-    }
-    static let tailSize = CGSize(width: 12, height: 12)
-    /// Its first two rows lie over the lower rim of the box.
-    static func tail() -> SKTexture {
-        draw(tailSize) { put in
-            for (i, n) in [CGFloat(10), 8, 6, 4, 2].enumerated() { put(0x2A1512, 6 - n / 2 - 1, 2 + CGFloat(i) * 2, n + 2, 2) }
-            for (i, n) in [CGFloat(10), 8, 6, 4].enumerated() { put(0xFBEFD3, 6 - n / 2 + 1, CGFloat(i) * 2, n - 2, 2) }
-        }
-    }
-    private static func draw(_ size: CGSize, _ body: ((Int, CGFloat, CGFloat, CGFloat, CGFloat) -> Void) -> Void) -> SKTexture {
+    /// Box without its tail, 12 dots of corner.
+    static let box: CGImage? = joined("kit_bubble", [CGRect(x: 0, y: 0, width: 20, height: 32), CGRect(x: 38, y: 0, width: 20, height: 32)], across: true)
+    /// The tail below, with the 5 rows of rim it opens.
+    static let tail: CGImage? = InnArt.image("kit_bubble")?.cgImage?.cropping(to: CGRect(x: 22, y: 27, width: 14, height: 10))
+    static let sideBox: CGImage? = joined("kit_bubble_left", [CGRect(x: 5, y: 0, width: 42, height: 10), CGRect(x: 5, y: 22, width: 42, height: 10)], across: false)
+    /// The tail on the left, with the 4 columns of rim it opens.
+    static let sideTail: CGImage? = InnArt.image("kit_bubble_left")?.cgImage?.cropping(to: CGRect(x: 0, y: 9, width: 9, height: 14))
+
+    static func boxTexture(_ size: CGSize) -> SKTexture? {
+        guard let box else { return nil }
         let f = UIGraphicsImageRendererFormat(); f.scale = 3; f.opaque = false
+        // Nine parts by hand: corners of 13 x 12 dots keep their size, the rest stretches between them.
+        let w = CGFloat(box.width), h = CGFloat(box.height)
+        let fx: [CGFloat] = [0, 13, w - 13, w], fy: [CGFloat] = [0, 12, h - 12, h]
+        let tx: [CGFloat] = [0, 13, size.width - 13, size.width], ty: [CGFloat] = [0, 12, size.height - 12, size.height]
         let t = SKTexture(image: UIGraphicsImageRenderer(size: size, format: f).image { g in
-            body { c, x, y, w, h in
-                UIColor(red: CGFloat(c >> 16 & 255) / 255, green: CGFloat(c >> 8 & 255) / 255, blue: CGFloat(c & 255) / 255, alpha: 1).setFill()
-                g.fill(CGRect(x: x, y: y, width: w, height: h))
-            }
+            g.cgContext.interpolationQuality = .none
+            for i in 0..<3 { for j in 0..<3 {
+                guard let part = box.cropping(to: CGRect(x: fx[i], y: fy[j], width: fx[i + 1] - fx[i], height: fy[j + 1] - fy[j])) else { continue }
+                UIImage(cgImage: part).draw(in: CGRect(x: tx[i], y: ty[j], width: tx[i + 1] - tx[i], height: ty[j + 1] - ty[j]))
+            } }
         })
         t.filteringMode = .nearest
         return t
+    }
+    static func tailTexture() -> SKTexture? {
+        guard let tail else { return nil }
+        let t = SKTexture(cgImage: tail); t.filteringMode = .nearest
+        return t
+    }
+    private static func joined(_ name: String, _ parts: [CGRect], across: Bool) -> CGImage? {
+        guard let art = InnArt.image(name)?.cgImage else { return nil }
+        let w = across ? parts.reduce(0) { $0 + $1.width } : parts[0].width, h = across ? parts[0].height : parts.reduce(0) { $0 + $1.height }
+        guard let ctx = CGContext(data: nil, width: Int(w), height: Int(h), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .none
+        var at: CGFloat = 0
+        for p in parts {
+            guard let c = art.cropping(to: p) else { return nil }
+            ctx.draw(c, in: across ? CGRect(x: at, y: 0, width: p.width, height: p.height) : CGRect(x: 0, y: h - at - p.height, width: p.width, height: p.height))
+            at += across ? p.width : p.height
+        }
+        return ctx.makeImage()
+    }
+}
+
+/// A bubble whose tail points left at whoever speaks (the tutorial line). The tail hangs 5 pt out of the box.
+struct SideBubble: View {
+    var body: some View {
+        if let box = BubbleArt.sideBox, let tail = BubbleArt.sideTail {
+            Image(uiImage: UIImage(cgImage: box, scale: 1, orientation: .up)).interpolation(.none)
+                .resizable(capInsets: EdgeInsets(top: 9, leading: 9, bottom: 9, trailing: 9), resizingMode: .stretch)
+                .overlay(alignment: .leading) { Image(decorative: tail, scale: 1).interpolation(.none).offset(x: -5) }
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
     }
 }

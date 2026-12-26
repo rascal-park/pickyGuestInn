@@ -14,12 +14,11 @@ enum InfoInk {
     static let line = Color(hex: 0x8E6444)    // master oak highlight rim
 }
 
-/// Pixel-look frame: square corners of 4 pt, one thin rim.
+/// The small wooden frame around a piece of information.
 private struct InfoBox: ViewModifier {
-    var rim = InfoInk.line, fill = InfoInk.box
+    var rim: Color? = nil
     func body(content: Content) -> some View {
-        content.background(NotchRect().fill(fill))
-            .overlay(NotchRect().strokeBorder(rim, lineWidth: 1).allowsHitTesting(false))
+        content.background(KitBox(rim: rim))
     }
 }
 
@@ -104,11 +103,12 @@ struct RewardTag: View {
 /// Icon and name of the synergy groups a guest belongs to.
 struct ThemeTags: View {
     let id: String, front: Bool
-    var names = true, size: CGFloat = 18
+    var names = true, size: CGFloat = 18, stacked = false      // stacked: the word under its picture
     var body: some View {
         HStack(spacing: 4) {
             ForEach(SkillBook.themes(id, front: front), id: \.self) { t in
-                HStack(spacing: 2) {
+                let line = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 4))
+                line {
                     PixelIcon(name: "synergy_\(t.rawValue)_2", size: size)
                     if names { Text(t.name).font(InnFont.ui(12, bold: true)).foregroundColor(InfoInk.gold) }
                 }
@@ -189,10 +189,15 @@ struct WishSteps: View {
     var body: some View {
         if let w = SkillBook.wishes[member.id], let b = SkillBook.bonds[member.id] {
             VStack(alignment: .leading, spacing: 0) {
-                row(1, "작은 소원", reward: "스킬 +30%", done: member.hoped, now: !member.hoped, last: false, count: progress && !member.hoped ? "\(Int(min(member.hopeGoal, member.wish ?? 0))) / \(Int(member.hopeGoal))" : "") {
+                row(1, "작은 소원", reward: "스킬 +30%", done: member.hoped, now: !member.hoped, last: false) {
                     if !member.hoped {
                         numberedText(SkillBook.hopeText(member.id, since: member.since ?? 1)).fixedSize(horizontal: false, vertical: true)
-                        if progress { WishMeter(member: member, bare: true) }
+                        if progress {      // count beside the bar: beside the title it pushed the four columns of 손님 정보 apart
+                            HStack(spacing: 5) {
+                                WishMeter(member: member, bare: true)
+                                Text("\(Int(min(member.hopeGoal, member.wish ?? 0)))/\(Int(member.hopeGoal))").font(InnFont.ui(12, bold: true)).foregroundColor(InfoInk.gold).fixedSize()
+                            }
+                        }
                     }
                 }
                 row(2, "소원", reward: "스킬 +60%", done: member.grown, now: member.hoped && !member.grown, last: false) {
@@ -209,12 +214,12 @@ struct WishSteps: View {
         }
     }
 
-    private func row<C: View>(_ n: Int, _ title: String, reward: String, done: Bool, now: Bool, last: Bool, count: String = "", @ViewBuilder _ content: () -> C) -> some View {
+    private func row<C: View>(_ n: Int, _ title: String, reward: String, done: Bool, now: Bool, last: Bool, @ViewBuilder _ content: () -> C) -> some View {
         HStack(alignment: .top, spacing: 6) {
-            // UI 시트 4 check box: kit_box_on once the step is done, the empty kit_box with its number otherwise (27 dots shown at 2/3).
+            // UI 시트 4 check box: kit_box_on once the step is done; until then kit_box with the sign of the step (UI 시트 2: spark, lantern, heart star).
             ZStack {
                 PixelImage(name: done ? "kit_box_on" : "kit_box", unit: 2.0 / 3)
-                if !done { Text("\(n)").font(InnFont.ui(11, bold: true)).foregroundColor(now ? InfoInk.gold : InfoInk.dim) }
+                if !done { PixelImage(name: ["kit_icon_drop", "kit_icon_lantern", "kit_icon_bond"][n - 1], unit: n == 1 ? 2.0 / 3 : 1.0 / 3).saturation(now ? 1 : 0.4) }
             }
             .frame(width: 18, height: 18).brightness(now || done ? 0 : -0.15)
             .accessibilityLabel(done ? "\(n)단계 완료" : "\(n)단계")
@@ -222,7 +227,6 @@ struct WishSteps: View {
                 HStack(spacing: 4) {
                     Text(title).font(InnFont.ui(13, bold: true)).foregroundColor(done || now ? InfoInk.paper : InfoInk.dim).fixedSize()
                     RewardTag(text: reward, lit: done)
-                    if !count.isEmpty { Spacer(minLength: 0); Text(count).font(InnFont.ui(12, bold: true)).foregroundColor(InfoInk.gold).fixedSize() }
                 }
                 .frame(minHeight: 18)
                 content()
@@ -284,7 +288,7 @@ struct ChangeChip: View {
     private var ink: Color { tone == .good ? InfoInk.good : (tone == .bad ? InfoInk.bad : (tone == .gift ? InfoInk.gold : InfoInk.soft)) }
     var body: some View {
         HStack(spacing: 6) {
-            if let icon { PixelIcon(name: icon, size: 24) }
+            if let icon { if icon.hasPrefix("kit_") { PixelImage(name: icon, unit: 2.0 / 3) } else { PixelIcon(name: icon, size: 24) } }
             VStack(alignment: .leading, spacing: 1) {
                 Text((tone == .good ? "▲ " : (tone == .bad ? "▼ " : "")) + title).font(InnFont.ui(12, bold: true)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.75)
                 if !detail.isEmpty { numberedText(detail, size: 12, color: InfoInk.paper, number: ink).lineLimit(1).minimumScaleFactor(0.7) }

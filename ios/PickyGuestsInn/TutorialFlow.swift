@@ -107,13 +107,13 @@ extension TutorialStep {
     /// What Lumière says while the step is taught.
     var line: String {
         switch self {
-        case .pickGuests: return "카드를 눌러 사연을 듣고, 오늘 밤 함께 걸을 손님 두 분을 골라 주세요."
-        case .placement: return "앞줄 두 칸이 먼저 맞아요, 튼튼한 분을 끌어다 앞에 세워 주세요."
+        case .pickGuests: return "카드를 눌러 사연을 듣고, 오늘 밤 함께 걸을 손님 두\u{00A0}분을 골라 주세요."
+        case .placement: return "앞줄 두 칸이 먼저 맞아요, 손님과 바꿀 칸을 차례로 눌러 자리를 정해 주세요."
         case .autoBattle: return "싸움은 손님들이 알아서 해요, 우리는 속도와 일시정지만 만지면 돼요."
         case .settlement: return "이긴 밤엔 오른쪽 위에 골드가 쌓이고, 이룬 소원은 왼쪽에 적혀요."
         case .pickCard: return "카드 한 장을 골라 오늘 밤을 기억해 두세요, 넘기면 골드로 받아요."
         case .readHud: return "가장자리가 붉어지면 누가 위험하다는 뜻이고, 마나가 차면 기술이 나가요."
-        case .shop: return "모은 골드는 여기서 써요, 회복약 하나쯤은 살 수 있을 거예요."
+        case .shop: return "모은 골드는 여기서 써요, 체력 회복 하나쯤은 살 수 있을 거예요."
         }
     }
     /// Every step opens as a window that stops the game (확인 / 건너뛰기). Read-only steps end at 확인;
@@ -150,11 +150,11 @@ enum FirstTip: String, CaseIterable, Codable {
     var text: String {
         switch self {
         case .doors: return "다음 밤에 들어갈 방을 고르세요. 문패에 적힌 보상을 보고 정하면 돼요."
-        case .synergy: return "같은 무리의 손님이 모이면 함께 움직이는 법이 바뀌어요. 아래 칩에서 몇 명 모였는지 보여요."
-        case .wish: return "1단계 작은 소원 → 2단계 소원 → 3단계 인연. 조건을 채우고 이긴 밤에만 올라가요."
-        case .farewell: return "소원을 이룬 손님에게는 밖으로 나가는 문이 열려요. 배웅하면 자리는 비지만 선물이 남아요."
+        case .synergy: return "같은 무리가 모이면 싸우는 법이 바뀌어요. 아래 칩에 모인 수가 보여요."
+        case .wish: return "조건을 채우고 이긴 밤에만 올라가요. 작은 소원 → 소원 → 인연 순이에요."
+        case .farewell: return "소원을 이룬 손님은 배웅할 수 있어요. 자리는 비지만 선물이 남아요."
         case .mystery: return "무엇이 있을지 모르는 문이에요. 고른 말에 따라 얻기도, 잃기도 해요."
-        case .curse: return "큰 힘을 주는 대신 대가가 따르는 카드예요. 얻는 것과 잃는 것을 함께 읽고 고르세요."
+        case .curse: return "큰 힘을 주지만 대가가 따라요. 얻는 것과 잃는 것을 함께 읽으세요."
         case .gatekeeper: return "구역 끝 문을 지키는 강한 적이에요. 이기면 다음 구역의 문이 열려요."
         }
     }

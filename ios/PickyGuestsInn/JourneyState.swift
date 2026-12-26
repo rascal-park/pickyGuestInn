@@ -172,6 +172,7 @@ final class JourneyState: ObservableObject {
     @Published var level = 0                       // docs/game/12 #4: longer night level of this journey
     @Published var startRelics: [String] = []      // docs/game/12 #2: 3 candidates (2nd journey on)
     private(set) var joinedIds: Set<String> = []   // guests who joined this journey (for regulars, docs/game/12 #3)
+    @Published private(set) var statCards: [String] = []      // cards that only move a number (날 선 칼날): the number is in `buffs`, the id is kept so 가진 것 can list them
     @Published private(set) var gifts: [String] = []   // 배웅: groups (InnTheme raw values) of the gifts left so far, one entry per guest sent off
     private(set) var fulfilled: Set<String> = []   // wishes already granted in this journey (each guest once)
     /// docs/game/23 §1: this journey is the guided first one (tutorial on, base level). Decided when the journey starts and saved with it,
@@ -191,7 +192,7 @@ final class JourneyState: ObservableObject {
     func reset(tutorial: Bool = false) {
         step = .prepare; night = 1; buffs = Buffs(); keeperPick = Array(InnTheme.allCases.shuffled().prefix(2)); keeperTurn = []; door = nil; doors = []; rewards = []; rewardOptions = []; rerolled = false; rerollsUsed = 0; appliedTx = []; visitors = []
         lanternGain = 0; lanternNote = ""; picking = nil; joining = nil; refused = []; cleared = false; endKind = .defeated; endNight = 1; log = []; visited = []; newWishes = []; newHopes = []; fulfilled = []
-        gold = 0; statDelta = ""; shopOpen = false; lastGain = 0; noShopStreak = 0; relics = []; ruleCards = []; gifts = []; stock = []; shelfOrder = []; eventId = nil; eventResult = nil
+        gold = 0; statDelta = ""; shopOpen = false; lastGain = 0; noShopStreak = 0; relics = []; ruleCards = []; statCards = []; gifts = []; stock = []; shelfOrder = []; eventId = nil; eventResult = nil
         // Start: the innkeeper alone. Four first guests wait at the door, two of them from the same synergy group (docs/game/04 §4); the player takes 2.
         party = [PartyMember(id: "innkeeper", hpFrac: 1)]
         joinedIds = []
@@ -314,7 +315,7 @@ final class JourneyState: ObservableObject {
     }
     /// Beside the heading of her synergies: what a tap did, or what it would do.
     var keeperNote: String {
-        if step != .maintenance { return "다음 밤부터 바꿀 수 있어요" }
+        if step != .maintenance { return "다음 밤부터 교체" }
         if !canTurnKeeper { return keeperTurn.count == 2 ? "\(keeperTurn[0].name) → \(keeperTurn[1].name)" : "다음 밤에 또 가능" }
         if let h = keeperHeld { return "\(josa(h.name, "은", "는")) 안 바뀜" }
         return "안 바꾸면 그대로"
@@ -662,6 +663,7 @@ final class JourneyState: ObservableObject {
     }
     private func applyCard(_ c: ShopCard) {
         if let r = c.rule, !ruleCards.contains(r) { ruleCards.append(r) }
+        if c.rule == nil, c.attack != 1 || c.hp != 1 || c.haste != 1 { statCards.append(c.id) }
         if c.rule == "x_gamble" { gold += 120; appliedTx.insert("gamble.n\(night)") }
         let cost: CGFloat = c.cursed && relics.contains("k_clean") ? 0.5 : 1          // 헌 거울: half of every loss
         let soft = { (d: CGFloat, bad: Bool) -> CGFloat in bad ? d * cost : d }
@@ -906,7 +908,7 @@ final class JourneyState: ObservableObject {
     private struct Save: Codable {
         var step: Step, night: Int, party: [PartyMember], buffs: Buffs, door: JourneyDoor?, doors: [JourneyDoor], rewards: [RewardKind]
         var visitors: [String], refused: [String], visited: [DoorKind], fulfilled: [String], newWishes: [String], log: [String]
-        var rewardOpts: [String]?, rerolled: Bool?, rerolls: Int?, gold: Int?, noShopStreak: Int?, shopOpen: Bool?, relics: [String]?, ruleCards: [String]?, stock: [String]?, shelfOrder: [String]?, level: Int?, joined: [String]?, eventId: String?, eventResult: String?, schemaVersion: Int?, appliedTx: [String]?, newHopes: [String]?, gifts: [String]?, keeperPick: [String]?, keeperTurn: [String]?, firstRun: Bool?   // optional: older saves still load
+        var rewardOpts: [String]?, rerolled: Bool?, rerolls: Int?, gold: Int?, noShopStreak: Int?, shopOpen: Bool?, relics: [String]?, ruleCards: [String]?, stock: [String]?, shelfOrder: [String]?, level: Int?, joined: [String]?, eventId: String?, eventResult: String?, schemaVersion: Int?, appliedTx: [String]?, newHopes: [String]?, gifts: [String]?, keeperPick: [String]?, keeperTurn: [String]?, firstRun: Bool?, statCards: [String]?   // optional: older saves still load
     }
     static let schemaVersion = 4          // 1 = no version field (older saves). 3 = two-step wishes. 4 = 15 nights. Unknown newer versions are not loaded.
     private static let saveKey = "journeySave.v1"
@@ -919,7 +921,7 @@ final class JourneyState: ObservableObject {
         guard !sandbox, !restoring, step != .prepare, step != .ended else { return }
         let s = Save(step: step, night: night, party: party, buffs: buffs, door: door, doors: doors, rewards: [], visitors: visitors,
                      refused: Array(refused), visited: visited, fulfilled: Array(fulfilled), newWishes: newWishes, log: log,
-                     rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, shelfOrder: shelfOrder, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult, schemaVersion: Self.schemaVersion, appliedTx: Array(appliedTx), newHopes: newHopes, gifts: gifts, keeperPick: keeperPick?.map { $0.rawValue }, keeperTurn: keeperTurn.map { $0.rawValue }, firstRun: firstRun)
+                     rewardOpts: rewardOptions, rerolled: rerolled, rerolls: rerollsUsed, gold: gold, noShopStreak: noShopStreak, shopOpen: shopOpen, relics: relics, ruleCards: ruleCards, stock: stock, shelfOrder: shelfOrder, level: level, joined: Array(joinedIds), eventId: eventId, eventResult: eventResult, schemaVersion: Self.schemaVersion, appliedTx: Array(appliedTx), newHopes: newHopes, gifts: gifts, keeperPick: keeperPick?.map { $0.rawValue }, keeperTurn: keeperTurn.map { $0.rawValue }, firstRun: firstRun, statCards: statCards)
         if let data = try? JSONEncoder().encode(s) { UserDefaults.standard.set(data, forKey: Self.saveKey) }
     }
 
@@ -931,7 +933,7 @@ final class JourneyState: ObservableObject {
         restoring = true
         night = s.night; party = Self.migrated(s.party, from: s.schemaVersion ?? 1); buffs = s.buffs; door = s.door; doors = s.doors; rewards = s.rewards
         visitors = s.visitors; refused = Set(s.refused); visited = s.visited; fulfilled = Set(s.fulfilled); newWishes = s.newWishes; newHopes = s.newHopes ?? []; log = s.log
-        rewardOptions = s.rewardOpts ?? []; rerollsUsed = s.rerolls ?? 0; rerolled = s.rerolled ?? false; gold = s.gold ?? 0; noShopStreak = s.noShopStreak ?? 0; shopOpen = s.shopOpen ?? false; relics = Self.current(s.relics ?? []); gifts = s.gifts ?? []; ruleCards = s.ruleCards ?? []; stock = s.stock ?? []; shelfOrder = s.shelfOrder ?? (s.stock ?? []); level = s.level ?? 0; joinedIds = Set(s.joined ?? []); eventId = s.eventId; eventResult = s.eventResult; appliedTx = Set(s.appliedTx ?? []); firstRun = s.firstRun ?? false
+        rewardOptions = s.rewardOpts ?? []; rerollsUsed = s.rerolls ?? 0; rerolled = s.rerolled ?? false; gold = s.gold ?? 0; noShopStreak = s.noShopStreak ?? 0; shopOpen = s.shopOpen ?? false; relics = Self.current(s.relics ?? []); gifts = s.gifts ?? []; ruleCards = s.ruleCards ?? []; stock = s.stock ?? []; shelfOrder = s.shelfOrder ?? (s.stock ?? []); level = s.level ?? 0; joinedIds = Set(s.joined ?? []); eventId = s.eventId; eventResult = s.eventResult; appliedTx = Set(s.appliedTx ?? []); firstRun = s.firstRun ?? false; statCards = s.statCards ?? []
         rewardOptions = Self.offers(rewardOptions, owned: relics); stock = Self.offers(stock, owned: relics); shelfOrder = Self.offers(shelfOrder, owned: [])
         let pick = (s.keeperPick ?? []).compactMap { InnTheme(rawValue: $0) }
         keeperTurn = (s.keeperTurn ?? []).compactMap { InnTheme(rawValue: $0) }

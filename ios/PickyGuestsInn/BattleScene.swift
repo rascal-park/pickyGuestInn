@@ -1900,12 +1900,12 @@ final class BattleScene: SKScene, ObservableObject {
     /// Over the head of whoever speaks, one line. It makes room while a skill or a warning is on (docs/game/05 §3, 6-1).
     private func bubble(_ text: String, at u: Unit) {
         let l = SKLabelNode(text: text)
-        l.fontName = InnFont.labelName; l.fontSize = 12; l.fontColor = UIColor(red: 0.17, green: 0.11, blue: 0.07, alpha: 1)
+        l.fontName = InnFont.labelName; l.fontSize = 12; l.fontColor = UIColor(red: 0.96, green: 0.93, blue: 0.88, alpha: 1)
         l.verticalAlignmentMode = .center
-        let box = CGSize(width: max(44, (l.frame.width + 20).rounded()), height: 23)
+        let box = CGSize(width: max(48, (l.frame.width + 22).rounded()), height: 27)
         let node = SKNode(); node.name = "bubble"; node.zPosition = 940; node.alpha = 0
-        let paper = SKSpriteNode(texture: BubbleArt.box(box), size: box); paper.anchorPoint = CGPoint(x: 0.5, y: 0)
-        let tip = SKSpriteNode(texture: BubbleArt.tail(), size: BubbleArt.tailSize); tip.anchorPoint = CGPoint(x: 0.5, y: 1); tip.position.y = 3; tip.zPosition = 0.1
+        let paper = SKSpriteNode(texture: BubbleArt.boxTexture(box), size: box); paper.anchorPoint = CGPoint(x: 0.5, y: 0)
+        let tip = SKSpriteNode(texture: BubbleArt.tailTexture(), size: CGSize(width: 14, height: 10)); tip.anchorPoint = CGPoint(x: 0.5, y: 1); tip.position.y = 5; tip.zPosition = 0.1
         l.position = CGPoint(x: 0, y: box.height / 2 + 0.5); l.zPosition = 0.2
         node.addChild(paper); node.addChild(tip); node.addChild(l); world.addChild(node)
         let hold = (1.3 + Double(text.count) * 0.07) * Double(speedMultiplier)      // reading time is real time
@@ -1915,7 +1915,7 @@ final class BattleScene: SKScene, ObservableObject {
 
     private func headLine(_ u: Unit) -> CGFloat { u.y + u.spec.top * u.node.yScale }
     /// Foot of the bubble over a head: the plate and the tail are in between.
-    private static let bubbleLift: CGFloat = Plate.gap + 14 + 11
+    private static let bubbleLift: CGFloat = Plate.gap + 14 + 7
     /// Where the bubble hides the least of the other guests' faces and plates. Chosen once, so that it does not jump about.
     private func aside(_ u: Unit, _ box: CGSize) -> CGFloat {
         let low = headLine(u) + Self.bubbleLift, x = u.node.position.x
@@ -1941,7 +1941,7 @@ final class BattleScene: SKScene, ObservableObject {
         let left = (view?.safeAreaInsets.left ?? 0) + 8 + s.size.width / 2, right = size.width - 12 - s.size.width / 2
         let x = min(max(s.unit.x + s.aside, left), max(left, right)), under = bossHUD != nil && abs(x - size.width / 2) < s.size.width / 2 + 136
         s.node.position = CGPoint(x: x.rounded(), y: min(headLine(s.unit) + Self.bubbleLift, size.height - (under ? 74 : 30) - s.size.height).rounded())
-        s.tip.position.x = min(max(s.unit.x - s.node.position.x, 14 - s.size.width / 2), s.size.width / 2 - 14).rounded()
+        s.tip.position.x = min(max(s.unit.x - s.node.position.x, 20 - s.size.width / 2), s.size.width / 2 - 20).rounded()
     }
 
     private func finish(_ win: Bool) {

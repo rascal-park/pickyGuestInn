@@ -115,14 +115,14 @@ struct InnRoot: View {
                         .buttonStyle(TitleButtonStyle(gold: !JourneyState.hasSave, size: 20)).frame(width: JourneyState.hasSave ? 166 : 230)
                         .accessibilityIdentifier("title.start")
                 }
-                .frame(height: 46).padding(.bottom, 16).frame(maxHeight: .infinity, alignment: .bottom)
+                .frame(height: 50).padding(.bottom, 14).frame(maxHeight: .infinity, alignment: .bottom)
                 VStack(spacing: 9) {
-                    Button { page = .guestbook } label: { TitleMenuLabel(title: "방명록", icon: "kit_book") }.accessibilityIdentifier("title.guestbook")
-                    Button { page = .bestiary } label: { TitleMenuLabel(title: "관찰 일지", icon: "kit_icon_scroll") }.accessibilityIdentifier("title.bestiary")
-                    Button("옷장") { wardrobe = true }.accessibilityIdentifier("title.wardrobe")
-                    Button { page = .settings } label: { TitleMenuLabel(title: "설정", icon: "kit_gear") }.accessibilityIdentifier("title.settings")
+                    Button { page = .guestbook } label: { Text("방명록") }.accessibilityIdentifier("title.guestbook")
+                    Button { page = .bestiary } label: { Text("관찰 일지") }.accessibilityIdentifier("title.bestiary")
+                    Button { wardrobe = true } label: { Text("옷장") }.accessibilityIdentifier("title.wardrobe")
+                    Button { page = .settings } label: { Text("설정") }.accessibilityIdentifier("title.settings")
                 }
-                .buttonStyle(TitleButtonStyle())
+                .buttonStyle(TitleButtonStyle(small: true))
                 .frame(width: 112, height: 35 * 4 + 9 * 3)
                 // 56 keeps clear of the camera hole when the phone is turned the other way
                 .padding(.trailing, ins.trailing > 0 ? 56 : 16).padding(.bottom, 16)
@@ -179,7 +179,7 @@ private struct NightChoice: View {
 
     var body: some View {
         ZStack {
-            InnModal(title: "어떤 밤을 보낼까요?", note: "가진 등불 \(meta.lanterns)개", width: 600, close: close) {
+            InnModal(title: "어떤 밤을 보낼까요?", note: "가진 등불 \(meta.lanterns)개", width: 680, close: close) {
                 VStack(spacing: 10) {
                     HStack(spacing: 12) {
                         arrow("◀", -1, "더 쉬운 밤")
@@ -208,11 +208,13 @@ private struct NightChoice: View {
     /// What is new on this level: enemies on red, what the player gets on green.
     private func column(_ title: String, _ lines: [String], _ ink: Color, _ back: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(InnFont.ui(12, bold: true)).foregroundColor(ink)
-            if shown > 1 { Text("이전 단계 효과 포함").font(InnFont.ui(11)).opacity(0.75) }
+            HStack(spacing: 6) {
+                Text(title).font(InnFont.ui(12, bold: true)).foregroundColor(ink)
+                if shown > 1 { Text("이전 단계 효과 포함").font(InnFont.ui(11)).opacity(0.75).lineLimit(1).minimumScaleFactor(0.8) }
+            }
             ForEach(lines, id: \.self) { Text(glued($0)).font(InnFont.ui(12)).fixedSize(horizontal: false, vertical: true) }
         }
-        .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(NotchRect().fill(back))
+        .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(KitBox(fill: back))
     }
 
     private var card: some View {
@@ -237,7 +239,7 @@ private struct NightChoice: View {
             }
         }
         .foregroundColor(InnInk.cream)
-        .padding(12).frame(maxWidth: .infinity, minHeight: 184, maxHeight: 184).background(Skin("ui_card_wood"))
+        .padding(14).frame(maxWidth: .infinity, minHeight: 196, maxHeight: 196).background(Skin("ui_card_wood"))
         .accessibilityElement(children: .combine)
     }
 

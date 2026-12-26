@@ -32,6 +32,32 @@ struct KitGauge: View {
     }
 }
 
+/// Small framed box of UI 시트 3 (kit_tile), one dot = 1 pt: chips, info boxes, lines over the fight. At least 22 pt high.
+/// `rim` lays a colour over the wood, `fill` over the dark inside.
+struct KitBox: View {
+    var rim: Color? = nil, fill: Color? = nil
+    var body: some View {
+        Skin("kit_tile", inset: 7)
+            .overlay { if let rim { Skin("kit_tile", inset: 7).colorMultiply(rim).blendMode(.plusLighter).opacity(0.45) } }
+            .overlay { if let fill { Rectangle().fill(fill).padding(4) } }
+            .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// A kit_icon_* without its wooden rim (4 dots), for places that already have a frame. The art itself is not changed.
+struct KitGlyph: View {
+    let name: String
+    var unit: CGFloat = 2.0 / 3
+    var body: some View { PixelImage(name: name, unit: unit).padding(-4 * unit).clipped().accessibilityHidden(true) }
+}
+
+/// Scrolling words fade out at the lower edge instead of being cut through the middle of a line.
+extension View {
+    func fadesBelow(_ h: CGFloat = 14) -> some View {
+        mask { VStack(spacing: 0) { Rectangle(); LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: h) } }
+    }
+}
+
 /// Rectangle with one-dot steps cut out of the corners: small boxes, bars and tags.
 struct NotchRect: InsettableShape {
     var notch: CGFloat = 2
@@ -52,17 +78,21 @@ struct NotchRect: InsettableShape {
 struct SkinButtonStyle: ButtonStyle {
     enum Kind { case normal, primary, danger }
     var kind: Kind = .normal
-    func makeBody(configuration: Configuration) -> some View { Plank(configuration: configuration, kind: kind) }
+    var small = false                   // signs under 40 pt: rim at one dot = 1 pt, so the word does not run over it
+    func makeBody(configuration: Configuration) -> some View { Plank(configuration: configuration, kind: kind, small: small) }
     private struct Plank: View {
         let configuration: ButtonStyleConfiguration
-        let kind: Kind
+        let kind: Kind, small: Bool
         @Environment(\.isEnabled) private var enabled
         var body: some View {
             let base = !enabled ? "off" : kind == .primary ? "gold" : kind == .danger ? "red" : "wood", down = configuration.isPressed && enabled
             configuration.label
                 .foregroundColor(!enabled ? Color(hex: 0xC8BCB4) : kind == .danger ? InnInk.cream : Color(hex: 0x2E1608))      // dark ink on the light UI 시트 1 wood
                 .offset(y: down ? 1 : -1)
-                .background(Skin("ui_skin_" + base + (down ? "_down" : ""), inset: 14, mode: .stretch))
+                .background {
+                    if small { Skin("kit_btn" + (base == "wood" ? "" : "_" + base) + (down ? "_down" : ""), inset: 8) }
+                    else { Skin("ui_skin_" + base + (down ? "_down" : ""), inset: 14) }
+                }
                 .contentShape(Rectangle())
         }
     }
@@ -116,7 +146,11 @@ struct InnModal<Lines: View>: View {
                         if let title { Text(title).font(InnFont.ui(20, bold: true)).foregroundColor(InnInk.picked).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader) }
                         if let note { Text(note).font(InnFont.ui(12)).foregroundColor(InfoInk.soft).lineLimit(1).minimumScaleFactor(0.7) }
                         Spacer(minLength: 0)
-                        if let close { InnButton(title: "닫기", icon: "kit_close", action: close) }
+                        if let close {      // kit_close is a whole framed button: it stands alone, never inside another sign
+                            Button { InnSound.play("tap", volume: 0.6); close() } label: {
+                                PixelImage(name: "kit_close", unit: 4.0 / 3).frame(width: 44, height: 44).contentShape(Rectangle())
+                            }.buttonStyle(.plain).accessibilityLabel("닫기")
+                        }
                     }
                 }
                 if fills { lines() } else {
@@ -124,7 +158,7 @@ struct InnModal<Lines: View>: View {
                 }
             }
             .foregroundColor(InnInk.cream)
-            .padding(.horizontal, 26).padding(.vertical, 24)
+            .padding(.horizontal, 26).padding(.vertical, 18)
             .frame(maxWidth: width).frame(maxHeight: fills ? .infinity : nil)
             .background(Skin("ui_panel", inset: 26))
             .padding(6)
